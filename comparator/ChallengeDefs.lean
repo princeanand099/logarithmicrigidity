@@ -39,7 +39,7 @@ def rNonZeroBound : ℕ → ℕ
   | 3 => 2
   | m => m * (m - 1) / 2 - 1 + aVal (m + 1)
 
-/-- Projectively invariant ratio `τ = (tr J)² / det J` at a non-degenerate singularity (Eq. (2.2)). -/
+/-- Projectively invariant ratio `τ = (tr J)² / det J` at a non-degenerate singularity (2.2). -/
 noncomputable def tauRatio (tr det : ℂ) : ℂ :=
   tr ^ 2 / det
 
@@ -77,11 +77,11 @@ def InducedOneForm.C {R : Type*} [CommRing R] (ω : InducedOneForm R) : R :=
 
 /-- Formal partial derivative `∂/∂x_i` on `ℂ[[x, y]] = MvPowerSeries (Fin 2) ℂ`. -/
 noncomputable def psDeriv (i : Fin 2) (p : MvPowerSeries (Fin 2) ℂ) : MvPowerSeries (Fin 2) ℂ :=
-  MvPowerSeries.mk fun n ↦ ((n i + 1 : ℕ) : ℂ) * MvPowerSeries.coeff (n + Finsupp.single i 1) p
+  fun n ↦ ((n i + 1 : ℕ) : ℂ) * MvPowerSeries.coeff (n + Finsupp.single i 1) p
 
 /-- Embedding of `ℂ[x, y]` into `ℂ[[x, y]]`. -/
 noncomputable def mvPolyToPowerSeries (p : MvPolynomial (Fin 2) ℂ) : MvPowerSeries (Fin 2) ℂ :=
-  MvPowerSeries.mk fun n ↦ MvPolynomial.coeff n p
+  fun n ↦ p.coeff n
 
 /-- A local foliation germ `a dx + b dy` on `(ℂ², 0)` is *non-dicritical* if only finitely
 many distinct formal separatrix ideals `(g)` (`g ∈ ℂ[[x, y]]` irreducible, `g(0, 0) = 0`,
@@ -187,9 +187,9 @@ def IsSmoothProjectiveCurve (F : MvPolynomial (Fin 3) ℂ) : Prop :=
 
 /-- A homogeneous 1-form `ω` is *real* if all coefficients of `A, B, C` are real. -/
 def HomogOneForm.IsReal {m : ℕ} (ω : HomogOneForm m) : Prop :=
-  (∀ e, (MvPolynomial.coeff e ω.A).im = 0) ∧
-  (∀ e, (MvPolynomial.coeff e ω.B).im = 0) ∧
-  (∀ e, (MvPolynomial.coeff e ω.C).im = 0)
+  (∀ e, (ω.A.coeff e).im = 0) ∧
+  (∀ e, (ω.B.coeff e).im = 0) ∧
+  (∀ e, (ω.C.coeff e).im = 0)
 
 /-- Real planar polynomial vector field `𝒳 = P(x, y) ∂_x + Q(x, y) ∂_y`. -/
 structure PlanarPolyVF where
@@ -218,7 +218,7 @@ noncomputable def homogenizeC (d : ℕ) (f : MvPolynomial (Fin 2) ℝ) : MvPolyn
     MvPolynomial.monomial
       (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1) +
         Finsupp.single 2 (d - (e 0 + e 1)))
-      ((MvPolynomial.coeff e f : ℝ) : ℂ)
+      ((f.coeff e : ℝ) : ℂ)
 
 /-- Saturated projective foliation `ℱ` of degree `m'` induced by a real planar polynomial
 vector field `X` (Section 2, Eq. (2.1)). -/
@@ -226,17 +226,12 @@ def PlanarPolyVF.InducesSaturatedFoliation (X : PlanarPolyVF) (m m' : ℕ)
     (ω : HomogOneForm m') : Prop :=
   ω.IsSaturated ∧
   ∃ H : MvPolynomial (Fin 3) ℂ, H ≠ 0 ∧ H.IsHomogeneous (m - m') ∧
-    (let Ph := homogenizeC (m + 1) X.P
-     let Qh := homogenizeC (m + 1) X.Q
-     MvPolynomial.X 2 * (H * ω.A) = MvPolynomial.X 2 * Qh ∧
-     MvPolynomial.X 2 * (H * ω.B) = -(MvPolynomial.X 2 * Ph) ∧
-     H * ω.C = MvPolynomial.X 1 * (homogenizeC m X.P) - MvPolynomial.X 0 * (homogenizeC m X.Q) ∨
-     ∃ (p q r : MvPolynomial (Fin 2) ℝ),
-       p.totalDegree ≤ m ∧ q.totalDegree ≤ m ∧ (r = 0 ∨ r.IsHomogeneous m) ∧
-       X.P = p + MvPolynomial.X 0 * r ∧ X.Q = q + MvPolynomial.X 1 * r ∧
-       H * ω.A = MvPolynomial.X 2 * homogenizeC m q + MvPolynomial.X 1 * homogenizeC m r ∧
-       H * ω.B = -(MvPolynomial.X 2 * homogenizeC m p + MvPolynomial.X 0 * homogenizeC m r) ∧
-       H * ω.C = MvPolynomial.X 1 * homogenizeC m p - MvPolynomial.X 0 * homogenizeC m q)
+    ∃ (p q r : MvPolynomial (Fin 2) ℝ),
+      p.totalDegree ≤ m ∧ q.totalDegree ≤ m ∧ (r = 0 ∨ r.IsHomogeneous m) ∧
+      X.P = p + MvPolynomial.X 0 * r ∧ X.Q = q + MvPolynomial.X 1 * r ∧
+      H * ω.A = MvPolynomial.X 2 * homogenizeC m q + MvPolynomial.X 1 * homogenizeC m r ∧
+      H * ω.B = -(MvPolynomial.X 2 * homogenizeC m p + MvPolynomial.X 0 * homogenizeC m r) ∧
+      H * ω.C = MvPolynomial.X 1 * homogenizeC m p - MvPolynomial.X 0 * homogenizeC m q
 
 /-- Genuine `C¹` periodic orbit `γ : ℝ → ℝ × ℝ` of minimal period `T > 0` for `X`. -/
 def PlanarPolyVF.IsPeriodicOrbit (X : PlanarPolyVF) (T : ℝ) (γ : ℝ → ℝ × ℝ) : Prop :=
@@ -252,7 +247,7 @@ def PlanarPolyVF.IsLimitCycle (X : PlanarPolyVF) (T : ℝ) (γ : ℝ → ℝ × 
   ∃ U : Set (ℝ × ℝ), IsOpen U ∧ Set.range γ ⊆ U ∧
     ∀ T' γ', X.IsPeriodicOrbit T' γ' → Set.range γ' ⊆ U → Set.range γ' = Set.range γ
 
-/-- An *algebraic limit cycle* of `X`: a limit cycle lying on a nonzero invariant algebraic curve. -/
+/-- An *algebraic limit cycle* of `X`: a limit cycle lying on a nonzero invariant curve. -/
 def PlanarPolyVF.IsAlgebraicLimitCycle (X : PlanarPolyVF) (T : ℝ) (γ : ℝ → ℝ × ℝ) : Prop :=
   X.IsLimitCycle T γ ∧
   ∃ (f K : MvPolynomial (Fin 2) ℝ),
