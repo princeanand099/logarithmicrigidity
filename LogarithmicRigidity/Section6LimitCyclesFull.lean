@@ -52,6 +52,18 @@ lemma contDiff_counterexampleV : ContDiff ℝ 1 counterexampleV := by
 lemma continuous_counterexampleV : Continuous counterexampleV :=
   contDiff_counterexampleV.continuous
 
+private lemma hasDerivAt_shift_right {f f' : ℝ → ℝ × ℝ} (a t : ℝ)
+    (hf : HasDerivAt f (f' (a + t)) (a + t)) :
+    HasDerivAt (fun s ↦ f (a + s)) (f' (a + t)) t := by
+  have h1 : HasDerivAt (fun s : ℝ ↦ a + s) 1 t := (hasDerivAt_id' t).const_add a
+  simpa only [Function.comp_def, one_smul] using hf.comp (f := fun s : ℝ ↦ a + s) t h1
+
+private lemma hasDerivAt_shift_left {f f' : ℝ → ℝ × ℝ} (a t : ℝ)
+    (hf : HasDerivAt f (f' (t + a)) (t + a)) :
+    HasDerivAt (fun s ↦ f (s + a)) (f' (t + a)) t := by
+  have h1 : HasDerivAt (fun s : ℝ ↦ s + a) 1 t := (hasDerivAt_id' t).add_const a
+  simpa only [Function.comp_def, one_smul] using hf.comp (f := fun s : ℝ ↦ s + a) t h1
+
 /-- On any closed ball `closedBall 0 R`, `counterexampleV` is bounded and Lipschitz. -/
 lemma counterexampleV_bound_and_lipschitz (R : ℝ) :
     ∃ (M K : NNReal),
@@ -594,11 +606,11 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
             have hwE : w ∈ E :=
               ⟨(uIcc_subset_uIcc left_mem_uIcc hu₀E.1) (by rw [uIcc_of_ge (le_of_lt hneg)]; exact hw),
                 le_of_eq hweq.symm⟩
-            have hmin := hu₀min hwE
+            have hmin : |u₀| ≤ |w| := hu₀min hwE
             have hw_ne : w ≠ u₀ := fun h ↦ by rw [h] at hweq; linarith
             have : |w| < |u₀| := by
               rw [abs_of_nonpos hw.2, abs_of_neg hneg]; linarith [lt_of_le_of_ne hw.1 hw_ne.symm]
-            linarith [hmin]
+            linarith
           · have hmem : r / 2 ∈ Icc (dist (γ (t₁ + 0)) q₀) (dist (γ (t₁ + u₀)) q₀) :=
               ⟨le_of_lt h0_lt, le_of_lt hgt⟩
             obtain ⟨w, hw, hweq⟩ := intermediate_value_Icc (le_of_lt hpos)
@@ -606,11 +618,11 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
             have hwE : w ∈ E :=
               ⟨(uIcc_subset_uIcc left_mem_uIcc hu₀E.1) (by rw [uIcc_of_le (le_of_lt hpos)]; exact hw),
                 le_of_eq hweq.symm⟩
-            have hmin := hu₀min hwE
+            have hmin : |u₀| ≤ |w| := hu₀min hwE
             have hw_ne : w ≠ u₀ := fun h ↦ by rw [h] at hweq; linarith
             have : |w| < |u₀| := by
               rw [abs_of_nonneg hw.1, abs_of_pos hpos]; linarith [lt_of_le_of_ne hw.2 hw_ne]
-            linarith [hmin]
+            linarith
         · have hv_lt : |v| < |u₀| := by
             rcases le_total 0 u₀ with h0u | hu0
             · rw [uIcc_of_le h0u] at hv
@@ -627,8 +639,7 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
       have hmvt : ‖γ (t₁ + u₀) - γ (t₁ + 0)‖ ≤ MV * ‖u₀ - 0‖ := by
         refine Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (s := uIcc 0 u₀)
           (f := fun u ↦ γ (t₁ + u)) (f' := fun u ↦ counterexampleV (γ (t₁ + u)))
-          (fun u _ ↦ by
-            simpa using ((hγ (t₁ + u)).comp u ((hasDerivAt_id' u).const_add t₁)).hasDerivWithinAt)
+          (fun u _ ↦ (hasDerivAt_shift_right t₁ u (hγ (t₁ + u))).hasDerivWithinAt)
           (fun u hu ↦ le_of_lt (hball_B (hinside u hu)).2.2)
           (convex_uIcc 0 u₀) left_mem_uIcc right_mem_uIcc
       have hu₀_le : |u₀| ≤ τ := by
@@ -702,10 +713,8 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
       ((continuous_iff_continuousAt.mpr fun x ↦ (hγ x).continuousAt).comp
         (continuous_const.add continuous_id)).snd.continuousOn
     have hy_deriv : ∀ u : ℝ,
-        HasDerivAt (fun s ↦ (γ (t₁ + s)).2) (vecQ (γ (t₁ + u)).1 (γ (t₁ + u)).2) u := fun u ↦ by
-      have h1 : HasDerivAt (fun s ↦ γ (t₁ + s)) (counterexampleV (γ (t₁ + u))) u := by
-        simpa using (hγ (t₁ + u)).comp u ((hasDerivAt_id' u).const_add t₁)
-      exact h1.snd
+        HasDerivAt (fun s ↦ (γ (t₁ + s)).2) (vecQ (γ (t₁ + u)).1 (γ (t₁ + u)).2) u := fun u ↦
+      (hasDerivAt_shift_right t₁ u (hγ (t₁ + u))).snd
     have hex_s : ∃ s ∈ Icc (-τ) τ, (γ (t₁ + s)).2 = q₂.2 := by
       rcases hQ_pos_or_neg with hpos | hneg
       · have hhi : (γ t₁).2 + cQ * τ ≤ (γ (t₁ + τ)).2 := by
@@ -864,11 +873,11 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
             have hwE : w ∈ E :=
               ⟨(uIcc_subset_uIcc left_mem_uIcc hu₀E.1) (by rw [uIcc_of_ge (le_of_lt hneg)]; exact hw),
                 le_of_eq hweq.symm⟩
-            have hmin := hu₀min hwE
+            have hmin : |u₀| ≤ |w| := hu₀min hwE
             have hw_ne : w ≠ u₀ := fun h ↦ by rw [h] at hweq; linarith
             have : |w| < |u₀| := by
               rw [abs_of_nonpos hw.2, abs_of_neg hneg]; linarith [lt_of_le_of_ne hw.1 hw_ne.symm]
-            linarith [hmin]
+            linarith
           · have hmem : r / 2 ∈ Icc (dist (γ (t₁ + 0)) q₀) (dist (γ (t₁ + u₀)) q₀) :=
               ⟨le_of_lt h0_lt, le_of_lt hgt⟩
             obtain ⟨w, hw, hweq⟩ := intermediate_value_Icc (le_of_lt hpos)
@@ -876,11 +885,11 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
             have hwE : w ∈ E :=
               ⟨(uIcc_subset_uIcc left_mem_uIcc hu₀E.1) (by rw [uIcc_of_le (le_of_lt hpos)]; exact hw),
                 le_of_eq hweq.symm⟩
-            have hmin := hu₀min hwE
+            have hmin : |u₀| ≤ |w| := hu₀min hwE
             have hw_ne : w ≠ u₀ := fun h ↦ by rw [h] at hweq; linarith
             have : |w| < |u₀| := by
               rw [abs_of_nonneg hw.1, abs_of_pos hpos]; linarith [lt_of_le_of_ne hw.2 hw_ne]
-            linarith [hmin]
+            linarith
         · have hv_lt : |v| < |u₀| := by
             rcases le_total 0 u₀ with h0u | hu0
             · rw [uIcc_of_le h0u] at hv
@@ -897,8 +906,7 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
       have hmvt : ‖γ (t₁ + u₀) - γ (t₁ + 0)‖ ≤ MV * ‖u₀ - 0‖ := by
         refine Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (s := uIcc 0 u₀)
           (f := fun u ↦ γ (t₁ + u)) (f' := fun u ↦ counterexampleV (γ (t₁ + u)))
-          (fun u _ ↦ by
-            simpa using ((hγ (t₁ + u)).comp u ((hasDerivAt_id' u).const_add t₁)).hasDerivWithinAt)
+          (fun u _ ↦ (hasDerivAt_shift_right t₁ u (hγ (t₁ + u))).hasDerivWithinAt)
           (fun u hu ↦ le_of_lt (hball_B (hinside u hu)).2.2)
           (convex_uIcc 0 u₀) left_mem_uIcc right_mem_uIcc
       have hu₀_le : |u₀| ≤ τ := by
@@ -972,10 +980,8 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
       ((continuous_iff_continuousAt.mpr fun x ↦ (hγ x).continuousAt).comp
         (continuous_const.add continuous_id)).fst.continuousOn
     have hx_deriv : ∀ u : ℝ,
-        HasDerivAt (fun s ↦ (γ (t₁ + s)).1) (vecP (γ (t₁ + u)).1 (γ (t₁ + u)).2) u := fun u ↦ by
-      have h1 : HasDerivAt (fun s ↦ γ (t₁ + s)) (counterexampleV (γ (t₁ + u))) u := by
-        simpa using (hγ (t₁ + u)).comp u ((hasDerivAt_id' u).const_add t₁)
-      exact h1.fst
+        HasDerivAt (fun s ↦ (γ (t₁ + s)).1) (vecP (γ (t₁ + u)).1 (γ (t₁ + u)).2) u := fun u ↦
+      (hasDerivAt_shift_right t₁ u (hγ (t₁ + u))).fst
     have hex_s : ∃ s ∈ Icc (-τ) τ, (γ (t₁ + s)).1 = q₂.1 := by
       rcases hP_pos_or_neg with hpos | hneg
       · have hhi : (γ t₁).1 + cP * τ ≤ (γ (t₁ + τ)).1 := by
@@ -1083,7 +1089,6 @@ lemma periodicOrbit_and_open_nbhd_on_quartic (p₀ : ℝ × ℝ) (hp₀ : p₀ �
       IsOpen V ∧ Set.range γ ⊆ V ∧ V ∩ quarticRealSet = Set.range γ := by
   classical
   obtain ⟨γ, hγ0, hγD, hγS⟩ := exists_global_orbit_on_quartic p₀ hp₀
-  -- 1. By compactness of `quarticRealSet`, extract a convergent subsequence `γ (φ k) → q₀ ∈ S`.
   obtain ⟨q₀, hq₀S, φ, hφ_mono, hφ_lim⟩ :=
     quartic_real_compact.tendsto_subseq (x := fun n : ℕ ↦ γ (n : ℝ)) (fun n ↦ hγS n)
   obtain ⟨W, τ, hW_open, hq₀W, hτ_pos, hτ_lt, hcross⟩ := local_box_orbit_crossing q₀ hq₀S
@@ -1103,13 +1108,12 @@ lemma periodicOrbit_and_open_nbhd_on_quartic (p₀ : ℝ × ℝ) (hp₀ : p₀ �
   let T₀ : ℝ := (φ (k₀ + 1) : ℝ) - ((φ k₀ : ℝ) + s)
   have hT₀_pos : 0 < T₀ := by linarith [hs.2]
   have hper₀ : ∀ t, γ (t + T₀) = γ t := by
-    have h1 : ∀ t, HasDerivAt (fun u ↦ γ (u + T₀)) (counterexampleV (γ (t + T₀))) t := fun t ↦ by
-      simpa using (hγD (t + T₀)).comp t ((hasDerivAt_id' t).add_const T₀)
+    have h1 : ∀ t, HasDerivAt (fun u ↦ γ (u + T₀)) (counterexampleV (γ (t + T₀))) t := fun t ↦
+      hasDerivAt_shift_left T₀ t (hγD (t + T₀))
     have heq : γ ((φ k₀ + s) + T₀) = γ (φ k₀ + s) := by
       have : (φ k₀ : ℝ) + s + T₀ = (φ (k₀ + 1) : ℝ) := by simp [T₀]
       rw [this, hseq]
     exact global_ode_unique h1 hγD heq
-  -- 2. Minimal period `T := sInf {t > 0 | γ t = γ 0}`.
   have hnsing0 : counterexampleV (γ 0) ≠ 0 := by
     intro h0
     have hP0 : vecP (γ 0).1 (γ 0).2 = 0 := congr_arg Prod.fst h0
@@ -1142,12 +1146,11 @@ lemma periodicOrbit_and_open_nbhd_on_quartic (p₀ : ℝ × ℝ) (hp₀ : p₀ �
     have hmem_cl : T ∈ closure Pset := csInf_mem_closure hP_ne hP_bdd
     exact hcl.closure_subset (closure_mono (fun _ ht ↦ ht.2) hmem_cl)
   have hperT : ∀ t, γ (t + T) = γ t := by
-    have h1 : ∀ t, HasDerivAt (fun u ↦ γ (u + T)) (counterexampleV (γ (t + T))) t := fun t ↦ by
-      simpa using (hγD (t + T)).comp t ((hasDerivAt_id' t).add_const T)
+    have h1 : ∀ t, HasDerivAt (fun u ↦ γ (u + T)) (counterexampleV (γ (t + T))) t := fun t ↦
+      hasDerivAt_shift_left T t (hγD (t + T))
     exact global_ode_unique (t₀ := 0) h1 hγD (by simpa using hγT)
   have hminT : ∀ s ∈ Ioo 0 T, γ s ≠ γ 0 := fun s hs hEq ↦
     not_le_of_gt hs.2 (csInf_le hP_bdd ⟨hs.1, hEq⟩)
-  -- 3. Construct open neighborhood `V` of `Set.range γ` with `V ∩ quarticRealSet = Set.range γ`.
   let W_of (q : ℝ × ℝ) : Set (ℝ × ℝ) :=
     if hq : q ∈ quarticRealSet then Classical.choose (local_box_orbit_crossing q hq) else ∅
   have hW_open' : ∀ q ∈ Set.range γ, IsOpen (W_of q) := by
@@ -1229,7 +1232,7 @@ private lemma floquet_pos_of_H1_pos {T' : ℝ} {γ' : ℝ → ℝ × ℝ}
       MeasureTheory.volume 0 T' := by
     apply ContinuousOn.intervalIntegrable
     unfold cofactorK; fun_prop (disch := assumption)
-  have hper0 : γ' T' = γ' 0 := by simpa using hperT' 0
+  have hper0 : γ' T' = γ' 0 := by have h := hperT' 0; rwa [zero_add] at h
   have hftc : ∫ t in (0 : ℝ)..T',
       (H1Scaled (γ' t).1 (γ' t).2 - 32000 * cofactorK (γ' t).1 (γ' t).2) = 0 := by
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hder hint_diff, hper0, sub_self]
@@ -1237,8 +1240,8 @@ private lemma floquet_pos_of_H1_pos {T' : ℝ} {γ' : ℝ → ℝ × ℝ}
       ∫ t in (0 : ℝ)..T', H1Scaled (γ' t).1 (γ' t).2 := by
     have hsub := intervalIntegral.integral_sub hint_H1 hint_K
     rw [hftc] at hsub
-    have hcm := intervalIntegral.integral_const_mul (32000 : ℝ)
-      (fun t ↦ cofactorK (γ' t).1 (γ' t).2)
+    have hcm := intervalIntegral.integral_const_mul (a := (0 : ℝ)) (b := T')
+      (μ := MeasureTheory.volume) (32000 : ℝ) (fun t ↦ cofactorK (γ' t).1 (γ' t).2)
     linarith
   have hpos_H1 : 0 < ∫ t in (0 : ℝ)..T', H1Scaled (γ' t).1 (γ' t).2 := by
     apply intervalIntegral.integral_pos hT'
@@ -1290,7 +1293,7 @@ private lemma floquet_pos_of_H2_pos {T' : ℝ} {γ' : ℝ → ℝ × ℝ}
       MeasureTheory.volume 0 T' := by
     apply ContinuousOn.intervalIntegrable
     unfold cofactorK; fun_prop (disch := assumption)
-  have hper0 : γ' T' = γ' 0 := by simpa using hperT' 0
+  have hper0 : γ' T' = γ' 0 := by have h := hperT' 0; rwa [zero_add] at h
   have hftc : ∫ t in (0 : ℝ)..T',
       (H2Scaled (γ' t).1 (γ' t).2 - 3200 * cofactorK (γ' t).1 (γ' t).2) = 0 := by
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hder hint_diff, hper0, sub_self]
@@ -1298,8 +1301,8 @@ private lemma floquet_pos_of_H2_pos {T' : ℝ} {γ' : ℝ → ℝ × ℝ}
       ∫ t in (0 : ℝ)..T', H2Scaled (γ' t).1 (γ' t).2 := by
     have hsub := intervalIntegral.integral_sub hint_H2 hint_K
     rw [hftc] at hsub
-    have hcm := intervalIntegral.integral_const_mul (3200 : ℝ)
-      (fun t ↦ cofactorK (γ' t).1 (γ' t).2)
+    have hcm := intervalIntegral.integral_const_mul (a := (0 : ℝ)) (b := T')
+      (μ := MeasureTheory.volume) (3200 : ℝ) (fun t ↦ cofactorK (γ' t).1 (γ' t).2)
     linarith
   have hpos_H2 : 0 < ∫ t in (0 : ℝ)..T', H2Scaled (γ' t).1 (γ' t).2 := by
     apply intervalIntegral.integral_pos hT'
@@ -1321,7 +1324,7 @@ private lemma mem_quarticRealSet_of_floquet_pos {T' : ℝ} {γ' : ℝ → ℝ ×
     exact h1.prodMk h2
   have hinv := quarticF_along_orbit_eq (a := 0) (b := T') (t₀ := 0)
     ⟨le_rfl, le_of_lt hT'⟩ (fun t _ ↦ (hγD t).hasDerivWithinAt) T' ⟨le_of_lt hT', le_rfl⟩
-  have hper0 : γ' T' = γ' 0 := by simpa using hperT' 0
+  have hper0 : γ' T' = γ' 0 := by have h := hperT' 0; rwa [zero_add] at h
   rw [hper0] at hinv
   have hexp_ne : Real.exp (∫ t in (0 : ℝ)..T', cofactorK (γ' t).1 (γ' t).2) - 1 ≠ 0 :=
     sub_ne_zero.mpr (ne_of_gt (Real.one_lt_exp_iff.mpr hpos))
@@ -1392,15 +1395,12 @@ theorem theorem_1_4_part2_counterexample_full :
   refine ⟨counterexampleForm, counterexampleVF_isForm13Nonzero,
     counterexampleVF_inducesSaturatedFoliation, counterexampleForm_all_nondicritical,
     quarticFMv_homog_irreducible, ?_⟩
-  -- Oval 1 through `p₁ = (-1/2, 0)` on `{f = 0, x < 0}`:
   have hp₁ : (-(1 : ℝ) / 2, (0 : ℝ)) ∈ quarticRealSet := lemma_6_1_quartic_geometry.2.2.2.1
   obtain ⟨T₁, γ₁, V₁, hγ₁0, hγ₁S, hper₁, hV₁_open, hV₁_sub, hV₁_inter⟩ :=
     periodicOrbit_and_open_nbhd_on_quartic (-(1 : ℝ) / 2, 0) hp₁
-  -- Oval 2 through `p₂ = (1, ystar)` on `{f = 0, x > 0}`:
   obtain ⟨ystar, hystar0, _, hp₂⟩ := lemma_6_1_quartic_geometry.2.2.2.2
   obtain ⟨T₂, γ₂, V₂, hγ₂0, hγ₂S, hper₂, hV₂_open, hV₂_sub, hV₂_inter⟩ :=
     periodicOrbit_and_open_nbhd_on_quartic (1, ystar) hp₂
-  -- Sign invariance: `γ₁` stays in `x < 0` and `γ₂` stays in `x > 0` because `f(0, y) > 0`.
   have hγ₁_neg : ∀ t, (γ₁ t).1 < 0 := by
     have hcont : Continuous (fun t ↦ (γ₁ t).1) :=
       continuous_iff_continuousAt.mpr fun t ↦ (hper₁.2.1 t).continuousAt
@@ -1413,7 +1413,10 @@ theorem theorem_1_4_part2_counterexample_full :
         ⟨0, left_mem_uIcc, rfl⟩ ⟨t, right_mem_uIcc, rfl⟩ ⟨le_of_lt h0, hle⟩
     rcases h0mem with ⟨s, _, hs0⟩
     have hfpos := lemma_6_1_quartic_geometry.2.2.1 (γ₁ s).2
-    have hfs : quarticF 0 (γ₁ s).2 = 0 := by rw [← hs0]; exact hγ₁S s
+    have hfs : quarticF 0 (γ₁ s).2 = 0 := by
+      have h := hγ₁S s
+      change quarticF (γ₁ s).1 (γ₁ s).2 = 0 at h
+      rwa [hs0] at h
     linarith
   have hγ₂_pos : ∀ t, 0 < (γ₂ t).1 := by
     have hcont : Continuous (fun t ↦ (γ₂ t).1) :=
@@ -1427,16 +1430,18 @@ theorem theorem_1_4_part2_counterexample_full :
         ⟨t, right_mem_uIcc, rfl⟩ ⟨0, left_mem_uIcc, rfl⟩ ⟨hle', le_of_lt h0⟩
     rcases h0mem with ⟨s, _, hs0⟩
     have hfpos := lemma_6_1_quartic_geometry.2.2.1 (γ₂ s).2
-    have hfs : quarticF 0 (γ₂ s).2 = 0 := by rw [← hs0]; exact hγ₂S s
+    have hfs : quarticF 0 (γ₂ s).2 = 0 := by
+      have h := hγ₂S s
+      change quarticF (γ₂ s).1 (γ₂ s).2 = 0 at h
+      rwa [hs0] at h
     linarith
-  -- Helper: two global solutions agreeing at one time have the same range.
   have hsame_range : ∀ {γ γ' : ℝ → ℝ × ℝ},
       (∀ t, HasDerivAt γ (counterexampleV (γ t)) t) →
       (∀ t, HasDerivAt γ' (counterexampleV (γ' t)) t) →
       ∀ t₀, γ' 0 = γ t₀ → Set.range γ' = Set.range γ := by
     intro γ γ' hD hD' t₀ heq
     have hshift : ∀ t, HasDerivAt (fun s ↦ γ (s + t₀)) (counterexampleV (γ (t + t₀))) t :=
-      fun t ↦ by simpa using (hD (t + t₀)).comp t ((hasDerivAt_id' t).add_const t₀)
+      fun t ↦ hasDerivAt_shift_left t₀ t (hD (t + t₀))
     have hall : ∀ t, γ' t = γ (t + t₀) :=
       global_ode_unique (t₀ := 0) hD' hshift (by simpa using heq)
     ext p
@@ -1444,10 +1449,9 @@ theorem theorem_1_4_part2_counterexample_full :
     constructor
     · rintro ⟨t, rfl⟩; exact ⟨t + t₀, (hall t).symm⟩
     · rintro ⟨t, rfl⟩; exact ⟨t - t₀, by rw [hall, sub_add_cancel]⟩
-  -- Isolation of `γ₁`:
   have hLC₁ : counterexampleVF.IsLimitCycle T₁ γ₁ := by
     refine ⟨hper₁, V₁ ∩ {p : ℝ × ℝ | 0 < H1Scaled p.1 p.2}, ?_, ?_, ?_⟩
-    · exact hV₁_open.inter (isOpen_Ioi.preimage (by unfold H1Scaled cofactorK vecP vecQ; fun_prop))
+    · exact hV₁_open.inter (isOpen_lt continuous_const (by unfold H1Scaled cofactorK vecP vecQ; fun_prop))
     · rintro p ⟨t, rfl⟩
       exact ⟨hV₁_sub ⟨t, rfl⟩, prop_6_3_and_theorem_1_4_part2.1 _ _ (hγ₁S t) (hγ₁_neg t)⟩
     · intro T' γ' hper' hsub'
@@ -1465,10 +1469,9 @@ theorem theorem_1_4_part2_counterexample_full :
           have h1 := hper'.2.1 t; have h2 := hper'.2.2.1 t
           rw [counterexampleVF_evalAt] at h1 h2; exact h1.prodMk h2)
         t₀ ht₀.symm
-  -- Isolation of `γ₂`:
   have hLC₂ : counterexampleVF.IsLimitCycle T₂ γ₂ := by
     refine ⟨hper₂, V₂ ∩ {p : ℝ × ℝ | 0 < H2Scaled p.1 p.2}, ?_, ?_, ?_⟩
-    · exact hV₂_open.inter (isOpen_Ioi.preimage (by unfold H2Scaled cofactorK vecP vecQ; fun_prop))
+    · exact hV₂_open.inter (isOpen_lt continuous_const (by unfold H2Scaled cofactorK vecP vecQ; fun_prop))
     · rintro p ⟨t, rfl⟩
       exact ⟨hV₂_sub ⟨t, rfl⟩, prop_6_3_and_theorem_1_4_part2.2.1 _ _ (hγ₂S t) (hγ₂_pos t)⟩
     · intro T' γ' hper' hsub'
@@ -1486,7 +1489,6 @@ theorem theorem_1_4_part2_counterexample_full :
           have h1 := hper'.2.1 t; have h2 := hper'.2.2.1 t
           rw [counterexampleVF_evalAt] at h1 h2; exact h1.prodMk h2)
         t₀ ht₀.symm
-  -- Assemble hyperbolicity + algebraic invariance for both ovals:
   let KMv : MvPolynomial (Fin 2) ℝ := cofactorK (MvPolynomial.X 0) (MvPolynomial.X 1)
   have hK_eval : ∀ x y : ℝ, MvPolynomial.eval ![x, y] KMv = cofactorK x y := fun x y ↦ by
     simp [KMv, cofactorK]
