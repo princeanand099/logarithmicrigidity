@@ -106,7 +106,6 @@ lemma shiftX1_mul {d₁ d₂ : ℕ} (ζ : ℂ) (f g : MvPowerSeries (Fin 2) ℂ)
       simp only [↓reduceIte, mul_one, coeff_mul]
       simp_rw [Polynomial.coeff_mul, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul,
         Polynomial.coeff_X_pow]
-      rw [← Finset.sum_sigma']
       have hL_sum : ∑ x ∈ Finset.HasAntidiagonal.antidiagonal
             (Finsupp.single (0 : Fin 2) n + Finsupp.single 1 k), coeff x.1 f * coeff x.2 g =
           ∑ x ∈ (Finset.HasAntidiagonal.antidiagonal n).sigma
@@ -140,10 +139,9 @@ lemma shiftX1_mul {d₁ d₂ : ℕ} (ζ : ℂ) (f g : MvPowerSeries (Fin 2) ℂ)
             ext i; fin_cases i <;> simp [hab.1, hab.2]
           · simp
         · intro x _; congr 1 <;> ext i <;> fin_cases i <;> simp
-      rw [hL_sum]
-      refine Finset.sum_congr rfl fun ⟨⟨a, b⟩, ⟨c, d⟩⟩ hab ↦ ?_
-      rw [Finset.mem_sigma, Finset.HasAntidiagonal.mem_antidiagonal,
-        Finset.HasAntidiagonal.mem_antidiagonal] at hab
+      rw [hL_sum, Finset.sum_sigma]
+      refine Finset.sum_congr rfl fun ⟨a, b⟩ hab ↦ Finset.sum_congr rfl fun ⟨c, d⟩ hcd ↦ ?_
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hab hcd
       by_cases hc : c < a + d₁ + 1
       · rw [Finset.sum_eq_single c (fun x _ hx ↦ by simp [hx.symm]) (fun hm ↦ by simp at hm; omega)]
         simp only [↓reduceIte, mul_one]
@@ -173,6 +171,7 @@ lemma shiftX1_mul {d₁ d₂ : ℕ} (ζ : ℂ) (f g : MvPowerSeries (Fin 2) ℂ)
       rw [Polynomial.coeff_mul]
       refine Finset.sum_eq_zero fun cd hcd ↦ ?_
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hcd
+      simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
       have hcases : (ab.1 + d₁ + 1 ≤ cd.1) ∨ (ab.2 + d₂ + 1 ≤ cd.2) := by omega
       rcases hcases with h1 | h2
       · have h0 : (∑ x ∈ Finset.range (ab.1 + d₁ + 1),
@@ -191,7 +190,17 @@ lemma shiftX1_mul {d₁ d₂ : ℕ} (ζ : ℂ) (f g : MvPowerSeries (Fin 2) ℂ)
         ((polyAt d₁ f ab.1).comp (Polynomial.X + Polynomial.C ζ) *
          (polyAt d₂ g ab.2).comp (Polynomial.X + Polynomial.C ζ)).coeff (e 1) := by
     simp_rw [Polynomial.coeff_mul, coeff_shiftX1]
-    rw [← Finset.sum_sigma']
+    have hsig :
+        (∑ x ∈ (Finset.HasAntidiagonal.antidiagonal (e 0)).sigma
+            (fun _ ↦ Finset.HasAntidiagonal.antidiagonal (e 1)),
+          ((polyAt d₁ f x.1.1).comp (Polynomial.X + Polynomial.C ζ)).coeff x.2.1 *
+          ((polyAt d₂ g x.1.2).comp (Polynomial.X + Polynomial.C ζ)).coeff x.2.2) =
+        ∑ ab ∈ Finset.HasAntidiagonal.antidiagonal (e 0),
+          ∑ cd ∈ Finset.HasAntidiagonal.antidiagonal (e 1),
+            ((polyAt d₁ f ab.1).comp (Polynomial.X + Polynomial.C ζ)).coeff cd.1 *
+            ((polyAt d₂ g ab.2).comp (Polynomial.X + Polynomial.C ζ)).coeff cd.2 :=
+      Finset.sum_sigma _ _ _
+    rw [← hsig]
     refine Finset.sum_bij (fun x _ ↦ ⟨(x.1 0, x.2 0), (x.1 1, x.2 1)⟩) ?_ ?_ ?_ ?_
     · intro x hx
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
@@ -264,11 +273,14 @@ lemma psDeriv1_shiftX1 (ζ : ℂ) (d : ℕ) (f : MvPowerSeries (Fin 2) ℂ)
     simp only [polyAt, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul,
       Polynomial.coeff_X_pow, coeff_psDeriv]
     by_cases hk : k < e 0 + d + 1
-    · rw [Finset.sum_eq_single k (fun b _ hb ↦ by simp [hb.symm]) (fun hm ↦ by simp at hm; omega)]
+    · conv_rhs =>
+        rw [Finset.sum_eq_single k (fun b _ hb ↦ by simp [hb.symm])
+          (fun hm ↦ by simp at hm; omega)]
       simp only [↓reduceIte, mul_one]
       by_cases hk1 : k + 1 < e 0 + d + 1
-      · rw [Finset.sum_eq_single (k + 1) (fun b _ hb ↦ by simp [hb.symm])
-          (fun hm ↦ by simp at hm; omega)]
+      · conv_lhs =>
+          rw [Finset.sum_eq_single (k + 1) (fun b _ hb ↦ by simp [hb.symm])
+            (fun hm ↦ by simp at hm; omega)]
         simp only [↓reduceIte, mul_one]
         have hadd : Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single 1 k + Finsupp.single 1 1 =
             Finsupp.single 0 (e 0) + Finsupp.single 1 (k + 1) := by
@@ -334,7 +346,8 @@ lemma shiftX1_mvPolyToPowerSeries (ζ : ℂ) (d : ℕ) (P : MvPolynomial (Fin 2)
             have hne : m ≠ Finsupp.single (0 : Fin 2) (m 0) + Finsupp.single 1 k := by
               intro hEq
               have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq
-              simp [hk] at this
+              simp at this
+              exact hk this.symm
             have hc0 : coeff (Finsupp.single (0 : Fin 2) (m 0) + Finsupp.single 1 k)
                 (mvPolyToPowerSeries (MvPolynomial.monomial m c)) = 0 := by
               change (MvPolynomial.monomial m c).coeff _ = 0
@@ -348,7 +361,8 @@ lemma shiftX1_mvPolyToPowerSeries (ζ : ℂ) (d : ℕ) (P : MvPolynomial (Fin 2)
           have hne : m ≠ Finsupp.single (0 : Fin 2) n + Finsupp.single 1 k := by
             intro hEq
             have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
-            simp [hn] at this
+            simp at this
+            exact hn this.symm
           have hc0 : coeff (Finsupp.single (0 : Fin 2) n + Finsupp.single 1 k)
               (mvPolyToPowerSeries (MvPolynomial.monomial m c)) = 0 := by
             change (MvPolynomial.monomial m c).coeff _ = 0
@@ -381,16 +395,21 @@ lemma shiftX1_mvPolyToPowerSeries (ζ : ℂ) (d : ℕ) (P : MvPolynomial (Fin 2)
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [Polynomial.C_mul, Polynomial.C_mul, Polynomial.C_pow, Polynomial.C_eq_natCast]
       ring
-    have hterm : ∀ j : ℕ, MvPolynomial.C c * MvPolynomial.X 0 ^ (m 0) *
+    have hterm : ∀ j : ℕ, MvPolynomial.C c * (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) ^ (m 0) *
         (MvPolynomial.C (((m 1).choose j : ℂ) * ζ ^ (m 1 - j)) * MvPolynomial.X 1 ^ j) =
-        MvPolynomial.monomial (Finsupp.single 0 (m 0) + Finsupp.single 1 j)
+        MvPolynomial.monomial (Finsupp.single (0 : Fin 2) (m 0) + Finsupp.single 1 j)
           (c * (((m 1).choose j : ℂ) * ζ ^ (m 1 - j))) := by
       intro j
-      simp only [MvPolynomial.X, ← MvPolynomial.monomial_zero', MvPolynomial.monomial_pow,
-        MvPolynomial.monomial_mul_monomial]
-      congr 1
-      · ext i; fin_cases i <;> simp
-      · ring
+      ext a
+      rw [mul_assoc, mul_left_comm ((MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) ^ m 0),
+        ← mul_assoc, ← MvPolynomial.C_mul, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial]
+      have hX : ((MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) ^ m 0 * MvPolynomial.X 1 ^ j).coeff a =
+          if Finsupp.single (0 : Fin 2) (m 0) + Finsupp.single 1 j = a then 1 else 0 := by
+        rw [MvPolynomial.X, MvPolynomial.X, MvPolynomial.monomial_pow, MvPolynomial.monomial_pow,
+          MvPolynomial.monomial_mul_monomial, one_pow, one_pow, one_mul,
+          MvPolynomial.coeff_monomial]
+        congr 1; ext i; fin_cases i <;> simp
+      rw [hX]; split_ifs <;> simp
     by_cases hn : e 0 = m 0
     · simp only [hn, ↓reduceIte]
       rw [Polynomial.mul_comp, Polynomial.C_comp, Polynomial.X_pow_comp, hexp_p,
@@ -599,6 +618,7 @@ lemma blow_subst_shiftX1_eq (g : MvPowerSeries (Fin 2) ℂ) (ν : ℕ)
         · rw [Finset.sum_sigma']
           refine Finset.sum_congr rfl fun p hp ↦ ?_
           rw [Finset.mem_sigma, Finset.mem_range, Finset.mem_range] at hp
+          dsimp only at hp
           set d := Finsupp.single (0 : Fin 2) (p.1 + ν - p.2) + Finsupp.single 1 p.2
           rw [fin2_finsupp_prod d (fun s m ↦ (Φ₁ s) ^ m) (fun _ ↦ pow_zero _)]
           simp only [Φ₁, Matrix.cons_val_zero, Matrix.cons_val_one, mul_pow]
@@ -610,12 +630,15 @@ lemma blow_subst_shiftX1_eq (g : MvPowerSeries (Fin 2) ℂ) (ν : ℕ)
           rw [hd01, hd1]
           simp only [Finsupp.single_apply, Fin.isValue, ↓reduceIte,
             show p.1 + ν ≤ n by omega, smul_eq_mul]
-          congr 1; congr 1
-          ext i; fin_cases i <;> simp <;> omega
+          have hsub_n : Finsupp.single (0 : Fin 2) n - Finsupp.single 0 (p.1 + ν) =
+              Finsupp.single 0 (n - ν - p.1) := by
+            ext i; fin_cases i <;> simp <;> omega
+          rw [hsub_n]
         · intro p₁ hp₁ p₂ hp₂ hEq
           rcases p₁ with ⟨a₁, b₁⟩
           rcases p₂ with ⟨a₂, b₂⟩
           rw [Finset.mem_coe, Finset.mem_sigma, Finset.mem_range, Finset.mem_range] at hp₁ hp₂
+          dsimp only at hp₁ hp₂
           have h1 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq
           have h0 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
           simp at h0 h1
@@ -682,8 +705,10 @@ lemma blow_subst_shiftX1_eq (g : MvPowerSeries (Fin 2) ℂ) (ν : ℕ)
             rw [coeff_X0_pow_mul']
             simp only [Finsupp.single_apply, Fin.isValue, ↓reduceIte, show m ≤ n - ν by omega,
               smul_eq_mul]
-            congr 1; congr 1
-            ext i; fin_cases i <;> simp
+            have hsub_m : Finsupp.single (0 : Fin 2) (n - ν) - Finsupp.single 0 m =
+                Finsupp.single 0 (n - ν - m) := by
+              ext i; fin_cases i <;> simp
+            rw [hsub_m]
           rw [Finset.sum_congr rfl hterm_eq]
           set P := polyAt ν gTilde m
           have hP_comp : P.comp (Polynomial.X + Polynomial.C ζ) =
@@ -695,6 +720,7 @@ lemma blow_subst_shiftX1_eq (g : MvPowerSeries (Fin 2) ℂ) (ν : ℕ)
               refine ⟨by omega, fun k hk ↦ ?_⟩
               rw [Finset.mem_range] at hk
               exact le_trans (Polynomial.natDegree_C_mul_X_pow_le _ k) (by omega))]
+            simp_rw [Polynomial.monomial_eq_C_mul_X]
             simp only [Polynomial.sum_comp, Polynomial.mul_comp, Polynomial.C_comp,
               Polynomial.X_pow_comp]
           rw [hP_comp]
@@ -707,9 +733,17 @@ lemma blow_subst_shiftX1_eq (g : MvPowerSeries (Fin 2) ℂ) (ν : ℕ)
               Polynomial.coeff_X_pow]
             rw [Finset.sum_eq_single k (fun b _ hb ↦ by simp [hb.symm])
               (fun hnot ↦ by simp at hnot; omega)]
-            simp only [↓reduceIte, mul_one, gTilde, Finsupp.add_apply, Finsupp.single_apply,
-              Fin.isValue, zero_ne_one, one_ne_zero, add_zero, zero_add]
-            simp only [show k ≤ m + ν by omega, ↓reduceIte]
+            simp only [↓reduceIte, mul_one]
+            change (if (Finsupp.single (0 : Fin 2) m + Finsupp.single 1 k : Fin 2 →₀ ℕ) 1 ≤
+                (Finsupp.single (0 : Fin 2) m + Finsupp.single 1 k : Fin 2 →₀ ℕ) 0 + ν then
+              coeff (Finsupp.single 0
+                ((Finsupp.single (0 : Fin 2) m + Finsupp.single 1 k : Fin 2 →₀ ℕ) 0 + ν -
+                  (Finsupp.single (0 : Fin 2) m + Finsupp.single 1 k : Fin 2 →₀ ℕ) 1) +
+                Finsupp.single 1
+                  ((Finsupp.single (0 : Fin 2) m + Finsupp.single 1 k : Fin 2 →₀ ℕ) 1)) g
+              else 0) = _
+            simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
+              zero_ne_one, one_ne_zero, add_zero, zero_add, show k ≤ m + ν by omega]
           rw [hPk]
           have hbin1 : ((Polynomial.X + Polynomial.C ζ) ^ k : Polynomial ℂ) =
               ∑ j ∈ Finset.range (m + ν + 1),
@@ -742,9 +776,9 @@ lemma blow_subst_shiftX1_eq (g : MvPowerSeries (Fin 2) ℂ) (ν : ℕ)
             ring
           rw [hbin1, hbin2]
           simp_rw [Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-          rw [map_sum, Finset.sum_mul, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [Finset.sum_eq_single j (fun b _ hb ↦ by simp [hb.symm]) (fun hnot ↦ by contradiction)]
+          rw [map_sum, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun j hj ↦ ?_
+          rw [Finset.sum_eq_single j (fun b _ hb ↦ by simp [hb.symm]) (fun hnot ↦ absurd hj hnot)]
           simp only [↓reduceIte, mul_one, coeff_C_mul]
           ring
         · intro p₁ _ p₂ _ hEq
@@ -953,11 +987,11 @@ lemma coeff_eq_zero_of_blowX_pow_dvd {P : MvPolynomial (Fin 2) ℂ} {k : ℕ}
           (MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 0 * MvPolynomial.X 1]) =
           MvPolynomial.aeval ![X 0, X 0 * X 1] := by
         apply MvPolynomial.algHom_ext
-        intro i; fin_cases i
-        · change mvPolyToPSAlgHom (MvPolynomial.X 0) = X 0
-          exact hX0
-        · change mvPolyToPSAlgHom (MvPolynomial.X 0 * MvPolynomial.X 1) = X 0 * X 1
-          rw [map_mul, hX0, hX1]
+        intro i
+        simp only [AlgHom.comp_apply, MvPolynomial.aeval_X]
+        fin_cases i
+        · simpa using hX0
+        · simp only [Matrix.cons_val_one, map_mul, hX0, hX1]
       exact (congr_arg (fun f : MvPolynomial (Fin 2) ℂ →ₐ[ℂ] MvPowerSeries (Fin 2) ℂ ↦ f P) hcomp).symm
     rw [hL, h]
     change mvPolyToPSAlgHom (MvPolynomial.X 0 ^ k * Q) = _
@@ -971,8 +1005,13 @@ lemma coeff_eq_zero_of_blowX_pow_dvd {P : MvPolynomial (Fin 2) ℂ} {k : ℕ}
         one_ne_zero, add_zero]
       simp only [totalDeg] at hd; omega
     rw [ite_eq_right_iff.mpr (fun h' ↦ absurd h' hlt)]
-  have hL0 := blowX_factor (mvPolyToPowerSeries P) 0 (fun _ h0 ↦ absurd h0 (Nat.not_lt_zero _))
-  dsimp only at hL0
+  have hL0 : subst ![X 0, X 0 * X 1] (mvPolyToPowerSeries P) =
+      X 0 ^ 0 * MvPowerSeries.mk (fun e ↦
+        if e 1 ≤ e 0 + 0 then
+          coeff (Finsupp.single 0 (e 0 + 0 - e 1) + Finsupp.single 1 (e 1))
+            (mvPolyToPowerSeries P)
+        else 0) :=
+    blowX_factor (mvPolyToPowerSeries P) 0 (fun _ h0 ↦ absurd h0 (Nat.not_lt_zero _))
   rw [pow_zero, one_mul] at hL0
   have hL := congr_arg (coeff e₀) hL0
   rw [hL, hR] at h1

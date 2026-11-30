@@ -76,7 +76,7 @@ lemma pderiv_fmMv {m : ℕ} (_hm : 2 ≤ m) (x y : ℂ) :
       show MvPolynomial.pderiv (0 : Fin 2) (2 : MvPolynomial (Fin 2) ℂ) = 0 from
         by rw [show (2 : MvPolynomial (Fin 2) ℂ) = MvPolynomial.C 2 from rfl,
           MvPolynomial.pderiv_C]]
-    simp only [smul_eq_mul, nsmul_eq_mul, Nat.add_sub_cancel, mul_one, mul_zero, zero_mul,
+    simp only [smul_eq_mul, nsmul_eq_mul, Nat.add_sub_cancel, mul_one, mul_zero,
       sub_zero, add_zero]
   have h1 : MvPolynomial.pderiv (1 : Fin 2) (fmMv m) =
       -((m : MvPolynomial (Fin 2) ℂ) * MvPolynomial.X 1 ^ (m - 1)) +
@@ -89,7 +89,7 @@ lemma pderiv_fmMv {m : ℕ} (_hm : 2 ≤ m) (x y : ℂ) :
       show MvPolynomial.pderiv (1 : Fin 2) (2 : MvPolynomial (Fin 2) ℂ) = 0 from
         by rw [show (2 : MvPolynomial (Fin 2) ℂ) = MvPolynomial.C 2 from rfl,
           MvPolynomial.pderiv_C]]
-    simp only [smul_eq_mul, nsmul_eq_mul, Nat.add_sub_cancel, mul_one, mul_zero, zero_mul,
+    simp only [smul_eq_mul, nsmul_eq_mul, Nat.add_sub_cancel, mul_one, mul_zero,
       zero_sub, add_zero]
     push_cast; ring
   refine ⟨?_, ?_⟩
@@ -98,7 +98,7 @@ lemma pderiv_fmMv {m : ℕ} (_hm : 2 ≤ m) (x y : ℂ) :
       Matrix.cons_val_zero]
   · rw [h1]
     simp only [fmDy, map_add, map_neg, map_mul, map_pow, map_natCast, map_ofNat,
-      MvPolynomial.eval_X, Matrix.cons_val_one, Matrix.head_cons]
+      MvPolynomial.eval_X, Matrix.cons_val_one, Matrix.cons_val_zero]
     ring
 
 lemma div_pmMv_qmMv {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) (x y : ℂ) :
@@ -185,14 +185,12 @@ lemma div_pmMv_qmMv {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) (x y : ℂ) :
     rw [Derivation.leibniz, Derivation.leibniz_pow, Derivation.leibniz_pow,
       MvPolynomial.pderiv_X_of_ne (show (0 : Fin 2) ≠ 1 by decide),
       MvPolynomial.pderiv_X_self]
-    simp only [smul_eq_mul, nsmul_eq_mul, mul_zero, zero_mul, add_zero, mul_one,
-      Nat.add_sub_cancel]
+    simp only [smul_eq_mul, nsmul_eq_mul, mul_zero, add_zero, mul_one]
     ring
   simp only [map_add, map_sub, hpd0_C_mul, hpd1_C_mul, mul_assoc, hpd0_X0_pow, hpd0_X0_X1,
     hpd1_X0_X1, hpd1_X0_X1_sq]
   simp only [map_add, map_sub, map_neg, map_mul, map_pow, map_natCast, map_ofNat,
-    MvPolynomial.eval_C, MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.head_cons]
+    MvPolynomial.eval_C, MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one]
   have hcast : ((m - 1 : ℕ) : ℂ) = (m : ℂ) - 1 := by
     have : m - 1 + 1 = m := by omega
     have hc : (((m - 1 + 1 : ℕ) : ℂ)) = (m : ℂ) := by rw [this]
@@ -272,7 +270,7 @@ lemma linear_coeffs_mvShift (p : MvPolynomial (Fin 2) ℂ) (x₀ y₀ : ℂ) :
     | add a b ha hb => simp only [map_add, ha, hb]
     | mul_X a j ha =>
       simp only [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X, map_add, map_mul, ha]
-      fin_cases i <;> fin_cases j <;> simp <;> ring
+      fin_cases i <;> fin_cases j <;> simp
   refine ⟨?_, ?_, ?_⟩
   · rw [← coeff_zero_eq_constantCoeff]
     change pShift.coeff 0 = _
@@ -302,7 +300,7 @@ lemma fmPoly_special_ne_zero {m : ℕ} (hm : 2 ≤ m) :
     have h1 : (-(m : ℂ) / ((m + 1 : ℕ) : ℂ)) = ((-u : ℝ) : ℂ) := by
       dsimp [u]; push_cast; ring
     have h2 : ((m : ℂ) / (2 * ((m + 1 : ℕ) : ℂ))) = ((u / 2 : ℝ) : ℂ) := by
-      dsimp [u]; push_cast; field_simp [hm1C]; ring
+      dsimp [u]; push_cast; field_simp [hm1C]
     rw [h1, h2] at h0
     unfold fmPoly at h0
     push_cast at h0 ⊢
@@ -532,9 +530,7 @@ theorem foliationFm_smooth_sing_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : �
         coeff (Finsupp.single 1 1) (mvPolyToPowerSeries (MvPolynomial.aeval
           ![MvPolynomial.X 0 + MvPolynomial.C x₁, MvPolynomial.X 1 + MvPolynomial.C y₁]
           (qmMv m lam))) := by
-      rw [map_neg, neg_neg, hcb.2.1, hca.2.2]
-      change μ₁ + μ₂ = px + qy
-      rw [htr_eq]
+      rw [map_neg, neg_neg, hcb.2.1, hca.2.2, htr_eq]
       dsimp [μ₁, μ₂]; ring
     have hprod : μ₁ * μ₂ =
         (-(coeff (Finsupp.single 0 1) (-mvPolyToPowerSeries (MvPolynomial.aeval
@@ -549,9 +545,8 @@ theorem foliationFm_smooth_sing_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : �
         coeff (Finsupp.single 0 1) (mvPolyToPowerSeries (MvPolynomial.aeval
           ![MvPolynomial.X 0 + MvPolynomial.C x₁, MvPolynomial.X 1 + MvPolynomial.C y₁]
           (qmMv m lam))) := by
-      rw [map_neg, map_neg, neg_neg, neg_neg, hcb.2.1, hcb.2.2, hca.2.1, hca.2.2]
-      change μ₁ * μ₂ = px * qy - py * qx
-      rw [← hchar, htr_eq, hK_eq]
+      rw [map_neg, map_neg, neg_neg, neg_neg, hcb.2.1, hcb.2.2, hca.2.1, hca.2.2,
+        ← hchar, htr_eq, hK_eq]
       dsimp [μ₁, μ₂]; ring
     have hres : ∀ r s : ℕ, 1 ≤ r → 1 ≤ s → (s : ℂ) * μ₁ ≠ (r : ℂ) * μ₂ := by
       intro r s hr hs hEq
