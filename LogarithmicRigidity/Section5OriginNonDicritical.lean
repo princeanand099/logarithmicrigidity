@@ -146,8 +146,7 @@ private lemma pBlowMv_support_bound {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
           intro hEq; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq; simp at this; omega
         have hne2 : (0 : Fin 2 →₀ ℕ) ≠ e := by
           intro hEq; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq; simp at this; omega
-        simp only [Finsupp.smul_single, smul_eq_mul, mul_one, hne1, hne2, ↓reduceIte, sub_self,
-          mul_zero]
+        simp only [Finsupp.smul_single, smul_eq_mul, mul_one, hne1, hne2, ↓reduceIte, sub_self, mul_zero]
       have h2 : (MvPolynomial.X 0 *
           (MvPolynomial.C (-2 * ((m + 1 : ℕ) : ℂ)) * MvPolynomial.X 1 ^ m +
             MvPolynomial.C (lam : ℂ) *
@@ -215,8 +214,7 @@ private lemma qBlowMv_support_bound {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
           intro hEq; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq; simp at this; omega
         have hne2 : (0 : Fin 2 →₀ ℕ) ≠ e := by
           intro hEq; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq; simp at this; omega
-        simp only [Finsupp.smul_single, smul_eq_mul, mul_one, hne1, hne2, ↓reduceIte, sub_self,
-          mul_zero]
+        simp only [Finsupp.smul_single, smul_eq_mul, mul_one, hne1, hne2, ↓reduceIte, sub_self, mul_zero]
       have h2 : (MvPolynomial.X 0 *
           (MvPolynomial.C ((m + 1 : ℕ) : ℂ) * (1 + 2 * MvPolynomial.X 1 ^ (m + 1)) -
             MvPolynomial.C ((lam : ℂ) / (2 * ((m + 1 : ℕ) : ℂ))) *
@@ -600,10 +598,12 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         rw [← substAlgHom_apply hsubV0, map_add, substAlgHom_X, substAlgHom_apply]
         change subst ![X 0, 0] wζ + 0 = wζ
         rw [add_zero, subst_X0_only_self hwζ0 hwζ_only 0 (map_zero _)]
-    have h0 : subst ![X 0, 0] hRect = 0 := by
+    have h0 : subst (![X 0, 0] : Fin 2 → MvPowerSeries (Fin 2) ℂ) hRect = 0 := by
       rcases hX1_rect with ⟨u, hu⟩
-      rw [hu, ← substAlgHom_apply hsubV0, map_mul, substAlgHom_X]; simp
-    have h1 : subst ![X 0, 0] hRect = subst ![X 0, wζ] h := by
+      rw [hu, ← substAlgHom_apply hsubV0, map_mul, substAlgHom_X]
+      simp only [Matrix.cons_val_one, Matrix.cons_val_zero, zero_mul]
+    have h1 : subst (![X 0, 0] : Fin 2 → MvPowerSeries (Fin 2) ℂ) hRect =
+        subst ![X 0, wζ] h := by
       dsimp only [hRect]; rw [subst_comp_subst_apply hsubRect hsubV0, hcomp_fun]
     rw [← h1]; exact h0
 
@@ -857,10 +857,13 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         linear_combination hQm_sub + X 1 * hPm_sub
       rw [hPm_sub, hQ_s] at hsub_hk
       apply X0_pow_mul_cancel (k := m - 1 + ν)
-      have hpow1 : X 0 ^ (m - 1 + ν) = X 0 ^ (m - 1) * X 0 ^ ν := pow_add _ _ _
-      have hpow2 : X 0 ^ (m - 1) * X 0 ^ (ν - 1) * X 0 = X 0 ^ (m - 1 + ν) := by
+      have hpow1 : (X 0 : MvPowerSeries (Fin 2) ℂ) ^ (m - 1 + ν) =
+          X 0 ^ (m - 1) * X 0 ^ ν := pow_add _ _ _
+      have hpow2 : (X 0 : MvPowerSeries (Fin 2) ℂ) ^ (m - 1) * X 0 ^ (ν - 1) * X 0 =
+          X 0 ^ (m - 1 + ν) := by
         rw [mul_assoc, ← pow_succ, show ν - 1 + 1 = ν by omega, ← pow_add]
-      have hpow3 : X 0 * X 0 ^ ν * X 0 ^ (m - 2) = X 0 ^ (m - 1 + ν) := by
+      have hpow3 : (X 0 : MvPowerSeries (Fin 2) ℂ) * X 0 ^ ν * X 0 ^ (m - 2) =
+          X 0 ^ (m - 1 + ν) := by
         have : X 0 * X 0 ^ (m - 2) = X 0 ^ (m - 1) := by
           rw [← pow_succ', show m - 2 + 1 = m - 1 by omega]
         calc X 0 * X 0 ^ ν * X 0 ^ (m - 2) = (X 0 * X 0 ^ (m - 2)) * X 0 ^ ν := by ring
@@ -1120,10 +1123,13 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           linear_combination hPmV_sub + X 0 * hqV
         rw [hP_s, hqV] at hsub_hk
         apply X1_pow_mul_cancel (k := m - 1 + ν)
-        have hpow1 : X 1 ^ (m - 1 + ν) = X 1 ^ (m - 1) * X 1 ^ ν := pow_add _ _ _
-        have hpow2 : X 1 ^ (m - 1) * X 1 ^ (ν - 1) * X 1 = X 1 ^ (m - 1 + ν) := by
+        have hpow1 : (X 1 : MvPowerSeries (Fin 2) ℂ) ^ (m - 1 + ν) =
+            X 1 ^ (m - 1) * X 1 ^ ν := pow_add _ _ _
+        have hpow2 : (X 1 : MvPowerSeries (Fin 2) ℂ) ^ (m - 1) * X 1 ^ (ν - 1) * X 1 =
+            X 1 ^ (m - 1 + ν) := by
           rw [mul_assoc, ← pow_succ, show ν - 1 + 1 = ν by omega, ← pow_add]
-        have hpow3 : X 1 * X 1 ^ ν * X 1 ^ (m - 2) = X 1 ^ (m - 1 + ν) := by
+        have hpow3 : (X 1 : MvPowerSeries (Fin 2) ℂ) * X 1 ^ ν * X 1 ^ (m - 2) =
+            X 1 ^ (m - 1 + ν) := by
           have : X 1 * X 1 ^ (m - 2) = X 1 ^ (m - 1) := by
             rw [← pow_succ', show m - 2 + 1 = m - 1 by omega]
           calc X 1 * X 1 ^ ν * X 1 ^ (m - 2) = (X 1 * X 1 ^ (m - 2)) * X 1 ^ ν := by ring
