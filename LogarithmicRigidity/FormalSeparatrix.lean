@@ -737,13 +737,11 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
       intro j e he
       match j with
       | 0 =>
-        rw [picardSeq, picardSeq, map_add, map_add]
-        congr 1
-        exact coeff_subst_both_order_ge_two hφ (hseq0 (k + 1)) (hseq0 k) ih he
+        rw [picardSeq, picardSeq, map_add, map_add,
+          coeff_subst_both_order_ge_two hφ (hseq0 (k + 1)) (hseq0 k) ih he]
       | 1 =>
-        rw [picardSeq, picardSeq, map_add, map_add]
-        congr 1
-        exact coeff_subst_both_order_ge_two hψ (hseq0 (k + 1)) (hseq0 k) ih he
+        rw [picardSeq, picardSeq, map_add, map_add,
+          coeff_subst_both_order_ge_two hψ (hseq0 (k + 1)) (hseq0 k) ih he]
   have hstab_le : ∀ d₁ d₂ j e, totalDeg e ≤ d₁ → d₁ ≤ d₂ →
       coeff e (picardSeq φ ψ d₂ j) = coeff e (picardSeq φ ψ d₁ j) := by
     intro d₁ d₂ j e he hle
@@ -772,17 +770,15 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
   have hΦ_fixed0 : Φ 0 = X 0 + subst Φ φ := by
     ext e
     set d := totalDeg e
-    rw [hΦ_eq_seq (d + 1) 0 e (by omega), picardSeq, map_add, map_add]
-    congr 1
-    exact coeff_subst_both_order_ge_two hφ (hseq0 d) hΦ0
-      (fun j a ha ↦ (hΦ_eq_seq d j a ha).symm) (by omega)
+    rw [hΦ_eq_seq (d + 1) 0 e (by omega), picardSeq, map_add, map_add,
+      coeff_subst_both_order_ge_two hφ (hseq0 d) hΦ0
+        (fun j a ha ↦ (hΦ_eq_seq d j a ha).symm) (by omega)]
   have hΦ_fixed1 : Φ 1 = X 1 + subst Φ ψ := by
     ext e
     set d := totalDeg e
-    rw [hΦ_eq_seq (d + 1) 1 e (by omega), picardSeq, map_add, map_add]
-    congr 1
-    exact coeff_subst_both_order_ge_two hψ (hseq0 d) hΦ0
-      (fun j a ha ↦ (hΦ_eq_seq d j a ha).symm) (by omega)
+    rw [hΦ_eq_seq (d + 1) 1 e (by omega), picardSeq, map_add, map_add,
+      coeff_subst_both_order_ge_two hψ (hseq0 d) hΦ0
+        (fun j a ha ↦ (hΦ_eq_seq d j a ha).symm) (by omega)]
   have hsubΦ := hasSubst_of_constantCoeff_zero hΦ0
   let Ψ : Fin 2 → MvPowerSeries (Fin 2) ℂ := ![X 0 - φ, X 1 - ψ]
   have hΨ0 : ∀ j, constantCoeff (Ψ j) = 0 := by
