@@ -149,7 +149,7 @@ lemma psDeriv_mul (i : Fin 2) (p q : MvPowerSeries (Fin 2) ℂ) :
       have hj := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f j) hx.1
       by_cases hji : j = i
       · subst hji; simp at hj ⊢; omega
-      · simp [hji] at hj ⊢; exact hj
+      · simpa [hji] using hj
     · intro x _
       ext j <;> simp
     · intro x hx
@@ -182,7 +182,7 @@ lemma psDeriv_mul (i : Fin 2) (p q : MvPowerSeries (Fin 2) ℂ) :
       have hj := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f j) hx.1
       by_cases hji : j = i
       · subst hji; simp at hj ⊢; omega
-      · simp [hji] at hj ⊢; exact hj
+      · simpa [hji] using hj
     · intro x _
       ext j <;> simp
     · intro x hx
@@ -376,7 +376,7 @@ theorem psDeriv_subst (Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ)
   set N := totalDeg n + 1
   have hdeg_ni : totalDeg (n + Finsupp.single i 1) = N := by
     rw [totalDeg_add]
-    fin_cases i <;> simp [totalDeg, N] <;> omega
+    fin_cases i <;> simp [totalDeg, N]
   have hL : coeff n (psDeriv i (subst Φ g)) = coeff n (psDeriv i (subst Φ (truncPS N g))) := by
     rw [coeff_psDeriv, coeff_psDeriv, coeff_subst_truncPS Φ hΦ N g (le_of_eq hdeg_ni)]
   have hR0 : coeff n (subst Φ (psDeriv 0 g) * psDeriv i (Φ 0)) =
@@ -556,7 +556,8 @@ theorem isNonDicriticalGerm_of_equiv
       have hchain0 := psDeriv_subst Φ hΦ 0 g
       have hchain1 := psDeriv_subst Φ hΦ 1 g
       have he_eq : e (a * psDeriv 1 g - b * psDeriv 0 g) = e (g * k) := congr_arg e hk
-      simp only [map_sub, map_mul, he_apply] at he_eq
+      rw [map_sub, map_mul, map_mul, map_mul] at he_eq
+      simp only [he_apply] at he_eq
       rw [he_apply, he_apply, hchain0, hchain1]
       calc (psDeriv 0 (Φ 0) * subst Φ a + psDeriv 0 (Φ 1) * subst Φ b) *
             (subst Φ (psDeriv 0 g) * psDeriv 1 (Φ 0) + subst Φ (psDeriv 1 g) * psDeriv 1 (Φ 1)) -
