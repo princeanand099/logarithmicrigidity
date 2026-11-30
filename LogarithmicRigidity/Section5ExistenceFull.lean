@@ -22,8 +22,8 @@ This module builds the **100% unconditional, zero-custom-axiom** proof of
    Proves `IsReal`, `IsSaturated` (for `lam ≠ 0`), and `IsInvariantCurve (FmHom m)`.
 3. **Non-dicriticality along `C_m`**:
    - On `L_∞`: `Sing(ℱ_m(λ)) ∩ C_m ∩ L_∞ = ∅` via `lemma_5_3_Linf_disjoint`.
-   - On `C_m \ {(0, 0)}`: pure algebraic resonance avoidance over `ℚ_{>0}` showing that
-     only countably many `λ ∈ ℝ` produce a rational eigenvalue ratio `ρ ∈ ℚ_{>0}` or
+   - On `C_m \ {(0, 0)}`: pure algebraic resonance avoidance over `ℚ_{≥ 0}` showing that
+     only countably many `λ ∈ ℝ` produce a rational eigenvalue ratio `ρ ∈ ℚ_{≥ 0}` or
      degenerate `KmTilde = 0` at any smooth singularity `(x(t), y(t))` (`prop_5_4_div_and_asymp`).
 -/
 
@@ -952,7 +952,7 @@ theorem foliationFm_invariant_FmHom {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
     refine sub_eq_zero.mp (eval_eq_zero_of_eval_one_eq_zero hD fun x y ↦ ?_)
     simp only [map_sub, map_mul, (foliationFm_eval_one hm lam x y).1,
       (foliationFm_eval_one hm lam x y).2.1, (FmHom_pderiv_eval_one hm x y).1,
-      (FmHom_pderiv_eval_one hm x y).2.1, FmHom_eval_one, hkm_eval]
+      (FmHom_pderiv_eval_one hm x y).2.1, hkm_eval]
     have hcof := (lemma_5_3_foliation_Fm_cofactor_origin hm).1 (lam : ℂ) x y
     linear_combination -hcof
 
@@ -983,12 +983,12 @@ lemma foliationFm_Linf_empty {m : ℕ} (hm : 2 ≤ m) {lam : ℝ} (hlam : lam �
 /-- **Proposition 5.4 (Algebraic Resonance Avoidance)**: For every `m ≥ 2`, there exists
 `lam ∈ (0, 2(m + 1))` such that at **every** smooth singularity `(x₀, y₀) ∈ C_m \ {(0, 0)}`
 of `𝒳_m(λ)`, the Jacobian determinant is nonzero (`jacDet ≠ 0`) and the eigenvalue ratio
-`ρ = μ_tang / μ_norm` satisfies `ρ ∉ ℚ_{>0}` (hence `τ ∉ [4, ∞)`). -/
+`ρ = μ_tang / μ_norm` satisfies `ρ ∉ ℚ_{≥ 0}`. -/
 theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
     ∃ lam : ℝ, 0 < lam ∧ lam < 2 * ((m + 1 : ℕ) : ℝ) ∧
       ∀ t : ℂ, 1 + 2 * t ^ (m + 1) ≠ 0 → gmPoly m (lam : ℂ) t = 0 →
         KmTilde m (xParam m t) (yParam m t) ≠ 0 ∧
-        (∀ q : ℚ, 0 < q →
+        (∀ q : ℚ, 0 ≤ q →
           divYm m (xParam m t) (yParam m t) / KmTilde m (xParam m t) (yParam m t) - 1 ≠ (q : ℂ)) := by
   let S : Polynomial ℂ := 1 + 2 • Polynomial.X ^ (m + 1)
   let Xn : Polynomial ℂ := Polynomial.X ^ m - 1
@@ -1004,7 +1004,10 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
     intro h0
     have hnat := Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr (le_of_eq h0)
     have hc : S.coeff (m + 1) = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
-    simp [S] at hc
+    simp only [S, Polynomial.coeff_add, Polynomial.coeff_one, Polynomial.coeff_smul,
+      Polynomial.coeff_X_pow, smul_eq_mul, ↓reduceIte, mul_one] at hc
+    have hm0 : (m + 1 : ℕ) ≠ 0 := by omega
+    simp [hm0] at hc
   obtain ⟨ω, hω⟩ := IsAlgClosed.exists_root S hS_deg
   have hSω : S.eval ω = 0 := hω
   have hω_eq : 2 * ω ^ (m + 1) + 1 = 0 := by
@@ -1029,13 +1032,13 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
       hSω, zero_pow (by norm_num : 2 ≠ 0), mul_zero, sub_zero, smul_eq_mul]
     have hXn : Xn.eval ω = ω ^ m - 1 := by simp [Xn]
     rw [hXn]
-    exact mul_ne_zero (mul_ne_zero hm1 (mul_ne_zero hm1 hω_ne)) (pow_ne_zero 2 hωm_ne)
+    exact mul_ne_zero hm1 (mul_ne_zero (mul_ne_zero hm1 hω_ne) (pow_ne_zero 2 hωm_ne))
   have hD_ne : Dpoly ≠ 0 := fun h0 ↦ hD_ω (by rw [h0, Polynomial.eval_zero])
   have hN_ne : Npoly ≠ 0 := by
     intro h0
     have hmul0 : S * ((Polynomial.C (((m : ℂ) - 1) / 2) - Polynomial.X) * Xn +
         Polynomial.C ((m : ℂ) ^ 2 / (2 * ((m + 1 : ℕ) : ℂ))) * S) = 0 := h0
-    have hS_ne : S ≠ 0 := fun hs ↦ by rw [hs, Polynomial.degree_zero] at hS_deg; exact hS_deg rfl
+    have hS_ne : S ≠ 0 := fun hs ↦ by rw [hs, Polynomial.degree_zero] at hS_deg; simp at hS_deg
     have hfac0 := (mul_eq_zero.mp hmul0).resolve_left hS_ne
     have hev := congr_arg (Polynomial.eval ω) hfac0
     simp only [Polynomial.eval_zero, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_sub,
@@ -1059,10 +1062,11 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
     exact (mul_ne_zero hdiff hωm_ne) hev
   let Pq (q : ℚ) : Polynomial ℂ :=
     Npoly - Polynomial.C ((q : ℂ) - 1 / ((m + 1 : ℕ) : ℂ)) * Dpoly
-  have hPq_ne : ∀ q : ℚ, 0 < q → Pq q ≠ 0 := by
-    intro q hq h0
+  have hPq_ne : ∀ q : ℚ, 0 ≤ q → Pq q ≠ 0 := by
+    intro q _hq h0
     by_cases hqm : (q : ℂ) = 1 / ((m + 1 : ℕ) : ℂ)
-    · rw [hqm, sub_self, Polynomial.C_0, zero_mul, sub_zero] at h0
+    · dsimp only [Pq] at h0
+      rw [hqm, sub_self, Polynomial.C_0, zero_mul, sub_zero] at h0
       exact hN_ne h0
     · have hev := congr_arg (Polynomial.eval ω) h0
       simp only [Pq, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C,
@@ -1073,14 +1077,14 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
   let lamOf (t : ℂ) : ℝ :=
     (2 * ((m + 1 : ℕ) : ℂ) * (2 * t ^ (m + 1) + 1) / (t * (2 * t + 1))).re
   let badT_q (q : ℚ) : Set ℂ :=
-    if hq : 0 < q then ((Pq q).roots.toFinset : Set ℂ) else ∅
+    if hq : 0 ≤ q then ((Pq q).roots.toFinset : Set ℂ) else ∅
   let E : Set ℝ :=
     (lamOf '' (Dpoly.roots.toFinset : Set ℂ)) ∪
     ⋃ q : ℚ, lamOf '' (badT_q q)
   have hE_count : E.Countable := by
     refine Set.Countable.union ((Finset.countable_toSet _).image _) ?_
     refine Set.countable_iUnion fun q ↦ ?_
-    by_cases hq : 0 < q
+    by_cases hq : 0 ≤ q
     · simp only [badT_q, hq, ↓reduceDIte]
       exact (Finset.countable_toSet _).image _
     · simp [badT_q, hq]
@@ -1090,10 +1094,13 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
   have hlam_ne : (lam : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hlam_mem.1)
   have ht0 : t ≠ 0 := by
     intro h0; rw [h0] at hgm
-    simp [gmPoly, zero_pow (by omega : m + 1 ≠ 0)] at hgm
-    exact hm1 (by linear_combination hgm / 2)
+    simp only [gmPoly, zero_pow (by omega : m + 1 ≠ 0), mul_zero, add_zero, mul_one,
+      zero_mul, sub_zero, mul_eq_zero, OfNat.ofNat_ne_zero, false_or] at hgm
+    push_cast at hm1
+    exact hm1 hgm
   have h2t1 : 2 * t + 1 ≠ 0 := by
     intro h0
+    unfold gmPoly at hgm
     rw [h0, mul_zero, sub_zero] at hgm
     have hS0 : 2 * t ^ (m + 1) + 1 = 0 :=
       (mul_eq_zero.mp (by linear_combination hgm)).resolve_left (mul_ne_zero (by norm_num) hm1)
@@ -1106,7 +1113,8 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
         2 * ((m + 1 : ℕ) : ℂ) * (2 * t ^ (m + 1) + 1) / (t * (2 * t + 1)) := by
       rw [eq_div_iff (mul_ne_zero ht0 h2t1)]
       exact hgm'
-    simpa [lamOf, ← hlamC] using rfl
+    dsimp only [lamOf]
+    rw [← hlamC, Complex.ofReal_re]
   have hS_eq : S.eval t = 1 + 2 * t ^ (m + 1) := by simp [S]
   have hXn_eq : Xn.eval t = t ^ m - 1 := by simp [Xn]
   have hD_rel : (1 + 2 * t ^ (m + 1)) ^ 2 *
@@ -1123,6 +1131,8 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
       simp only [Dpoly, Polynomial.eval_smul, Polynomial.eval_sub, Polynomial.eval_add,
         Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C,
         smul_eq_mul, hS_eq, hXn_eq, xParam]
+      push_cast
+      push_cast at hm1
       field_simp [hden, hm1]
       ring
     rw [hy_eq, hK, ← hinner]
@@ -1139,6 +1149,8 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
         Npoly.eval t := by
       simp only [Npoly, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_sub,
         Polynomial.eval_C, Polynomial.eval_X, hS_eq, hXn_eq, xParam]
+      push_cast
+      push_cast at hm1
       field_simp [hden, hm1]
       ring
     rw [hy_eq, hN, ← hinner]

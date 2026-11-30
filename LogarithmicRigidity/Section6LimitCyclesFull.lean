@@ -160,7 +160,8 @@ lemma quarticF_along_orbit_eq {γ : ℝ → ℝ × ℝ} {a b t₀ : ℝ}
     have hIx : HasDerivAt I (cofactorK (γ x).1 (γ x).2) x := by
       have hsm : StronglyMeasurableAtFilter (fun s ↦ cofactorK (γ s).1 (γ s).2)
           (nhds x) MeasureTheory.volume := by
-        have h1 := hcont_K.stronglyMeasurableAtFilter_nhdsWithin measurableSet_Icc x
+        have h1 := hcont_K.stronglyMeasurableAtFilter_nhdsWithin
+          (μ := MeasureTheory.volume) measurableSet_Icc x
         rwa [nhdsWithin_eq_nhds.mpr hnhds] at h1
       exact intervalIntegral.integral_hasDerivAt_right (hint x (Ioo_subset_Icc_self hx))
         hsm (hcont_K.continuousAt hnhds)
@@ -525,7 +526,7 @@ private lemma hasDerivAt_quarticF_y (x y : ℝ) :
   have h7 := h6.add (hasDerivAt_const y (2 : ℝ))
   convert h7 using 1
   · ext s; simp only [Pi.add_apply, Pi.sub_apply, id_eq]; ring
-  · norm_num; ring
+  · norm_num
 
 /-- Partial derivative `∂/∂x (quarticF x y) = quarticFx x y`. -/
 private lemma hasDerivAt_quarticF_x (x y : ℝ) :
@@ -540,7 +541,7 @@ private lemma hasDerivAt_quarticF_x (x y : ℝ) :
   have h7 := h6.add (hasDerivAt_const x (2 : ℝ))
   convert h7 using 1
   · ext s; simp only [Pi.add_apply, Pi.sub_apply]; ring
-  · norm_num; ring
+  · norm_num
 
 /-- **Local Box Crossing Lemma**: Around any point `q₀ ∈ quarticRealSet`, there exist
 an open neighborhood `W` of `q₀` and a time bound `τ ∈ (0, 1/4)` such that for ANY
@@ -817,7 +818,8 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
       have hf1 : quarticF (γ (t₁ + s)).1 q₂.2 = 0 := by rw [← hsy]; exact hγS (t₁ + s)
       have hf2 : quarticF q₂.1 q₂.2 = 0 := hq₂S
       rw [hf1, hf2, sub_self, zero_div] at hceq
-      exact (hball_B (hseg c (by rw [uIcc_of_le (le_of_lt hlt)]
+      exact (hball_B (hseg c (by
+        rw [uIcc_of_le (le_of_lt hlt)]
         exact Ioo_subset_Icc_self hc))).1 hceq
     · obtain ⟨c, hc, hceq⟩ := exists_hasDerivAt_eq_slope (fun x ↦ quarticF x q₂.2)
         (fun x ↦ quarticFx x q₂.2) hgt
@@ -826,7 +828,8 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
       have hf1 : quarticF (γ (t₁ + s)).1 q₂.2 = 0 := by rw [← hsy]; exact hγS (t₁ + s)
       have hf2 : quarticF q₂.1 q₂.2 = 0 := hq₂S
       rw [hf1, hf2, sub_self, zero_div] at hceq
-      exact (hball_B (hseg c (by rw [uIcc_of_ge (le_of_lt hgt)]
+      exact (hball_B (hseg c (by
+        rw [uIcc_of_ge (le_of_lt hgt)]
         exact Ioo_subset_Icc_self hc))).1 hceq
   · have hPne : vecP q₀.1 q₀.2 ≠ 0 := by
       intro hP0
@@ -1086,7 +1089,8 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
       have hf1 : quarticF q₂.1 (γ (t₁ + s)).2 = 0 := by rw [← hsx]; exact hγS (t₁ + s)
       have hf2 : quarticF q₂.1 q₂.2 = 0 := hq₂S
       rw [hf1, hf2, sub_self, zero_div] at hceq
-      exact (hball_B (hseg c (by rw [uIcc_of_le (le_of_lt hlt)]
+      exact (hball_B (hseg c (by
+        rw [uIcc_of_le (le_of_lt hlt)]
         exact Ioo_subset_Icc_self hc))).1 hceq
     · obtain ⟨c, hc, hceq⟩ := exists_hasDerivAt_eq_slope (fun y ↦ quarticF q₂.1 y)
         (fun y ↦ quarticFy q₂.1 y) hgt
@@ -1095,7 +1099,8 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
       have hf1 : quarticF q₂.1 (γ (t₁ + s)).2 = 0 := by rw [← hsx]; exact hγS (t₁ + s)
       have hf2 : quarticF q₂.1 q₂.2 = 0 := hq₂S
       rw [hf1, hf2, sub_self, zero_div] at hceq
-      exact (hball_B (hseg c (by rw [uIcc_of_ge (le_of_lt hgt)]
+      exact (hball_B (hseg c (by
+        rw [uIcc_of_ge (le_of_lt hgt)]
         exact Ioo_subset_Icc_self hc))).1 hceq
 
 /-- Every global orbit `γ` on `quarticRealSet` is a genuine `C¹` periodic orbit of minimal
