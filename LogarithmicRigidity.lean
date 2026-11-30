@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Prince Anand
 -/
 import LogarithmicRigidity.Preliminaries
+import LogarithmicRigidity.FormalPowerSeriesCalculus
 import LogarithmicRigidity.RealLogarithmicCalculus
 import LogarithmicRigidity.JacobianSyzygies
 import LogarithmicRigidity.SyzygyKoszul
