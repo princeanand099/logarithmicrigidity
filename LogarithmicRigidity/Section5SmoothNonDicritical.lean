@@ -165,14 +165,14 @@ lemma div_pmMv_qmMv {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) (x y : ℂ) :
 lemma mvPolyToPowerSeries_C_mul' (c : ℂ) (p : MvPolynomial (Fin 2) ℂ) :
     mvPolyToPowerSeries (MvPolynomial.C c * p) = C c * mvPolyToPowerSeries p := by
   ext e
-  change MvPolynomial.coeff e (MvPolynomial.C c * p) = coeff e (C c * mvPolyToPowerSeries p)
+  change (MvPolynomial.C c * p).coeff e = coeff e (C c * mvPolyToPowerSeries p)
   rw [MvPolynomial.coeff_C_mul, coeff_C_mul]
   rfl
 
 lemma mvPolyToPowerSeries_neg' (p : MvPolynomial (Fin 2) ℂ) :
     mvPolyToPowerSeries (-p) = -mvPolyToPowerSeries p := by
   ext e
-  change MvPolynomial.coeff e (-p) = -MvPolynomial.coeff e p
+  change (-p).coeff e = -(p.coeff e)
   simp
 
 lemma linear_coeffs_mvShift (p : MvPolynomial (Fin 2) ℂ) (x₀ y₀ : ℂ) :
@@ -193,7 +193,7 @@ lemma linear_coeffs_mvShift (p : MvPolynomial (Fin 2) ℂ) (x₀ y₀ : ℂ) :
     rw [← MvPolynomial.eval₂_comp_left]
     congr 1; funext i; fin_cases i <;> simp
   have hev0 : ∀ q : MvPolynomial (Fin 2) ℂ,
-      MvPolynomial.eval ![0, 0] q = MvPolynomial.coeff 0 q := by
+      MvPolynomial.eval ![0, 0] q = q.coeff 0 := by
     intro q
     rw [MvPolynomial.eval_eq']
     rw [Finset.sum_eq_single (0 : Fin 2 →₀ ℕ)]
@@ -213,22 +213,22 @@ lemma linear_coeffs_mvShift (p : MvPolynomial (Fin 2) ℂ) (x₀ y₀ : ℂ) :
         (MvPolynomial.pderiv i q) := by
     intro i q
     induction q using MvPolynomial.induction_on with
-    | h_C c => simp
-    | h_add a b ha hb => simp only [map_add, ha, hb]
-    | h_X a j ha =>
+    | C c => simp
+    | add a b ha hb => simp only [map_add, ha, hb]
+    | mul_X a j ha =>
       simp only [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X, map_add, map_mul, ha]
       fin_cases i <;> fin_cases j <;> simp <;> ring
   refine ⟨?_, ?_, ?_⟩
   · rw [← coeff_zero_eq_constantCoeff]
-    change MvPolynomial.coeff 0 pShift = _
+    change pShift.coeff 0 = _
     rw [← hev0, hev]
-  · change MvPolynomial.coeff (Finsupp.single 0 1) pShift = _
+  · change pShift.coeff (Finsupp.single 0 1) = _
     have hc := MvPolynomial.coeff_pderiv (0 : Fin 2) pShift 0
     simp only [zero_add, Nat.cast_one, one_mul] at hc
     rw [← hc, ← hev0]
     dsimp only [pShift]
     rw [hpd, hev]
-  · change MvPolynomial.coeff (Finsupp.single 1 1) pShift = _
+  · change pShift.coeff (Finsupp.single 1 1) = _
     have hc := MvPolynomial.coeff_pderiv (1 : Fin 2) pShift 0
     simp only [zero_add, Nat.cast_one, one_mul] at hc
     rw [← hc, ← hev0]

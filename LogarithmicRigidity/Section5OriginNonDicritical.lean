@@ -423,15 +423,16 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
   have hX1_dvd_Qrect : (X 1 : MvPowerSeries (Fin 2) ℂ) ∣ Qrect := by
     rw [X1_dvd_iff]
     intro k
-    have hsubV0 : HasSubst (![X 0, 0] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
+    let Φ0 : Fin 2 → MvPowerSeries (Fin 2) ℂ := ![X 0, 0]
+    have hsubV0 : HasSubst Φ0 :=
       hasSubst_of_constantCoeff_zero fun j ↦ by fin_cases j <;> [exact constantCoeff_X 0; exact map_zero _]
-    have hV0_eq : evalV0 Qrect k = coeff (Finsupp.single 0 k) (subst ![X 0, 0] Qrect) := by
+    have hV0_eq : evalV0 Qrect k = coeff (Finsupp.single 0 k) (subst Φ0 Qrect) := by
       rw [coeff_subst hsubV0, finsum_eq_single _ (Finsupp.single 0 k)]
-      · rw [fin2_finsupp_prod _ (fun s m ↦ (![X 0, 0] s) ^ m) (fun _ ↦ pow_zero _)]
-        simp [evalV0, X_pow_eq]
+      · rw [fin2_finsupp_prod _ (fun s m ↦ (Φ0 s) ^ m) (fun _ ↦ pow_zero _)]
+        simp [Φ0, evalV0, X_pow_eq]
       · intro d hd
-        rw [fin2_finsupp_prod d (fun s m ↦ (![X 0, 0] s) ^ m) (fun _ ↦ pow_zero _)]
-        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+        rw [fin2_finsupp_prod d (fun s m ↦ (Φ0 s) ^ m) (fun _ ↦ pow_zero _)]
+        simp only [Φ0, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
         by_cases hd1 : d 1 = 0
         · rw [hd1, pow_zero, mul_one, X_pow_eq, coeff_monomial]
           have hne' : Finsupp.single (0 : Fin 2) (d 0) ≠ Finsupp.single 0 k := by
@@ -441,35 +442,35 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           simp [hne']
         · rw [zero_pow hd1, mul_zero, map_zero, smul_zero]
     rw [hV0_eq]
-    have hvan : subst ![X 0, 0] Qrect = 0 := by
+    have hvan : subst Φ0 Qrect = 0 := by
       change substAlgHom (R := ℂ) hsubV0 (subst Φrect Qζ - psDeriv 0 wζ * subst Φrect Pζ) = 0
       rw [map_sub, map_mul]
-      have hcomp_fun : (fun s : Fin 2 ↦ subst ![X 0, 0] (Φrect s)) = ![X 0, wζ] := by
+      have hcomp_fun : (fun s : Fin 2 ↦ subst Φ0 (Φrect s)) = ![X 0, wζ] := by
         ext j; fin_cases j
-        · simp [Φrect, subst_X hsubV0]
+        · simp [Φrect, Φ0, subst_X hsubV0]
         · change substAlgHom (R := ℂ) hsubV0 (wζ + X 1) = wζ
           rw [map_add, substAlgHom_X]
           change subst ![X 0, 0] wζ + 0 = wζ
           rw [add_zero, subst_X0_only_self hwζ0 hwζ_only 0 (map_zero _)]
-      have hcomp_Q : subst ![X 0, 0] (subst Φrect Qζ) = subst ![X 0, wζ] Qζ := by
+      have hcomp_Q : subst Φ0 (subst Φrect Qζ) = subst ![X 0, wζ] Qζ := by
         rw [subst_comp_subst_apply hsubRect hsubV0, hcomp_fun]
-      have hcomp_P : subst ![X 0, 0] (subst Φrect Pζ) = subst ![X 0, wζ] Pζ := by
+      have hcomp_P : subst Φ0 (subst Φrect Pζ) = subst ![X 0, wζ] Pζ := by
         rw [subst_comp_subst_apply hsubRect hsubV0, hcomp_fun]
-      have hderiv_self : subst ![X 0, 0] (psDeriv 0 wζ) = psDeriv 0 wζ := by
+      have hderiv_self : subst Φ0 (psDeriv 0 wζ) = psDeriv 0 wζ := by
         have hdw_only : ∀ e, e 1 ≠ 0 → coeff e (psDeriv 0 wζ) = 0 := fun e he1 ↦ by
           rw [coeff_psDeriv, hwζ_only _ (by simp [he1]), mul_zero]
-        have hdw_eq : subst ![X 0, 0] (psDeriv 0 wζ) = subst X (psDeriv 0 wζ) := by
+        have hdw_eq : subst Φ0 (psDeriv 0 wζ) = subst X (psDeriv 0 wζ) := by
           ext e; rw [coeff_subst hsubV0, coeff_subst (hasSubst_of_constantCoeff_zero constantCoeff_X)]
           refine finsum_congr fun d ↦ ?_
           by_cases hd1 : d 1 ≠ 0
           · rw [hdw_only d hd1, zero_smul, zero_smul]
           · push Not at hd1
-            rw [fin2_finsupp_prod d (fun s m ↦ (![X 0, 0] s) ^ m) (fun _ ↦ pow_zero _),
+            rw [fin2_finsupp_prod d (fun s m ↦ (Φ0 s) ^ m) (fun _ ↦ pow_zero _),
                 fin2_finsupp_prod d (fun s m ↦ (X s) ^ m) (fun _ ↦ pow_zero _)]
-            simp [hd1]
+            simp [Φ0, hd1]
         rw [hdw_eq, subst_self_eq]
-      change subst ![X 0, 0] (subst Φrect Qζ) -
-        subst ![X 0, 0] (psDeriv 0 wζ) * subst ![X 0, 0] (subst Φrect Pζ) = 0
+      change subst Φ0 (subst Φrect Qζ) -
+        subst Φ0 (psDeriv 0 wζ) * subst Φ0 (subst Φrect Pζ) = 0
       rw [hcomp_Q, hcomp_P, hderiv_self]
       have hsubψ : HasSubst (![X 0, ψ] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
         hasSubst_of_constantCoeff_zero fun j ↦ by
@@ -742,7 +743,8 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         X 1 * subst ![X 0, X 0 * X 1] (psDeriv 1 g) =
         C (ν : ℂ) * X 0 ^ (ν - 1) * gTilde + X 0 ^ ν * psDeriv 0 gTilde := by
       have h := congr_arg (psDeriv 0) hgTilde_eq
-      rw [psDeriv_subst _ hsubX0 0 g, psDeriv_mul, psDeriv_pow, psDeriv_X, if_pos rfl] at h
+      rw [psDeriv_subst _ hsubX0 0 g, psDeriv_mul, psDeriv_pow, psDeriv_X] at h
+      simp only [↓reduceIte] at h
       have h00 : psDeriv 0 ((![X 0, X 0 * X 1] : Fin 2 → MvPowerSeries (Fin 2) ℂ) 0) = 1 := by
         simp [psDeriv_X]
       have h01 : psDeriv 0 ((![X 0, X 0 * X 1] : Fin 2 → MvPowerSeries (Fin 2) ℂ) 1) = X 1 := by
@@ -766,14 +768,14 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           (MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 0 * MvPolynomial.X 1]) =
           MvPolynomial.aeval ![X 0, X 0 * X 1] := by
         apply MvPolynomial.algHom_ext; intro i; fin_cases i
-        · ext e; change MvPolynomial.coeff e (MvPolynomial.X 0) = coeff e (X 0)
+        · ext e; change (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 0)
           rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
         · simp only [AlgHom.comp_apply, MvPolynomial.aeval_X, Matrix.cons_val_one,
             Matrix.head_cons, map_mul]
           congr 1
-          · ext e; change MvPolynomial.coeff e (MvPolynomial.X 0) = coeff e (X 0)
+          · ext e; change (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 0)
             rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
-          · ext e; change MvPolynomial.coeff e (MvPolynomial.X 1) = coeff e (X 1)
+          · ext e; change (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 1)
             rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
       rw [subst_mvPolyToPowerSeries _ hsubX0]
       change MvPolynomial.aeval ![X 0, X 0 * X 1] (pmMv m lam) = _
@@ -781,7 +783,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
       change mvPolyToPSAlgHom (MvPolynomial.X 0 ^ (m - 1) * pBlowMv m lam) = _
       rw [map_mul, map_pow]
       congr 1; congr 1
-      ext e; change MvPolynomial.coeff e (MvPolynomial.X 0) = coeff e (X 0)
+      ext e; change (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 0)
       rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
     have hQm_sub : subst ![X 0, X 0 * X 1] (mvPolyToPowerSeries (qmMv m lam)) -
         X 1 * subst ![X 0, X 0 * X 1] (mvPolyToPowerSeries (pmMv m lam)) =
@@ -790,26 +792,26 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           (MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 0 * MvPolynomial.X 1]) =
           MvPolynomial.aeval ![X 0, X 0 * X 1] := by
         apply MvPolynomial.algHom_ext; intro i; fin_cases i
-        · ext e; change MvPolynomial.coeff e (MvPolynomial.X 0) = coeff e (X 0)
+        · ext e; change (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 0)
           rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
         · simp only [AlgHom.comp_apply, MvPolynomial.aeval_X, Matrix.cons_val_one,
             Matrix.head_cons, map_mul]
           congr 1
-          · ext e; change MvPolynomial.coeff e (MvPolynomial.X 0) = coeff e (X 0)
+          · ext e; change (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 0)
             rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
-          · ext e; change MvPolynomial.coeff e (MvPolynomial.X 1) = coeff e (X 1)
+          · ext e; change (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 1)
             rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
       rw [subst_mvPolyToPowerSeries _ hsubX0, subst_mvPolyToPowerSeries _ hsubX0]
       change MvPolynomial.aeval ![X 0, X 0 * X 1] (qmMv m lam) -
         X 1 * MvPolynomial.aeval ![X 0, X 0 * X 1] (pmMv m lam) = _
       have hX1 : mvPolyToPSAlgHom (MvPolynomial.X 1) = X 1 := by
-        ext e; change MvPolynomial.coeff e (MvPolynomial.X 1) = coeff e (X 1)
+        ext e; change (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 1)
         rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
       rw [← hcomp, AlgHom.comp_apply, AlgHom.comp_apply, ← hX1, ← map_mul, ← map_sub, hQm_blowX]
       change mvPolyToPSAlgHom (MvPolynomial.X 0 ^ (m - 1) * qBlowMv m lam) = _
       rw [map_mul, map_pow]
       congr 1; congr 1
-      ext e; change MvPolynomial.coeff e (MvPolynomial.X 0) = coeff e (X 0)
+      ext e; change (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 0)
       rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
     have hblow_eq : X 0 * mvPolyToPowerSeries (pBlowMv m lam) * psDeriv 0 gTilde +
         mvPolyToPowerSeries (qBlowMv m lam) * psDeriv 1 gTilde =
@@ -906,7 +908,9 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           simp at hx0 hy0
           have h1 := (Prod.mk.inj hxy).1
           have h2 := (Prod.mk.inj hxy).2
-          ext i; fin_cases i <;> [omega; exact h1; omega; exact h2]
+          refine Prod.ext ?_ ?_
+          · ext i; fin_cases i <;> [omega; exact h1]
+          · ext i; fin_cases i <;> [omega; exact h2]
         · intro ab hab; rw [Finset.mem_antidiagonal] at hab
           refine ⟨(Finsupp.single 1 ab.1, Finsupp.single 1 ab.2), ?_, by simp⟩
           rw [Finset.HasAntidiagonal.mem_antidiagonal]
@@ -935,7 +939,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           Polynomial.C (m : ℂ) * (1 - Polynomial.X ^ m) := by
         ext j
         rw [← hevalU0_poly m _ hqB_bdd j]
-        change MvPolynomial.coeff (Finsupp.single 1 j) (qBlowMv m lam) = _
+        change (qBlowMv m lam).coeff (Finsupp.single 1 j) = _
         unfold qBlowMv
         rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
         have hX0_z : (MvPolynomial.X 0 *
@@ -1020,7 +1024,8 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           subst ![X 0 * X 1, X 1] (psDeriv 1 g) =
           C (ν : ℂ) * X 1 ^ (ν - 1) * gTildeV + X 1 ^ ν * psDeriv 1 gTildeV := by
         have h := congr_arg (psDeriv 1) hgTildeV_eq
-        rw [psDeriv_subst _ hsubV0 1 g, psDeriv_mul, psDeriv_pow, psDeriv_X, if_pos rfl] at h
+        rw [psDeriv_subst _ hsubV0 1 g, psDeriv_mul, psDeriv_pow, psDeriv_X] at h
+        simp only [↓reduceIte] at h
         have h10 : psDeriv 1 ((![X 0 * X 1, X 1] : Fin 2 → MvPowerSeries (Fin 2) ℂ) 0) = X 0 := by
           simp [psDeriv_mul, psDeriv_X]
         have h11 : psDeriv 1 ((![X 0 * X 1, X 1] : Fin 2 → MvPowerSeries (Fin 2) ℂ) 1) = 1 := by
@@ -1032,11 +1037,11 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         apply MvPolynomial.algHom_ext; intro i; fin_cases i
         · simp only [AlgHom.comp_apply, MvPolynomial.aeval_X, Matrix.cons_val_zero, map_mul]
           congr 1
-          · ext e; change MvPolynomial.coeff e (MvPolynomial.X 0) = coeff e (X 0)
+          · ext e; change (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 0)
             rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
-          · ext e; change MvPolynomial.coeff e (MvPolynomial.X 1) = coeff e (X 1)
+          · ext e; change (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 1)
             rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
-        · ext e; change MvPolynomial.coeff e (MvPolynomial.X 1) = coeff e (X 1)
+        · ext e; change (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 1)
           rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
       have hPmV_sub : subst ![X 0 * X 1, X 1] (mvPolyToPowerSeries (pmMv m lam)) -
           X 0 * subst ![X 0 * X 1, X 1] (mvPolyToPowerSeries (qmMv m lam)) =
@@ -1045,12 +1050,12 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         change MvPolynomial.aeval ![X 0 * X 1, X 1] (pmMv m lam) -
           X 0 * MvPolynomial.aeval ![X 0 * X 1, X 1] (qmMv m lam) = _
         have hX0' : mvPolyToPSAlgHom (MvPolynomial.X 0) = X 0 := by
-          ext e; change MvPolynomial.coeff e (MvPolynomial.X 0) = coeff e (X 0)
+          ext e; change (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 0)
           rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
         rw [← hcompV, AlgHom.comp_apply, AlgHom.comp_apply, ← hX0', ← map_mul, ← map_sub, hPm_blowV]
         change mvPolyToPSAlgHom (MvPolynomial.X 1 ^ (m - 1) * pBlowVMv m lam) = _
         rw [map_mul, map_pow]; congr 1; congr 1
-        ext e; change MvPolynomial.coeff e (MvPolynomial.X 1) = coeff e (X 1)
+        ext e; change (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 1)
         rw [MvPolynomial.coeff_X', coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
       have hQmV_factor : ∃ qV : MvPowerSeries (Fin 2) ℂ,
           subst ![X 0 * X 1, X 1] (mvPolyToPowerSeries (qmMv m lam)) = X 1 ^ (m - 1) * qV :=
@@ -1096,7 +1101,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         change (if r ≤ 0 + ν then
           coeff (Finsupp.single 0 r + Finsupp.single 1 (0 + ν - r)) g else 0) = _
         by_cases hr : r ≤ ν
-        · rw [if_pos (by omega)]
+        · simp only [show r ≤ 0 + ν by omega, ↓reduceIte]
           have h1 := hcoeff_j (ν - r) (by omega)
           have hsub' : ν - (ν - r) = r := by omega
           rw [hsub'] at h1
@@ -1131,8 +1136,8 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         rw [evalV0_mul_min _ _ (ν - 1) hdgV]
         have hpV0 : constantCoeff (mvPolyToPowerSeries (pBlowVMv m lam)) = (m : ℂ) := by
           rw [← coeff_zero_eq_constantCoeff]
-          change MvPolynomial.coeff 0 (pBlowVMv m lam) = (m : ℂ)
-          rw [← MvPolynomial.coeff_zero_eq_eval_zero]
+          change (pBlowVMv m lam).coeff 0 = (m : ℂ)
+          rw [MvPolynomial.coeff_zero_eq_eval_zero]
           simp [pBlowVMv, zero_pow (by omega : m ≠ 0)]
         have hdgV_top : evalV0 (psDeriv 0 gTildeV) (ν - 1) = (ν : ℂ) * c₀ := by
           simp only [evalV0, coeff_psDeriv]
@@ -1140,7 +1145,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
             ext i; fin_cases i <;> simp <;> omega
           rw [hadd]
           change ((ν - 1 + 1 : ℕ) : ℂ) * evalV0 gTildeV ν = _
-          rw [hgV_eval, if_pos rfl, show ν - 1 + 1 = ν by omega]
+          rw [hgV_eval]; simp [show ν - 1 + 1 = ν by omega]
         rw [hpV0, hdgV_top]; ring
       rw [evalV0, map_add] at hevV
       change evalV0 (mvPolyToPowerSeries (pBlowVMv m lam) * psDeriv 0 gTildeV) (ν - 1) +
