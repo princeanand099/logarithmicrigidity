@@ -17,7 +17,7 @@ on top of Mathlib `v4.35.0` with zero custom axioms:
    for all `r, s ≥ 1` (hence `μ₁ ≠ μ₂` and `μ₁ - n μ₂ ≠ 0`, `μ₂ - n μ₁ ≠ 0` for all `n ≥ 2`).
 2. **Linear diagonalization**: An explicit `M ∈ GL₂(ℂ)` conjugates the linear part to
    `diag(μ₁, μ₂)`.
-3. **Formal separatrices**: Strong recursion constructs unique formal power series
+3. **Formal separatrices**: Well-founded recursion constructs unique formal power series
    `φ(v) = ∑_{n ≥ 2} α_n v^n` and `ψ(u) = ∑_{n ≥ 2} β_n u^n` solving the formal invariance
    equations `P(φ(v), v) = φ'(v) Q(φ(v), v)` and `Q(u, ψ(u)) = ψ'(u) P(u, ψ(u))`.
 4. **Rectification & axis-normal-form knockout**: Picard iteration builds the inverse formal
@@ -29,6 +29,24 @@ on top of Mathlib `v4.35.0` with zero custom axioms:
 namespace LogarithmicRigidity
 
 open MvPowerSeries
+
+/-! ## 0. Small Convenience Lemmas -/
+
+private lemma substAlgHom_C {Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ} (hΦ : HasSubst Φ) (c : ℂ) :
+    substAlgHom (R := ℂ) hΦ (C c) = C c :=
+  AlgHom.commutes (substAlgHom (R := ℂ) hΦ) c
+
+private lemma totalDeg_single0 (k : ℕ) : totalDeg (Finsupp.single (0 : Fin 2) k) = k := by
+  simp [totalDeg]
+
+private lemma totalDeg_single1 (k : ℕ) : totalDeg (Finsupp.single (1 : Fin 2) k) = k := by
+  simp [totalDeg]
+
+private lemma single0_ne_single1 :
+    Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 1 := by
+  intro h
+  have h0 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h
+  simp at h0
 
 /-! ## 1. Eigenvalues and Linear Diagonalization -/
 
@@ -42,37 +60,22 @@ lemma eigenvalues_of_nonDicriticalTau (p10 p01 q10 q01 : ℂ)
       (∀ r s : ℕ, 1 ≤ r → 1 ≤ s → (s : ℂ) * μ₁ ≠ (r : ℂ) * μ₂) := by
   set tr := p10 + q01
   set det := p10 * q01 - p01 * q10
-  set δ := Complex.sqrt (tr ^ 2 - 4 * det)
-  refine ⟨(tr + δ) / 2, (tr - δ) / 2, ?_, ?_, ?_, ?_, ?_⟩
-  · ring
-  · have hδ : δ ^ 2 = tr ^ 2 - 4 * det := Complex.sq_sqrt (tr ^ 2 - 4 * det)
-    linear_combination -hδ / 4
-  · intro h0
-    have hδ : δ ^ 2 = tr ^ 2 - 4 * det := Complex.sq_sqrt (tr ^ 2 - 4 * det)
-    have hmul : (tr + δ) / 2 * ((tr - δ) / 2) = det := by linear_combination -hδ / 4
-    rw [h0, zero_mul] at hmul
-    exact hdet hmul.symm
-  · intro h0
-    have hδ : δ ^ 2 = tr ^ 2 - 4 * det := Complex.sq_sqrt (tr ^ 2 - 4 * det)
-    have hmul : (tr + δ) / 2 * ((tr - δ) / 2) = det := by linear_combination -hδ / 4
-    rw [h0, mul_zero] at hmul
-    exact hdet hmul.symm
-  · intro r s hr hs hEq
-    have hδ : δ ^ 2 = tr ^ 2 - 4 * det := Complex.sq_sqrt (tr ^ 2 - 4 * det)
-    have hsum : (tr + δ) / 2 + (tr - δ) / 2 = tr := by ring
-    have hprod : (tr + δ) / 2 * ((tr - δ) / 2) = det := by linear_combination -hδ / 4
-    have hμ₁ : (tr + δ) / 2 ≠ 0 := by
-      intro h0; rw [h0, zero_mul] at hprod; exact hdet hprod.symm
-    have hμ₂ : (tr - δ) / 2 ≠ 0 := by
-      intro h0; rw [h0, mul_zero] at hprod; exact hdet hprod.symm
-    have hcrit := (lemma_2_1_tau_ratio_criterion _ _ hμ₁ hμ₂).2.2
-    rw [hsum, hprod] at hcrit
-    have hq_pos : (0 : ℚ) < (r : ℚ) / (s : ℚ) := by positivity
-    apply hcrit htau ((r : ℚ) / (s : ℚ)) hq_pos
-    have hs_ne : (s : ℂ) ≠ 0 := by exact_mod_cast (show s ≠ 0 by omega)
-    rw [Rat.cast_div, Rat.cast_natCast, Rat.cast_natCast]
-    field_simp [hμ₂, hs_ne]
-    linear_combination hEq
+  obtain ⟨δ, hδ⟩ := IsAlgClosed.exists_pow_nat_eq (tr ^ 2 - 4 * det) (by norm_num : 2 ≠ 0)
+  have hsum : (tr + δ) / 2 + (tr - δ) / 2 = tr := by ring
+  have hprod : (tr + δ) / 2 * ((tr - δ) / 2) = det := by linear_combination -hδ / 4
+  have hμ₁ : (tr + δ) / 2 ≠ 0 := by
+    intro h0; rw [h0, zero_mul] at hprod; exact hdet hprod.symm
+  have hμ₂ : (tr - δ) / 2 ≠ 0 := by
+    intro h0; rw [h0, mul_zero] at hprod; exact hdet hprod.symm
+  refine ⟨(tr + δ) / 2, (tr - δ) / 2, hsum, hprod, hμ₁, hμ₂, ?_⟩
+  intro r s hr hs hEq
+  have hcrit := (lemma_2_1_tau_ratio_criterion _ _ hμ₁ hμ₂).2.2
+  rw [hsum, hprod] at hcrit
+  have hq_pos : (0 : ℚ) < (r : ℚ) / (s : ℚ) := by positivity
+  apply hcrit htau ((r : ℚ) / (s : ℚ)) hq_pos
+  have hs_ne : (s : ℂ) ≠ 0 := by exact_mod_cast (show s ≠ 0 by omega)
+  rw [Rat.cast_div, Rat.cast_natCast, Rat.cast_natCast, div_eq_div_iff hμ₂ hs_ne]
+  linear_combination hEq
 
 lemma linear_diag_exists (p10 p01 q10 q01 μ₁ μ₂ : ℂ)
     (hsum : μ₁ + μ₂ = p10 + q01)
@@ -89,27 +92,27 @@ lemma linear_diag_exists (p10 p01 q10 q01 μ₁ μ₂ : ℂ)
     · have hfac : p01 * (μ₂ - p10) - p01 * (μ₁ - p10) = p01 * (μ₂ - μ₁) := by ring
       rw [hfac]
       exact mul_ne_zero hp01 (sub_ne_zero.mpr hne.symm)
-    · linear_combination -hprod + μ₁ * hsum
-    · linear_combination -hprod + μ₂ * hsum
+    · linear_combination hprod - μ₁ * hsum
+    · linear_combination hprod - μ₂ * hsum
   · push Not at hp01
     by_cases hq10 : q10 ≠ 0
     · refine ⟨μ₁ - q01, μ₂ - q01, q10, q10, ?_, ?_, by ring, ?_, by ring⟩
       · have hfac : (μ₁ - q01) * q10 - (μ₂ - q01) * q10 = (μ₁ - μ₂) * q10 := by ring
         rw [hfac]
         exact mul_ne_zero (sub_ne_zero.mpr hne) hq10
-      · rw [hp01] at hprod ⊢; linear_combination -hprod + μ₁ * hsum
-      · rw [hp01] at hprod ⊢; linear_combination -hprod + μ₂ * hsum
+      · rw [hp01] at hprod ⊢; linear_combination hprod - μ₁ * hsum
+      · rw [hp01] at hprod ⊢; linear_combination hprod - μ₂ * hsum
     · push Not at hq10
       have hfac : (p10 - μ₁) * (p10 - μ₂) = 0 := by
         rw [hp01, hq10] at hprod
         linear_combination hprod - p10 * hsum
       rcases mul_eq_zero.mp hfac with h1 | h2
       · have hp : p10 = μ₁ := sub_eq_zero.mp h1
-        have hq : q01 = μ₂ := by linear_combination -hsum + hp
+        have hq : q01 = μ₂ := by linear_combination hsum - hp
         refine ⟨1, 0, 0, 1, by norm_num, ?_, ?_, ?_, ?_⟩ <;>
           simp [hp01, hq10, hp, hq]
       · have hp : p10 = μ₂ := sub_eq_zero.mp h2
-        have hq : q01 = μ₁ := by linear_combination -hsum + hp
+        have hq : q01 = μ₁ := by linear_combination hsum - hp
         refine ⟨0, 1, 1, 0, by norm_num, ?_, ?_, ?_, ?_⟩ <;>
           simp [hp01, hq10, hp, hq]
 
@@ -180,7 +183,7 @@ lemma coeff_subst_order_ge_two_eq {H φ₁ φ₂ : MvPowerSeries (Fin 2) ℂ} {n
   · congr 1
     rw [fin2_finsupp_prod d (fun s m ↦ (![φ₁, X 1] s) ^ m) (fun _ ↦ pow_zero _),
         fin2_finsupp_prod d (fun s m ↦ (![φ₂, X 1] s) ^ m) (fun _ ↦ pow_zero _)]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
     rcases Nat.lt_trichotomy (d 0) 1 with h0 | h0 | h0
     · have hd0 : d 0 = 0 := by omega
       rw [hd0, pow_zero, pow_zero]
@@ -190,11 +193,11 @@ lemma coeff_subst_order_ge_two_eq {H φ₁ φ₂ : MvPowerSeries (Fin 2) ℂ} {n
       have hd1 : 1 ≤ d 1 := by simp only [totalDeg] at hd; omega
       rw [X_pow_eq, coeff_monomial]
       split_ifs with hx2
-      · subst hx2
+      · rw [hx2] at hx
         have hsum : totalDeg x.1 + d 1 = totalDeg e := by
           have := totalDeg_add x.1 (Finsupp.single 1 (d 1))
-          rw [hx] at this
-          simpa [totalDeg] using this
+          rw [hx, totalDeg_single1] at this
+          exact this.symm
         have hx1_lt : totalDeg x.1 < n := by omega
         rw [heq x.1 hx1_lt]
       · simp
@@ -251,14 +254,14 @@ lemma coeff_subst_only_X1 {H φ : MvPowerSeries (Fin 2) ℂ}
   rw [coeff_subst hsub]
   refine finsum_eq_zero_of_forall_eq_zero fun d ↦ ?_
   rw [fin2_finsupp_prod d (fun s m ↦ (![φ, X 1] s) ^ m) (fun _ ↦ pow_zero _)]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
   have hz : coeff e (φ ^ d 0 * X 1 ^ d 1) = 0 := by
     rw [coeff_mul]
     refine Finset.sum_eq_zero fun x hx ↦ ?_
     rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
     rw [X_pow_eq, coeff_monomial]
     split_ifs with hx2
-    · subst hx2
+    · rw [hx2] at hx
       have h0 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hx
       simp at h0
       rw [hpow (d 0) x.1 (by omega), zero_mul]
@@ -275,6 +278,17 @@ lemma coeff_seriesOfV (α : ℕ → ℂ) (e : Fin 2 →₀ ℕ) :
     coeff e (seriesOfV α) = if e 0 = 0 then α (e 1) else 0 :=
   rfl
 
+/-- Well-founded recursion defining the coefficients `α_n` of the formal separatrix `φ(v)`. -/
+private noncomputable def sepCoeff (μ₁ μ₂ : ℂ) (P₂ Q₂ : MvPowerSeries (Fin 2) ℂ) : ℕ → ℂ
+  | n =>
+    if _hn : n < 2 then 0
+    else
+      let φ_prev := seriesOfV (fun k ↦ if _hk : k < n then sepCoeff μ₁ μ₂ P₂ Q₂ k else 0)
+      (coeff (Finsupp.single 1 n)
+        (psDeriv 1 φ_prev * subst ![φ_prev, X 1] Q₂ - subst ![φ_prev, X 1] P₂)) /
+      (μ₁ - (n : ℂ) * μ₂)
+termination_by n => n
+
 /-- Construct the formal separatrix `φ(v) = ∑_{n ≥ 2} α_n v^n` solving
 `P(φ(v), v) = φ'(v) Q(φ(v), v)` for a diagonalized germ without resonance `μ₁ = n μ₂`. -/
 theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
@@ -288,25 +302,9 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
       subst ![φ, X 1] (C μ₁ * X 0 + P₂) =
         psDeriv 1 φ * subst ![φ, X 1] (C μ₂ * X 1 + Q₂) := by
   classical
-  let α : ℕ → ℂ := Nat.strongRecOn (motive := fun _ ↦ ℂ) · fun n rec ↦
-    if hn : n < 2 then 0
-    else
-      let φ_prev := seriesOfV (fun k ↦ if h : k < n then rec k h else 0)
-      (coeff (Finsupp.single 1 n)
-        (psDeriv 1 φ_prev * subst ![φ_prev, X 1] Q₂ - subst ![φ_prev, X 1] P₂)) /
-      (μ₁ - (n : ℂ) * μ₂)
-  have hα_eq : ∀ n, α n =
-      if hn : n < 2 then 0
-      else
-        let φ_prev := seriesOfV (fun k ↦ if k < n then α k else 0)
-        (coeff (Finsupp.single 1 n)
-          (psDeriv 1 φ_prev * subst ![φ_prev, X 1] Q₂ - subst ![φ_prev, X 1] P₂)) /
-        (μ₁ - (n : ℂ) * μ₂) := by
-    intro n
-    dsimp only [α]
-    rw [Nat.strongRecOn_beta]
-  have hα0 : α 0 = 0 := by rw [hα_eq]; simp
-  have hα1 : α 1 = 0 := by rw [hα_eq]; simp
+  let α := sepCoeff μ₁ μ₂ P₂ Q₂
+  have hα0 : α 0 = 0 := by simp [α, sepCoeff]
+  have hα1 : α 1 = 0 := by simp [α, sepCoeff]
   let φ := seriesOfV α
   have hφ_only : ∀ e, e 0 ≠ 0 → coeff e φ = 0 := fun e he ↦ by simp [φ, coeff_seriesOfV, he]
   have hφ_ord : ∀ e, totalDeg e ≤ 1 → coeff e φ = 0 := by
@@ -327,11 +325,11 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
       · exact hφ0
       · exact constantCoeff_X 1
   have hLHS : subst ![φ, X 1] (C μ₁ * X 0 + P₂) = C μ₁ * φ + subst ![φ, X 1] P₂ := by
-    rw [← substAlgHom_apply hsubφ, map_add, map_mul, substAlgHom_X, AlgHom.commutes,
+    rw [← substAlgHom_apply hsubφ, map_add, map_mul, substAlgHom_X, substAlgHom_C,
       substAlgHom_apply hsubφ]
     rfl
   have hRHS : subst ![φ, X 1] (C μ₂ * X 1 + Q₂) = C μ₂ * X 1 + subst ![φ, X 1] Q₂ := by
-    rw [← substAlgHom_apply hsubφ, map_add, map_mul, substAlgHom_X, AlgHom.commutes,
+    rw [← substAlgHom_apply hsubφ, map_add, map_mul, substAlgHom_X, substAlgHom_C,
       substAlgHom_apply hsubφ]
     rfl
   rw [hLHS, hRHS, mul_add]
@@ -345,7 +343,7 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
       rw [coeff_C_mul, coeff_X_eq]
       split_ifs with hx2
-      · subst hx2
+      · rw [hx2] at hx
         have hx10 : x.1 0 ≠ 0 := by
           have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hx
           simp at this; omega
@@ -371,7 +369,7 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
     set n := e 1
     by_cases hn : n < 2
     · have hdeg : totalDeg (Finsupp.single (1 : Fin 2) n) ≤ 1 := by
-        simp only [totalDeg, Finsupp.single_apply]; omega
+        rw [totalDeg_single1]; omega
       have h1 : coeff (Finsupp.single 1 n) (C μ₁ * φ) = 0 := by
         rw [coeff_C_mul, hφ_ord _ hdeg, mul_zero]
       have h2 : coeff (Finsupp.single 1 n) (subst ![φ, X 1] P₂) = 0 :=
@@ -383,7 +381,7 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
         rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
         rw [coeff_C_mul, coeff_X_eq]
         split_ifs with hx2
-        · subst hx2
+        · rw [hx2] at hx
           have hsum := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hx
           simp at hsum
           have hx10 : x.1 0 = 0 := by
@@ -391,9 +389,8 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
             simp at this; omega
           have hx11 : x.1 1 = 0 := by omega
           have hdeg' : totalDeg (x.1 + Finsupp.single 1 1) ≤ 1 := by
-            rw [totalDeg_add]
-            have hs : totalDeg (Finsupp.single (1 : Fin 2) 1) = 1 := by simp [totalDeg]
-            rw [hs]; simp only [totalDeg]; omega
+            rw [totalDeg_add, totalDeg_single1]
+            simp only [totalDeg]; omega
           rw [coeff_psDeriv, hφ_ord _ hdeg', mul_zero, zero_mul]
         · simp
       have h4 : coeff (Finsupp.single 1 n) (psDeriv 1 φ * subst ![φ, X 1] Q₂) = 0 := by
@@ -402,7 +399,8 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
         rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
         have hsum : totalDeg x.1 + totalDeg x.2 = n := by
           have := totalDeg_add x.1 x.2
-          rw [hx] at this; simpa [totalDeg] using this
+          rw [hx, totalDeg_single1] at this
+          exact this.symm
         have hx2_deg : totalDeg x.2 ≤ 1 := by omega
         rw [coeff_subst_order_ge_two_vanish hQ₂ ![φ, X 1]
           (fun j ↦ by fin_cases j <;> [exact hφ0; exact constantCoeff_X 1]) hx2_deg, mul_zero]
@@ -429,7 +427,7 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
       have hP₂_eq : coeff (Finsupp.single 1 n) (subst ![φ_prev, X 1] P₂) =
           coeff (Finsupp.single 1 n) (subst ![φ, X 1] P₂) :=
         coeff_subst_order_ge_two_eq hP₂ hprev_ord hφ_ord hprev_eq
-          (by simp [totalDeg])
+          (by rw [totalDeg_single1])
       have hQ₂_mul_eq : coeff (Finsupp.single 1 n) (psDeriv 1 φ_prev * subst ![φ_prev, X 1] Q₂) =
           coeff (Finsupp.single 1 n) (psDeriv 1 φ * subst ![φ, X 1] Q₂) := by
         rw [coeff_mul, coeff_mul]
@@ -437,7 +435,8 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
         rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
         have hsum : totalDeg x.1 + totalDeg x.2 = n := by
           have := totalDeg_add x.1 x.2
-          rw [hx] at this; simpa [totalDeg] using this
+          rw [hx, totalDeg_single1] at this
+          exact this.symm
         by_cases hx2 : totalDeg x.2 ≤ 1
         · have hz1 : coeff x.2 (subst ![φ_prev, X 1] Q₂) = 0 :=
             coeff_subst_order_ge_two_vanish hQ₂ ![φ_prev, X 1]
@@ -450,13 +449,17 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
               (fun j ↦ by fin_cases j <;> [exact hφ0; exact constantCoeff_X 1]) hx2
           rw [hz1, hz2, mul_zero, mul_zero]
         · have hx1_deg : totalDeg (x.1 + Finsupp.single 1 1) < n := by
-            rw [totalDeg_add]
-            have hs : totalDeg (Finsupp.single (1 : Fin 2) 1) = 1 := by simp [totalDeg]
-            rw [hs]; omega
+            rw [totalDeg_add, totalDeg_single1]; omega
           rw [coeff_psDeriv, coeff_psDeriv, hprev_eq _ hx1_deg,
               coeff_subst_order_ge_two_eq hQ₂ hprev_ord hφ_ord hprev_eq (by omega)]
-      have hα_spec := hα_eq n
-      simp only [hn, ↓reduceDIte] at hα_spec
+      have hα_spec : α n =
+          (coeff (Finsupp.single 1 n)
+            (psDeriv 1 φ_prev * subst ![φ_prev, X 1] Q₂ - subst ![φ_prev, X 1] P₂)) /
+          (μ₁ - (n : ℂ) * μ₂) := by
+        change sepCoeff μ₁ μ₂ P₂ Q₂ n = _
+        rw [sepCoeff]
+        simp only [hn, ↓reduceDIte]
+        rfl
       have hmul_spec : (μ₁ - (n : ℂ) * μ₂) * α n =
           coeff (Finsupp.single 1 n) (psDeriv 1 φ * subst ![φ, X 1] Q₂) -
           coeff (Finsupp.single 1 n) (subst ![φ, X 1] P₂) := by
@@ -476,8 +479,8 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
           ext i; fin_cases i <;> simp; omega
         have hn1 : n - 1 + 1 = n := by omega
         rw [hadd, hn1]
-        simp only [φ, coeff_seriesOfV, Finsupp.single_apply, Fin.one_eq_zero_iff,
-          OfNat.ofNat_ne_zero, ↓reduceIte]
+        have hφn : coeff (Finsupp.single 1 n) φ = α n := by simp [φ, coeff_seriesOfV]
+        rw [hφn]
         ring
       rw [map_add, map_add, hlin_L, hlin_R]
       linear_combination hmul_spec
@@ -496,7 +499,9 @@ lemma swapPS_swapPS (f : MvPowerSeries (Fin 2) ℂ) : swapPS (swapPS f) = f := b
   rw [subst_comp_subst_apply hasSubst_swap hasSubst_swap]
   have hfun : (fun s : Fin 2 ↦ subst ![X 1, X 0] (![X 1, X 0] s)) = X := by
     ext j
-    fin_cases j <;> simp [subst_X hasSubst_swap]
+    fin_cases j
+    · exact subst_X (R := ℂ) hasSubst_swap 1
+    · exact subst_X (R := ℂ) hasSubst_swap 0
   rw [hfun, subst_self_eq]
 
 lemma coeff_swapPS (f : MvPowerSeries (Fin 2) ℂ) (e : Fin 2 →₀ ℕ) :
@@ -504,16 +509,16 @@ lemma coeff_swapPS (f : MvPowerSeries (Fin 2) ℂ) (e : Fin 2 →₀ ℕ) :
   classical
   simp only [swapPS, coeff_subst hasSubst_swap]
   set e' := Finsupp.single (0 : Fin 2) (e 1) + Finsupp.single 1 (e 0)
+  have he'0 : e' 0 = e 1 := by simp [e']
+  have he'1 : e' 1 = e 0 := by simp [e']
   rw [finsum_eq_single _ e']
   · rw [fin2_finsupp_prod e' (fun s m ↦ (![X 1, X 0] s) ^ m) (fun _ ↦ pow_zero _)]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-      Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
-      Fin.zero_eta, Fin.mk_one, zero_ne_one, one_ne_zero, add_zero, zero_add]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, he'0, he'1]
     rw [mul_comm, coeff_X0_pow_mul_X1_pow, ← fin2_finsupp_eq e]
     simp
   · intro d hd
     rw [fin2_finsupp_prod d (fun s m ↦ (![X 1, X 0] s) ^ m) (fun _ ↦ pow_zero _)]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
     rw [mul_comm, coeff_X0_pow_mul_X1_pow]
     have hne : e ≠ Finsupp.single 0 (d 1) + Finsupp.single 1 (d 0) := by
       intro hEq
@@ -550,8 +555,8 @@ theorem exists_formal_separatrix_u (μ₁ μ₂ : ℂ)
     intro H hH e he
     rw [coeff_swapPS]
     refine hH _ ?_
-    simp only [totalDeg, Finsupp.add_apply, Finsupp.single_apply] at he ⊢
-    omega
+    rw [totalDeg_add, totalDeg_single0, totalDeg_single1]
+    simp only [totalDeg] at he; omega
   obtain ⟨φ, hφ_only, hφ_ord, hφ_eq⟩ :=
     exists_formal_separatrix_v μ₂ μ₁ hnores (swapPS Q₂) (swapPS P₂)
       (hsw Q₂ hQ₂) (hsw P₂ hP₂)
@@ -574,22 +579,33 @@ theorem exists_formal_separatrix_u (μ₁ μ₂ : ℂ)
         swapPS (subst ![φ, X 1] (swapPS H)) = subst ![X 0, ψ] H := by
       intro H
       simp only [swapPS]
-      rw [subst_comp_subst_apply hasSubst_swap hsub1,
-          subst_comp_subst_apply (HasSubst.comp hsub1 hasSubst_swap) hasSubst_swap]
+      rw [subst_comp_subst_apply hasSubst_swap hsub1]
+      have hsub_mid : HasSubst (fun s : Fin 2 ↦ subst ![φ, X 1] (![X 1, X 0] s)) :=
+        hasSubst_of_constantCoeff_zero fun s ↦ by
+          fin_cases s
+          · exact constantCoeff_subst_zero (fun j ↦ by
+              fin_cases j <;> [exact hφ0; exact constantCoeff_X 1]) (constantCoeff_X 1)
+          · exact constantCoeff_subst_zero (fun j ↦ by
+              fin_cases j <;> [exact hφ0; exact constantCoeff_X 1]) (constantCoeff_X 0)
+      rw [subst_comp_subst_apply hsub_mid hasSubst_swap]
       congr 1
       ext j
       fin_cases j
-      · simp [subst_X hsub1, subst_X hasSubst_swap]
-      · simp [subst_X hsub1, ψ, swapPS]
+      · change subst ![X 1, X 0] (subst ![φ, X 1] (X 1)) = X 0
+        rw [subst_X (R := ℂ) hsub1 1]
+        exact subst_X (R := ℂ) hasSubst_swap 1
+      · change subst ![X 1, X 0] (subst ![φ, X 1] (X 0)) = ψ
+        rw [subst_X (R := ℂ) hsub1 0]
+        rfl
     have hswap_Q : C μ₂ * X 0 + swapPS Q₂ = swapPS (C μ₂ * X 1 + Q₂) := by
       symm
       rw [swapPS, ← substAlgHom_apply hasSubst_swap, map_add, map_mul, substAlgHom_X,
-        AlgHom.commutes, substAlgHom_apply hasSubst_swap]
+        substAlgHom_C, substAlgHom_apply hasSubst_swap]
       rfl
     have hswap_P : C μ₁ * X 1 + swapPS P₂ = swapPS (C μ₁ * X 0 + P₂) := by
       symm
       rw [swapPS, ← substAlgHom_apply hasSubst_swap, map_add, map_mul, substAlgHom_X,
-        AlgHom.commutes, substAlgHom_apply hasSubst_swap]
+        substAlgHom_C, substAlgHom_apply hasSubst_swap]
       rfl
     rw [hswap_Q, hswap_P, hcomp, hcomp] at hEq
     exact hEq
@@ -607,7 +623,7 @@ lemma coeff_subst_both_order_ge_two {H : MvPowerSeries (Fin 2) ℂ}
   classical
   have hsub1 := hasSubst_of_constantCoeff_zero h1
   have hsub2 := hasSubst_of_constantCoeff_zero h2
-  have hpow : ∀ j k : ℕ, 1 ≤ k → ∀ a, totalDeg a ≤ d + 1 →
+  have hpow : ∀ (j : Fin 2) (k : ℕ), 1 ≤ k → ∀ a, totalDeg a ≤ d + 1 →
       (k = 1 → totalDeg a ≤ d) → coeff a (Φ₁ j ^ k) = coeff a (Φ₂ j ^ k) := by
     intro j k hk
     induction k with
@@ -669,6 +685,12 @@ lemma coeff_subst_both_order_ge_two {H : MvPowerSeries (Fin 2) ℂ}
           · rw [hpow 0 (m 0) (by omega) x.1 (by omega) (fun _ ↦ by omega),
                 hpow 1 (m 1) (by omega) x.2 (by omega) (fun _ ↦ by omega)]
 
+/-- Picard iteration sequence for inverting `Ψ(u, v) = (u - φ(v), v - ψ(u))`. -/
+private noncomputable def picardSeq (φ ψ : MvPowerSeries (Fin 2) ℂ) :
+    ℕ → (Fin 2 → MvPowerSeries (Fin 2) ℂ)
+  | 0 => ![0, 0]
+  | d + 1 => ![X 0 + subst (picardSeq φ ψ d) φ, X 1 + subst (picardSeq φ ψ d) ψ]
+
 /-- Construct the formal inverse `Φ` of `Ψ = (X₀ - φ, X₁ - ψ)` via Picard iteration. -/
 theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
     (hφ : ∀ e, totalDeg e ≤ 1 → coeff e φ = 0)
@@ -680,24 +702,23 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
       Φ 1 = X 1 + subst Φ ψ ∧
       (∀ j, subst Φ (![X 0 - φ, X 1 - ψ] j) = X j) ∧
       (∀ j, subst ![X 0 - φ, X 1 - ψ] (Φ j) = X j) := by
-  let seq : ℕ → (Fin 2 → MvPowerSeries (Fin 2) ℂ) := fun d ↦
-    Nat.rec ![0, 0] (fun _ prev ↦ ![X 0 + subst prev φ, X 1 + subst prev ψ]) d
-  have hseq0 : ∀ d j, constantCoeff (seq d j) = 0 := by
+  have hseq0 : ∀ d j, constantCoeff (picardSeq φ ψ d j) = 0 := by
     intro d
     induction d with
-    | zero => intro j; fin_cases j <;> simp [seq]
+    | zero => intro j; fin_cases j <;> simp [picardSeq]
     | succ k ih =>
       intro j
       fin_cases j
-      · change constantCoeff (X 0 + subst (seq k) φ) = 0
+      · change constantCoeff (X 0 + subst (picardSeq φ ψ k) φ) = 0
         rw [map_add, constantCoeff_X, zero_add]
         exact constantCoeff_subst_zero ih
           (by simpa [coeff_zero_eq_constantCoeff] using hφ 0 (by simp [totalDeg]))
-      · change constantCoeff (X 1 + subst (seq k) ψ) = 0
+      · change constantCoeff (X 1 + subst (picardSeq φ ψ k) ψ) = 0
         rw [map_add, constantCoeff_X, zero_add]
         exact constantCoeff_subst_zero ih
           (by simpa [coeff_zero_eq_constantCoeff] using hψ 0 (by simp [totalDeg]))
-  have hstab : ∀ d j e, totalDeg e ≤ d → coeff e (seq (d + 1) j) = coeff e (seq d j) := by
+  have hstab : ∀ d j e, totalDeg e ≤ d →
+      coeff e (picardSeq φ ψ (d + 1) j) = coeff e (picardSeq φ ψ d j) := by
     intro d
     induction d with
     | zero =>
@@ -705,27 +726,29 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
       have he0 : e = 0 := by
         ext i; fin_cases i <;> simp only [totalDeg] at he <;> simp <;> omega
       subst he0
-      rw [coeff_zero_eq_constantCoeff, coeff_zero_eq_constantCoeff, hseq0 1 j, hseq0 0 j]
+      rw [coeff_zero_eq_constantCoeff, hseq0 1 j, hseq0 0 j]
     | succ k ih =>
       intro j e he
       fin_cases j
-      · change coeff e (X 0 + subst (seq (k + 1)) φ) = coeff e (X 0 + subst (seq k) φ)
+      · change coeff e (X 0 + subst (picardSeq φ ψ (k + 1)) φ) =
+          coeff e (X 0 + subst (picardSeq φ ψ k) φ)
         rw [map_add, map_add]
         congr 1
         exact coeff_subst_both_order_ge_two hφ (hseq0 (k + 1)) (hseq0 k) ih he
-      · change coeff e (X 1 + subst (seq (k + 1)) ψ) = coeff e (X 1 + subst (seq k) ψ)
+      · change coeff e (X 1 + subst (picardSeq φ ψ (k + 1)) ψ) =
+          coeff e (X 1 + subst (picardSeq φ ψ k) ψ)
         rw [map_add, map_add]
         congr 1
         exact coeff_subst_both_order_ge_two hψ (hseq0 (k + 1)) (hseq0 k) ih he
   have hstab_le : ∀ d₁ d₂ j e, totalDeg e ≤ d₁ → d₁ ≤ d₂ →
-      coeff e (seq d₂ j) = coeff e (seq d₁ j) := by
+      coeff e (picardSeq φ ψ d₂ j) = coeff e (picardSeq φ ψ d₁ j) := by
     intro d₁ d₂ j e he hle
     induction hle with
     | refl => rfl
     | @step m hm ih =>
       rw [hstab m j e (le_trans he hm), ih]
-  let Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ := fun j e ↦ coeff e (seq (totalDeg e) j)
-  have hΦ_eq_seq : ∀ d j e, totalDeg e ≤ d → coeff e (Φ j) = coeff e (seq d j) := by
+  let Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ := fun j e ↦ coeff e (picardSeq φ ψ (totalDeg e) j)
+  have hΦ_eq_seq : ∀ d j e, totalDeg e ≤ d → coeff e (Φ j) = coeff e (picardSeq φ ψ d j) := by
     intro d j e he
     exact (hstab_le (totalDeg e) d j e le_rfl he).symm
   have hΦ0 : ∀ j, constantCoeff (Φ j) = 0 := by
@@ -736,15 +759,17 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
     intro j e he
     rw [hΦ_eq_seq 1 j e (le_of_eq he)]
     fin_cases j
-    · change coeff e (X 0 + subst (seq 0) φ) = coeff e (X 0)
-      rw [map_add, coeff_subst_order_ge_two_vanish hφ (seq 0) (hseq0 0) (le_of_eq he), add_zero]
-    · change coeff e (X 1 + subst (seq 0) ψ) = coeff e (X 1)
-      rw [map_add, coeff_subst_order_ge_two_vanish hψ (seq 0) (hseq0 0) (le_of_eq he), add_zero]
+    · change coeff e (X 0 + subst (picardSeq φ ψ 0) φ) = coeff e (X 0)
+      rw [map_add, coeff_subst_order_ge_two_vanish hφ (picardSeq φ ψ 0) (hseq0 0) (le_of_eq he),
+        add_zero]
+    · change coeff e (X 1 + subst (picardSeq φ ψ 0) ψ) = coeff e (X 1)
+      rw [map_add, coeff_subst_order_ge_two_vanish hψ (picardSeq φ ψ 0) (hseq0 0) (le_of_eq he),
+        add_zero]
   have hΦ_fixed0 : Φ 0 = X 0 + subst Φ φ := by
     ext e
     set d := totalDeg e
     rw [hΦ_eq_seq (d + 1) 0 e (by omega)]
-    change coeff e (X 0 + subst (seq d) φ) = coeff e (X 0 + subst Φ φ)
+    change coeff e (X 0 + subst (picardSeq φ ψ d) φ) = coeff e (X 0 + subst Φ φ)
     rw [map_add, map_add]
     congr 1
     exact coeff_subst_both_order_ge_two hφ (hseq0 d) hΦ0
@@ -753,7 +778,7 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
     ext e
     set d := totalDeg e
     rw [hΦ_eq_seq (d + 1) 1 e (by omega)]
-    change coeff e (X 1 + subst (seq d) ψ) = coeff e (X 1 + subst Φ ψ)
+    change coeff e (X 1 + subst (picardSeq φ ψ d) ψ) = coeff e (X 1 + subst Φ ψ)
     rw [map_add, map_add]
     congr 1
     exact coeff_subst_both_order_ge_two hψ (hseq0 d) hΦ0
@@ -788,8 +813,7 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
         have he0 : e = 0 := by
           ext i; fin_cases i <;> simp only [totalDeg] at he <;> simp <;> omega
         subst he0
-        rw [coeff_zero_eq_constantCoeff, coeff_zero_eq_constantCoeff,
-          constantCoeff_subst_zero hΨ0 (hΦ0 j), constantCoeff_X]
+        rw [coeff_zero_eq_constantCoeff, constantCoeff_subst_zero hΨ0 (hΦ0 j), constantCoeff_X]
       | succ k ih =>
         intro j e he
         have hcomp : ∀ H, subst Ψ (subst Φ H) = subst (fun s ↦ subst Ψ (Φ s)) H :=
@@ -895,8 +919,9 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
   set b' := psDeriv 1 (Φ 0) * subst Φ a + psDeriv 1 (Φ 1) * subst Φ b
   have hsubΦ := hasSubst_of_constantCoeff_zero hΦ0
   have hrel0 : psDeriv 1 (Φ 0) = subst Φ (psDeriv 1 φ) * psDeriv 1 (Φ 1) := by
-    have h := congr_arg (psDeriv 1) (hΦΨ 0)
-    rw [psDeriv_X, if_neg (by decide)] at h
+    have h : psDeriv 1 (subst Φ (X 0 - φ)) = 0 := by
+      have h0 := congr_arg (psDeriv 1) (hΦΨ 0)
+      simpa [psDeriv_X] using h0
     rw [psDeriv_subst Φ hΦ0 1 (X 0 - φ)] at h
     have hd0 : psDeriv 0 (X 0 - φ) = 1 := by
       rw [psDeriv_sub, psDeriv_X, if_pos rfl]
@@ -904,7 +929,8 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
         ext e; rw [coeff_psDeriv, hφ_only _ (by simp), mul_zero, map_zero]
       rw [h0, sub_zero]
     have hd1 : psDeriv 1 (X 0 - φ) = -psDeriv 1 φ := by
-      rw [psDeriv_sub, psDeriv_X, if_neg (by decide), zero_sub]
+      rw [psDeriv_sub, psDeriv_X]
+      simp
     rw [hd0, hd1] at h
     have h1 : subst Φ (1 : MvPowerSeries (Fin 2) ℂ) = 1 := by
       rw [← substAlgHom_apply hsubΦ, map_one]
@@ -913,11 +939,13 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
     rw [h1, hneg, one_mul] at h
     linear_combination h
   have hrel1 : psDeriv 0 (Φ 1) = subst Φ (psDeriv 0 ψ) * psDeriv 0 (Φ 0) := by
-    have h := congr_arg (psDeriv 0) (hΦΨ 1)
-    rw [psDeriv_X, if_neg (by decide)] at h
+    have h : psDeriv 0 (subst Φ (X 1 - ψ)) = 0 := by
+      have h0 := congr_arg (psDeriv 0) (hΦΨ 1)
+      simpa [psDeriv_X] using h0
     rw [psDeriv_subst Φ hΦ0 0 (X 1 - ψ)] at h
     have hd0 : psDeriv 0 (X 1 - ψ) = -psDeriv 0 ψ := by
-      rw [psDeriv_sub, psDeriv_X, if_neg (by decide), zero_sub]
+      rw [psDeriv_sub, psDeriv_X]
+      simp
     have hd1 : psDeriv 1 (X 1 - ψ) = 1 := by
       rw [psDeriv_sub, psDeriv_X, if_pos rfl]
       have h0 : psDeriv 1 ψ = 0 := by
@@ -947,19 +975,20 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
     refine dvd_mul_of_dvd_right ?_ _
     rw [X0_dvd_iff]
     intro k
-    have hsubU0 : HasSubst (![0, X 1] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
-      hasSubst_of_constantCoeff_zero fun j ↦ by
-        fin_cases j <;> [exact map_zero _; exact constantCoeff_X 1]
+    let U0 : Fin 2 → MvPowerSeries (Fin 2) ℂ := ![0, X 1]
+    have hU0_0 : ∀ j, constantCoeff (U0 j) = 0 := fun j ↦ by
+      fin_cases j <;> [exact map_zero _; exact constantCoeff_X 1]
+    have hsubU0 : HasSubst U0 := hasSubst_of_constantCoeff_zero hU0_0
     have hcoeff_U0 : ∀ H : MvPowerSeries (Fin 2) ℂ,
-        evalU0 H k = coeff (Finsupp.single 1 k) (subst ![0, X 1] H) := by
+        evalU0 H k = coeff (Finsupp.single 1 k) (subst U0 H) := by
       intro H
       rw [coeff_subst hsubU0]
       rw [finsum_eq_single _ (Finsupp.single 1 k)]
-      · rw [fin2_finsupp_prod _ (fun s m ↦ (![0, X 1] s) ^ m) (fun _ ↦ pow_zero _)]
-        simp [evalU0, X_pow_eq]
+      · rw [fin2_finsupp_prod _ (fun s m ↦ (U0 s) ^ m) (fun _ ↦ pow_zero _)]
+        simp [U0, evalU0, X_pow_eq]
       · intro d hd
-        rw [fin2_finsupp_prod _ (fun s m ↦ (![0, X 1] s) ^ m) (fun _ ↦ pow_zero _)]
-        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+        rw [fin2_finsupp_prod _ (fun s m ↦ (U0 s) ^ m) (fun _ ↦ pow_zero _)]
+        simp only [U0, Matrix.cons_val_zero, Matrix.cons_val_one]
         by_cases hd0 : d 0 = 0
         · rw [hd0, pow_zero, one_mul, X_pow_eq, coeff_monomial]
           have hne : Finsupp.single (1 : Fin 2) (d 1) ≠ Finsupp.single 1 k := by
@@ -971,32 +1000,25 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
           simp [hne]
         · rw [zero_pow hd0, zero_mul, map_zero, smul_zero]
     rw [hcoeff_U0, subst_comp_subst_apply hsubΦ hsubU0]
-    have hΦU0 : subst ![0, X 1] (Φ 0) = subst ![0, subst ![0, X 1] (Φ 1)] φ := by
+    let W0 : Fin 2 → MvPowerSeries (Fin 2) ℂ := ![0, subst U0 (Φ 1)]
+    have hW0_0 : ∀ j, constantCoeff (W0 j) = 0 := fun j ↦ by
+      fin_cases j
+      · exact map_zero _
+      · exact constantCoeff_subst_zero hU0_0 (hΦ0 1)
+    have hsubW : HasSubst W0 := hasSubst_of_constantCoeff_zero hW0_0
+    have hΦU0 : subst U0 (Φ 0) = subst W0 φ := by
       conv_lhs => rw [hΦ_fix0]
       rw [← substAlgHom_apply hsubU0, map_add, substAlgHom_X, substAlgHom_apply hsubU0]
-      simp only [Matrix.cons_val_zero, zero_add]
+      simp only [U0, Matrix.cons_val_zero, zero_add]
       rw [subst_comp_subst_apply hsubΦ hsubU0]
-      exact subst_ignore_0 hφ_only _ _
-        (fun j ↦ constantCoeff_subst_zero (fun i ↦ by
-          fin_cases i <;> [exact map_zero _; exact constantCoeff_X 1]) (hΦ0 j))
-        (fun j ↦ by
-          fin_cases j
-          · exact map_zero _
-          · exact constantCoeff_subst_zero (fun i ↦ by
-              fin_cases i <;> [exact map_zero _; exact constantCoeff_X 1]) (hΦ0 1))
-        rfl
-    have hsubW : HasSubst (![0, subst ![0, X 1] (Φ 1)] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
-      hasSubst_of_constantCoeff_zero fun i ↦ by
-        fin_cases i
-        · exact map_zero _
-        · exact constantCoeff_subst_zero (fun l ↦ by
-            fin_cases l <;> [exact map_zero _; exact constantCoeff_X 1]) (hΦ0 1)
-    have hU0_eq : (fun s : Fin 2 ↦ subst ![0, X 1] (Φ s)) =
-        (fun s : Fin 2 ↦ subst ![0, subst ![0, X 1] (Φ 1)] (![φ, X 1] s)) := by
+      exact subst_ignore_0 hφ_only _ W0
+        (fun j ↦ constantCoeff_subst_zero hU0_0 (hΦ0 j)) hW0_0 rfl
+    have hU0_eq : (fun s : Fin 2 ↦ subst U0 (Φ s)) =
+        (fun s : Fin 2 ↦ subst W0 (![φ, X 1] s)) := by
       ext j
       fin_cases j
       · exact hΦU0
-      · simp [subst_X hsubW]
+      · exact (subst_X (R := ℂ) hsubW 1).symm
     rw [hU0_eq]
     have hsubφ : HasSubst (![φ, X 1] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
       hasSubst_of_constantCoeff_zero fun j ↦ by
@@ -1029,19 +1051,20 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
     refine dvd_mul_of_dvd_right ?_ _
     rw [X1_dvd_iff]
     intro k
-    have hsubV0 : HasSubst (![X 0, 0] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
-      hasSubst_of_constantCoeff_zero fun j ↦ by
-        fin_cases j <;> [exact constantCoeff_X 0; exact map_zero _]
+    let V0 : Fin 2 → MvPowerSeries (Fin 2) ℂ := ![X 0, 0]
+    have hV0_0 : ∀ j, constantCoeff (V0 j) = 0 := fun j ↦ by
+      fin_cases j <;> [exact constantCoeff_X 0; exact map_zero _]
+    have hsubV0 : HasSubst V0 := hasSubst_of_constantCoeff_zero hV0_0
     have hcoeff_V0 : ∀ H : MvPowerSeries (Fin 2) ℂ,
-        evalV0 H k = coeff (Finsupp.single 0 k) (subst ![X 0, 0] H) := by
+        evalV0 H k = coeff (Finsupp.single 0 k) (subst V0 H) := by
       intro H
       rw [coeff_subst hsubV0]
       rw [finsum_eq_single _ (Finsupp.single 0 k)]
-      · rw [fin2_finsupp_prod _ (fun s m ↦ (![X 0, 0] s) ^ m) (fun _ ↦ pow_zero _)]
-        simp [evalV0, X_pow_eq]
+      · rw [fin2_finsupp_prod _ (fun s m ↦ (V0 s) ^ m) (fun _ ↦ pow_zero _)]
+        simp [V0, evalV0, X_pow_eq]
       · intro d hd
-        rw [fin2_finsupp_prod _ (fun s m ↦ (![X 0, 0] s) ^ m) (fun _ ↦ pow_zero _)]
-        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+        rw [fin2_finsupp_prod _ (fun s m ↦ (V0 s) ^ m) (fun _ ↦ pow_zero _)]
+        simp only [V0, Matrix.cons_val_zero, Matrix.cons_val_one]
         by_cases hd1 : d 1 = 0
         · rw [hd1, pow_zero, mul_one, X_pow_eq, coeff_monomial]
           have hne : Finsupp.single (0 : Fin 2) (d 0) ≠ Finsupp.single 0 k := by
@@ -1053,31 +1076,24 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
           simp [hne]
         · rw [zero_pow hd1, mul_zero, map_zero, smul_zero]
     rw [hcoeff_V0, subst_comp_subst_apply hsubΦ hsubV0]
-    have hΦV0 : subst ![X 0, 0] (Φ 1) = subst ![subst ![X 0, 0] (Φ 0), 0] ψ := by
+    let W1 : Fin 2 → MvPowerSeries (Fin 2) ℂ := ![subst V0 (Φ 0), 0]
+    have hW1_0 : ∀ j, constantCoeff (W1 j) = 0 := fun j ↦ by
+      fin_cases j
+      · exact constantCoeff_subst_zero hV0_0 (hΦ0 0)
+      · exact map_zero _
+    have hsubW : HasSubst W1 := hasSubst_of_constantCoeff_zero hW1_0
+    have hΦV0 : subst V0 (Φ 1) = subst W1 ψ := by
       conv_lhs => rw [hΦ_fix1]
       rw [← substAlgHom_apply hsubV0, map_add, substAlgHom_X, substAlgHom_apply hsubV0]
-      simp only [Matrix.cons_val_one, Matrix.head_cons, zero_add]
+      simp only [V0, Matrix.cons_val_one, zero_add]
       rw [subst_comp_subst_apply hsubΦ hsubV0]
-      exact subst_ignore_1 hψ_only _ _
-        (fun j ↦ constantCoeff_subst_zero (fun i ↦ by
-          fin_cases i <;> [exact constantCoeff_X 0; exact map_zero _]) (hΦ0 j))
-        (fun j ↦ by
-          fin_cases j
-          · exact constantCoeff_subst_zero (fun i ↦ by
-              fin_cases i <;> [exact constantCoeff_X 0; exact map_zero _]) (hΦ0 0)
-          · exact map_zero _)
-        rfl
-    have hsubW : HasSubst (![subst ![X 0, 0] (Φ 0), 0] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
-      hasSubst_of_constantCoeff_zero fun i ↦ by
-        fin_cases i
-        · exact constantCoeff_subst_zero (fun l ↦ by
-            fin_cases l <;> [exact constantCoeff_X 0; exact map_zero _]) (hΦ0 0)
-        · exact map_zero _
-    have hV0_eq : (fun s : Fin 2 ↦ subst ![X 0, 0] (Φ s)) =
-        (fun s : Fin 2 ↦ subst ![subst ![X 0, 0] (Φ 0), 0] (![X 0, ψ] s)) := by
+      exact subst_ignore_1 hψ_only _ W1
+        (fun j ↦ constantCoeff_subst_zero hV0_0 (hΦ0 j)) hW1_0 rfl
+    have hV0_eq : (fun s : Fin 2 ↦ subst V0 (Φ s)) =
+        (fun s : Fin 2 ↦ subst W1 (![X 0, ψ] s)) := by
       ext j
       fin_cases j
-      · simp [subst_X hsubW]
+      · exact (subst_X (R := ℂ) hsubW 0).symm
       · exact hΦV0
     rw [hV0_eq]
     have hsubψ : HasSubst (![X 0, ψ] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
@@ -1117,14 +1133,15 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
     rw [← h1]
     have hΦ00 : constantCoeff (psDeriv 0 (Φ 0)) = 1 := by
       rw [← coeff_zero_eq_constantCoeff, coeff_psDeriv]
-      simp [hΦ_lin 0 (Finsupp.single 0 1) (by simp [totalDeg]), coeff_X_eq]
+      simp [hΦ_lin 0 (Finsupp.single 0 1) (by simp [totalDeg])]
     have hΦ01 : constantCoeff (psDeriv 0 (Φ 1)) = 0 := by
       rw [← coeff_zero_eq_constantCoeff, coeff_psDeriv]
-      simp [hΦ_lin 1 (Finsupp.single 0 1) (by simp [totalDeg]), coeff_X_eq]
+      simp [hΦ_lin 1 (Finsupp.single 0 1) (by simp [totalDeg]), coeff_X_eq, single0_ne_single1]
     have ha_lin : coeff (Finsupp.single 1 1) (subst Φ a) = μ₂ := by
-      rw [← substAlgHom_apply hsubΦ]
-      simp only [a, map_add, map_mul, substAlgHom_X, AlgHom.commutes, substAlgHom_apply]
-      rw [map_add, coeff_C_mul, hΦ_lin 1 _ (by simp [totalDeg]), coeff_X_eq,
+      have ha_sub : subst Φ a = C μ₂ * Φ 1 + subst Φ a₂ := by
+        rw [← substAlgHom_apply hsubΦ]
+        simp only [a, map_add, map_mul, substAlgHom_X, substAlgHom_C, substAlgHom_apply]
+      rw [ha_sub, map_add, coeff_C_mul, hΦ_lin 1 _ (by simp [totalDeg]), coeff_X_eq,
         coeff_subst_order_ge_two_vanish ha₂ Φ hΦ0 (by simp [totalDeg])]
       simp
     have ha_0 : constantCoeff (subst Φ a) = 0 := by
@@ -1153,14 +1170,16 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
     rw [← h1]
     have hΦ11 : constantCoeff (psDeriv 1 (Φ 1)) = 1 := by
       rw [← coeff_zero_eq_constantCoeff, coeff_psDeriv]
-      simp [hΦ_lin 1 (Finsupp.single 1 1) (by simp [totalDeg]), coeff_X_eq]
+      simp [hΦ_lin 1 (Finsupp.single 1 1) (by simp [totalDeg])]
     have hΦ10 : constantCoeff (psDeriv 1 (Φ 0)) = 0 := by
       rw [← coeff_zero_eq_constantCoeff, coeff_psDeriv]
-      simp [hΦ_lin 0 (Finsupp.single 1 1) (by simp [totalDeg]), coeff_X_eq]
+      simp [hΦ_lin 0 (Finsupp.single 1 1) (by simp [totalDeg]), coeff_X_eq,
+        single0_ne_single1.symm]
     have hb_lin : coeff (Finsupp.single 0 1) (subst Φ b) = -μ₁ := by
-      rw [← substAlgHom_apply hsubΦ]
-      simp only [b, map_add, map_neg, map_mul, substAlgHom_X, AlgHom.commutes, substAlgHom_apply]
-      rw [map_add, map_neg, coeff_C_mul, hΦ_lin 0 _ (by simp [totalDeg]), coeff_X_eq,
+      have hb_sub : subst Φ b = -(C μ₁ * Φ 0) + subst Φ b₂ := by
+        rw [← substAlgHom_apply hsubΦ]
+        simp only [b, map_add, map_neg, map_mul, substAlgHom_X, substAlgHom_C, substAlgHom_apply]
+      rw [hb_sub, map_add, map_neg, coeff_C_mul, hΦ_lin 0 _ (by simp [totalDeg]), coeff_X_eq,
         coeff_subst_order_ge_two_vanish hb₂ Φ hΦ0 (by simp [totalDeg])]
       simp
     have ha_0 : constantCoeff (subst Φ a) = 0 := by
@@ -1233,42 +1252,42 @@ theorem lemma_2_1_nondicritical_germ (a b : MvPowerSeries (Fin 2) ℂ)
     fin_cases j
     · change subst Ψ (C M00 * X 0 + C M01 * X 1) = X 0
       rw [← substAlgHom_apply hsubΨ]
-      simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
-        Ψ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+      simp only [map_add, map_mul, substAlgHom_X, substAlgHom_C,
+        Ψ, Matrix.cons_val_zero, Matrix.cons_val_one]
       have h1 : C M00 * (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) +
           C M01 * (C (-(d⁻¹ * M10)) * X 0 + C (d⁻¹ * M00) * X 1) =
           C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 0 := by
-        simp only [← map_mul, ← map_add, ← map_sub]; ring
+        simp only [map_mul, map_neg, map_sub]; ring
       rw [h1, show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
     · change subst Ψ (C M10 * X 0 + C M11 * X 1) = X 1
       rw [← substAlgHom_apply hsubΨ]
-      simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
-        Ψ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+      simp only [map_add, map_mul, substAlgHom_X, substAlgHom_C,
+        Ψ, Matrix.cons_val_zero, Matrix.cons_val_one]
       have h1 : C M10 * (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) +
           C M11 * (C (-(d⁻¹ * M10)) * X 0 + C (d⁻¹ * M00) * X 1) =
           C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 1 := by
-        simp only [← map_mul, ← map_add, ← map_sub]; ring
+        simp only [map_mul, map_neg, map_sub]; ring
       rw [h1, show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
   have hΦΨ : ∀ j, subst Φ (Ψ j) = X j := by
     intro j
     fin_cases j
     · change subst Φ (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) = X 0
       rw [← substAlgHom_apply hsubΦ]
-      simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
-        Φ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+      simp only [map_add, map_mul, substAlgHom_X, substAlgHom_C,
+        Φ, Matrix.cons_val_zero, Matrix.cons_val_one]
       have h1 : C (d⁻¹ * M11) * (C M00 * X 0 + C M01 * X 1) +
           C (-(d⁻¹ * M01)) * (C M10 * X 0 + C M11 * X 1) =
           C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 0 := by
-        simp only [← map_mul, ← map_add, ← map_sub]; ring
+        simp only [map_mul, map_neg, map_sub]; ring
       rw [h1, show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
     · change subst Φ (C (-(d⁻¹ * M10)) * X 0 + C (d⁻¹ * M00) * X 1) = X 1
       rw [← substAlgHom_apply hsubΦ]
-      simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
-        Φ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+      simp only [map_add, map_mul, substAlgHom_X, substAlgHom_C,
+        Φ, Matrix.cons_val_zero, Matrix.cons_val_one]
       have h1 : C (-(d⁻¹ * M10)) * (C M00 * X 0 + C M01 * X 1) +
           C (d⁻¹ * M00) * (C M10 * X 0 + C M11 * X 1) =
           C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 1 := by
-        simp only [← map_mul, ← map_add, ← map_sub]; ring
+        simp only [map_mul, map_neg, map_sub]; ring
       rw [h1, show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
   refine isNonDicriticalGerm_of_equiv Φ Ψ hΦ0 hΨ0 hΨΦ hΦΨ a b ?_
   have hu : IsUnit (C d⁻¹ : MvPowerSeries (Fin 2) ℂ) :=
@@ -1313,7 +1332,7 @@ theorem lemma_2_1_nondicritical_germ (a b : MvPowerSeries (Fin 2) ℂ)
         · simp only [pow_one, one_ne_zero, and_false, ↓reduceIte, false_and]
           rw [coeff_C_mul]
           have hz : coeff e (Φ 0 * Φ 1) = 0 :=
-            coeff_mul_eq_zero_of_totalDeg_lt
+            coeff_mul_eq_zero_of_totalDeg_lt (k := 1) (m := 1)
               (fun x hx ↦ by
                 have hx0 : x = 0 := by
                   ext i; fin_cases i <;> simp only [totalDeg] at hx <;> simp <;> omega
@@ -1333,9 +1352,9 @@ theorem lemma_2_1_nondicritical_germ (a b : MvPowerSeries (Fin 2) ℂ)
       simp [map_add, add_comm]
     constructor
     · rw [hf_tr _ (by simp [totalDeg])]
-      simp [Φ, map_add, coeff_C_mul, coeff_X_eq]
+      simp [Φ, map_add, coeff_C_mul, coeff_X_eq, single0_ne_single1]
     · rw [hf_tr _ (by simp [totalDeg])]
-      simp [Φ, map_add, coeff_C_mul, coeff_X_eq]
+      simp [Φ, map_add, coeff_C_mul, coeff_X_eq, single0_ne_single1.symm]
   have ha_lin := hlin_subst a ha0
   have hb_lin := hlin_subst b hb0
   have ha'0 : constantCoeff a' = 0 := by
@@ -1378,8 +1397,8 @@ theorem lemma_2_1_nondicritical_germ (a b : MvPowerSeries (Fin 2) ℂ)
       · right; right; ext i; fin_cases i <;> simp [h0, h1]
     rcases hcases with rfl | rfl | rfl
     · simp [map_sub, coeff_zero_eq_constantCoeff, ha'0, constantCoeff_X]
-    · simp [map_sub, coeff_C_mul, ha'_10, coeff_X_eq]
-    · simp [map_sub, coeff_C_mul, ha'_01, coeff_X_eq]
+    · simp [map_sub, coeff_C_mul, ha'_10, coeff_X_eq, single0_ne_single1]
+    · simp [map_sub, coeff_C_mul, ha'_01]
   · intro e he
     have hcases : e = 0 ∨ e = Finsupp.single 0 1 ∨ e = Finsupp.single 1 1 := by
       have h01 : (e 0 = 0 ∧ e 1 = 0) ∨ (e 0 = 1 ∧ e 1 = 0) ∨ (e 0 = 0 ∧ e 1 = 1) := by
@@ -1390,7 +1409,7 @@ theorem lemma_2_1_nondicritical_germ (a b : MvPowerSeries (Fin 2) ℂ)
       · right; right; ext i; fin_cases i <;> simp [h0, h1]
     rcases hcases with rfl | rfl | rfl
     · simp [map_add, coeff_zero_eq_constantCoeff, hb'0, constantCoeff_X]
-    · simp [map_add, coeff_C_mul, hb'_10, coeff_X_eq]
-    · simp [map_add, coeff_C_mul, hb'_01, coeff_X_eq]
+    · simp [map_add, coeff_C_mul, hb'_10]
+    · simp [map_add, coeff_C_mul, hb'_01, coeff_X_eq, single0_ne_single1.symm]
 
 end LogarithmicRigidity
