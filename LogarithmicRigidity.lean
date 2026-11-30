@@ -18,6 +18,7 @@ import LogarithmicRigidity.Section6RealSingFree
 import LogarithmicRigidity.Section6Q4Cert
 import LogarithmicRigidity.Section6Q6Cert
 import LogarithmicRigidity.Section6ProjectiveFull
+import LogarithmicRigidity.Section6LimitCyclesFull
 import LogarithmicRigidity.SanityChecks
 
 /-!

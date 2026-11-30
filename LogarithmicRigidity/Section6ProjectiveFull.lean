@@ -26,7 +26,7 @@ completely unconditionally on top of Mathlib `v4.35.0` with zero custom axioms:
    `counterexampleVF.InducesSaturatedFoliation 3 3 counterexampleForm`.
 3. **Global non-dicriticality everywhere in `ℂℙ²`**:
    Proves `∀ p : Fin 3 → ℂ, counterexampleForm.IsSingularAt p →
-   counterexampleForm.IsNonDicriticalAt p` by combining `sing_Linf_empty`,
+   counterexampleForm.IsNonDicriticalAt p` by combining `L_∞` emptiness,
    `prop_6_2_all_affine_singularities_nondicritical`, and `lemma_2_1_nondicritical_germ`.
 4. **Irreducibility of the 2-nodal quartic `homogenizeC 4 quarticFMv`**:
    Proves `Irreducible (homogenizeC 4 quarticFMv)` over `ℂ` by elementary homogeneous
@@ -105,7 +105,7 @@ lemma isHomogeneous_homogenizeC (d : ℕ) (f : MvPolynomial (Fin 2) ℝ)
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
     omega
   rw [finsupp_degree_eq_sum, Fin.sum_univ_three]
-  simp [Finsupp.add_apply, Finsupp.single_apply]
+  simp [Finsupp.add_apply]
   omega
 
 lemma eval_homogenizeC_one (d : ℕ) (f : MvPolynomial (Fin 2) ℝ) (x y : ℂ) :
@@ -116,7 +116,7 @@ lemma eval_homogenizeC_one (d : ℕ) (f : MvPolynomial (Fin 2) ℝ) (x y : ℂ) 
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   rw [eval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
       Fin.prod_univ_three, Fin.prod_univ_two]
-  simp [Finsupp.add_apply, Finsupp.single_apply]
+  simp [Finsupp.add_apply]
 
 lemma eval_eq_zero_of_eval_one_eq_zero {D : MvPolynomial (Fin 3) ℂ} {d : ℕ}
     (hD : D.IsHomogeneous d) (h1 : ∀ x y : ℂ, eval ![x, y, 1] D = 0) :
@@ -293,13 +293,17 @@ lemma isHomogeneous_factors_of_mul {G H : MvPolynomial (Fin 3) ℂ} {d : ℕ}
     simp only [↓reduceIte, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
     exact MvPolynomial.mem_support_iff.mp he hcoeff
   have hG_min : ∀ e : Fin 3 →₀ ℕ, G.coeff e ≠ 0 → aMin ≤ ∑ i, e i := fun e he ↦
-    Finset.min'_le degsG (∑ i, e i) (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
+    Finset.min'_le degsG (∑ i, e i)
+      (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
   have hH_min : ∀ e : Fin 3 →₀ ℕ, H.coeff e ≠ 0 → bMin ≤ ∑ i, e i := fun e he ↦
-    Finset.min'_le degsH (∑ i, e i) (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
+    Finset.min'_le degsH (∑ i, e i)
+      (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
   have hG_max : ∀ e : Fin 3 →₀ ℕ, G.coeff e ≠ 0 → ∑ i, e i ≤ aMax := fun e he ↦
-    Finset.le_max' degsG (∑ i, e i) (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
+    Finset.le_max' degsG (∑ i, e i)
+      (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
   have hH_max : ∀ e : Fin 3 →₀ ℕ, H.coeff e ≠ 0 → ∑ i, e i ≤ bMax := fun e he ↦
-    Finset.le_max' degsH (∑ i, e i) (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
+    Finset.le_max' degsH (∑ i, e i)
+      (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
   have hmin_ne : homogeneousComponent (aMin + bMin) (G * H) ≠ 0 := by
     rw [coeff_homogeneousComponent_mul_of_min hG_min hH_min]
     exact mul_ne_zero (hG_comp_ne aMin (Finset.min'_mem _ _))
@@ -359,7 +363,7 @@ private lemma totalDegree_ofNat_mul_le (k : ℕ) (p : MvPolynomial (Fin 2) ℝ) 
   have hk : (k : MvPolynomial (Fin 2) ℝ) = C (k : ℝ) := by simp
   rw [hk]
   refine le_trans (totalDegree_mul _ _) ?_
-  simp
+  simp only [totalDegree_C, zero_add, le_refl]
 
 private lemma totalDegree_X_pow_le (i : Fin 2) (n : ℕ) :
     ((X i : MvPolynomial (Fin 2) ℝ) ^ n).totalDegree ≤ n := by
@@ -514,7 +518,7 @@ lemma homogenizeC_counterexampleR3 :
     (counterexampleR3_isHomogeneous.totalDegree_le)
     counterexampleRh counterexampleRh_hom fun x y ↦ ?_
   simp only [counterexampleRh, counterexampleR3, eval₂_mul, eval₂_pow, eval₂_X, eval₂_ofNat_eq,
-    map_mul, map_pow, map_ofNat, eval_X, Matrix.cons_val_one, Matrix.head_cons]
+    map_mul, map_pow, map_ofNat, eval_X, Matrix.cons_val_one, Matrix.cons_val_zero]
 
 /-- The degree-3 projective foliation `ω = A dX + B dY + C dZ` of the counterexample (6.2). -/
 noncomputable def counterexampleForm : HomogOneForm 3 where
@@ -546,11 +550,12 @@ lemma counterexampleForm_eval_one (x y : ℂ) :
   exact ⟨by ring, by ring, by ring⟩
 
 lemma counterexampleForm_eval_Linf (X0 Y0 : ℂ) :
-    eval ![X0, Y0, 0] counterexampleForm.A = (counterexampleLinfForm X0 Y0).A ∧
-    eval ![X0, Y0, 0] counterexampleForm.B = (counterexampleLinfForm X0 Y0).B ∧
-    eval ![X0, Y0, 0] counterexampleForm.C = (counterexampleLinfForm X0 Y0).C := by
+    eval ![X0, Y0, 0] counterexampleForm.A = 48 * Y0 ^ 4 ∧
+    eval ![X0, Y0, 0] counterexampleForm.B = -(48 * X0 * Y0 ^ 3) ∧
+    eval ![X0, Y0, 0] counterexampleForm.C =
+      Y0 * (8 * X0 ^ 3 + 172 * X0 ^ 2 * Y0 + 12 * X0 * Y0 ^ 2 - 312 * Y0 ^ 3) -
+      X0 * (320 * X0 ^ 3 + 16 * X0 ^ 2 * Y0 - 144 * X0 * Y0 ^ 2 + 8 * Y0 ^ 3) := by
   simp only [counterexampleForm, counterexamplePh, counterexampleQh, counterexampleRh,
-    counterexampleLinfForm, InducedOneForm.A, InducedOneForm.B, InducedOneForm.C,
     map_add, map_sub, map_neg, map_mul, map_pow, map_ofNat, eval_X,
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
     Matrix.head_cons, Matrix.tail_cons]
@@ -563,7 +568,7 @@ lemma counterexampleForm_isSaturated : counterexampleForm.IsSaturated := by
     intro h0
     have h1 := congr_arg (eval ![(0 : ℂ), 1, 0]) h0
     rw [(counterexampleForm_eval_Linf 0 1).1, map_zero] at h1
-    exact counterexample_saturation_cert.2 h1
+    norm_num at h1
   rcases hHA with ⟨K, hAK⟩
   have hAK_ne : H * K ≠ 0 := hAK ▸ hAne
   obtain ⟨d, _, _, hHhom, _⟩ :=
@@ -632,7 +637,7 @@ lemma counterexampleForm_isSaturated : counterexampleForm.IsSaturated := by
         rw [hAK, hHZ, map_mul, map_mul, map_pow, eval_X]
         simp [zero_pow (show d ≠ 0 by omega)]
       rw [(counterexampleForm_eval_Linf 0 1).1] at hA0
-      exact counterexample_saturation_cert.2 hA0
+      norm_num at hA0
     · obtain ⟨x₀, hx₀⟩ := IsAlgClosed.exists_root px (by
         intro h0
         have hnat := Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr (le_of_eq h0)
@@ -657,7 +662,8 @@ lemma counterexampleForm_isSaturated : counterexampleForm.IsSaturated := by
       have hc := congr_arg (fun p : Polynomial ℂ ↦ p.coeff (em 0)) h0
       rw [Polynomial.coeff_zero, Polynomial.finsetSum_coeff] at hc
       rw [Finset.sum_eq_single em] at hc
-      · simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] at hc
+      · rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] at hc
+        simp only [↓reduceIte, mul_one] at hc
         exact MvPolynomial.mem_support_iff.mp hem hc
       · intro e he hne'
         rw [Finset.mem_filter] at he
@@ -886,7 +892,15 @@ theorem counterexampleForm_all_nondicritical (p : Fin 3 → ℂ)
     have hp_eq : p = ![p 0, p 1, 0] := by ext i; fin_cases i <;> simp [hp2]
     rw [hp_eq] at hA0 hB0 hC0
     have hL := counterexampleForm_eval_Linf (p 0) (p 1)
-    exact sing_Linf_empty (p 0) (p 1) hXY ⟨hL.1 ▸ hA0, hL.2.1 ▸ hB0, hL.2.2 ▸ hC0⟩
+    rw [hL.1] at hA0
+    rw [hL.2.2] at hC0
+    have hp1 : p 1 = 0 :=
+      eq_zero_of_pow_eq_zero ((mul_eq_zero.mp hA0).resolve_left (by norm_num))
+    rw [hp1] at hC0
+    have hp0_4 : -(320 : ℂ) * p 0 ^ 4 = 0 := by linear_combination hC0
+    have hp0 : p 0 = 0 :=
+      eq_zero_of_pow_eq_zero ((mul_eq_zero.mp hp0_4).resolve_left (by norm_num))
+    exact hXY.elim (fun h ↦ h hp0) (fun h ↦ h hp1)
   · set x₀ := p 0 / p 2
     set y₀ := p 1 / p 2
     have hscale : p = p 2 • ![x₀, y₀, 1] := by
@@ -1069,7 +1083,7 @@ private lemma hom_deg1_form (G : MvPolynomial (Fin 3) ℂ) (hG : G.IsHomogeneous
   rw [Finset.sum_insert (by simp [hne01, hne02]),
       Finset.sum_insert (by simp [hne12]),
       Finset.sum_singleton]
-  simp [Fin.prod_univ_three, Finsupp.single_apply]
+  simp [Finsupp.single_apply]
   ring
 
 private lemma hom_deg2_form (G : MvPolynomial (Fin 3) ℂ) (hG : G.IsHomogeneous 2) :
