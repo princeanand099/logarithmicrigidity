@@ -61,7 +61,7 @@ theorem isNonDicriticalGerm_of_eigenvalues (a b : MvPowerSeries (Fin 2) ℂ)
     rw [← MvPowerSeries.coe_substAlgHom (R := ℂ) hsubΨ]
     fin_cases j
     · dsimp only [Φ, Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero]
-      rw [AlgHom.map_add, AlgHom.map_mul, AlgHom.map_mul, hsubC, hsubC,
+      rw [map_add, map_mul, map_mul, hsubC, hsubC,
         substAlgHom_X, substAlgHom_X]
       dsimp only [Ψ, Matrix.cons_val_zero, Matrix.cons_val_one]
       rw [show C M00 * (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) +
@@ -73,7 +73,7 @@ theorem isNonDicriticalGerm_of_eigenvalues (a b : MvPowerSeries (Fin 2) ℂ)
       have h2 : M00 * (d⁻¹ * M11) + M01 * -(d⁻¹ * M10) = d⁻¹ * d := by dsimp [d]; ring
       rw [h0, h2, inv_mul_cancel₀ hd, map_zero, map_one, zero_mul, one_mul, add_zero]
     · dsimp only [Φ, Fin.mk_one, Fin.isValue, Matrix.cons_val_one]
-      rw [AlgHom.map_add, AlgHom.map_mul, AlgHom.map_mul, hsubC, hsubC,
+      rw [map_add, map_mul, map_mul, hsubC, hsubC,
         substAlgHom_X, substAlgHom_X]
       dsimp only [Ψ, Matrix.cons_val_zero, Matrix.cons_val_one]
       rw [show C M10 * (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) +
@@ -89,7 +89,7 @@ theorem isNonDicriticalGerm_of_eigenvalues (a b : MvPowerSeries (Fin 2) ℂ)
     rw [← MvPowerSeries.coe_substAlgHom (R := ℂ) hsubΦ]
     fin_cases j
     · dsimp only [Ψ, Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero]
-      rw [AlgHom.map_add, AlgHom.map_mul, AlgHom.map_mul, hsubC, hsubC,
+      rw [map_add, map_mul, map_mul, hsubC, hsubC,
         substAlgHom_X, substAlgHom_X]
       dsimp only [Φ, Matrix.cons_val_zero, Matrix.cons_val_one]
       rw [show C (d⁻¹ * M11) * (C M00 * X 0 + C M01 * X 1) +
@@ -101,7 +101,7 @@ theorem isNonDicriticalGerm_of_eigenvalues (a b : MvPowerSeries (Fin 2) ℂ)
       have h2 : d⁻¹ * M11 * M00 + -(d⁻¹ * M01) * M10 = d⁻¹ * d := by dsimp [d]; ring
       rw [h0, h2, inv_mul_cancel₀ hd, map_zero, map_one, zero_mul, one_mul, add_zero]
     · dsimp only [Ψ, Fin.mk_one, Fin.isValue, Matrix.cons_val_one]
-      rw [AlgHom.map_add, AlgHom.map_mul, AlgHom.map_mul, hsubC, hsubC,
+      rw [map_add, map_mul, map_mul, hsubC, hsubC,
         substAlgHom_X, substAlgHom_X]
       dsimp only [Φ, Matrix.cons_val_zero, Matrix.cons_val_one]
       rw [show C (-(d⁻¹ * M10)) * (C M00 * X 0 + C M01 * X 1) +
