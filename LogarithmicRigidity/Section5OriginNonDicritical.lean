@@ -864,19 +864,20 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         rw [mul_assoc, ← pow_succ, show ν - 1 + 1 = ν by omega, ← pow_add]
       have hpow3 : (X 0 : MvPowerSeries (Fin 2) ℂ) * X 0 ^ ν * X 0 ^ (m - 2) =
           X 0 ^ (m - 1 + ν) := by
-        have : X 0 * X 0 ^ (m - 2) = X 0 ^ (m - 1) := by
+        have : (X 0 : MvPowerSeries (Fin 2) ℂ) * X 0 ^ (m - 2) = X 0 ^ (m - 1) := by
           rw [← pow_succ', show m - 2 + 1 = m - 1 by omega]
-        calc X 0 * X 0 ^ ν * X 0 ^ (m - 2) = (X 0 * X 0 ^ (m - 2)) * X 0 ^ ν := by ring
+        calc (X 0 : MvPowerSeries (Fin 2) ℂ) * X 0 ^ ν * X 0 ^ (m - 2) =
+              (X 0 * X 0 ^ (m - 2)) * X 0 ^ ν := by ring
           _ = X 0 ^ (m - 1) * X 0 ^ ν := by rw [this]
           _ = X 0 ^ (m - 1 + ν) := (pow_add _ _ _).symm
       linear_combination
         X 0 * hsub_hk
         - (X 0 ^ (m - 1) * mvPolyToPowerSeries (pBlowMv m lam) * X 0) * hd0_blow
         - (X 0 ^ (m - 1) * mvPolyToPowerSeries (qBlowMv m lam)) * hd1_blow
-        + (C (ν : ℂ) * mvPolyToPowerSeries (pBlowMv m lam) * gTilde) * hpow2
+        - (C (ν : ℂ) * mvPolyToPowerSeries (pBlowMv m lam) * gTilde) * hpow2
         + (X 0 * mvPolyToPowerSeries (pBlowMv m lam) * psDeriv 0 gTilde +
             mvPolyToPowerSeries (qBlowMv m lam) * psDeriv 1 gTilde) * hpow1
-        - (kTilde * gTilde) * hpow3
+        + (kTilde * gTilde) * hpow3
     set Pg : Polynomial ℂ := polyAt ν gTilde 0
     have hPg_ne : Pg ≠ 0 := by
       intro h0
@@ -1130,19 +1131,20 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           rw [mul_assoc, ← pow_succ, show ν - 1 + 1 = ν by omega, ← pow_add]
         have hpow3 : (X 1 : MvPowerSeries (Fin 2) ℂ) * X 1 ^ ν * X 1 ^ (m - 2) =
             X 1 ^ (m - 1 + ν) := by
-          have : X 1 * X 1 ^ (m - 2) = X 1 ^ (m - 1) := by
+          have : (X 1 : MvPowerSeries (Fin 2) ℂ) * X 1 ^ (m - 2) = X 1 ^ (m - 1) := by
             rw [← pow_succ', show m - 2 + 1 = m - 1 by omega]
-          calc X 1 * X 1 ^ ν * X 1 ^ (m - 2) = (X 1 * X 1 ^ (m - 2)) * X 1 ^ ν := by ring
+          calc (X 1 : MvPowerSeries (Fin 2) ℂ) * X 1 ^ ν * X 1 ^ (m - 2) =
+                (X 1 * X 1 ^ (m - 2)) * X 1 ^ ν := by ring
             _ = X 1 ^ (m - 1) * X 1 ^ ν := by rw [this]
             _ = X 1 ^ (m - 1 + ν) := (pow_add _ _ _).symm
         linear_combination
           X 1 * hsub_hk
           - (X 1 ^ (m - 1) * mvPolyToPowerSeries (pBlowVMv m lam)) * hd0V
           - (X 1 ^ (m - 1) * qV * X 1) * hd1V
-          + (C (ν : ℂ) * qV * gTildeV) * hpow2
+          - (C (ν : ℂ) * qV * gTildeV) * hpow2
           + (mvPolyToPowerSeries (pBlowVMv m lam) * psDeriv 0 gTildeV +
               X 1 * qV * psDeriv 1 gTildeV) * hpow1
-          - (kTildeV * gTildeV) * hpow3
+          + (kTildeV * gTildeV) * hpow3
       have hevV := congr_arg (fun f ↦ evalV0 f (ν - 1)) hblowV_eq
       have hX1z : evalV0 (X 1 * qV * psDeriv 1 gTildeV) (ν - 1) = 0 :=
         (X1_dvd_iff _).mp ⟨qV * psDeriv 1 gTildeV, by ring⟩ (ν - 1)
