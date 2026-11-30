@@ -816,7 +816,8 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
         rw [coeff_zero_eq_constantCoeff, constantCoeff_subst_zero hΨ0 (hΦ0 j), constantCoeff_X]
       | succ k ih =>
         intro j e he
-        have hcomp : ∀ H, subst Ψ (subst Φ H) = subst (fun s ↦ subst Ψ (Φ s)) H :=
+        have hcomp : ∀ H : MvPowerSeries (Fin 2) ℂ,
+            subst Ψ (subst Φ H) = subst (fun s ↦ subst Ψ (Φ s)) H :=
           fun H ↦ subst_comp_subst_apply hsubΦ hsubΨ H
         have hcomp0 : ∀ s, constantCoeff (subst Ψ (Φ s)) = 0 :=
           fun s ↦ constantCoeff_subst_zero hΨ0 (hΦ0 s)
