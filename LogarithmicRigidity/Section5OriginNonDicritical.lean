@@ -23,9 +23,9 @@ private lemma eval_aeval_fin2 {ι : Type*} (g : ι → MvPolynomial (Fin 2) ℂ)
     MvPolynomial.eval u (MvPolynomial.aeval g P) =
       MvPolynomial.eval (fun i ↦ MvPolynomial.eval u (g i)) P := by
   induction P using MvPolynomial.induction_on with
-  | C c => simp
-  | add a b ha hb => simp [ha, hb]
-  | mul_X a i ha => simp [ha]
+  | C c => simp only [MvPolynomial.aeval_C, MvPolynomial.eval_C, MvPolynomial.algebraMap_eq]
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | mul_X a i ha => simp only [map_mul, MvPolynomial.aeval_X, MvPolynomial.eval_X, ha]
 
 private lemma mvPolyToPSAlgHom_X (j : Fin 2) :
     mvPolyToPSAlgHom (MvPolynomial.X j) = X j := by
@@ -36,6 +36,16 @@ private lemma mvPolyToPSAlgHom_X (j : Fin 2) :
   · subst h; simp
   · have h' : Finsupp.single j 1 ≠ e := Ne.symm h
     simp [h, h']
+
+private lemma coeff_X0_mul_eq_zero_of_zero (P : MvPolynomial (Fin 2) ℂ)
+    (e : Fin 2 →₀ ℕ) (he0 : e 0 = 0) :
+    (MvPolynomial.X 0 * P).coeff e = 0 := by
+  rw [mul_comm, MvPolynomial.X, MvPolynomial.coeff_mul_monomial']
+  have hnot : ¬ (Finsupp.single (0 : Fin 2) 1 ≤ e) := by
+    intro hle
+    have h1 := hle 0
+    simp [he0] at h1
+  simp [hnot]
 
 private noncomputable def pBlowMv (m : ℕ) (lam : ℝ) : MvPolynomial (Fin 2) ℂ :=
   MvPolynomial.C (m : ℂ) *
@@ -58,14 +68,13 @@ private noncomputable def pBlowVMv (m : ℕ) (lam : ℝ) : MvPolynomial (Fin 2) 
     MvPolynomial.X 1 *
       (MvPolynomial.C (-((m + 1 : ℕ) : ℂ)) * (2 + MvPolynomial.X 0 ^ (m + 1)) +
         MvPolynomial.C ((lam : ℂ) / (2 * ((m + 1 : ℕ) : ℂ))) *
-          MvPolynomial.X 0 ^ (m - 1) * (2 * MvPolynomial.X 0 + 1))
+          MvPolynomial.X 0 ^ (m - 1) * (MvPolynomial.X 0 + 2))
 
 private lemma pBlowMv_eval {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) (x u : ℂ) :
     x ^ (m - 1) * MvPolynomial.eval ![x, u] (pBlowMv m lam) = PmVec m (lam : ℂ) x (u * x) := by
   rw [(lemma_5_3_blowup_origin hm (lam : ℂ) x u 0 0).1]
   simp only [pBlowMv, map_add, map_sub, map_mul, map_pow, MvPolynomial.eval_C,
     MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one]
-  ring
 
 private lemma qBlowMv_eval {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) (x u : ℂ) :
     x ^ (m - 1) * MvPolynomial.eval ![x, u] (qBlowMv m lam) =
@@ -128,7 +137,8 @@ private lemma pBlowMv_support_bound {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
       rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
       have h1 : (MvPolynomial.C (m : ℂ) *
           (MvPolynomial.X 1 ^ (m - 1) -
-            MvPolynomial.C ((lam : ℂ) / (2 * ((m + 1 : ℕ) : ℂ))))).coeff e = 0 := by
+            MvPolynomial.C ((lam : ℂ) / (2 * ((m + 1 : ℕ) : ℂ)))) :
+            MvPolynomial (Fin 2) ℂ).coeff e = 0 := by
         rw [MvPolynomial.coeff_C_mul, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
           MvPolynomial.coeff_C, MvPolynomial.X, MvPolynomial.monomial_pow,
           MvPolynomial.coeff_monomial]
@@ -141,9 +151,9 @@ private lemma pBlowMv_support_bound {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
           (MvPolynomial.C (-2 * ((m + 1 : ℕ) : ℂ)) * MvPolynomial.X 1 ^ m +
             MvPolynomial.C (lam : ℂ) *
               (MvPolynomial.X 1 * MvPolynomial.X 0 + MvPolynomial.X 1 -
-                MvPolynomial.C ((m : ℂ) / (2 * ((m + 1 : ℕ) : ℂ)))))).coeff e = 0 := by
-        rw [mul_comm, MvPolynomial.X, MvPolynomial.coeff_mul_monomial']
-        simp [h0]
+                MvPolynomial.C ((m : ℂ) / (2 * ((m + 1 : ℕ) : ℂ))))) :
+            MvPolynomial (Fin 2) ℂ).coeff e = 0 :=
+        coeff_X0_mul_eq_zero_of_zero _ e h0
       rw [h1, h2, add_zero]
     omega
   · omega
@@ -158,7 +168,7 @@ private lemma qBlowMv_support_bound {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
       simp only [MvPolynomial.totalDegree_C, zero_add]
       refine le_trans (MvPolynomial.totalDegree_sub _ _) (max_le (by simp) ?_)
       refine le_trans (MvPolynomial.totalDegree_pow _ _) ?_
-      simp [MvPolynomial.totalDegree_X]; omega
+      simp [MvPolynomial.totalDegree_X]
     · refine le_trans (MvPolynomial.totalDegree_mul _ _) ?_
       have hX0 : (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ).totalDegree ≤ 1 := by simp
       have h2 : (MvPolynomial.C ((m + 1 : ℕ) : ℂ) * (1 + 2 * MvPolynomial.X 1 ^ (m + 1)) -
@@ -195,7 +205,8 @@ private lemma qBlowMv_support_bound {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
       apply hcoeff
       unfold qBlowMv
       rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
-      have h1 : (MvPolynomial.C (m : ℂ) * (1 - MvPolynomial.X 1 ^ m)).coeff e = 0 := by
+      have h1 : (MvPolynomial.C (m : ℂ) * (1 - MvPolynomial.X 1 ^ m) :
+          MvPolynomial (Fin 2) ℂ).coeff e = 0 := by
         rw [MvPolynomial.coeff_C_mul, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
           MvPolynomial.coeff_one, MvPolynomial.X, MvPolynomial.monomial_pow,
           MvPolynomial.coeff_monomial]
@@ -207,9 +218,9 @@ private lemma qBlowMv_support_bound {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
       have h2 : (MvPolynomial.X 0 *
           (MvPolynomial.C ((m + 1 : ℕ) : ℂ) * (1 + 2 * MvPolynomial.X 1 ^ (m + 1)) -
             MvPolynomial.C ((lam : ℂ) / (2 * ((m + 1 : ℕ) : ℂ))) *
-              MvPolynomial.X 1 * (2 * MvPolynomial.X 1 + 1))).coeff e = 0 := by
-        rw [mul_comm, MvPolynomial.X, MvPolynomial.coeff_mul_monomial']
-        simp [h0]
+              MvPolynomial.X 1 * (2 * MvPolynomial.X 1 + 1)) :
+            MvPolynomial (Fin 2) ℂ).coeff e = 0 :=
+        coeff_X0_mul_eq_zero_of_zero _ e h0
       rw [h1, h2, add_zero]
     omega
   · omega
@@ -250,7 +261,8 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
   set μ₁ : ℂ := (m : ℂ) * (ζ⁻¹ - (lam : ℂ) / (2 * ((m + 1 : ℕ) : ℂ)))
   set μ₂ : ℂ := -((m : ℂ) ^ 2 * ζ⁻¹)
   have hμ₂ : μ₂ ≠ 0 := neg_ne_zero.mpr (mul_ne_zero (pow_ne_zero 2 hm0) (inv_ne_zero hζ0))
-  have hratio : μ₁ / μ₂ = -(1 : ℂ) / (m : ℂ) + (lam : ℂ) * ζ / (2 * (m : ℂ) * ((m + 1 : ℕ) : ℂ)) := by
+  have hratio : μ₁ / μ₂ =
+      -(1 : ℂ) / (m : ℂ) + (lam : ℂ) * ζ / (2 * (m : ℂ) * ((m + 1 : ℕ) : ℂ)) := by
     simpa [μ₁, μ₂] using (lemma_5_3_blowup_origin hm (lam : ℂ) 0 0 0 0).2.2.2 ζ hζ
   have hre_neg : (μ₁ / μ₂).re < 0 := by
     rw [hratio]
@@ -261,24 +273,31 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     have hdiv : μ₁ / μ₂ = (r : ℂ) / (s : ℂ) := by
       rw [div_eq_div_iff hμ₂ hsC]; linear_combination hEq
     have hre : (μ₁ / μ₂).re = (r : ℝ) / (s : ℝ) := by
-      rw [hdiv]; norm_cast
+      have hdiv' : μ₁ / μ₂ = (((r : ℝ) / (s : ℝ) : ℝ) : ℂ) := by push_cast; exact hdiv
+      rw [hdiv', Complex.ofReal_re]
     have hpos : (0 : ℝ) < (r : ℝ) / (s : ℝ) := by positivity
     linarith
   have hne : μ₁ ≠ μ₂ := fun h ↦ hres 1 1 le_rfl le_rfl (by simp [h])
+  have hshift_fun :
+      (![MvPolynomial.X 0, MvPolynomial.C ζ + MvPolynomial.X 1] :
+        Fin 2 → MvPolynomial (Fin 2) ℂ) =
+      ![MvPolynomial.X 0 + MvPolynomial.C 0, MvPolynomial.X 1 + MvPolynomial.C ζ] := by
+    funext i; fin_cases i <;> simp [add_comm]
   have hpζ0 : constantCoeff (mvPolyToPowerSeries pζPoly) = μ₁ := by
     have h := (linear_coeffs_mvShift (pBlowMv m lam) 0 ζ).1
     have hp_eq : pζPoly = MvPolynomial.aeval
         ![MvPolynomial.X 0 + MvPolynomial.C 0, MvPolynomial.X 1 + MvPolynomial.C ζ]
         (pBlowMv m lam) := by
-      congr 1; funext i; fin_cases i <;> simp [add_comm]
+      simp only [pζPoly, hshift_fun]
     rw [hp_eq, h]
     simp only [pBlowMv, map_add, map_sub, map_mul, map_pow, MvPolynomial.eval_C,
       MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one, zero_mul, add_zero, hζinv]
+    rfl
   have hqζ_lin := linear_coeffs_mvShift (qBlowMv m lam) 0 ζ
   have hq_eq : qζPoly = MvPolynomial.aeval
       ![MvPolynomial.X 0 + MvPolynomial.C 0, MvPolynomial.X 1 + MvPolynomial.C ζ]
       (qBlowMv m lam) := by
-    congr 1; funext i; fin_cases i <;> simp [add_comm]
+    simp only [qζPoly, hshift_fun]
   have hqζ0 : constantCoeff Qζ = 0 := by
     change constantCoeff (mvPolyToPowerSeries qζPoly) = 0
     rw [hq_eq, hqζ_lin.1]
@@ -291,8 +310,9 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     unfold qBlowMv
     simp only [map_add, map_sub, MvPolynomial.pderiv_mul, MvPolynomial.pderiv_pow,
       MvPolynomial.pderiv_C, MvPolynomial.pderiv_X, MvPolynomial.pderiv_one,
-      Pi.single_apply, ↓reduceIte, (by decide : (0 : Fin 2) ≠ 1), zero_mul, mul_zero,
-      add_zero, zero_add, map_mul, map_pow, MvPolynomial.eval_C, MvPolynomial.eval_X,
+      Pi.single_apply, ↓reduceIte, (by decide : (0 : Fin 2) ≠ 1), zero_mul,
+      add_zero, zero_add, map_mul, map_pow, map_zero, map_one, map_natCast,
+      MvPolynomial.eval_C, MvPolynomial.eval_X,
       Matrix.cons_val_zero, Matrix.cons_val_one, hζinv]
     simp only [μ₂]; ring
   set β : ℂ := coeff (Finsupp.single 0 1) Qζ
@@ -304,8 +324,12 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
   set Qdiag := subst Φlin Qζ - C cζ * Pdiag
   have hsubLin := hasSubst_of_constantCoeff_zero hΦlin0
   have hPdiag_eq : Pdiag = X 0 * subst Φlin (mvPolyToPowerSeries pζPoly) := by
-    change substAlgHom (R := ℂ) hsubLin (X 0 * mvPolyToPowerSeries pζPoly) = _
-    rw [map_mul, substAlgHom_X]; rfl
+    dsimp only [Pdiag, Pζ]
+    rw [← substAlgHom_apply hsubLin, map_mul, substAlgHom_X, substAlgHom_apply]
+    rfl
+  have hne01 : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 1 := fun h ↦ by
+    have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this
+  have hne10 : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 := hne01.symm
   have hPdiag_ord : ∀ e, totalDeg e ≤ 1 → coeff e (Pdiag - C μ₁ * X 0) = 0 := by
     intro e he
     rw [hPdiag_eq, map_sub]
@@ -320,19 +344,21 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     · simp [coeff_zero_eq_constantCoeff, map_mul, constantCoeff_X]
     · have hc : coeff (Finsupp.single 0 1) (X 0 * subst Φlin (mvPolyToPowerSeries pζPoly)) =
           constantCoeff (subst Φlin (mvPolyToPowerSeries pζPoly)) := by
-        change evalV0 (X 0 * _) 1 = _; rw [evalV0_X0_mul _ 1 le_rfl]; simp [evalV0, coeff_zero_eq_constantCoeff]
+        change evalV0 (X 0 * _) 1 = _
+        rw [evalV0_X0_mul _ 1 le_rfl]; simp [evalV0, coeff_zero_eq_constantCoeff]
       have hcc : constantCoeff (subst Φlin (mvPolyToPowerSeries pζPoly)) = μ₁ := by
         rw [← coeff_zero_eq_constantCoeff, coeff_subst hsubLin, finsum_eq_single _ 0]
         · simp [coeff_zero_eq_constantCoeff, hpζ0]
         · intro d hd
           have hpos : 0 < totalDeg d := by
-            by_contra h0; apply hd; ext i; fin_cases i <;> simp only [totalDeg] at h0 <;> simp <;> omega
-          rw [coeff_subst_monomial_eq_zero_of_totalDeg_lt Φlin hΦlin0 d 0 (by simpa [totalDeg] using hpos),
-            smul_zero]
+            by_contra h0; apply hd
+            ext i; fin_cases i <;> simp only [totalDeg] at h0 <;> simp <;> omega
+          rw [coeff_subst_monomial_eq_zero_of_totalDeg_lt Φlin hΦlin0 d 0
+            (by simpa [totalDeg] using hpos), smul_zero]
       rw [hc, hcc, coeff_C_mul, coeff_X_eq]; simp
     · have hz : coeff (Finsupp.single 1 1) (X 0 * subst Φlin (mvPolyToPowerSeries pζPoly)) = 0 :=
         (X0_dvd_iff _).mp ⟨_, rfl⟩ 1
-      rw [hz, coeff_C_mul, coeff_X_eq]; simp
+      rw [hz, coeff_C_mul, coeff_X_eq]; simp [hne10]
   have hQdiag_ord : ∀ e, totalDeg e ≤ 1 → coeff e (Qdiag - C μ₂ * X 1) = 0 := by
     intro e he
     have hlinQ : ∀ a, totalDeg a ≤ 1 →
@@ -343,19 +369,21 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
       rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
       simp_rw [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
       have hz11 : coeff a (Φlin 0 * Φlin 1) = 0 :=
-        coeff_mul_eq_zero_of_totalDeg_lt
+        coeff_mul_eq_zero_of_totalDeg_lt (p := 1) (q := 1)
           (fun x hx ↦ by
-            have hx0 : x = 0 := by ext i; fin_cases i <;> simp only [totalDeg] at hx <;> simp <;> omega
+            have hx0 : x = 0 := by
+              ext i; fin_cases i <;> simp only [totalDeg] at hx <;> simp <;> omega
             subst hx0; simpa [coeff_zero_eq_constantCoeff] using hΦlin0 0)
           (fun y hy ↦ by
-            have hy0 : y = 0 := by ext i; fin_cases i <;> simp only [totalDeg] at hy <;> simp <;> omega
+            have hy0 : y = 0 := by
+              ext i; fin_cases i <;> simp only [totalDeg] at hy <;> simp <;> omega
             subst hy0; simpa [coeff_zero_eq_constantCoeff] using hΦlin0 1)
           (by omega)
       simp only [pow_zero, pow_one, mul_one, one_mul, Finsupp.single_zero, add_zero, zero_add,
         coeff_zero_eq_constantCoeff, hqζ0, map_zero, map_add, coeff_C_mul, hz11,
         mul_zero, hqζ_01]
-      change coeff a (C β * Φlin 0) + coeff a (C μ₂ * Φlin 1) = _
-      rw [map_add, coeff_C_mul, coeff_C_mul]
+      dsimp only [β]
+      ring
     rw [map_sub, map_sub, hlinQ e he]
     have hP0 := hPdiag_ord e he
     rw [map_sub] at hP0
@@ -371,11 +399,10 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     rcases hcases with rfl | rfl | rfl
     · simp [Φlin, map_add, coeff_C_mul, coeff_zero_eq_constantCoeff, constantCoeff_X]
     · simp only [Φlin, Matrix.cons_val_zero, Matrix.cons_val_one,
-        map_add, coeff_C_mul, coeff_X_eq, ↓reduceIte,
-        (by decide : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 1), mul_one]
+        map_add, coeff_C_mul, coeff_X_eq, ↓reduceIte, hne01, mul_one, mul_zero, add_zero, sub_zero]
       dsimp only [cζ]
       field_simp [sub_ne_zero.mpr hne]; ring
-    · simp [Φlin, map_add, coeff_C_mul, coeff_X_eq]
+    · simp [Φlin, map_add, coeff_C_mul, coeff_X_eq, hne10]
   have hnores2 : ∀ n : ℕ, 2 ≤ n → μ₂ - (n : ℂ) * μ₁ ≠ 0 := fun n hn h0 ↦
     hres 1 n le_rfl (by omega) (by linear_combination -h0)
   obtain ⟨ψ, hψ_only, hψ_ord, hψ_eq⟩ :=
@@ -402,7 +429,8 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
   have hsubRect := hasSubst_of_constantCoeff_zero hΦrect0
   set hRect := subst Φrect h
   have hhRect0 : constantCoeff hRect = 0 := constantCoeff_subst_zero hΦrect0 hh0
-  have hd0_rect : psDeriv 0 hRect = subst Φrect (psDeriv 0 h) + psDeriv 0 wζ * subst Φrect (psDeriv 1 h) := by
+  have hd0_rect : psDeriv 0 hRect =
+      subst Φrect (psDeriv 0 h) + psDeriv 0 wζ * subst Φrect (psDeriv 1 h) := by
     rw [psDeriv_subst Φrect hΦrect0 0 h]
     have h00 : psDeriv 0 (Φrect 0) = 1 := by simp [Φrect, psDeriv_X]
     have h01 : psDeriv 0 (Φrect 1) = psDeriv 0 wζ := by
@@ -422,29 +450,30 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     rcases hdvd with ⟨k, hk⟩
     refine ⟨subst Φrect k, ?_⟩
     have hsub_eq := congr_arg (substAlgHom (R := ℂ) hsubRect) hk
-    simp only [map_add, map_mul] at hsub_eq
-    change Prect * subst Φrect (psDeriv 0 h) + subst Φrect Qζ * subst Φrect (psDeriv 1 h) =
-      hRect * subst Φrect k at hsub_eq
+    simp only [map_add, map_mul, substAlgHom_apply] at hsub_eq
     rw [hd0_rect, hd1_rect]
-    dsimp only [Qrect]
+    dsimp only [Qrect, Prect, hRect]
     linear_combination hsub_eq
   have hPrect_fac : Prect = X 0 * subst Φrect (mvPolyToPowerSeries pζPoly) := by
-    change substAlgHom (R := ℂ) hsubRect (X 0 * mvPolyToPowerSeries pζPoly) = _
-    rw [map_mul, substAlgHom_X]; rfl
+    dsimp only [Prect, Pζ]
+    rw [← substAlgHom_apply hsubRect, map_mul, substAlgHom_X, substAlgHom_apply]
+    rfl
   have hPrect_cc : constantCoeff (subst Φrect (mvPolyToPowerSeries pζPoly)) = μ₁ := by
     rw [← coeff_zero_eq_constantCoeff, coeff_subst hsubRect, finsum_eq_single _ 0]
     · simp [coeff_zero_eq_constantCoeff, hpζ0]
     · intro d hd
       have hpos : 0 < totalDeg d := by
-        by_contra h0; apply hd; ext i; fin_cases i <;> simp only [totalDeg] at h0 <;> simp <;> omega
-      rw [coeff_subst_monomial_eq_zero_of_totalDeg_lt Φrect hΦrect0 d 0 (by simpa [totalDeg] using hpos),
-        smul_zero]
+        by_contra h0; apply hd
+        ext i; fin_cases i <;> simp only [totalDeg] at h0 <;> simp <;> omega
+      rw [coeff_subst_monomial_eq_zero_of_totalDeg_lt Φrect hΦrect0 d 0
+        (by simpa [totalDeg] using hpos), smul_zero]
   have hX1_dvd_Qrect : (X 1 : MvPowerSeries (Fin 2) ℂ) ∣ Qrect := by
     rw [X1_dvd_iff]
     intro k
     let Φ0 : Fin 2 → MvPowerSeries (Fin 2) ℂ := ![X 0, 0]
     have hsubV0 : HasSubst Φ0 :=
-      hasSubst_of_constantCoeff_zero fun j ↦ by fin_cases j <;> [exact constantCoeff_X 0; exact map_zero _]
+      hasSubst_of_constantCoeff_zero fun j ↦ by
+        fin_cases j <;> [exact constantCoeff_X 0; exact map_zero _]
     have hV0_eq : evalV0 Qrect k = coeff (Finsupp.single 0 k) (subst Φ0 Qrect) := by
       rw [coeff_subst hsubV0, finsum_eq_single _ (Finsupp.single 0 k)]
       · rw [fin2_finsupp_prod _ (fun s m ↦ (Φ0 s) ^ m) (fun _ ↦ pow_zero _)]
@@ -454,21 +483,23 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         simp only [Φ0, Matrix.cons_val_zero, Matrix.cons_val_one]
         by_cases hd1 : d 1 = 0
         · rw [hd1, pow_zero, mul_one, X_pow_eq, coeff_monomial]
-          have hne' : Finsupp.single (0 : Fin 2) (d 0) ≠ Finsupp.single 0 k := by
+          have hne' : Finsupp.single (0 : Fin 2) k ≠ Finsupp.single 0 (d 0) := by
             intro hEq; apply hd
             have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq; simp at this
             ext i; fin_cases i <;> simp [hd1, this]
-          simp
+          simp [hne']
         · rw [zero_pow hd1, mul_zero, map_zero, smul_zero]
     rw [hV0_eq]
     have hvan : subst Φ0 Qrect = 0 := by
-      change substAlgHom (R := ℂ) hsubV0 (subst Φrect Qζ - psDeriv 0 wζ * subst Φrect Pζ) = 0
-      rw [map_sub, map_mul]
+      dsimp only [Qrect, Prect]
+      rw [← substAlgHom_apply hsubV0, map_sub, map_mul,
+        substAlgHom_apply, substAlgHom_apply, substAlgHom_apply]
       have hcomp_fun : (fun s : Fin 2 ↦ subst Φ0 (Φrect s)) = ![X 0, wζ] := by
-        ext j; fin_cases j
+        funext j; fin_cases j
         · simp [Φrect, Φ0, subst_X hsubV0]
-        · change substAlgHom (R := ℂ) hsubV0 (wζ + X 1) = wζ
-          rw [map_add, substAlgHom_X]
+        · dsimp only [Φrect]
+          rw [Matrix.cons_val_one, ← substAlgHom_apply hsubV0, map_add, substAlgHom_X,
+            substAlgHom_apply]
           change subst ![X 0, 0] wζ + 0 = wζ
           rw [add_zero, subst_X0_only_self hwζ0 hwζ_only 0 (map_zero _)]
       have hcomp_Q : subst Φ0 (subst Φrect Qζ) = subst ![X 0, wζ] Qζ := by
@@ -488,8 +519,6 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
                 fin2_finsupp_prod d (fun s m ↦ (X s) ^ m) (fun _ ↦ pow_zero _)]
             simp [Φ0, hd1]
         rw [hdw_eq, subst_self_eq]
-      change subst Φ0 (subst Φrect Qζ) -
-        subst Φ0 (psDeriv 0 wζ) * subst Φ0 (subst Φrect Pζ) = 0
       rw [hcomp_Q, hcomp_P, hderiv_self]
       have hsubψ : HasSubst (![X 0, ψ] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
         hasSubst_of_constantCoeff_zero fun j ↦ by
@@ -497,18 +526,19 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           · exact constantCoeff_X 0
           · simpa [coeff_zero_eq_constantCoeff] using hψ_ord 0 (by simp [totalDeg])
       have hcomp_lin : (fun s : Fin 2 ↦ subst ![X 0, ψ] (Φlin s)) = ![X 0, wζ] := by
-        ext j; fin_cases j
+        funext j; fin_cases j
         · simp [Φlin, subst_X hsubψ]
-        · change substAlgHom (R := ℂ) hsubψ (C cζ * X 0 + X 1) = wζ
+        · dsimp only [Φlin]
+          rw [Matrix.cons_val_one, ← substAlgHom_apply hsubψ]
           simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
-            Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+            Matrix.cons_val_zero, Matrix.cons_val_one]
           rfl
       have hP_eq : subst ![X 0, ψ] Pdiag = subst ![X 0, wζ] Pζ := by
         simp only [Pdiag]; rw [subst_comp_subst_apply hsubLin hsubψ, hcomp_lin]
       have hQ_eq : subst ![X 0, ψ] Qdiag = subst ![X 0, wζ] Qζ - C cζ * subst ![X 0, wζ] Pζ := by
-        change substAlgHom (R := ℂ) hsubψ (subst Φlin Qζ - C cζ * Pdiag) = _
-        rw [map_sub, map_mul, AlgHom.commutes]
-        change subst ![X 0, ψ] (subst Φlin Qζ) - C cζ * subst ![X 0, ψ] Pdiag = _
+        dsimp only [Qdiag]
+        rw [← substAlgHom_apply hsubψ, map_sub, map_mul, AlgHom.commutes,
+          substAlgHom_apply, substAlgHom_apply]
         rw [subst_comp_subst_apply hsubLin hsubψ, hcomp_lin, hP_eq]
       have hdw : psDeriv 0 wζ = C cζ + psDeriv 0 ψ := by
         simp [wζ, psDeriv_add, psDeriv_C_mul, psDeriv_X]
@@ -529,8 +559,10 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     have hterm : coeff (Finsupp.single 1 1) (psDeriv 0 wζ * Prect) = 0 := by
       change evalU0 (psDeriv 0 wζ * Prect) 1 = 0
       rw [evalU0_mul_min _ _ 1 (fun j hj ↦ by
-        have hj0 : j = 0 := by omega; subst hj0
-        simpa [evalU0, coeff_zero_eq_constantCoeff] using hP00)]
+        have hj0 : j = 0 := by omega
+        subst hj0
+        rw [evalU0, Finsupp.single_zero, coeff_zero_eq_constantCoeff]
+        exact hP00)]
       change constantCoeff (psDeriv 0 wζ) * coeff (Finsupp.single 1 1) Prect = 0
       rw [hP01, mul_zero]
     have hQ01 : coeff (Finsupp.single 1 1) (subst Φrect Qζ) = μ₂ := by
@@ -555,19 +587,19 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     rw [← coeff_subst_X0_only hwζ0 hwζ_only k]
     exact (X0_dvd_iff hRect).mp hX0_rect k
   · have hsubV0 : HasSubst (![X 0, 0] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
-      hasSubst_of_constantCoeff_zero fun j ↦ by fin_cases j <;> [exact constantCoeff_X 0; exact map_zero _]
+      hasSubst_of_constantCoeff_zero fun j ↦ by
+        fin_cases j <;> [exact constantCoeff_X 0; exact map_zero _]
     have hcomp_fun : (fun s : Fin 2 ↦ subst ![X 0, 0] (Φrect s)) = ![X 0, wζ] := by
-      ext j; fin_cases j
+      funext j; fin_cases j
       · simp [Φrect, subst_X hsubV0]
-      · change substAlgHom (R := ℂ) hsubV0 (wζ + X 1) = wζ
-        rw [map_add, substAlgHom_X]
+      · dsimp only [Φrect]
+        rw [Matrix.cons_val_one, ← substAlgHom_apply hsubV0, map_add, substAlgHom_X,
+          substAlgHom_apply]
         change subst ![X 0, 0] wζ + 0 = wζ
         rw [add_zero, subst_X0_only_self hwζ0 hwζ_only 0 (map_zero _)]
     have h0 : subst ![X 0, 0] hRect = 0 := by
       rcases hX1_rect with ⟨u, hu⟩
-      rw [hu]
-      change substAlgHom (R := ℂ) hsubV0 (X 1 * u) = 0
-      rw [map_mul, substAlgHom_X]; simp
+      rw [hu, ← substAlgHom_apply hsubV0, map_mul, substAlgHom_X]; simp
     have h1 : subst ![X 0, 0] hRect = subst ![X 0, wζ] h := by
       dsimp only [hRect]; rw [subst_comp_subst_apply hsubRect hsubV0, hcomp_fun]
     rw [← h1]; exact h0
@@ -594,9 +626,9 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     simp only [map_add, map_mul, MvPolynomial.eval_C, eval_aeval_fin2, hsubst,
       hM00, hM10, hM20, zero_mul, add_zero, one_mul]
     rw [(foliationFm_eval_one hm lam (u 0) (u 1)).1]
-    have hv : MvPolynomial.eval u (qmMv m lam) = MvPolynomial.eval ![u 0, u 1] (qmMv m lam) := by
-      congr 1; ext i; fin_cases i <;> rfl
-    rw [hv, eval_qmMv hm]
+    have hu : u = ![u 0, u 1] := by ext i; fin_cases i <;> rfl
+    conv_rhs => rw [hu]
+    rw [eval_qmMv hm]
   have hchartB : (foliationFm m hm lam).chartB M = -mvPolyToPowerSeries (pmMv m lam) := by
     rw [← mvPolyToPowerSeries_neg']
     unfold HomogOneForm.chartB
@@ -611,34 +643,36 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     simp only [map_add, map_neg, map_mul, MvPolynomial.eval_C, eval_aeval_fin2, hsubst,
       hM01, hM11, hM21, zero_mul, zero_add, add_zero, one_mul]
     rw [(foliationFm_eval_one hm lam (u 0) (u 1)).2.1]
-    have hv : MvPolynomial.eval u (pmMv m lam) = MvPolynomial.eval ![u 0, u 1] (pmMv m lam) := by
-      congr 1; ext i; fin_cases i <;> rfl
-    rw [hv, eval_pmMv hm]
+    have hu : u = ![u 0, u 1] := by ext i; fin_cases i <;> rfl
+    conv_rhs => rw [hu]
+    rw [eval_pmMv hm]
   rw [hchartA, hchartB]
   have hPm_blowX :
       MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 0 * MvPolynomial.X 1] (pmMv m lam) =
         MvPolynomial.X 0 ^ (m - 1) * pBlowMv m lam := by
     apply MvPolynomial.funext; intro u
-    have hv : (fun i ↦ MvPolynomial.eval u (![MvPolynomial.X 0, MvPolynomial.X 0 * MvPolynomial.X 1] i)) =
+    have hv : (fun i ↦ MvPolynomial.eval u
+        (![MvPolynomial.X 0, MvPolynomial.X 0 * MvPolynomial.X 1] i)) =
         ![u 0, u 1 * u 0] := by funext i; fin_cases i <;> simp [mul_comm]
     rw [eval_aeval_fin2, hv, eval_pmMv hm]
     simp only [map_mul, map_pow, MvPolynomial.eval_X]
-    have hu : MvPolynomial.eval u (pBlowMv m lam) = MvPolynomial.eval ![u 0, u 1] (pBlowMv m lam) := by
-      congr 1; ext i; fin_cases i <;> rfl
-    rw [hu, pBlowMv_eval hm lam (u 0) (u 1)]
+    have hu : u = ![u 0, u 1] := by ext i; fin_cases i <;> rfl
+    conv_rhs => rw [hu]
+    rw [pBlowMv_eval hm lam (u 0) (u 1)]
   have hQm_blowX :
       MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 0 * MvPolynomial.X 1] (qmMv m lam) -
         MvPolynomial.X 1 *
           MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 0 * MvPolynomial.X 1] (pmMv m lam) =
         MvPolynomial.X 0 ^ (m - 1) * qBlowMv m lam := by
     apply MvPolynomial.funext; intro u
-    have hv : (fun i ↦ MvPolynomial.eval u (![MvPolynomial.X 0, MvPolynomial.X 0 * MvPolynomial.X 1] i)) =
+    have hv : (fun i ↦ MvPolynomial.eval u
+        (![MvPolynomial.X 0, MvPolynomial.X 0 * MvPolynomial.X 1] i)) =
         ![u 0, u 1 * u 0] := by funext i; fin_cases i <;> simp [mul_comm]
     simp only [map_sub, map_mul, map_pow, MvPolynomial.eval_X, eval_aeval_fin2, hv]
     rw [eval_qmMv hm, eval_pmMv hm]
-    have hu : MvPolynomial.eval u (qBlowMv m lam) = MvPolynomial.eval ![u 0, u 1] (qBlowMv m lam) := by
-      congr 1; ext i; fin_cases i <;> rfl
-    rw [hu, qBlowMv_eval hm lam (u 0) (u 1)]
+    have hu : u = ![u 0, u 1] := by ext i; fin_cases i <;> rfl
+    conv_rhs => rw [hu]
+    rw [qBlowMv_eval hm lam (u 0) (u 1)]
   have hQm_blowX_factor :
       MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 0 * MvPolynomial.X 1] (qmMv m lam) =
         MvPolynomial.X 0 ^ (m - 1) * (qBlowMv m lam + MvPolynomial.X 1 * pBlowMv m lam) := by
@@ -653,13 +687,14 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           MvPolynomial.aeval ![MvPolynomial.X 0 * MvPolynomial.X 1, MvPolynomial.X 1] (qmMv m lam) =
         MvPolynomial.X 1 ^ (m - 1) * pBlowVMv m lam := by
     apply MvPolynomial.funext; intro u
-    have hv : (fun i ↦ MvPolynomial.eval u (![MvPolynomial.X 0 * MvPolynomial.X 1, MvPolynomial.X 1] i)) =
+    have hv : (fun i ↦ MvPolynomial.eval u
+        (![MvPolynomial.X 0 * MvPolynomial.X 1, MvPolynomial.X 1] i)) =
         ![u 0 * u 1, u 1] := by funext i; fin_cases i <;> simp
     simp only [map_sub, map_mul, map_pow, MvPolynomial.eval_X, eval_aeval_fin2, hv]
     rw [eval_pmMv hm, eval_qmMv hm]
-    have hu : MvPolynomial.eval u (pBlowVMv m lam) = MvPolynomial.eval ![u 0, u 1] (pBlowVMv m lam) := by
-      congr 1; ext i; fin_cases i <;> rfl
-    rw [hu, pBlowVMv_eval hm lam (u 0) (u 1)]
+    have hu : u = ![u 0, u 1] := by ext i; fin_cases i <;> rfl
+    conv_rhs => rw [hu]
+    rw [pBlowVMv_eval hm lam (u 0) (u 1)]
   let rootPoly : Polynomial ℂ := Polynomial.X ^ m - 1
   have hrootPoly_ne : rootPoly ≠ 0 := by
     intro h0
@@ -809,12 +844,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         mvPolyToPowerSeries (qBlowMv m lam) * psDeriv 1 gTilde =
         (kTilde - C (ν : ℂ) * mvPolyToPowerSeries (pBlowMv m lam)) * gTilde := by
       have hsub_hk := congr_arg (substAlgHom (R := ℂ) hsubX) hk
-      simp only [map_add, map_mul] at hsub_hk
-      change subst ![X 0, X 0 * X 1] (mvPolyToPowerSeries (pmMv m lam)) *
-          subst ![X 0, X 0 * X 1] (psDeriv 0 g) +
-        subst ![X 0, X 0 * X 1] (mvPolyToPowerSeries (qmMv m lam)) *
-          subst ![X 0, X 0 * X 1] (psDeriv 1 g) =
-        subst ![X 0, X 0 * X 1] g * subst ![X 0, X 0 * X 1] k at hsub_hk
+      simp only [map_add, map_mul, substAlgHom_apply] at hsub_hk
       rw [hgTilde_eq, hkTilde_eq] at hsub_hk
       have hQ_s : subst ![X 0, X 0 * X 1] (mvPolyToPowerSeries (qmMv m lam)) =
           X 0 ^ (m - 1) * mvPolyToPowerSeries (qBlowMv m lam) +
@@ -851,14 +881,13 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
       simp only [↓reduceIte, mul_one] at hc
       have hcoeff_gT : coeff (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) gTilde =
           coeff dg0 g := by
-        change (if (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) 1 ≤
-            (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) 0 + ν then
-            coeff (Finsupp.single 0 ((Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) 0 + ν -
-              (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) 1) +
-              Finsupp.single 1 ((Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) 1)) g
+        let e0 : Fin 2 →₀ ℕ := Finsupp.single 0 0 + Finsupp.single 1 (dg0 1)
+        change (if e0 1 ≤ e0 0 + ν then
+            coeff (Finsupp.single 0 (e0 0 + ν - e0 1) + Finsupp.single 1 (e0 1)) g
           else 0) = coeff dg0 g
-        simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
-          zero_ne_one, one_ne_zero, add_zero, zero_add, hdg1_le]
+        have he0_0 : e0 0 = 0 := by simp [e0]
+        have he0_1 : e0 1 = dg0 1 := by simp [e0]
+        simp only [he0_0, he0_1, zero_add, hdg1_le, ↓reduceIte]
         congr 1
         ext i; fin_cases i <;> simp only [totalDeg] at hdg0_deg' <;> simp <;> omega
       rw [hcoeff_gT] at hc
@@ -887,8 +916,11 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
             (fun hnot ↦ by simp at hnot; omega)]
           simp [evalU0]
         · have h0' : (∑ x ∈ Finset.range (0 + d + 1),
-              if j = x then coeff (Finsupp.single 0 0 + Finsupp.single 1 x) f else 0) = 0 :=
-            Finset.sum_eq_zero fun x hx ↦ by simp at hx; rw [ite_eq_right_iff.mpr (by omega)]
+              coeff (Finsupp.single 0 0 + Finsupp.single 1 x) f *
+                if j = x then 1 else 0) = 0 :=
+            Finset.sum_eq_zero fun x hx ↦ by
+              simp only [Finset.mem_range] at hx
+              rw [ite_eq_right_iff.mpr (by omega), mul_zero]
           rw [h0']
           exact hf _ (by simp; omega)
       have hevalU0_mul : ∀ (d₁ d₂ : ℕ) (f₁ f₂ : MvPowerSeries (Fin 2) ℂ),
@@ -898,30 +930,47 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         intro d₁ d₂ f₁ f₂ hf₁ hf₂
         rw [evalU0, coeff_mul, Polynomial.coeff_mul]
         refine Finset.sum_bij (fun x _ ↦ (x.1 1, x.2 1)) ?_ ?_ ?_ ?_
-        · intro x hx; rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-          rw [Finset.mem_antidiagonal]
+        · intro x hx
+          rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx ⊢
           have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hx; simpa using this
         · intro x hx y hy hxy
           rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx hy
           have hx0 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hx
           have hy0 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hy
-          simp at hx0 hy0
+          simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1),
+            add_eq_zero] at hx0 hy0
           have h1 := (Prod.mk.inj hxy).1
           have h2 := (Prod.mk.inj hxy).2
           refine Prod.ext ?_ ?_
-          · ext i; fin_cases i <;> [omega; exact h1]
-          · ext i; fin_cases i <;> [omega; exact h2]
-        · intro ab hab; rw [Finset.mem_antidiagonal] at hab
+          · ext i; fin_cases i
+            · exact hx0.1.trans hy0.1.symm
+            · exact h1
+          · ext i; fin_cases i
+            · exact hx0.2.trans hy0.2.symm
+            · exact h2
+        · intro ab hab
+          rw [Finset.HasAntidiagonal.mem_antidiagonal] at hab
           refine ⟨(Finsupp.single 1 ab.1, Finsupp.single 1 ab.2), ?_, by simp⟩
           rw [Finset.HasAntidiagonal.mem_antidiagonal]
           ext i; fin_cases i <;> simp [hab]
         · intro x hx
           rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-          have hx0 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hx; simp at hx0
-          have hx1 : x.1 = Finsupp.single 1 (x.1 1) := by ext i; fin_cases i <;> simp <;> omega
-          have hx2 : x.2 = Finsupp.single 1 (x.2 1) := by ext i; fin_cases i <;> simp <;> omega
+          have hx0 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hx
+          simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1),
+            add_eq_zero] at hx0
+          have hx1 : x.1 = Finsupp.single 1 (x.1 1) := by
+            ext i; fin_cases i
+            · simpa using hx0.1
+            · simp
+          have hx2 : x.2 = Finsupp.single 1 (x.2 1) := by
+            ext i; fin_cases i
+            · simpa using hx0.2
+            · simp
           rw [hx1, hx2]
-          change evalU0 f₁ (x.1 1) * evalU0 f₂ (x.2 1) = _
+          change evalU0 f₁ (x.1 1) * evalU0 f₂ (x.2 1) =
+            (polyAt d₁ f₁ 0).coeff ((Finsupp.single (1 : Fin 2) (x.1 1)) 1) *
+              (polyAt d₂ f₂ 0).coeff ((Finsupp.single (1 : Fin 2) (x.2 1)) 1)
+          simp only [Finsupp.single_eq_same]
           rw [hevalU0_poly d₁ f₁ hf₁, hevalU0_poly d₂ f₂ hf₂]
       have hqB_bdd : ∀ e, e 0 + m < e 1 → coeff e (mvPolyToPowerSeries (qBlowMv m lam)) = 0 := by
         intro e he; by_contra hne
@@ -945,9 +994,9 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         have hX0_z : (MvPolynomial.X 0 *
             (MvPolynomial.C ((m + 1 : ℕ) : ℂ) * (1 + 2 * MvPolynomial.X 1 ^ (m + 1)) -
               MvPolynomial.C ((lam : ℂ) / (2 * ((m + 1 : ℕ) : ℂ))) *
-                MvPolynomial.X 1 * (2 * MvPolynomial.X 1 + 1))).coeff (Finsupp.single 1 j) = 0 := by
-          rw [mul_comm, MvPolynomial.X, MvPolynomial.coeff_mul_monomial',
-            ite_eq_right_iff.mpr (by simp)]
+                MvPolynomial.X 1 * (2 * MvPolynomial.X 1 + 1)) :
+              MvPolynomial (Fin 2) ℂ).coeff (Finsupp.single 1 j) = 0 :=
+          coeff_X0_mul_eq_zero_of_zero _ (Finsupp.single 1 j) (by simp)
         rw [hX0_z, add_zero, MvPolynomial.coeff_C_mul, AddMonoidAlgebra.coeff_sub,
           Finsupp.sub_apply, MvPolynomial.coeff_one, MvPolynomial.X, MvPolynomial.monomial_pow,
           MvPolynomial.coeff_monomial, Polynomial.coeff_C_mul, Polynomial.coeff_sub,
@@ -968,10 +1017,12 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         rw [← hevalU0_poly ν _ hdgT_bdd j, Polynomial.coeff_derivative,
           ← hevalU0_poly ν _ hgTilde_bdd (j + 1)]
         simp only [evalU0, coeff_psDeriv, Finsupp.single_eq_same]
-        have hadd : Finsupp.single (1 : Fin 2) j + Finsupp.single 1 1 = Finsupp.single 1 (j + 1) := by
+        have hadd : Finsupp.single (1 : Fin 2) j + Finsupp.single 1 1 =
+            Finsupp.single 1 (j + 1) := by
           ext i; fin_cases i <;> simp
         rw [hadd]; push_cast; ring
-      have hKg_poly : polyAt m (kTilde - C (ν : ℂ) * mvPolyToPowerSeries (pBlowMv m lam)) 0 = Kg := by
+      have hKg_poly : polyAt m
+          (kTilde - C (ν : ℂ) * mvPolyToPowerSeries (pBlowMv m lam)) 0 = Kg := by
         rw [sub_eq_add_neg, polyAt_add, polyAt_neg, polyAt_C_mul,
           polyAt_eq_of_le (by omega : m - 2 ≤ m) kTilde hkTilde_bdd 0]
         rfl
@@ -993,14 +1044,13 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           rw [Finset.sum_eq_single j (fun b _ hb ↦ by simp [hb.symm])
             (fun hnot ↦ by simp at hnot; omega)]
           simp only [↓reduceIte, mul_one]
-          change (if (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 j) 1 ≤
-              (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 j) 0 + ν then
-              coeff (Finsupp.single 0 ((Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 j) 0 + ν -
-                (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 j) 1) +
-                Finsupp.single 1 ((Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 j) 1)) g
+          let ej : Fin 2 →₀ ℕ := Finsupp.single 0 0 + Finsupp.single 1 j
+          change (if ej 1 ≤ ej 0 + ν then
+              coeff (Finsupp.single 0 (ej 0 + ν - ej 1) + Finsupp.single 1 (ej 1)) g
             else 0) = _
-          simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
-            zero_ne_one, one_ne_zero, add_zero, zero_add, hj]
+          have hej0 : ej 0 = 0 := by simp [ej]
+          have hej1 : ej 1 = j := by simp [ej]
+          simp only [hej0, hej1, zero_add, hj, ↓reduceIte]
         rw [← h1, hPgC, Polynomial.coeff_C]
       let gTildeV : MvPowerSeries (Fin 2) ℂ := fun e ↦
         if e 0 ≤ e 1 + ν then
@@ -1014,7 +1064,8 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         else 0
       have hkTildeV_eq : subst ![X 0 * X 1, X 1] k = X 1 ^ (m - 2) * kTildeV :=
         blowV_factor k (m - 2) hk_ord
-      have hsubV0 : ∀ j : Fin 2, constantCoeff (![X 0 * X 1, X 1] j : MvPowerSeries (Fin 2) ℂ) = 0 :=
+      have hsubV0 : ∀ j : Fin 2,
+          constantCoeff (![X 0 * X 1, X 1] j : MvPowerSeries (Fin 2) ℂ) = 0 :=
         fun j ↦ by fin_cases j <;> simp [map_mul, constantCoeff_X]
       have hsubV := hasSubst_of_constantCoeff_zero hsubV0
       have hd0V : X 1 * subst ![X 0 * X 1, X 1] (psDeriv 0 g) = X 1 ^ ν * psDeriv 0 gTildeV := by
@@ -1090,7 +1141,8 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         intro r
         change (if (Finsupp.single (0 : Fin 2) r) 0 ≤ (Finsupp.single (0 : Fin 2) r) 1 + ν then
           coeff (Finsupp.single 0 ((Finsupp.single (0 : Fin 2) r) 0) +
-            Finsupp.single 1 ((Finsupp.single (0 : Fin 2) r) 1 + ν - (Finsupp.single (0 : Fin 2) r) 0)) g
+            Finsupp.single 1 ((Finsupp.single (0 : Fin 2) r) 1 + ν -
+              (Finsupp.single (0 : Fin 2) r) 0)) g
           else 0) = _
         simp only [Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
           zero_add]
@@ -1104,7 +1156,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           · subst hrν; simp
           · have hne' : ν - r ≠ 0 := by omega
             simp [hrν, hne']
-        · rw [ite_eq_right_iff.mpr hr, ite_eq_right_iff.mpr (by omega)]
+        · simp [hr, show r ≠ ν by omega]
       have hRHS_0 : evalV0 ((kTildeV - C (ν : ℂ) * qV) * gTildeV) (ν - 1) = 0 := by
         rw [evalV0, coeff_mul]
         refine Finset.sum_eq_zero fun x hx ↦ ?_
@@ -1120,7 +1172,8 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           (m : ℂ) * (ν : ℂ) * c₀ := by
         have hdgV : ∀ r < ν - 1, evalV0 (psDeriv 0 gTildeV) r = 0 := fun r hr ↦ by
           simp only [evalV0, coeff_psDeriv, Finsupp.single_eq_same]
-          have hadd : Finsupp.single (0 : Fin 2) r + Finsupp.single 0 1 = Finsupp.single 0 (r + 1) := by
+          have hadd : Finsupp.single (0 : Fin 2) r + Finsupp.single 0 1 =
+              Finsupp.single 0 (r + 1) := by
             ext i; fin_cases i <;> simp
           rw [hadd]
           change ((r + 1 : ℕ) : ℂ) * evalV0 gTildeV (r + 1) = 0
@@ -1133,7 +1186,8 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           simp [pBlowVMv, zero_pow (by omega : m ≠ 0)]
         have hdgV_top : evalV0 (psDeriv 0 gTildeV) (ν - 1) = (ν : ℂ) * c₀ := by
           simp only [evalV0, coeff_psDeriv, Finsupp.single_eq_same]
-          have hadd : Finsupp.single (0 : Fin 2) (ν - 1) + Finsupp.single 0 1 = Finsupp.single 0 ν := by
+          have hadd : Finsupp.single (0 : Fin 2) (ν - 1) + Finsupp.single 0 1 =
+              Finsupp.single 0 ν := by
             ext i; fin_cases i <;> simp <;> omega
           rw [hadd]
           change ((ν - 1 + 1 : ℕ) : ℂ) * evalV0 gTildeV ν = _
