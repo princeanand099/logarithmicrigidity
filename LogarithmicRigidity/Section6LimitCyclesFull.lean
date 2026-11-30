@@ -525,7 +525,7 @@ private lemma hasDerivAt_quarticF_y (x y : ℝ) :
   have h6 := h5.add ((hasDerivAt_pow 2 y).const_mul 4)
   have h7 := h6.add (hasDerivAt_const y (2 : ℝ))
   convert h7 using 1
-  · ext s; simp only [Pi.add_apply, Pi.sub_apply, id_eq]; ring
+  · ext s; simp only [Pi.add_apply, Pi.sub_apply, id_eq]
   · norm_num; ring
 
 /-- Partial derivative `∂/∂x (quarticF x y) = quarticFx x y`. -/
