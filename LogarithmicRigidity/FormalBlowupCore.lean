@@ -55,18 +55,17 @@ theorem isNonDicriticalGerm_of_eigenvalues (a b : MvPowerSeries (Fin 2) ℂ)
   have hsubΨ := hasSubst_of_constantCoeff_zero hΨ0
   have hΨΦ : ∀ j, subst Ψ (Φ j) = X j := by
     intro j
+    rw [← MvPowerSeries.coe_substAlgHom (R := ℂ) hsubΨ]
     fin_cases j
-    · change substAlgHom (R := ℂ) hsubΨ (C M00 * X 0 + C M01 * X 1) = X 0
-      simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
-        Ψ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+    · simp only [Φ, Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero, map_add, map_mul,
+        substAlgHom_X, AlgHom.commutes, Ψ, Matrix.cons_val_one, Matrix.head_cons]
       have h1 : C M00 * (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) +
           C M01 * (C (-(d⁻¹ * M10)) * X 0 + C (d⁻¹ * M00) * X 1) =
           C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 0 := by
         simp only [← map_mul, ← map_add, ← map_sub]; ring
       rw [h1, show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
-    · change substAlgHom (R := ℂ) hsubΨ (C M10 * X 0 + C M11 * X 1) = X 1
-      simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
-        Ψ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+    · simp only [Φ, Fin.mk_one, Fin.isValue, Matrix.cons_val_one, Matrix.head_cons,
+        map_add, map_mul, substAlgHom_X, AlgHom.commutes, Ψ, Matrix.cons_val_zero]
       have h1 : C M10 * (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) +
           C M11 * (C (-(d⁻¹ * M10)) * X 0 + C (d⁻¹ * M00) * X 1) =
           C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 1 := by
@@ -74,18 +73,17 @@ theorem isNonDicriticalGerm_of_eigenvalues (a b : MvPowerSeries (Fin 2) ℂ)
       rw [h1, show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
   have hΦΨ : ∀ j, subst Φ (Ψ j) = X j := by
     intro j
+    rw [← MvPowerSeries.coe_substAlgHom (R := ℂ) hsubΦ]
     fin_cases j
-    · change substAlgHom (R := ℂ) hsubΦ (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) = X 0
-      simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
-        Φ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+    · simp only [Ψ, Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero, map_add, map_mul,
+        substAlgHom_X, AlgHom.commutes, Φ, Matrix.cons_val_one, Matrix.head_cons]
       have h1 : C (d⁻¹ * M11) * (C M00 * X 0 + C M01 * X 1) +
           C (-(d⁻¹ * M01)) * (C M10 * X 0 + C M11 * X 1) =
           C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 0 := by
         simp only [← map_mul, ← map_add, ← map_sub]; ring
       rw [h1, show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
-    · change substAlgHom (R := ℂ) hsubΦ (C (-(d⁻¹ * M10)) * X 0 + C (d⁻¹ * M00) * X 1) = X 1
-      simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
-        Φ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+    · simp only [Ψ, Fin.mk_one, Fin.isValue, Matrix.cons_val_one, Matrix.head_cons,
+        map_add, map_mul, substAlgHom_X, AlgHom.commutes, Φ, Matrix.cons_val_zero]
       have h1 : C (-(d⁻¹ * M10)) * (C M00 * X 0 + C M01 * X 1) +
           C (d⁻¹ * M00) * (C M10 * X 0 + C M11 * X 1) =
           C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 1 := by
@@ -130,7 +128,7 @@ theorem isNonDicriticalGerm_of_eigenvalues (a b : MvPowerSeries (Fin 2) ℂ)
         · simp only [pow_one, one_ne_zero, and_false, ↓reduceIte, false_and]
           rw [coeff_C_mul]
           have hz : coeff e (Φ 0 * Φ 1) = 0 :=
-            coeff_mul_eq_zero_of_totalDeg_lt
+            coeff_mul_eq_zero_of_totalDeg_lt (k := 1) (m := 1)
               (fun x hx ↦ by
                 have hx0 : x = 0 := by
                   ext i; fin_cases i <;> simp only [totalDeg] at hx <;> simp <;> omega
@@ -389,7 +387,8 @@ lemma X0_prime (u v : MvPowerSeries (Fin 2) ℂ)
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
       have h0 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hx
       have h1 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hx
-      simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, one_ne_zero, ↓reduceIte] at h0 h1
+      simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue,
+        one_ne_zero, ↓reduceIte] at h0 h1
       have hx10 : x.1 0 = 0 := by omega
       have hx20 : x.2 0 = 0 := by omega
       have hx1_eq : x.1 = Finsupp.single 1 (x.1 1) := by
@@ -516,7 +515,8 @@ lemma X1_prime (u v : MvPowerSeries (Fin 2) ℂ)
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
       have h0 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hx
       have h1 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hx
-      simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, zero_ne_one, ↓reduceIte] at h0 h1
+      simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue,
+        zero_ne_one, ↓reduceIte] at h0 h1
       have hx11 : x.1 1 = 0 := by omega
       have hx21 : x.2 1 = 0 := by omega
       have hx1_eq : x.1 = Finsupp.single 0 (x.1 0) := by
@@ -854,13 +854,14 @@ lemma subst_mvPolyToPowerSeries (Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ)
   rw [← MvPowerSeries.coe_substAlgHom (R := ℂ) hsub]
   induction P using MvPolynomial.induction_on with
   | C c =>
-    rw [AlgHom.commutes, AlgHom.commutes, MvPolynomial.eval₂_C]; rfl
+    rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes, AlgHom.commutes,
+      MvPolynomial.algebraMap_eq, MvPolynomial.eval₂_C]
   | add a b ha hb =>
     rw [map_add, map_add, MvPolynomial.eval₂_add, ha, hb]
   | mul_X a j ha =>
     have hj : mvPolyToPSAlgHom (MvPolynomial.X j) = X j := by
       ext e; change (MvPolynomial.X j : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X j)
-      rw [MvPolynomial.coeff_X', coeff_X_eq]
+      rw [MvPolynomial.coeff_X, coeff_X_eq]
       split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
     rw [map_mul, map_mul, hj, substAlgHom_X, MvPolynomial.eval₂_mul, MvPolynomial.eval₂_X, ha]
 
