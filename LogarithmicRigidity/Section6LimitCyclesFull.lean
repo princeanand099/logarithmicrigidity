@@ -56,13 +56,13 @@ private lemma hasDerivAt_shift_right {f : ℝ → ℝ × ℝ} {v : ℝ × ℝ} (
     (hf : HasDerivAt f v (a + t)) :
     HasDerivAt (fun s ↦ f (a + s)) v t := by
   have h1 : HasDerivAt (fun s : ℝ ↦ a + s) 1 t := (hasDerivAt_id t).const_add a
-  simpa only [Function.comp_def, one_smul] using HasDerivAt.comp t hf h1
+  simpa only [Function.comp_def, one_smul] using HasDerivAt.scomp t hf h1
 
 private lemma hasDerivAt_shift_left {f : ℝ → ℝ × ℝ} {v : ℝ × ℝ} (a t : ℝ)
     (hf : HasDerivAt f v (t + a)) :
     HasDerivAt (fun s ↦ f (s + a)) v t := by
   have h1 : HasDerivAt (fun s : ℝ ↦ s + a) 1 t := (hasDerivAt_id t).add_const a
-  simpa only [Function.comp_def, one_smul] using HasDerivAt.comp t hf h1
+  simpa only [Function.comp_def, one_smul] using HasDerivAt.scomp t hf h1
 
 /-- On any closed ball `closedBall 0 R`, `counterexampleV` is bounded and Lipschitz. -/
 lemma counterexampleV_bound_and_lipschitz (R : ℝ) :
@@ -77,11 +77,12 @@ lemma counterexampleV_bound_and_lipschitz (R : ℝ) :
   let M : NNReal := ⟨max M₀ 0, le_max_right _ _⟩
   let K : NNReal := ⟨max K₀ 0, le_max_right _ _⟩
   refine ⟨M, K, fun p hp ↦ le_trans (hM₀ p hp) (le_max_left _ _), ?_⟩
-  refine Convex.lipschitzOnWith_of_nnnorm_hasFDerivWithinAt_le
-    (fun p _ ↦ (contDiff_counterexampleV.differentiable one_ne_zero p).hasFDerivAt.hasFDerivWithinAt)
-    (fun p hp ↦ ?_) (convex_closedBall (0 : ℝ × ℝ) R)
-  change ‖fderiv ℝ counterexampleV p‖ ≤ (K : ℝ)
-  exact le_trans (hK₀ p hp) (le_max_left _ _)
+  rw [lipschitzOnWith_iff_norm_sub_le]
+  intro p hp q hq
+  exact Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le
+    (fun z _ ↦ (contDiff_counterexampleV.differentiable one_ne_zero z).hasFDerivAt.hasFDerivWithinAt)
+    (fun z hz ↦ le_trans (hK₀ z hz) (le_max_left _ _))
+    (convex_closedBall (0 : ℝ × ℝ) R) hq hp
 
 /-- Exact real cofactor identity `P f_x + Q f_y = K f`. -/
 lemma real_cofactor_identity (x y : ℝ) :
@@ -106,6 +107,7 @@ lemma hasDerivAt_quarticF_comp {γ : ℝ → ℝ × ℝ} {t : ℝ}
       ((hy.pow 4).const_mul 2)).add
       ((hy.pow 2).const_mul 4)).add
       (hasDerivAt_const t (2 : ℝ)) using 1
+  simp only [Pi.pow_apply]
   ring
 
 /-- Integrating factor along any ODE solution on `Icc a b` (`a ≤ t₀ ≤ b`):
@@ -156,7 +158,7 @@ lemma quarticF_along_orbit_eq {γ : ℝ → ℝ × ℝ} {a b t₀ : ℝ}
       (hγ x (Ioo_subset_Icc_self hx)).hasDerivAt hnhds
     have hIx : HasDerivAt I (cofactorK (γ x).1 (γ x).2) x :=
       intervalIntegral.integral_hasDerivAt_right (hint x (Ioo_subset_Icc_self hx))
-        ((hcont_K.continuousAt hnhds).stronglyMeasurableAtFilter MeasureTheory.volume (nhds x))
+        (hcont_K.continuousAt hnhds).stronglyMeasurableAtFilter
         (hcont_K.continuousAt hnhds)
     have hf_deriv := hasDerivAt_quarticF_comp hγx
     have hexp_deriv : HasDerivAt (fun s ↦ Real.exp (-I s))
@@ -363,7 +365,7 @@ lemma exists_global_orbit_on_quartic (p₀ : ℝ × ℝ) (hp₀ : p₀ ∈ quart
       have hid : HasDerivWithinAt (fun s : ℝ ↦ s - h) 1 (Icc 0 h) t :=
         ((hasDerivAt_id t).sub_const h).hasDerivWithinAt
       simpa only [Function.comp_def, one_smul] using
-        HasDerivWithinAt.comp t (hlocD (stepFwd q) (t - h) ht') hid hsub
+        HasDerivWithinAt.scomp t (hlocD (stepFwd q) (t - h) ht') hid hsub
     have hmain := hloc_unique 0 h h (fun s ↦ locFlow (stepFwd q) (s - h)) (locFlow q)
       ⟨le_of_lt hh, le_rfl⟩ hshift
       (fun t ht ↦ (hlocD q t ⟨by linarith [ht.1], by linarith [ht.2]⟩).mono
@@ -384,7 +386,7 @@ lemma exists_global_orbit_on_quartic (p₀ : ℝ × ℝ) (hp₀ : p₀ ∈ quart
       have hid : HasDerivWithinAt (fun s : ℝ ↦ s + h) 1 (Icc (-h) 0) t :=
         ((hasDerivAt_id t).add_const h).hasDerivWithinAt
       simpa only [Function.comp_def, one_smul] using
-        HasDerivWithinAt.comp t (hlocD (stepBwd q) (t + h) ht') hid hsub
+        HasDerivWithinAt.scomp t (hlocD (stepBwd q) (t + h) ht') hid hsub
     have hmain := hloc_unique (-h) 0 (-h) (fun s ↦ locFlow (stepBwd q) (s + h)) (locFlow q)
       ⟨le_rfl, neg_nonpos.mpr (le_of_lt hh)⟩ hshift
       (fun t ht ↦ (hlocD q t ⟨by linarith [ht.1], by linarith [ht.2]⟩).mono
@@ -427,7 +429,7 @@ lemma exists_global_orbit_on_quartic (p₀ : ℝ × ℝ) (hp₀ : p₀ ∈ quart
           (Icc ((n : ℝ) * h) (((n + 1 : ℤ) : ℝ) * h)) s :=
         ((hasDerivAt_id s).sub_const _).hasDerivWithinAt
       simpa only [chart, Function.comp_def, one_smul] using
-        HasDerivWithinAt.comp s (hlocD (pt n) (s - (n : ℝ) * h) hs') hid hsub
+        HasDerivWithinAt.scomp s (hlocD (pt n) (s - (n : ℝ) * h) hs') hid hsub
     have hshift_n1 : ∀ s ∈ Icc ((n : ℝ) * h) (((n + 1 : ℤ) : ℝ) * h),
         HasDerivWithinAt (chart (n + 1)) (counterexampleV (chart (n + 1) s))
           (Icc ((n : ℝ) * h) (((n + 1 : ℤ) : ℝ) * h)) s := by
@@ -441,12 +443,13 @@ lemma exists_global_orbit_on_quartic (p₀ : ℝ × ℝ) (hp₀ : p₀ ∈ quart
           (Icc ((n : ℝ) * h) (((n + 1 : ℤ) : ℝ) * h)) s :=
         ((hasDerivAt_id s).sub_const _).hasDerivWithinAt
       simpa only [chart, Function.comp_def, one_smul] using
-        HasDerivWithinAt.comp s (hlocD (pt (n + 1)) (s - ((n + 1 : ℤ) : ℝ) * h) hs') hid hsub
+        HasDerivWithinAt.scomp s (hlocD (pt (n + 1)) (s - ((n + 1 : ℤ) : ℝ) * h) hs') hid hsub
     refine hloc_unique ((n : ℝ) * h) (((n + 1 : ℤ) : ℝ) * h) (((n + 1 : ℤ) : ℝ) * h)
       (chart n) (chart (n + 1)) (by push_cast; exact ⟨by linarith, le_rfl⟩)
       hshift_n hshift_n1
       (fun s hs ↦ hlocS (pt n) _ (by push_cast at hs; constructor <;> linarith [hs.1, hs.2]))
-      (fun s hs ↦ hlocS (pt (n + 1)) _ (by push_cast at hs ⊢; constructor <;> linarith [hs.1, hs.2]))
+      (fun s hs ↦ hlocS (pt (n + 1)) _
+        (by push_cast at hs ⊢; constructor <;> linarith [hs.1, hs.2]))
       ?_ t ht
     simp only [chart, sub_self, hloc0, hpt_succ, stepFwd]
     congr 1; push_cast; ring
@@ -490,7 +493,7 @@ lemma exists_global_orbit_on_quartic (p₀ : ℝ × ℝ) (hp₀ : p₀ ∈ quart
         (hlocD (pt n) (t - (n : ℝ) * h) (Ioo_subset_Icc_self ht_int)).hasDerivAt
           (Icc_mem_nhds ht_int.1 ht_int.2)
       have hid : HasDerivAt (fun s : ℝ ↦ s - (n : ℝ) * h) 1 t := (hasDerivAt_id t).sub_const _
-      simpa only [chart, Function.comp_def, one_smul] using HasDerivAt.comp t hd_loc hid
+      simpa only [chart, Function.comp_def, one_smul] using HasDerivAt.scomp t hd_loc hid
     rw [hγ_eq_chart n t ht_open]
     exact hderiv_chart.congr_of_eventuallyEq hev
   · intro t
@@ -505,29 +508,33 @@ lemma exists_global_orbit_on_quartic (p₀ : ℝ × ℝ) (hp₀ : p₀ ∈ quart
 private lemma hasDerivAt_quarticF_y (x y : ℝ) :
     HasDerivAt (fun s ↦ quarticF x s) (quarticFy x y) y := by
   unfold quarticF quarticFy
-  convert
+  have h :=
     (((((((hasDerivAt_const y (2 * x ^ 4)).add (hasDerivAt_const y (x ^ 3))).sub
       ((hasDerivAt_pow 2 y).const_mul (2 * x ^ 2))).add
       ((hasDerivAt_id y).const_mul (x ^ 2))).sub
       (hasDerivAt_const y (8 * x ^ 2))).add
       ((hasDerivAt_pow 4 y).const_mul 2)).add
       ((hasDerivAt_pow 2 y).const_mul 4)).add
-      (hasDerivAt_const y (2 : ℝ)) using 1
-  norm_num; ring
+      (hasDerivAt_const y (2 : ℝ))
+  convert h using 1
+  · ext s; simp only [Pi.add_apply, Pi.sub_apply]; ring
+  · norm_num; ring
 
 /-- Partial derivative `∂/∂x (quarticF x y) = quarticFx x y`. -/
 private lemma hasDerivAt_quarticF_x (x y : ℝ) :
     HasDerivAt (fun s ↦ quarticF s y) (quarticFx x y) x := by
   unfold quarticF quarticFx
-  convert
+  have h :=
     (((((((hasDerivAt_pow 4 x).const_mul 2).add (hasDerivAt_pow 3 x)).sub
       (((hasDerivAt_pow 2 x).mul_const (y ^ 2)).const_mul 2)).add
       ((hasDerivAt_pow 2 x).mul_const y)).sub
       ((hasDerivAt_pow 2 x).const_mul 8)).add
       (hasDerivAt_const x (2 * y ^ 4))).add
       (hasDerivAt_const x (4 * y ^ 2))).add
-      (hasDerivAt_const x (2 : ℝ)) using 1
-  norm_num; ring
+      (hasDerivAt_const x (2 : ℝ))
+  convert h using 1
+  · ext s; simp only [Pi.add_apply, Pi.sub_apply]; ring
+  · norm_num; ring
 
 /-- **Local Box Crossing Lemma**: Around any point `q₀ ∈ quarticRealSet`, there exist
 an open neighborhood `W` of `q₀` and a time bound `τ ∈ (0, 1/4)` such that for ANY
@@ -606,8 +613,8 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
             obtain ⟨w, hw, hweq⟩ := intermediate_value_Icc' (le_of_lt hneg)
               hdist_cont.continuousOn (by simpa using hmem)
             have hwE : w ∈ E :=
-              ⟨(uIcc_subset_uIcc left_mem_uIcc hu₀E.1) (by rw [uIcc_of_ge (le_of_lt hneg)]; exact hw),
-                le_of_eq hweq.symm⟩
+              ⟨(uIcc_subset_uIcc left_mem_uIcc hu₀E.1)
+                (by rw [uIcc_of_ge (le_of_lt hneg)]; exact hw), le_of_eq hweq.symm⟩
             have hmin : |u₀| ≤ |w| := hu₀min hwE
             have hw_ne : w ≠ u₀ := fun h ↦ by rw [h] at hweq; linarith
             have : |w| < |u₀| := by
@@ -618,8 +625,8 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
             obtain ⟨w, hw, hweq⟩ := intermediate_value_Icc (le_of_lt hpos)
               hdist_cont.continuousOn hmem
             have hwE : w ∈ E :=
-              ⟨(uIcc_subset_uIcc left_mem_uIcc hu₀E.1) (by rw [uIcc_of_le (le_of_lt hpos)]; exact hw),
-                le_of_eq hweq.symm⟩
+              ⟨(uIcc_subset_uIcc left_mem_uIcc hu₀E.1)
+                (by rw [uIcc_of_le (le_of_lt hpos)]; exact hw), le_of_eq hweq.symm⟩
             have hmin : |u₀| ≤ |w| := hu₀min hwE
             have hw_ne : w ≠ u₀ := fun h ↦ by rw [h] at hweq; linarith
             have : |w| < |u₀| := by
@@ -872,8 +879,8 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
             obtain ⟨w, hw, hweq⟩ := intermediate_value_Icc' (le_of_lt hneg)
               hdist_cont.continuousOn (by simpa using hmem)
             have hwE : w ∈ E :=
-              ⟨(uIcc_subset_uIcc left_mem_uIcc hu₀E.1) (by rw [uIcc_of_ge (le_of_lt hneg)]; exact hw),
-                le_of_eq hweq.symm⟩
+              ⟨(uIcc_subset_uIcc left_mem_uIcc hu₀E.1)
+                (by rw [uIcc_of_ge (le_of_lt hneg)]; exact hw), le_of_eq hweq.symm⟩
             have hmin : |u₀| ≤ |w| := hu₀min hwE
             have hw_ne : w ≠ u₀ := fun h ↦ by rw [h] at hweq; linarith
             have : |w| < |u₀| := by
@@ -884,8 +891,8 @@ lemma local_box_orbit_crossing (q₀ : ℝ × ℝ) (hq₀ : q₀ ∈ quarticReal
             obtain ⟨w, hw, hweq⟩ := intermediate_value_Icc (le_of_lt hpos)
               hdist_cont.continuousOn hmem
             have hwE : w ∈ E :=
-              ⟨(uIcc_subset_uIcc left_mem_uIcc hu₀E.1) (by rw [uIcc_of_le (le_of_lt hpos)]; exact hw),
-                le_of_eq hweq.symm⟩
+              ⟨(uIcc_subset_uIcc left_mem_uIcc hu₀E.1)
+                (by rw [uIcc_of_le (le_of_lt hpos)]; exact hw), le_of_eq hweq.symm⟩
             have hmin : |u₀| ≤ |w| := hu₀min hwE
             have hw_ne : w ≠ u₀ := fun h ↦ by rw [h] at hweq; linarith
             have : |w| < |u₀| := by
@@ -1218,6 +1225,7 @@ private lemma floquet_pos_of_H1_pos {T' : ℝ} {γ' : ℝ → ℝ × ℝ}
         ((hyt.pow 3).const_mul 111)).add
         ((hyt.pow 2).const_mul 2186)).add
         (hyt.const_mul 1537)) using 1
+    simp only [Pi.pow_apply]
     ring
   have hint_diff : IntervalIntegrable
       (fun t ↦ H1Scaled (γ' t).1 (γ' t).2 - 32000 * cofactorK (γ' t).1 (γ' t).2)
@@ -1278,6 +1286,7 @@ private lemma floquet_pos_of_H2_pos {T' : ℝ} {γ' : ℝ → ℝ × ℝ}
         (hxt.const_mul 879)).sub
         ((hyt.pow 2).const_mul 510)).sub
         (hyt.const_mul 142)) using 1
+    simp only [Pi.pow_apply]
     ring
   have hint_diff : IntervalIntegrable
       (fun t ↦ H2Scaled (γ' t).1 (γ' t).2 - 3200 * cofactorK (γ' t).1 (γ' t).2)
@@ -1452,7 +1461,8 @@ theorem theorem_1_4_part2_counterexample_full :
     · rintro ⟨t, rfl⟩; exact ⟨t - t₀, by rw [hall, sub_add_cancel]⟩
   have hLC₁ : counterexampleVF.IsLimitCycle T₁ γ₁ := by
     refine ⟨hper₁, V₁ ∩ {p : ℝ × ℝ | 0 < H1Scaled p.1 p.2}, ?_, ?_, ?_⟩
-    · exact hV₁_open.inter (isOpen_lt continuous_const (by unfold H1Scaled cofactorK vecP vecQ; fun_prop))
+    · exact hV₁_open.inter
+        (isOpen_lt continuous_const (by unfold H1Scaled cofactorK vecP vecQ; fun_prop))
     · rintro p ⟨t, rfl⟩
       exact ⟨hV₁_sub ⟨t, rfl⟩, prop_6_3_and_theorem_1_4_part2.1 _ _ (hγ₁S t) (hγ₁_neg t)⟩
     · intro T' γ' hper' hsub'
@@ -1472,7 +1482,8 @@ theorem theorem_1_4_part2_counterexample_full :
         t₀ ht₀.symm
   have hLC₂ : counterexampleVF.IsLimitCycle T₂ γ₂ := by
     refine ⟨hper₂, V₂ ∩ {p : ℝ × ℝ | 0 < H2Scaled p.1 p.2}, ?_, ?_, ?_⟩
-    · exact hV₂_open.inter (isOpen_lt continuous_const (by unfold H2Scaled cofactorK vecP vecQ; fun_prop))
+    · exact hV₂_open.inter
+        (isOpen_lt continuous_const (by unfold H2Scaled cofactorK vecP vecQ; fun_prop))
     · rintro p ⟨t, rfl⟩
       exact ⟨hV₂_sub ⟨t, rfl⟩, prop_6_3_and_theorem_1_4_part2.2.1 _ _ (hγ₂S t) (hγ₂_pos t)⟩
     · intro T' γ' hper' hsub'

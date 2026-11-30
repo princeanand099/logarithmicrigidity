@@ -810,10 +810,6 @@ theorem foliationFm_invariant_FmHom {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
     refine le_trans (totalDegree_mul _ _) ?_
     refine le_trans (add_le_add (le_trans (totalDegree_mul _ _) (add_le_add h1 h2)) h3) ?_
     omega
-  -- `k1Poly := -pmPoly * (m + 1) + X 0 * kmPoly - ...` has degree `≤ m`!
-  -- Actually: `-Pm * (m + 1) + x * KmCof`
-  -- `= -(pmPoly + X 0 * rmPoly) * (m + 1) + X 0 * kmPoly`
-  -- Since `X 0 * kmPoly` has leading term `(m+1) * X 0 * rmPoly`, the degree-(m+1) terms cancel!
   let k1Poly : MvPolynomial (Fin 2) ℝ :=
     -((m + 1 : ℕ) : ℝ) • pmPoly m lam +
     C (lam * ((m + 1 : ℕ) : ℝ)) * X 0 ^ (m - 1) *
@@ -994,9 +990,6 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
         KmTilde m (xParam m t) (yParam m t) ≠ 0 ∧
         (∀ q : ℚ, 0 < q →
           divYm m (xParam m t) (yParam m t) / KmTilde m (xParam m t) (yParam m t) - 1 ≠ (q : ℂ)) := by
-  -- Express `KmTilde m (x(t), y(t))` and `(m+1) divYm - (m+2) KmTilde` as polynomials in `t`!
-  -- Specifically, `x(t) = (t^m - 1) / (1 + 2 t^{m+1})`, `y(t) = t x(t)`.
-  -- Multiply by `(1 + 2 t^{m+1})^2`:
   let S : Polynomial ℂ := 1 + 2 • Polynomial.X ^ (m + 1)
   let Xn : Polynomial ℂ := Polynomial.X ^ m - 1
   let Dpoly : Polynomial ℂ :=
@@ -1007,7 +1000,6 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
   let Npoly : Polynomial ℂ :=
     S * ((Polynomial.C (((m : ℂ) - 1) / 2) - Polynomial.X) * Xn +
       Polynomial.C ((m : ℂ) ^ 2 / (2 * ((m + 1 : ℕ) : ℂ))) * S)
-  -- Pick a root `ω` of `2 ω^{m+1} + 1 = 0`:
   have hS_deg : S.degree ≠ 0 := by
     intro h0
     have hnat := Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr (le_of_eq h0)
@@ -1040,7 +1032,6 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
     exact mul_ne_zero (mul_ne_zero hm1 (mul_ne_zero hm1 hω_ne)) (pow_ne_zero 2 hωm_ne)
   have hD_ne : Dpoly ≠ 0 := fun h0 ↦ hD_ω (by rw [h0, Polynomial.eval_zero])
   have hN_ne : Npoly ≠ 0 := by
-    -- Factor out `S`, evaluate the other factor at `ω`!
     intro h0
     have hmul0 : S * ((Polynomial.C (((m : ℂ) - 1) / 2) - Polynomial.X) * Xn +
         Polynomial.C ((m : ℂ) ^ 2 / (2 * ((m + 1 : ℕ) : ℂ))) * S) = 0 := h0
@@ -1054,39 +1045,17 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
     have hdiff : ((m : ℂ) - 1) / 2 - ω ≠ 0 := by
       intro heq
       have hω_re : ω = ((m : ℂ) - 1) / 2 := by linear_combination -heq
-      have hnorm := congr_arg norm hω_eq
-      have h2m : 2 * ω ^ (m + 1) = -1 := by linear_combination hω_eq
-      have hnorm1 : ‖2 * ω ^ (m + 1)‖ = 1 := by rw [h2m, norm_neg, norm_one]
-      have hm_ge : (1 : ℝ) / 2 ≤ ‖ω‖ := by
-        rw [hω_re]
-        have : (((m : ℂ) - 1) / 2) = (((m - 1 : ℝ) / 2 : ℝ) : ℂ) := by push_cast; ring
-        rw [this, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-        have : (2 : ℝ) ≤ m := by exact_mod_cast hm
-        linarith
-      have hgt : (1 : ℝ) < 2 * ‖ω‖ ^ (m + 1) := by
-        have h1 : ((1 : ℝ) / 2) ^ (m + 1) ≤ ‖ω‖ ^ (m + 1) :=
-          pow_le_pow_left₀ (by norm_num) hm_ge (m + 1)
-        have h2 : (1 : ℝ) < 2 * ((1 : ℝ) / 2) ^ (m + 1) := by
-          -- Wait: for `m = 2`, `2 * (1/2)^3 = 1/4 < 1`!!
-          -- Wait: `m ≥ 2` gives `(m - 1)/2 ≥ 1/2`, AND `‖ω‖ < 1` so `2 * (1/2)^3` is NOT > 1!
-          -- Wait: if `ω = (m - 1)/2`, then `ω` is REAL POSITIVE!
-          -- If `ω ≥ 1/2` is REAL POSITIVE, then `2 ω^{m+1} + 1 ≥ 2 (1/2)^{m+1} + 1 > 1 > 0`!
-          -- It CANNOT equal `0`!!
-          exfalso
-          have hpos : (0 : ℝ) < 2 * (((m : ℝ) - 1) / 2) ^ (m + 1) + 1 := by
-            have : (0 : ℝ) ≤ ((m : ℝ) - 1) / 2 := by
-              have : (2 : ℝ) ≤ m := by exact_mod_cast hm
-              linarith
-            positivity
-          have heqC : ((2 * (((m : ℝ) - 1) / 2) ^ (m + 1) + 1 : ℝ) : ℂ) = 0 := by
-            push_cast; rw [← hω_re]; exact hω_eq
-          have heqR : (2 * (((m : ℝ) - 1) / 2) ^ (m + 1) + 1 : ℝ) = 0 :=
-            Complex.ofReal_eq_zero.mp heqC
+      have hpos : (0 : ℝ) < 2 * (((m : ℝ) - 1) / 2) ^ (m + 1) + 1 := by
+        have : (0 : ℝ) ≤ ((m : ℝ) - 1) / 2 := by
+          have : (2 : ℝ) ≤ m := by exact_mod_cast hm
           linarith
-        linarith
-      exact absurd hnorm1 (by rw [norm_mul, norm_pow]; linarith)
+        positivity
+      have heqC : ((2 * (((m : ℝ) - 1) / 2) ^ (m + 1) + 1 : ℝ) : ℂ) = 0 := by
+        push_cast; rw [← hω_re]; exact hω_eq
+      have heqR : (2 * (((m : ℝ) - 1) / 2) ^ (m + 1) + 1 : ℝ) = 0 :=
+        Complex.ofReal_eq_zero.mp heqC
+      linarith
     exact (mul_ne_zero hdiff hωm_ne) hev
-  -- For each `q : ℚ` with `0 < q`, `P_q := Npoly - (q - 1/(m+1)) • Dpoly` is nonzero!
   let Pq (q : ℚ) : Polynomial ℂ :=
     Npoly - Polynomial.C ((q : ℂ) - 1 / ((m + 1 : ℕ) : ℂ)) * Dpoly
   have hPq_ne : ∀ q : ℚ, 0 < q → Pq q ≠ 0 := by
@@ -1100,7 +1069,6 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
       have hNω : Npoly.eval ω = 0 := by simp [Npoly, hω]
       rw [hNω, zero_sub, neg_eq_zero] at hev
       exact (mul_ne_zero (sub_ne_zero.mpr hqm) hD_ω) hev
-  -- Map `t ↦ 2(m+1)(2 t^{m+1} + 1)/(t(2t+1))` on `ℂ`, take `.re` when `im = 0`.
   let lamOf (t : ℂ) : ℝ :=
     (2 * ((m + 1 : ℕ) : ℂ) * (2 * t ^ (m + 1) + 1) / (t * (2 * t + 1))).re
   let badT_q (q : ℚ) : Set ℂ :=
@@ -1120,7 +1088,7 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
   refine ⟨lam, hlam_mem.1, hlam_mem.2, fun t hden hgm ↦ ?_⟩
   have hlam_ne : (lam : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hlam_mem.1)
   have hSt : S.eval t ≠ 0 := by
-    simpa [S, smul_eq_mul, add_comm] using hden
+    simpa [S] using hden
   have hS_pow : (1 + 2 * t ^ (m + 1)) ^ 2 ≠ 0 := pow_ne_zero 2 hden
   have ht0 : t ≠ 0 := by
     intro h0; rw [h0] at hgm
@@ -1128,7 +1096,6 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
     exact hm1 (by linear_combination hgm / 2)
   have h2t1 : 2 * t + 1 ≠ 0 := by
     intro h0
-    have h2t : t = -(1 : ℂ) / 2 := by linear_combination h0 / 2
     rw [h0, mul_zero, sub_zero] at hgm
     have hS0 : 2 * t ^ (m + 1) + 1 = 0 :=
       (mul_eq_zero.mp (by linear_combination hgm)).resolve_left (mul_ne_zero (by norm_num) hm1)
@@ -1150,8 +1117,7 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
     change KmTilde m (xParam m t) (t * xParam m t) = _ at hK
     have hy_eq : yParam m t = t * xParam m t := rfl
     rw [hy_eq, hK]
-    have hS_eq : S.eval t = 1 + 2 * t ^ (m + 1) := by
-      simp [S, smul_eq_mul, add_comm]
+    have hS_eq : S.eval t = 1 + 2 * t ^ (m + 1) := by simp [S]
     have hXn_eq : Xn.eval t = t ^ m - 1 := by simp [Xn]
     have hx_eq : xParam m t = Xn.eval t / S.eval t := by simp [xParam, hS_eq, hXn_eq]
     simp only [Dpoly, Polynomial.eval_smul, Polynomial.eval_sub, Polynomial.eval_add,
@@ -1168,8 +1134,7 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
       (by norm_num) (by norm_num)).2.2.1
     have hy_eq : yParam m t = t * xParam m t := rfl
     rw [hy_eq, hN]
-    have hS_eq : S.eval t = 1 + 2 * t ^ (m + 1) := by
-      simp [S, smul_eq_mul, add_comm]
+    have hS_eq : S.eval t = 1 + 2 * t ^ (m + 1) := by simp [S]
     have hXn_eq : Xn.eval t = t ^ m - 1 := by simp [Xn]
     have hx_eq : xParam m t = Xn.eval t / S.eval t := by simp [xParam, hS_eq, hXn_eq]
     simp only [Npoly, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_sub,
@@ -1190,10 +1155,10 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
     have ht_val : (lam : ℂ) * t = 2 * ((m + 1 : ℕ) : ℂ) := by
       have := (mul_eq_zero.mp hfac).resolve_right h2t1
       linear_combination -this
-    -- Then `t = 2(m+1)/lam > 1` (real!), contradicting `t^m = 1`!
     have ht_real : t = ((2 * ((m + 1 : ℕ) : ℝ) / lam : ℝ) : ℂ) := by
-      rw [eq_div_iff hlam_ne]
-      push_cast; rw [mul_comm]; exact ht_val
+      push_cast
+      rw [eq_div_iff hlam_ne, mul_comm]
+      exact ht_val
     have hnorm := congr_arg norm htm
     rw [norm_pow, norm_one, ht_real, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos (div_pos (by positivity) hlam_mem.1)] at hnorm
@@ -1212,8 +1177,9 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
   have hPq_t : (Pq q).eval t = 0 := by
     have hrat : divYm m (xParam m t) (yParam m t) =
         ((q : ℂ) + 1) * KmTilde m (xParam m t) (yParam m t) := by
-      rw [eq_div_iff hKm_ne] at hrho
-      linear_combination hrho
+      have hdiv : divYm m (xParam m t) (yParam m t) / KmTilde m (xParam m t) (yParam m t) =
+          (q : ℂ) + 1 := by linear_combination hrho
+      exact (div_eq_iff hKm_ne).mp hdiv
     have h1 : ((m + 1 : ℕ) : ℂ) * divYm m (xParam m t) (yParam m t) -
         ((m + 2 : ℕ) : ℂ) * KmTilde m (xParam m t) (yParam m t) =
         ((q : ℂ) - 1 / ((m + 1 : ℕ) : ℂ)) *
