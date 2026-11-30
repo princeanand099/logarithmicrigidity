@@ -29,7 +29,7 @@ noncomputable def qmMv (m : ℕ) (lam : ℝ) : MvPolynomial (Fin 2) ℂ :=
 
 /-- `fmPoly m` as an `MvPolynomial (Fin 2) ℂ`. -/
 noncomputable def fmMv (m : ℕ) : MvPolynomial (Fin 2) ℂ :=
-  -((MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) ^ m) + MvPolynomial.X 1 ^ m +
+  (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) ^ m - MvPolynomial.X 1 ^ m +
     MvPolynomial.X 0 ^ (m + 1) + 2 * MvPolynomial.X 1 ^ (m + 1)
 
 /-- `KmCof m lam` as an `MvPolynomial (Fin 2) ℂ`. -/
@@ -61,39 +61,44 @@ lemma eval_kmMv (m : ℕ) (lam : ℝ) (x y : ℂ) :
     MvPolynomial.eval ![x, y] (kmMv m lam) = KmCof m (lam : ℂ) x y := by
   simp only [kmMv, KmCof, map_add, map_sub, map_mul, map_pow, MvPolynomial.eval_C,
     MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one]
-  ring
 
-lemma pderiv_fmMv {m : ℕ} (hm : 2 ≤ m) (x y : ℂ) :
+lemma pderiv_fmMv {m : ℕ} (_hm : 2 ≤ m) (x y : ℂ) :
     MvPolynomial.eval ![x, y] (MvPolynomial.pderiv 0 (fmMv m)) = fmDx m x y ∧
     MvPolynomial.eval ![x, y] (MvPolynomial.pderiv 1 (fmMv m)) = fmDy m x y := by
   have h0 : MvPolynomial.pderiv (0 : Fin 2) (fmMv m) =
-      -((m : MvPolynomial (Fin 2) ℂ) * MvPolynomial.X 0 ^ (m - 1)) +
+      (m : MvPolynomial (Fin 2) ℂ) * MvPolynomial.X 0 ^ (m - 1) +
         ((m + 1 : ℕ) : MvPolynomial (Fin 2) ℂ) * MvPolynomial.X 0 ^ m := by
     unfold fmMv
-    have h2C : (2 : MvPolynomial (Fin 2) ℂ) = MvPolynomial.C 2 := by simp
-    rw [h2C]
-    simp only [map_add, map_neg, MvPolynomial.pderiv_mul, MvPolynomial.pderiv_pow,
-      MvPolynomial.pderiv_C, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
-      one_ne_zero, Nat.add_sub_cancel]
+    rw [map_add, map_add, map_sub, Derivation.leibniz_pow, Derivation.leibniz_pow,
+      Derivation.leibniz_pow, Derivation.leibniz, Derivation.leibniz_pow,
+      MvPolynomial.pderiv_X_self,
+      MvPolynomial.pderiv_X_of_ne (show (0 : Fin 2) ≠ 1 by decide),
+      show MvPolynomial.pderiv (0 : Fin 2) (2 : MvPolynomial (Fin 2) ℂ) = 0 from
+        by rw [show (2 : MvPolynomial (Fin 2) ℂ) = MvPolynomial.C 2 from rfl,
+          MvPolynomial.pderiv_C]]
+    simp only [Nat.add_sub_cancel, mul_one, mul_zero, zero_mul, sub_zero, add_zero]
     push_cast; ring
   have h1 : MvPolynomial.pderiv (1 : Fin 2) (fmMv m) =
-      (m : MvPolynomial (Fin 2) ℂ) * MvPolynomial.X 1 ^ (m - 1) +
+      -((m : MvPolynomial (Fin 2) ℂ) * MvPolynomial.X 1 ^ (m - 1)) +
         2 * ((m + 1 : ℕ) : MvPolynomial (Fin 2) ℂ) * MvPolynomial.X 1 ^ m := by
     unfold fmMv
-    have h2C : (2 : MvPolynomial (Fin 2) ℂ) = MvPolynomial.C 2 := by simp
-    rw [h2C]
-    simp only [map_add, map_neg, MvPolynomial.pderiv_mul, MvPolynomial.pderiv_pow,
-      MvPolynomial.pderiv_C, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
-      zero_ne_one, Nat.add_sub_cancel]
+    rw [map_add, map_add, map_sub, Derivation.leibniz_pow, Derivation.leibniz_pow,
+      Derivation.leibniz_pow, Derivation.leibniz, Derivation.leibniz_pow,
+      MvPolynomial.pderiv_X_self,
+      MvPolynomial.pderiv_X_of_ne (show (1 : Fin 2) ≠ 0 by decide),
+      show MvPolynomial.pderiv (1 : Fin 2) (2 : MvPolynomial (Fin 2) ℂ) = 0 from
+        by rw [show (2 : MvPolynomial (Fin 2) ℂ) = MvPolynomial.C 2 from rfl,
+          MvPolynomial.pderiv_C]]
+    simp only [Nat.add_sub_cancel, mul_one, mul_zero, zero_mul, zero_sub, add_zero]
     push_cast; ring
   refine ⟨?_, ?_⟩
   · rw [h0]
-    simp only [fmDx, map_add, map_neg, map_mul, map_pow, map_natCast, MvPolynomial.eval_X,
+    simp only [fmDx, map_add, map_mul, map_pow, map_natCast, MvPolynomial.eval_X,
       Matrix.cons_val_zero]
     ring
   · rw [h1]
-    simp only [fmDy, map_add, map_mul, map_pow, map_natCast, map_ofNat, MvPolynomial.eval_X,
-      Matrix.cons_val_one]
+    simp only [fmDy, map_add, map_neg, map_mul, map_pow, map_natCast, map_ofNat,
+      MvPolynomial.eval_X, Matrix.cons_val_one]
     ring
 
 lemma div_pmMv_qmMv {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) (x y : ℂ) :
@@ -138,28 +143,60 @@ lemma div_pmMv_qmMv {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) (x y : ℂ) :
     rw [h1]
     simp only [map_add, map_sub, map_mul, map_pow, MvPolynomial.eval_C,
       MvPolynomial.eval_X, h2, QmVec]
-    ring
+    have hx1 : v 0 ^ (m - 1) = v 0 ^ (m - 2) * v 0 := by
+      rw [← pow_succ, show m - 2 + 1 = m - 1 by omega]
+    rw [hx1]; ring
   rw [hpm_eq, hqm_eq]
   have hcomm : MvPolynomial.pderiv 0 (-(MvPolynomial.pderiv 1 (fmMv m))) +
       MvPolynomial.pderiv 1 (MvPolynomial.pderiv 0 (fmMv m)) = 0 := by
     rw [map_neg, MvPolynomial.pderiv_comm, neg_add_cancel]
-  simp only [map_add, map_sub, map_mul, MvPolynomial.pderiv_C_mul, MvPolynomial.pderiv_pow,
-    MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte, one_ne_zero, zero_ne_one]
   have h0_eval := congr_arg (MvPolynomial.eval ![x, y]) hcomm
-  simp only [map_add, map_neg, MvPolynomial.eval_zero] at h0_eval
+  simp only [map_add, map_neg, map_zero] at h0_eval
+  have hpd0_C_mul : ∀ (c : ℂ) (P : MvPolynomial (Fin 2) ℂ),
+      MvPolynomial.pderiv 0 (MvPolynomial.C c * P) =
+        MvPolynomial.C c * MvPolynomial.pderiv 0 P := fun c P ↦ by
+    rw [Derivation.leibniz, MvPolynomial.pderiv_C, mul_zero, add_zero]
+  have hpd1_C_mul : ∀ (c : ℂ) (P : MvPolynomial (Fin 2) ℂ),
+      MvPolynomial.pderiv 1 (MvPolynomial.C c * P) =
+        MvPolynomial.C c * MvPolynomial.pderiv 1 P := fun c P ↦ by
+    rw [Derivation.leibniz, MvPolynomial.pderiv_C, mul_zero, add_zero]
+  have hpd0_X0_pow : ∀ k : ℕ, MvPolynomial.pderiv (0 : Fin 2)
+      ((MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) ^ k) =
+      (k : MvPolynomial (Fin 2) ℂ) * MvPolynomial.X 0 ^ (k - 1) := fun k ↦ by
+    rw [Derivation.leibniz_pow, MvPolynomial.pderiv_X_self, mul_one]; ring
+  have hpd0_X0_X1 : ∀ k : ℕ, MvPolynomial.pderiv (0 : Fin 2)
+      ((MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) ^ k * MvPolynomial.X 1) =
+      (k : MvPolynomial (Fin 2) ℂ) * MvPolynomial.X 0 ^ (k - 1) * MvPolynomial.X 1 := fun k ↦ by
+    rw [Derivation.leibniz, hpd0_X0_pow,
+      MvPolynomial.pderiv_X_of_ne (show (0 : Fin 2) ≠ 1 by decide), mul_zero, zero_add]
+    ring
+  have hpd1_X0_X1 : ∀ k : ℕ, MvPolynomial.pderiv (1 : Fin 2)
+      ((MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) ^ k * MvPolynomial.X 1) =
+      MvPolynomial.X 0 ^ k := fun k ↦ by
+    rw [Derivation.leibniz, Derivation.leibniz_pow,
+      MvPolynomial.pderiv_X_of_ne (show (1 : Fin 2) ≠ 0 by decide),
+      MvPolynomial.pderiv_X_self, mul_zero, mul_zero, mul_zero, mul_one, add_zero]
+  have hpd1_X0_X1_sq : ∀ k : ℕ, MvPolynomial.pderiv (1 : Fin 2)
+      ((MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) ^ k * MvPolynomial.X 1 ^ 2) =
+      2 * MvPolynomial.X 0 ^ k * MvPolynomial.X 1 := fun k ↦ by
+    rw [Derivation.leibniz, Derivation.leibniz_pow, Derivation.leibniz_pow,
+      MvPolynomial.pderiv_X_of_ne (show (1 : Fin 2) ≠ 0 by decide),
+      MvPolynomial.pderiv_X_self]
+    simp only [mul_zero, zero_mul, add_zero, mul_one, Nat.add_sub_cancel]
+    ring
+  simp only [map_add, map_sub, hpd0_C_mul, hpd1_C_mul, mul_assoc, hpd0_X0_pow, hpd0_X0_X1,
+    hpd1_X0_X1, hpd1_X0_X1_sq]
+  simp only [map_add, map_sub, map_neg, map_mul, map_pow, map_natCast, map_ofNat,
+    MvPolynomial.eval_C, MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one]
   have hcast : ((m - 1 : ℕ) : ℂ) = (m : ℂ) - 1 := by
     have : m - 1 + 1 = m := by omega
     have hc : (((m - 1 + 1 : ℕ) : ℂ)) = (m : ℂ) := by rw [this]
     push_cast at hc; linear_combination hc
   have hx1 : x ^ (m - 1) = x ^ (m - 2) * x := by
     rw [← pow_succ, show m - 2 + 1 = m - 1 by omega]
-  have hx2 : x ^ m = x ^ (m - 2) * x ^ 2 := by
-    rw [← pow_add, show m - 2 + 2 = m by omega]
-  simp only [map_add, map_sub, map_neg, map_mul, map_pow, map_natCast, map_ofNat,
-    MvPolynomial.eval_C, MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
-    mul_one, mul_zero, add_zero, zero_add]
+  have hx11 : x ^ (m - 1 - 1) = x ^ (m - 2) := by congr 1
   unfold divYm
-  rw [hx1, hx2, hcast]
+  rw [hx11, hx1, hcast]
   linear_combination h0_eval
 
 lemma mvPolyToPowerSeries_C_mul' (c : ℂ) (p : MvPolynomial (Fin 2) ℂ) :
@@ -174,6 +211,15 @@ lemma mvPolyToPowerSeries_neg' (p : MvPolynomial (Fin 2) ℂ) :
   ext e
   change (-p).coeff e = -(p.coeff e)
   simp
+
+private lemma eval_aeval_eq {σ τ : Type*} (u : τ → ℂ) (f : σ → MvPolynomial τ ℂ)
+    (p : MvPolynomial σ ℂ) :
+    MvPolynomial.eval u (MvPolynomial.aeval f p) =
+      MvPolynomial.eval (fun i ↦ MvPolynomial.eval u (f i)) p := by
+  induction p using MvPolynomial.induction_on with
+  | C c => simp
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | mul_X a j ha => simp only [map_mul, MvPolynomial.aeval_X, MvPolynomial.eval_X, ha]
 
 lemma linear_coeffs_mvShift (p : MvPolynomial (Fin 2) ℂ) (x₀ y₀ : ℂ) :
     let pShift := MvPolynomial.aeval
@@ -190,7 +236,7 @@ lemma linear_coeffs_mvShift (p : MvPolynomial (Fin 2) ℂ) (x₀ y₀ : ℂ) :
           ![MvPolynomial.X 0 + MvPolynomial.C x₀, MvPolynomial.X 1 + MvPolynomial.C y₀] q) =
       MvPolynomial.eval ![x₀, y₀] q := by
     intro q
-    rw [← MvPolynomial.eval₂_comp_left]
+    rw [eval_aeval_eq]
     congr 1; funext i; fin_cases i <;> simp
   have hev0 : ∀ q : MvPolynomial (Fin 2) ℂ,
       MvPolynomial.eval ![0, 0] q = q.coeff 0 := by
@@ -223,14 +269,14 @@ lemma linear_coeffs_mvShift (p : MvPolynomial (Fin 2) ℂ) (x₀ y₀ : ℂ) :
     change pShift.coeff 0 = _
     rw [← hev0, hev]
   · change pShift.coeff (Finsupp.single 0 1) = _
-    have hc := MvPolynomial.coeff_pderiv (0 : Fin 2) pShift 0
-    simp only [zero_add, Nat.cast_one, one_mul] at hc
+    have hc : (MvPolynomial.pderiv 0 pShift).coeff 0 = pShift.coeff (Finsupp.single 0 1) := by
+      rw [MvPolynomial.coeff_pderiv]; simp
     rw [← hc, ← hev0]
     dsimp only [pShift]
     rw [hpd, hev]
   · change pShift.coeff (Finsupp.single 1 1) = _
-    have hc := MvPolynomial.coeff_pderiv (1 : Fin 2) pShift 0
-    simp only [zero_add, Nat.cast_one, one_mul] at hc
+    have hc : (MvPolynomial.pderiv 1 pShift).coeff 0 = pShift.coeff (Finsupp.single 1 1) := by
+      rw [MvPolynomial.coeff_pderiv]; simp
     rw [← hc, ← hev0]
     dsimp only [pShift]
     rw [hpd, hev]
@@ -239,67 +285,48 @@ lemma fmPoly_special_ne_zero {m : ℕ} (hm : 2 ≤ m) :
     fmPoly m (-(m : ℂ) / ((m + 1 : ℕ) : ℂ)) ((m : ℂ) / (2 * ((m + 1 : ℕ) : ℂ))) ≠ 0 := by
   intro h0
   have hm1 : ((m + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-  have hm0 : (m : ℝ) ≠ 0 := by positivity
   have hcast : ((m + 1 : ℕ) : ℝ) = (m : ℝ) + 1 := by push_cast; ring
-  have hR : ((-((m : ℝ) / ((m + 1 : ℕ) : ℝ)) ^ m +
-      ((m : ℝ) / (2 * ((m + 1 : ℕ) : ℝ))) ^ m +
-      (-((m : ℝ) / ((m + 1 : ℕ) : ℝ))) ^ (m + 1) +
-      2 * ((m : ℝ) / (2 * ((m + 1 : ℕ) : ℝ))) ^ (m + 1) : ℝ) : ℂ) = 0 := by
-    push_cast
-    simpa [fmPoly] using h0
-  have hR' := Complex.ofReal_eq_zero.mp hR
   set u : ℝ := (m : ℝ) / ((m + 1 : ℕ) : ℝ)
   have hu : 0 < u := by positivity
-  have hhalf : (m : ℝ) / (2 * ((m + 1 : ℕ) : ℝ)) = u / 2 := by dsimp [u]; ring
-  rw [hhalf] at hR'
-  have hfac : (u ^ m / ((m + 1 : ℕ) : ℝ)) *
-      ((-1 : ℝ) ^ (m + 1) + ((2 * (m : ℝ) + 1) / 2 ^ m)) = 0 := by
-    have h1mu : 1 - u = 1 / ((m + 1 : ℕ) : ℝ) := by dsimp [u]; field_simp [hm1]; rw [hcast]; ring
-    have h1pu : 1 + u = (2 * (m : ℝ) + 1) / ((m + 1 : ℕ) : ℝ) := by
-      dsimp [u]; field_simp [hm1]; rw [hcast]; ring
+  have hR : ((((-u) ^ m - (u / 2) ^ m + (-u) ^ (m + 1) + 2 * (u / 2) ^ (m + 1) : ℝ) : ℂ)) = 0 := by
+    have h1 : (-(m : ℂ) / ((m + 1 : ℕ) : ℂ)) = ((-u : ℝ) : ℂ) := by
+      dsimp [u]; push_cast; ring
+    have h2 : ((m : ℂ) / (2 * ((m + 1 : ℕ) : ℂ))) = ((u / 2 : ℝ) : ℂ) := by
+      dsimp [u]; push_cast; ring
+    rw [h1, h2] at h0
+    unfold fmPoly at h0
+    push_cast at h0 ⊢
+    exact h0
+  have hR' := Complex.ofReal_eq_zero.mp hR
+  have h1mu : 1 - u = 1 / ((m + 1 : ℕ) : ℝ) := by
+    dsimp [u]; field_simp [hm1]; rw [hcast]; ring
+  have hfac : (u ^ m / ((m + 1 : ℕ) : ℝ)) * ((-1 : ℝ) ^ m - 1 / 2 ^ m) = 0 := by
     have hpow1 : (-u) ^ m = (-1 : ℝ) ^ m * u ^ m := by rw [neg_eq_neg_one_mul, mul_pow]
-    have hpow2 : (-u) ^ (m + 1) = (-1 : ℝ) ^ (m + 1) * u ^ m * u := by
-      rw [pow_succ, neg_eq_neg_one_mul, mul_pow, pow_succ (-1 : ℝ) m]; ring
+    have hpow2 : (-u) ^ (m + 1) = -((-1 : ℝ) ^ m * u ^ m * u) := by
+      rw [pow_succ, hpow1]; ring
     have hpow3 : (u / 2) ^ m = u ^ m / 2 ^ m := div_pow u 2 m
     have hpow4 : (u / 2) ^ (m + 1) = (u ^ m / 2 ^ m) * (u / 2) := by
       rw [pow_succ, div_pow]
-    have hsign : (-1 : ℝ) ^ m = -((-1 : ℝ) ^ (m + 1)) := by
-      rw [pow_succ]; ring
-    calc (u ^ m / ((m + 1 : ℕ) : ℝ)) * ((-1 : ℝ) ^ (m + 1) + ((2 * (m : ℝ) + 1) / 2 ^ m))
-        = u ^ m * ((-1 : ℝ) ^ (m + 1) * (1 - u) + (1 + u) / 2 ^ m) := by
-          rw [h1mu, h1pu]; ring
-      _ = -((-u) ^ m) + (u / 2) ^ m + (-u) ^ (m + 1) + 2 * (u / 2) ^ (m + 1) := by
-          rw [hpow1, hpow2, hpow3, hpow4, hsign]; ring
+    calc (u ^ m / ((m + 1 : ℕ) : ℝ)) * ((-1 : ℝ) ^ m - 1 / 2 ^ m)
+        = u ^ m * (1 - u) * ((-1 : ℝ) ^ m - 1 / 2 ^ m) := by rw [h1mu]; ring
+      _ = (-u) ^ m - (u / 2) ^ m + (-u) ^ (m + 1) + 2 * (u / 2) ^ (m + 1) := by
+          rw [hpow1, hpow2, hpow3, hpow4]; ring
       _ = 0 := hR'
-  have hzero : (-1 : ℝ) ^ (m + 1) + (2 * (m : ℝ) + 1) / 2 ^ m = 0 :=
+  have hzero : (-1 : ℝ) ^ m - 1 / 2 ^ m = 0 :=
     (mul_eq_zero.mp hfac).resolve_left (div_ne_zero (pow_ne_zero m (ne_of_gt hu)) hm1)
+  have h2m : (4 : ℝ) ≤ (2 : ℝ) ^ m := by
+    have : (2 : ℝ) ^ (2 : ℕ) ≤ (2 : ℝ) ^ m := pow_le_pow_right₀ (by norm_num) hm
+    linarith [show (2 : ℝ) ^ (2 : ℕ) = 4 by norm_num]
+  have hlt : (1 : ℝ) / 2 ^ m < 1 := by
+    rw [div_lt_one (by positivity)]; linarith
   rcases Nat.even_or_odd m with ⟨k, hk⟩ | ⟨k, hk⟩
-  · have hsign : (-1 : ℝ) ^ (m + 1) = -1 := by
-      rw [hk, show k + k + 1 = 2 * k + 1 by omega, pow_add, pow_mul]; norm_num
+  · have hsign : (-1 : ℝ) ^ m = 1 := by
+      rw [hk, show k + k = 2 * k by omega, pow_mul]; norm_num
+    rw [hsign] at hzero; linarith
+  · have hsign : (-1 : ℝ) ^ m = -1 := by
+      rw [hk, pow_add, pow_mul]; norm_num
     rw [hsign] at hzero
-    have heq : 2 * (m : ℝ) + 1 = 2 ^ m := by
-      have : (2 * (m : ℝ) + 1) / 2 ^ m = 1 := by linarith
-      exact (div_eq_one_iff_eq (pow_ne_zero m (by norm_num))).mp this
-    have heqN : 2 * m + 1 = 2 ^ m := by exact_mod_cast heq
-    have h2 : 2 ^ m = 4 ∨ 3 ≤ m := by
-      rcases eq_or_lt_of_le hm with rfl | hgt
-      · left; rfl
-      · right; omega
-    rcases h2 with _ | h3
-    · omega
-    · have hlt : ∀ n : ℕ, 3 ≤ n → 2 * n + 1 < 2 ^ n := by
-        intro n hn
-        induction n, hn using Nat.le_induction with
-        | base => decide
-        | succ d hd ih =>
-          rw [pow_succ]
-          omega
-      have := hlt m h3
-      omega
-  · have hsign : (-1 : ℝ) ^ (m + 1) = 1 := by
-      rw [hk, show 2 * k + 1 + 1 = 2 * (k + 1) by omega, pow_mul]; norm_num
-    rw [hsign] at hzero
-    have hpos : (0 : ℝ) < (2 * (m : ℝ) + 1) / 2 ^ m := by positivity
+    have hpos : (0 : ℝ) < 1 / 2 ^ m := by positivity
     linarith
 
 /-- **Smooth-Singularity Non-Dicriticality**: For `lam` from
@@ -328,13 +355,8 @@ theorem foliationFm_smooth_sing_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : �
     exact (lemma_5_3_Pm_Qm_coprime hm (lam : ℂ) (Complex.ofReal_ne_zero.mpr hlam0)).1.2 hP0
   · have hx_ne : xParam m t ≠ 0 := by
       intro h0
-      have hQ0' := hQ0
-      unfold yParam at hQ0'
-      rw [h0, mul_zero] at hQ0'
-      unfold QmVec fmDx at hQ0'
-      rw [zero_pow (by omega : m ≠ 0), zero_pow (by omega : m - 1 ≠ 0),
-        zero_pow (by omega : m - 2 ≠ 0)] at hQ0'
-      simp at hQ0'
+      have hy0' : yParam m t = 0 := by unfold yParam; rw [h0, mul_zero]
+      exact hxy.elim (fun h ↦ h h0) (fun h ↦ h hy0')
     have hgm0 : gmPoly m (lam : ℂ) t = 0 := by
       by_cases hy_eq : yParam m t - (m : ℂ) / (2 * ((m + 1 : ℕ) : ℂ)) = 0
       · have hy_val : yParam m t = (m : ℂ) / (2 * ((m + 1 : ℕ) : ℂ)) := sub_eq_zero.mp hy_eq
@@ -352,10 +374,12 @@ theorem foliationFm_smooth_sing_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : �
         · subst ht0
           have hQ0' := hQ0
           simp only [xParam, yParam, zero_pow (by omega : m ≠ 0), zero_pow (by omega : m + 1 ≠ 0),
-            zero_sub, mul_zero, add_zero, div_one, QmVec, fmDx,
-            pow_succ (-1 : ℂ) (m - 1), show m - 1 + 1 = m by omega] at hQ0'
+            zero_sub, mul_zero, add_zero, div_one, QmVec, fmDx] at hQ0'
+          have hpm : (-1 : ℂ) ^ m = (-1 : ℂ) ^ (m - 1) * (-1) := by
+            rw [← pow_succ, show m - 1 + 1 = m by omega]
+          rw [hpm] at hQ0'
           have hpow : (-1 : ℂ) ^ (m - 1) ≠ 0 := pow_ne_zero _ (by norm_num)
-          exfalso; apply hpow; linear_combination -hQ0'
+          exfalso; apply hpow; push_cast at hQ0'; linear_combination -hQ0'
         · have hPfac := (prop_5_4_param_factorization hm (lam : ℂ) t hden).1
           rw [hP0] at hPfac
           exact (mul_eq_zero.mp hPfac.symm).resolve_left
@@ -365,8 +389,9 @@ theorem foliationFm_smooth_sing_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : �
     let x₁ := xParam m t
     let y₁ := yParam m t
     let M : Matrix (Fin 3) (Fin 3) ℂ := ![![1, 0, x₁], ![0, 1, y₁], ![0, 0, 1]]
-    have hMdet : M.det = 1 := by simp [M, Matrix.det_fin_three]
-    refine ⟨M, by rw [hMdet]; exact isUnit_one, fun i ↦ by fin_cases i <;> simp [M], ?_⟩
+    have hMdet : M.det = 1 := by
+      rw [Matrix.det_fin_three]; simp [M]
+    refine ⟨M, by rw [hMdet]; exact isUnit_one, fun i ↦ by fin_cases i <;> rfl, ?_⟩
     have hsubst : ∀ u : Fin 2 → ℂ,
         (fun i ↦ MvPolynomial.eval u (chartLinearSubst M i)) = ![u 0 + x₁, u 1 + y₁, 1] := by
       intro u; funext i; fin_cases i <;> simp [chartLinearSubst, M]
@@ -381,8 +406,8 @@ theorem foliationFm_smooth_sing_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : �
       have hM00 : M 0 0 = 1 := rfl
       have hM10 : M 1 0 = 0 := rfl
       have hM20 : M 2 0 = 0 := rfl
-      simp only [map_add, map_mul, MvPolynomial.eval_C, ← MvPolynomial.eval₂_comp_left,
-        hM00, hM10, hM20, zero_mul, add_zero, one_mul]
+      simp only [map_add, map_mul, MvPolynomial.eval_C, hM00, hM10, hM20, zero_mul, add_zero,
+        one_mul, eval_aeval_eq]
       have harg : (fun i ↦ MvPolynomial.eval u (chartLinearSubst M i)) = ![u 0 + x₁, u 1 + y₁, 1] :=
         hsubst u
       have hL : MvPolynomial.eval (fun i ↦ MvPolynomial.eval u (chartLinearSubst M i))
@@ -409,8 +434,8 @@ theorem foliationFm_smooth_sing_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : �
       have hM01 : M 0 1 = 0 := rfl
       have hM11 : M 1 1 = 1 := rfl
       have hM21 : M 2 1 = 0 := rfl
-      simp only [map_add, map_neg, map_mul, MvPolynomial.eval_C, ← MvPolynomial.eval₂_comp_left,
-        hM01, hM11, hM21, zero_mul, zero_add, add_zero, one_mul]
+      simp only [map_add, map_neg, map_mul, MvPolynomial.eval_C, hM01, hM11, hM21, zero_mul,
+        zero_add, add_zero, one_mul, eval_aeval_eq]
       have harg : (fun i ↦ MvPolynomial.eval u (chartLinearSubst M i)) = ![u 0 + x₁, u 1 + y₁, 1] :=
         hsubst u
       have hL : MvPolynomial.eval (fun i ↦ MvPolynomial.eval u (chartLinearSubst M i))
@@ -447,8 +472,8 @@ theorem foliationFm_smooth_sing_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : �
       rw [← hv, eval_pmMv hm, eval_qmMv hm, eval_kmMv,
         (pderiv_fmMv hm (v 0) (v 1)).1, (pderiv_fmMv hm (v 0) (v 1)).2]
       have hfm : MvPolynomial.eval ![v 0, v 1] (fmMv m) = fmPoly m (v 0) (v 1) := by
-        simp only [fmMv, fmPoly, map_add, map_neg, map_mul, map_pow, map_ofNat,
-          MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one]; ring
+        simp only [fmMv, fmPoly, map_add, map_sub, map_mul, map_pow, map_ofNat,
+          MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one]
       rw [hfm]
       exact (lemma_5_3_foliation_Fm_cofactor_origin hm).1 (lam : ℂ) (v 0) (v 1)
     have hpd0 := congr_arg (MvPolynomial.eval ![x₁, y₁] ∘ MvPolynomial.pderiv 0) hcof_poly
@@ -457,12 +482,10 @@ theorem foliationFm_smooth_sing_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : �
     rw [eval_pmMv hm, eval_qmMv hm, eval_kmMv, hP0, hQ0, zero_mul, zero_mul, add_zero, add_zero,
       (pderiv_fmMv hm x₁ y₁).1, (pderiv_fmMv hm x₁ y₁).2] at hpd0 hpd1
     have hfm_xy : MvPolynomial.eval ![x₁, y₁] (fmMv m) = 0 := by
-      simp only [fmMv, map_add, map_neg, map_mul, map_pow, map_ofNat, MvPolynomial.eval_X,
+      simp only [fmMv, map_add, map_sub, map_mul, map_pow, map_ofNat, MvPolynomial.eval_X,
         Matrix.cons_val_zero, Matrix.cons_val_one]
-      have hfm' : fmPoly m x₁ y₁ = 0 := hf
-      unfold fmPoly at hfm'
-      linear_combination hfm'
-    rw [hfm_xy, mul_zero, add_zero] at hpd0 hpd1
+      exact hf
+    rw [hfm_xy, mul_zero, zero_add] at hpd0 hpd1
     set px := MvPolynomial.eval ![x₁, y₁] (MvPolynomial.pderiv 0 (pmMv m lam))
     set py := MvPolynomial.eval ![x₁, y₁] (MvPolynomial.pderiv 1 (pmMv m lam))
     set qx := MvPolynomial.eval ![x₁, y₁] (MvPolynomial.pderiv 0 (qmMv m lam))
