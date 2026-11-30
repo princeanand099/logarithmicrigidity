@@ -3,9 +3,7 @@ Copyright (c) 2026 Prince Anand. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Prince Anand
 -/
-import LogarithmicRigidity.Basic
-import LogarithmicRigidity.TauCriterion
-import LogarithmicRigidity.HarnackBounds
+import LogarithmicRigidity.Preliminaries
 import LogarithmicRigidity.RealLogarithmicCalculus
 import LogarithmicRigidity.JacobianSyzygies
 import LogarithmicRigidity.SyzygyKoszul

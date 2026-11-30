@@ -65,15 +65,7 @@ lemma linearFocusVF_isStandardDeg : linearFocusVF.IsStandardDeg 1 := by
     have h := le_totalDegree hmem
     rw [Finsupp.sum_single_index (by simp)] at h
     exact h
-  have hQ_ge : 1 ≤ (X 0 + X 1 : MvPolynomial (Fin 2) ℝ).totalDegree := by
-    have hmem : Finsupp.single (0 : Fin 2) 1 ∈ (X 0 + X 1 : MvPolynomial (Fin 2) ℝ).support := by
-      rw [mem_support_iff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_X, coeff_X]
-      simp [show Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 by
-        intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this]
-    have h := le_totalDegree hmem
-    rw [Finsupp.sum_single_index (by simp)] at h
-    exact h
-  omega
+  exact le_antisymm (max_le hP_le hQ_le) (le_max_of_le_left hP_ge)
 
 lemma linearFocusForm_isSaturated : linearFocusForm.IsSaturated := by
   intro H hA hB hC
@@ -85,7 +77,7 @@ lemma linearFocusForm_isSaturated : linearFocusForm.IsSaturated := by
     have h2 : (C (2 : ℂ)⁻¹ : MvPolynomial (Fin 3) ℂ) * (2 : MvPolynomial (Fin 3) ℂ) = 1 := by
       rw [show (2 : MvPolynomial (Fin 3) ℂ) = C 2 from rfl, ← map_mul,
         inv_mul_cancel₀ (by norm_num), map_one]
-    linear_combination C (2 : ℂ)⁻¹ * hqA - C (2 : ℂ)⁻¹ * hqB + (X 2 * X 0) * h2
+    linear_combination C (2 : ℂ)⁻¹ * hqA - C (2 : ℂ)⁻¹ * hqB - (X 2 * X 0) * h2
   have hC' : H ∣ X 0 ^ 2 + X 1 ^ 2 := by
     rcases hC with ⟨q, hq⟩
     exact ⟨-q, by dsimp only [linearFocusForm] at hq; linear_combination -hq⟩
@@ -97,23 +89,50 @@ lemma linearFocusForm_isSaturated : linearFocusForm.IsSaturated := by
   have hpX2_0 : p ∣ X 2 * X 0 := dvd_trans hp_dvd hX2_X0
   have hpC' : p ∣ X 0 ^ 2 + X 1 ^ 2 := dvd_trans hp_dvd hC'
   rcases hp_prime.dvd_or_dvd hpX2_0 with hp2 | hp0
-  · have h2p : Prime (X 2 : MvPolynomial (Fin 3) ℂ) := MvPolynomial.prime_X 2
-    have hass : Associated p (X 2) := (h2p.irreducible.dvd_iff_associated hp_irr.not_isUnit).mp hp2
-    have hX2_dvd_C : (X 2 : MvPolynomial (Fin 3) ℂ) ∣ X 0 ^ 2 + X 1 ^ 2 :=
-      dvd_trans hass.symm.dvd hpC'
-    rcases hX2_dvd_C with ⟨q, hq⟩
-    have h1 := congr_arg (eval ![1, 0, 0]) hq; simp at h1
-  · have h0p : Prime (X 0 : MvPolynomial (Fin 3) ℂ) := MvPolynomial.prime_X 0
-    have hass : Associated p (X 0) := (h0p.irreducible.dvd_iff_associated hp_irr.not_isUnit).mp hp0
-    have hX0_dvd_C : (X 0 : MvPolynomial (Fin 3) ℂ) ∣ X 0 ^ 2 + X 1 ^ 2 :=
-      dvd_trans hass.symm.dvd hpC'
-    rcases hX0_dvd_C with ⟨q, hq⟩
-    have h1 := congr_arg (eval ![0, 1, 0]) hq; simp at h1
+  · rcases hp2 with ⟨q, hq⟩
+    have hq_unit : IsUnit q := by
+      have hdeg := congr_arg totalDegree hq
+      rw [totalDegree_X, totalDegree_mul_of_isDomain hp_irr.ne_zero
+        (by intro h0; rw [h0, mul_zero] at hq; exact X_ne_zero 2 hq)] at hdeg
+      have hp_pos : 1 ≤ p.totalDegree := by
+        by_contra h0; push Not at h0
+        have hpC := eq_C_of_totalDegree_zero (Nat.lt_one_iff.mp h0)
+        rw [hpC] at hp_irr
+        exact hp_irr.not_isUnit (isUnit_C.mpr (isUnit_iff_ne_zero.mpr (by
+          intro hc; rw [hc, map_zero] at hp_irr; exact hp_irr.ne_zero rfl)))
+      have hq0 : q.totalDegree = 0 := by omega
+      rw [eq_C_of_totalDegree_zero hq0]
+      exact isUnit_C.mpr (isUnit_iff_ne_zero.mpr (by
+        intro hc; rw [eq_C_of_totalDegree_zero hq0, hc, map_zero, mul_zero] at hq
+        exact X_ne_zero 2 hq))
+    have hX2_dvd_p : (X 2 : MvPolynomial (Fin 3) ℂ) ∣ p :=
+      ⟨↑hq_unit.unit⁻¹, by rw [hq, mul_assoc, IsUnit.mul_val_inv, mul_one]⟩
+    rcases dvd_trans hX2_dvd_p hpC' with ⟨r, hr⟩
+    have h1 := congr_arg (eval ![1, 0, 0]) hr; simp at h1
+  · rcases hp0 with ⟨q, hq⟩
+    have hq_unit : IsUnit q := by
+      have hdeg := congr_arg totalDegree hq
+      rw [totalDegree_X, totalDegree_mul_of_isDomain hp_irr.ne_zero
+        (by intro h0; rw [h0, mul_zero] at hq; exact X_ne_zero 0 hq)] at hdeg
+      have hp_pos : 1 ≤ p.totalDegree := by
+        by_contra h0; push Not at h0
+        have hpC := eq_C_of_totalDegree_zero (Nat.lt_one_iff.mp h0)
+        rw [hpC] at hp_irr
+        exact hp_irr.not_isUnit (isUnit_C.mpr (isUnit_iff_ne_zero.mpr (by
+          intro hc; rw [hc, map_zero] at hp_irr; exact hp_irr.ne_zero rfl)))
+      have hq0 : q.totalDegree = 0 := by omega
+      rw [eq_C_of_totalDegree_zero hq0]
+      exact isUnit_C.mpr (isUnit_iff_ne_zero.mpr (by
+        intro hc; rw [eq_C_of_totalDegree_zero hq0, hc, map_zero, mul_zero] at hq
+        exact X_ne_zero 0 hq))
+    have hX0_dvd_p : (X 0 : MvPolynomial (Fin 3) ℂ) ∣ p :=
+      ⟨↑hq_unit.unit⁻¹, by rw [hq, mul_assoc, IsUnit.mul_val_inv, mul_one]⟩
+    rcases dvd_trans hX0_dvd_p hpC' with ⟨r, hr⟩
+    have h1 := congr_arg (eval ![0, 1, 0]) hr; simp at h1
 
 lemma linearFocusVF_inducesSaturatedFoliation :
     linearFocusVF.InducesSaturatedFoliation 1 1 linearFocusForm := by
   refine ⟨linearFocusForm_isSaturated, 1, one_ne_zero, by simpa using isHomogeneous_one (Fin 3) ℂ, ?_⟩
-  right
   have hp_le : (X 0 - X 1 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 :=
     le_trans (totalDegree_sub _ _) (max_le (by simp) (by simp))
   have hq_le : (X 0 + X 1 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 :=
@@ -191,7 +210,7 @@ theorem linearFocusForm_all_nondicritical (p : Fin 3 → ℂ)
     have hp0_ne : p 0 ≠ 0 := by
       intro h0
       have hp1_sq : p 1 ^ 2 = 0 := by rw [h0] at hC; linear_combination -hC
-      have hp1 : p 1 = 0 := pow_eq_zero hp1_sq
+      have hp1 : p 1 = 0 := sq_eq_zero_iff.mp hp1_sq
       exact hp0 (funext fun i ↦ by fin_cases i <;> assumption)
     have hpm : p 1 = Complex.I * p 0 ∨ p 1 = -(Complex.I * p 0) := by
       have hfac : (p 1 - Complex.I * p 0) * (p 1 + Complex.I * p 0) = 0 := by
@@ -213,7 +232,6 @@ theorem linearFocusForm_all_nondicritical (p : Fin 3 → ℂ)
       simp only [chartLinearSubst, M, map_add, map_sub, map_mul, map_neg, map_pow,
         eval_C, eval_X, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
         Matrix.head_cons, Matrix.tail_cons, zero_mul, one_mul, zero_add, add_zero]
-      ring
     have hchartB : linearFocusForm.chartB M =
         mvPolyToPowerSeries (-(C (p 0) ^ 2 + (X 0 + C (p 1)) ^ 2)) := by
       unfold HomogOneForm.chartB linearFocusForm
@@ -221,10 +239,9 @@ theorem linearFocusForm_all_nondicritical (p : Fin 3 → ℂ)
       simp only [chartLinearSubst, M, map_add, map_sub, map_mul, map_neg, map_pow,
         eval_C, eval_X, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
         Matrix.head_cons, Matrix.tail_cons, zero_mul, one_mul, zero_add, add_zero]
-      ring
     rw [hchartA, hchartB]
     have ha_eq : (-(X 1 * (C (p 0) - (X 0 + C (p 1)))) : MvPolynomial (Fin 2) ℂ) =
-        C (p 1 - p 0) * X 1 + X 0 * X 1 := by ring
+        C (p 1 - p 0) * X 1 + X 0 * X 1 := by rw [map_sub]; ring
     have hb_eq : (-(C (p 0) ^ 2 + (X 0 + C (p 1)) ^ 2) : MvPolynomial (Fin 2) ℂ) =
         C (-(2 * p 1)) * X 0 - X 0 ^ 2 := by
       have hp01 : (C (p 0) ^ 2 + C (p 1) ^ 2 : MvPolynomial (Fin 2) ℂ) = 0 := by
@@ -232,7 +249,7 @@ theorem linearFocusForm_all_nondicritical (p : Fin 3 → ℂ)
         have : p 0 ^ 2 + p 1 ^ 2 = 0 := by linear_combination -hC
         rw [this, map_zero]
       have h2 : (C (-(2 * p 1)) : MvPolynomial (Fin 2) ℂ) = -(2 * C (p 1)) := by
-        simp [map_neg, map_mul]
+        rw [map_neg, map_mul, map_ofNat]
       rw [h2]; linear_combination -hp01
     rw [ha_eq, hb_eq]
     have hax : MvPowerSeries.coeff (Finsupp.single 0 1)
@@ -301,7 +318,7 @@ theorem linearFocusForm_all_nondicritical (p : Fin 3 → ℂ)
           simp at hre
         convert hne using 1; ring
     · dsimp only; rw [hax, hay, hbx, hby]
-      intro ⟨hre, him⟩
+      intro ⟨_, him⟩
       rcases hpm with hp1 | hp1 <;> rw [hp1] at him
       · have hval : tauRatio (- -(2 * (Complex.I * p 0)) + (Complex.I * p 0 - p 0))
             (- -(2 * (Complex.I * p 0)) * (Complex.I * p 0 - p 0) - -0 * 0) =
@@ -313,11 +330,12 @@ theorem linearFocusForm_all_nondicritical (p : Fin 3 → ℂ)
             have h2 := (mul_eq_zero.mp h1).resolve_right (pow_ne_zero 2 hp0_ne)
             have hre2 := congr_arg Complex.re h2; simp at hre2
           rw [div_eq_div_iff hden (by norm_num : (2 : ℂ) ≠ 0)]
-          have hI2 : Complex.I ^ 2 = -1 := Complex.I_sq
-          have hI3 : Complex.I ^ 3 = -Complex.I := by linear_combination Complex.I * hI2
-          linear_combination (2 * p 0 ^ 2) * hI2 + (14 * p 0 ^ 2) * hI2
+          ring_nf
+          rw [show Complex.I ^ 3 = -Complex.I by rw [pow_succ, Complex.I_sq]; ring, Complex.I_sq]
+          ring
         rw [hval] at him
         simp at him
+        norm_num at him
       · have hval : tauRatio (- -(2 * -(Complex.I * p 0)) + (-(Complex.I * p 0) - p 0))
             (- -(2 * -(Complex.I * p 0)) * (-(Complex.I * p 0) - p 0) - -0 * 0) =
             (7 + Complex.I) / 2 := by
@@ -328,10 +346,12 @@ theorem linearFocusForm_all_nondicritical (p : Fin 3 → ℂ)
             have h2 := (mul_eq_zero.mp h1).resolve_right (pow_ne_zero 2 hp0_ne)
             have hre2 := congr_arg Complex.re h2; simp at hre2
           rw [div_eq_div_iff hden (by norm_num : (2 : ℂ) ≠ 0)]
-          have hI2 : Complex.I ^ 2 = -1 := Complex.I_sq
-          linear_combination (16 * p 0 ^ 2) * hI2
+          ring_nf
+          rw [show Complex.I ^ 3 = -Complex.I by rw [pow_succ, Complex.I_sq]; ring, Complex.I_sq]
+          ring
         rw [hval] at him
         simp at him
+        norm_num at him
   · -- Affine origin `Z ≠ 0`: `p 0 = p 1 = 0`.
     have hsum : p 0 + p 1 = 0 := (mul_eq_zero.mp hA).resolve_left hp2
     have hdiff : p 0 - p 1 = 0 := (mul_eq_zero.mp (neg_eq_zero.mp hB)).resolve_left hp2
@@ -398,15 +418,15 @@ theorem linearFocusForm_all_nondicritical (p : Fin 3 → ℂ)
       have hne : 2 * p 2 ^ 2 ≠ 0 := mul_ne_zero (by norm_num) (pow_ne_zero 2 hp2)
       convert hne using 1; ring
     · dsimp only; rw [hax, hay, hbx, hby]
-      intro ⟨hre, _⟩
+      intro ⟨_, him⟩
       have hval : tauRatio (- -(p 2) + p 2) (- -(p 2) * p 2 - -p 2 * p 2) = 2 := by
         unfold tauRatio
         have hden : - -(p 2) * p 2 - -p 2 * p 2 ≠ 0 := by
           have : 2 * p 2 ^ 2 ≠ 0 := mul_ne_zero (by norm_num) (pow_ne_zero 2 hp2)
           convert this using 1; ring
         rw [div_eq_iff hden]; ring
-      rw [hval] at hre
-      norm_num at hre
+      rw [hval] at him
+      norm_num at him
 
 /-- Every periodic orbit of `linearFocusVF` (`x' = x - y, y' = x + y`) is impossible because
 `d/dt (x(t)² + y(t)²) = 2(x(t)² + y(t)²) ≥ 0` forces `γ ≡ (0, 0)`. -/
@@ -457,8 +477,8 @@ lemma linearFocusVF_no_periodicOrbit (T : ℝ) (γ : ℝ → ℝ × ℝ) :
     have hlim0 : Filter.Tendsto γ (nhdsWithin 0 (Set.Ioo 0 T)) (nhds (0, 0)) :=
       tendsto_const_nhds.congr'
         (Filter.eventually_of_mem self_mem_nhdsWithin fun t ht ↦ (hγ_zero t ht).symm)
-    haveI : (nhdsWithin (0 : ℝ) (Set.Ioo 0 T)).NeBot := by
-      rw [mem_closure_iff_nhdsWithin_neBot]
+    have : (nhdsWithin (0 : ℝ) (Set.Ioo 0 T)).NeBot := by
+      rw [← mem_closure_iff_nhdsWithin_neBot]
       exact closure_Ioo (ne_of_lt hT) ▸ Set.left_mem_Icc.mpr (le_of_lt hT)
     exact tendsto_nhds_unique hlim hlim0
   have hhalf : T / 2 ∈ Set.Ioo (0 : ℝ) T := ⟨by linarith, by linarith⟩
@@ -477,14 +497,14 @@ theorem theorem_1_2_sharpness_m1 :
       linearFocusForm_all_nondicritical p hsing⟩, ?_, ?_⟩
   · have hemp : linearFocusVF.algebraicLimitCycleSet = ∅ := by
       ext Γ
-      simp only [PlanarPolyVF.algebraicLimitCycleSet, Set.mem_setOf_eq,
+      simp only [PlanarPolyVF.algebraicLimitCycleSet, Set.mem_ofPred_eq,
         Set.mem_empty_iff_false, iff_false, not_exists, not_and]
       intro T γ hlc _
       exact linearFocusVF_no_periodicOrbit T γ hlc.1.1
     rw [hemp]; exact Set.finite_empty
   · have hemp : linearFocusVF.algebraicLimitCycleSet = ∅ := by
       ext Γ
-      simp only [PlanarPolyVF.algebraicLimitCycleSet, Set.mem_setOf_eq,
+      simp only [PlanarPolyVF.algebraicLimitCycleSet, Set.mem_ofPred_eq,
         Set.mem_empty_iff_false, iff_false, not_exists, not_and]
       intro T γ hlc _
       exact linearFocusVF_no_periodicOrbit T γ hlc.1.1
