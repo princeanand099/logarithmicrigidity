@@ -255,7 +255,7 @@ lemma axis_normal_form_dvd_X0_or_X1 (μ₁ μ₂ : ℂ) (a₁ b₁ : MvPowerSeri
     rw [hX0_zero, add_zero, evalU0_X1_mul _ r hr_pos] at h1
     have hderiv_min : ∀ j < r - 1, evalU0 (psDeriv 1 g) j = 0 := by
       intro j hj
-      simp only [evalU0, coeff_psDeriv]
+      simp only [evalU0, coeff_psDeriv, Finsupp.single_eq_same]
       have hadd : Finsupp.single (1 : Fin 2) j + Finsupp.single 1 1 =
           Finsupp.single 1 (j + 1) := by ext i; fin_cases i <;> simp
       rw [hadd]
@@ -267,12 +267,12 @@ lemma axis_normal_form_dvd_X0_or_X1 (μ₁ μ₂ : ℂ) (a₁ b₁ : MvPowerSeri
     rw [hgk] at h1
     have hconst : constantCoeff (C μ₂ + a₁) = μ₂ := by simp [ha₁]
     have hderiv_r : evalU0 (psDeriv 1 g) (r - 1) = (r : ℂ) * evalU0 g r := by
-      simp only [evalU0, coeff_psDeriv]
+      simp only [evalU0, coeff_psDeriv, Finsupp.single_eq_same]
       have hadd : Finsupp.single (1 : Fin 2) (r - 1) + Finsupp.single 1 1 =
           Finsupp.single 1 r := by ext i; fin_cases i <;> simp <;> omega
       rw [hadd]
       have hn : r - 1 + 1 = r := by omega
-      simp [hn]; rfl
+      simp [hn]
     rw [hconst, hderiv_r] at h1
     have hmul : ((r : ℂ) * μ₂) * evalU0 g r = constantCoeff k * evalU0 g r := by
       linear_combination h1
@@ -291,7 +291,7 @@ lemma axis_normal_form_dvd_X0_or_X1 (μ₁ μ₂ : ℂ) (a₁ b₁ : MvPowerSeri
     rw [hX1_zero, zero_add, evalV0_X0_mul _ s hs_pos] at h2
     have hderiv_min : ∀ j < s - 1, evalV0 (psDeriv 0 g) j = 0 := by
       intro j hj
-      simp only [evalV0, coeff_psDeriv]
+      simp only [evalV0, coeff_psDeriv, Finsupp.single_eq_same]
       have hadd : Finsupp.single (0 : Fin 2) j + Finsupp.single 0 1 =
           Finsupp.single 0 (j + 1) := by ext i; fin_cases i <;> simp
       rw [hadd]
@@ -303,12 +303,12 @@ lemma axis_normal_form_dvd_X0_or_X1 (μ₁ μ₂ : ℂ) (a₁ b₁ : MvPowerSeri
     rw [hgk] at h2
     have hconst : constantCoeff (C μ₁ + b₁) = μ₁ := by simp [hb₁]
     have hderiv_s : evalV0 (psDeriv 0 g) (s - 1) = (s : ℂ) * evalV0 g s := by
-      simp only [evalV0, coeff_psDeriv]
+      simp only [evalV0, coeff_psDeriv, Finsupp.single_eq_same]
       have hadd : Finsupp.single (0 : Fin 2) (s - 1) + Finsupp.single 0 1 =
           Finsupp.single 0 s := by ext i; fin_cases i <;> simp <;> omega
       rw [hadd]
       have hn : s - 1 + 1 = s := by omega
-      simp [hn]; rfl
+      simp [hn]
     rw [hconst, hderiv_s] at h2
     have hmul : ((s : ℂ) * μ₁) * evalV0 g s = constantCoeff k * evalV0 g s := by
       linear_combination h2
@@ -351,8 +351,8 @@ lemma X0_irreducible : Irreducible (X 0 : MvPowerSeries (Fin 2) ℂ) := by
           · left; constructor <;> ext i <;> fin_cases i <;> simp <;> omega
           · right; constructor <;> ext i <;> fin_cases i <;> simp <;> omega
         · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> simp
-      rw [ha, Finset.sum_pair (by simp [hne]), coeff_zero_eq_constantCoeff,
-        coeff_zero_eq_constantCoeff]
+      rw [ha, Finset.sum_pair (by simp [hne])]
+      simp only [coeff_zero_eq_constantCoeff]
     rw [hsum] at hc1
     rcases mul_eq_zero.mp hc0 with hu0 | hv0
     · right
@@ -395,9 +395,9 @@ lemma X0_prime (u v : MvPowerSeries (Fin 2) ℂ)
       have hx2_eq : x.2 = Finsupp.single 1 (x.2 1) := by
         ext i; fin_cases i <;> simp [hx20]
       by_cases hlt1 : x.1 1 < r
-      · rw [hx1_eq, hr_min (x.1 1) hlt1, zero_mul]
+      · rw [hx1_eq]; change evalU0 u (x.1 1) * _ = 0; rw [hr_min (x.1 1) hlt1, zero_mul]
       · by_cases hlt2 : x.2 1 < s
-        · rw [hx2_eq, hs_min (x.2 1) hlt2, mul_zero]
+        · rw [hx2_eq]; change _ * evalU0 v (x.2 1) = 0; rw [hs_min (x.2 1) hlt2, mul_zero]
         · exfalso; apply hne
           exact Prod.ext (hx1_eq ▸ by congr; omega) (hx2_eq ▸ by congr; omega)
     · intro hmem; exfalso; apply hmem
@@ -522,9 +522,9 @@ lemma X1_prime (u v : MvPowerSeries (Fin 2) ℂ)
       have hx2_eq : x.2 = Finsupp.single 0 (x.2 0) := by
         ext i; fin_cases i <;> simp [hx21]
       by_cases hlt1 : x.1 0 < r
-      · rw [hx1_eq, hr_min (x.1 0) hlt1, zero_mul]
+      · rw [hx1_eq]; change evalV0 u (x.1 0) * _ = 0; rw [hr_min (x.1 0) hlt1, zero_mul]
       · by_cases hlt2 : x.2 0 < s
-        · rw [hx2_eq, hs_min (x.2 0) hlt2, mul_zero]
+        · rw [hx2_eq]; change _ * evalV0 v (x.2 0) = 0; rw [hs_min (x.2 0) hlt2, mul_zero]
         · exfalso; apply hne
           exact Prod.ext (hx1_eq ▸ by congr; omega) (hx2_eq ▸ by congr; omega)
     · intro hmem; exfalso; apply hmem
@@ -579,7 +579,7 @@ lemma coeff_X0_pow_mul' (k : ℕ) (f : MvPowerSeries (Fin 2) ℂ) (e : Fin 2 →
       · simp
     · intro hmem; exfalso; apply hmem
       rw [Finset.HasAntidiagonal.mem_antidiagonal]
-      ext i; fin_cases i <;> simp <;> omega
+      ext i; fin_cases i <;> simp; omega
   · simp only [hk, ↓reduceIte]
     refine Finset.sum_eq_zero fun x hx ↦ ?_
     rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
@@ -610,7 +610,7 @@ lemma coeff_X1_pow_mul' (k : ℕ) (f : MvPowerSeries (Fin 2) ℂ) (e : Fin 2 →
       · simp
     · intro hmem; exfalso; apply hmem
       rw [Finset.HasAntidiagonal.mem_antidiagonal]
-      ext i; fin_cases i <;> simp <;> omega
+      ext i; fin_cases i <;> simp; omega
   · simp only [hk, ↓reduceIte]
     refine Finset.sum_eq_zero fun x hx ↦ ?_
     rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
@@ -654,14 +654,12 @@ lemma blowX_factor (g : MvPowerSeries (Fin 2) ℂ) (ν : ℕ)
       rw [hd0, hd1, coeff_X0_pow_mul_X1_pow, ← fin2_finsupp_eq e]
       simp only [↓reduceIte, smul_eq_mul, mul_one]
       split_ifs with hν
-      · change coeff d₀ g =
-          if (e - Finsupp.single 0 ν) 1 ≤ (e - Finsupp.single 0 ν) 0 + ν then _ else 0
-        have hle : (e - Finsupp.single 0 ν) 1 ≤ (e - Finsupp.single 0 ν) 0 + ν := by simp; omega
+      · set e' : Fin 2 →₀ ℕ := e - Finsupp.single 0 ν
+        change coeff d₀ g = if e' 1 ≤ e' 0 + ν then _ else 0
+        have hle : e' 1 ≤ e' 0 + ν := by simp [e']; omega
         rw [ite_eq_left_iff.mpr (fun h ↦ absurd hle h)]
-        congr 1; ext i; fin_cases i <;> simp [d₀] <;> omega
-      · apply hmin d₀
-        simp only [totalDeg, d₀, Finsupp.add_apply, Finsupp.single_apply]
-        omega
+        congr 1; ext i; fin_cases i <;> simp [d₀, e'] <;> omega
+      · exact hmin d₀ (by change d₀ 0 + d₀ 1 < ν; omega)
     · intro d hd
       rw [hprod d, coeff_X0_pow_mul_X1_pow]
       have hne : e ≠ Finsupp.single 0 (d 0 + d 1) + Finsupp.single 1 (d 1) := by
@@ -684,8 +682,9 @@ lemma blowX_factor (g : MvPowerSeries (Fin 2) ℂ) (ν : ℕ)
     rw [hL]
     symm
     split_ifs with hν
-    · change (if (e - Finsupp.single 0 ν) 1 ≤ (e - Finsupp.single 0 ν) 0 + ν then _ else 0) = 0
-      rw [ite_eq_right_iff.mpr (fun h ↦ by simp at h; omega)]
+    · set e' : Fin 2 →₀ ℕ := e - Finsupp.single 0 ν
+      change (if e' 1 ≤ e' 0 + ν then _ else 0) = 0
+      rw [ite_eq_right_iff.mpr (fun h ↦ by simp [e'] at h; omega)]
     · rfl
 
 lemma blowV_factor (g : MvPowerSeries (Fin 2) ℂ) (ν : ℕ)
@@ -718,17 +717,15 @@ lemma blowV_factor (g : MvPowerSeries (Fin 2) ℂ) (ν : ℕ)
     · rw [hprod d₀]
       have hd0 : d₀ 0 = e 0 := by simp [d₀]
       have hd1 : d₀ 0 + d₀ 1 = e 1 := by simp [d₀]; omega
-      rw [hd0, hd1, coeff_X0_pow_mul_X1_pow, ← fin2_finsupp_eq e]
+      rw [hd1, hd0, coeff_X0_pow_mul_X1_pow, ← fin2_finsupp_eq e]
       simp only [↓reduceIte, smul_eq_mul, mul_one]
       split_ifs with hν
-      · change coeff d₀ g =
-          if (e - Finsupp.single 1 ν) 0 ≤ (e - Finsupp.single 1 ν) 1 + ν then _ else 0
-        have hle : (e - Finsupp.single 1 ν) 0 ≤ (e - Finsupp.single 1 ν) 1 + ν := by simp; omega
+      · set e' : Fin 2 →₀ ℕ := e - Finsupp.single 1 ν
+        change coeff d₀ g = if e' 0 ≤ e' 1 + ν then _ else 0
+        have hle : e' 0 ≤ e' 1 + ν := by simp [e']; omega
         rw [ite_eq_left_iff.mpr (fun h ↦ absurd hle h)]
-        congr 1; ext i; fin_cases i <;> simp [d₀] <;> omega
-      · apply hmin d₀
-        simp only [totalDeg, d₀, Finsupp.add_apply, Finsupp.single_apply]
-        omega
+        congr 1; ext i; fin_cases i <;> simp [d₀, e'] <;> omega
+      · exact hmin d₀ (by change d₀ 0 + d₀ 1 < ν; omega)
     · intro d hd
       rw [hprod d, coeff_X0_pow_mul_X1_pow]
       have hne : e ≠ Finsupp.single 0 (d 0) + Finsupp.single 1 (d 0 + d 1) := by
@@ -751,8 +748,9 @@ lemma blowV_factor (g : MvPowerSeries (Fin 2) ℂ) (ν : ℕ)
     rw [hL]
     symm
     split_ifs with hν
-    · change (if (e - Finsupp.single 1 ν) 0 ≤ (e - Finsupp.single 1 ν) 1 + ν then _ else 0) = 0
-      rw [ite_eq_right_iff.mpr (fun h ↦ by simp at h; omega)]
+    · set e' : Fin 2 →₀ ℕ := e - Finsupp.single 1 ν
+      change (if e' 0 ≤ e' 1 + ν then _ else 0) = 0
+      rw [ite_eq_right_iff.mpr (fun h ↦ by simp [e'] at h; omega)]
     · rfl
 
 lemma mvPolyToPowerSeries_mul_X (a : MvPolynomial (Fin 2) ℂ) (j : Fin 2) :
@@ -825,7 +823,7 @@ noncomputable def mvPolyToPSAlgHom :
           mvPolyToPowerSeries x + mvPolyToPowerSeries y := fun x y ↦ by
         ext e
         change (x + y).coeff e = coeff e (mvPolyToPowerSeries x) + coeff e (mvPolyToPowerSeries y)
-        rw [MvPolynomial.coeff_add]; rfl
+        rw [AddMonoidAlgebra.coeff_add]; rfl
       rw [mul_add, hadd, ha, hb, hadd, mul_add]
     | mul_X a j ha =>
       rw [← mul_assoc, mvPolyToPowerSeries_mul_X, ha, mvPolyToPowerSeries_mul_X, mul_assoc]
@@ -834,7 +832,7 @@ noncomputable def mvPolyToPSAlgHom :
   map_add' x y := by
     ext e
     change (x + y).coeff e = coeff e (mvPolyToPowerSeries x) + coeff e (mvPolyToPowerSeries y)
-    rw [MvPolynomial.coeff_add]; rfl
+    rw [AddMonoidAlgebra.coeff_add]; rfl
   commutes' c := by
     ext e; change (MvPolynomial.C c : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (C c)
     rw [MvPolynomial.coeff_C, coeff_C]; simp [eq_comm]
@@ -844,7 +842,10 @@ lemma subst_mvPolyToPowerSeries (Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ)
     subst Φ (mvPolyToPowerSeries P) =
       MvPolynomial.eval₂ (algebraMap ℂ (MvPowerSeries (Fin 2) ℂ)) Φ P := by
   have hsub := hasSubst_of_constantCoeff_zero hΦ
-  change substAlgHom (R := ℂ) hsub (mvPolyToPSAlgHom P) = _
+  have hmv : mvPolyToPowerSeries P = mvPolyToPSAlgHom P := rfl
+  have hsub_eq : subst Φ (mvPolyToPowerSeries P) = substAlgHom (R := ℂ) hsub (mvPolyToPSAlgHom P) :=
+    rfl
+  rw [hsub_eq]
   induction P using MvPolynomial.induction_on with
   | C c =>
     rw [AlgHom.commutes, AlgHom.commutes, MvPolynomial.eval₂_C]; rfl
@@ -872,6 +873,7 @@ lemma coeff_psDeriv_eq_zero_of_lt {g : MvPowerSeries (Fin 2) ℂ} {ν : ℕ}
   rw [coeff_psDeriv]
   have hdeg : totalDeg (d + Finsupp.single i 1) < ν := by
     rw [totalDeg_add]
+    simp only [totalDeg] at hd
     fin_cases i <;> simp [totalDeg] <;> omega
   rw [hg _ hdeg, mul_zero]
 
@@ -1075,12 +1077,13 @@ lemma v_chart_no_root_zero {c : ℂ} (hc : c ≠ 0) {ν m : ℕ} (hν : 1 ≤ ν
   have hfac : Polynomial.X * K =
       Polynomial.C (m : ℂ) * (1 - Polynomial.X ^ m) * Polynomial.C (ν : ℂ) := by
     apply mul_left_cancel₀ hne
-    calc (Polynomial.C c * Polynomial.X ^ (ν - 1)) * (Polynomial.X * K)
-        = (Polynomial.C c * Polynomial.X ^ ν) * K := by rw [hpow]; ring
-      _ = Polynomial.C (m : ℂ) * (1 - Polynomial.X ^ m) *
-            (Polynomial.C c * Polynomial.C (ν : ℂ) * Polynomial.X ^ (ν - 1)) := hK
-      _ = (Polynomial.C c * Polynomial.X ^ (ν - 1)) *
-            (Polynomial.C (m : ℂ) * (1 - Polynomial.X ^ m) * Polynomial.C (ν : ℂ)) := by ring
+    have h1 : (Polynomial.C c * (Polynomial.X : Polynomial ℂ) ^ (ν - 1)) * (Polynomial.X * K) =
+        Polynomial.C c * Polynomial.X ^ ν * K := by rw [hpow]; ring
+    have h2 : Polynomial.C (m : ℂ) * (1 - Polynomial.X ^ m) *
+          (Polynomial.C c * Polynomial.C (ν : ℂ) * (Polynomial.X : Polynomial ℂ) ^ (ν - 1)) =
+        (Polynomial.C c * (Polynomial.X : Polynomial ℂ) ^ (ν - 1)) *
+          (Polynomial.C (m : ℂ) * (1 - Polynomial.X ^ m) * Polynomial.C (ν : ℂ)) := by ring
+    rw [h1, ← hK, h2]
   have hev := congr_arg (Polynomial.eval (0 : ℂ)) hfac
   simp only [Polynomial.eval_mul, Polynomial.eval_X, zero_mul, Polynomial.eval_C,
     Polynomial.eval_sub, Polynomial.eval_one, Polynomial.eval_pow, zero_pow hm, sub_zero,
