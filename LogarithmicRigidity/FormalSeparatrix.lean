@@ -497,7 +497,9 @@ lemma hasSubst_swap : HasSubst (![X 1, X 0] : Fin 2 → MvPowerSeries (Fin 2) �
 lemma swapPS_swapPS (f : MvPowerSeries (Fin 2) ℂ) : swapPS (swapPS f) = f := by
   simp only [swapPS]
   rw [subst_comp_subst_apply hasSubst_swap hasSubst_swap]
-  have hfun : (fun s : Fin 2 ↦ subst ![X 1, X 0] (![X 1, X 0] s)) = X := by
+  have hfun : (fun s : Fin 2 ↦
+      subst (![X 1, X 0] : Fin 2 → MvPowerSeries (Fin 2) ℂ) (![X 1, X 0] s)) =
+      (X : Fin 2 → MvPowerSeries (Fin 2) ℂ) := by
     funext j
     fin_cases j
     · exact subst_X (R := ℂ) hasSubst_swap (1 : Fin 2)
@@ -643,8 +645,7 @@ lemma coeff_subst_both_order_ge_two {H : MvPowerSeries (Fin 2) ℂ}
         by_cases hx2 : totalDeg x.2 = 0
         · have hx20 : x.2 = 0 := by
             ext i; fin_cases i <;> simp only [totalDeg] at hx2 <;> simp <;> omega
-          subst hx20
-          rw [coeff_zero_eq_constantCoeff, h1 j, h2 j, mul_zero, mul_zero]
+          rw [hx20, coeff_zero_eq_constantCoeff, h1 j, h2 j, mul_zero, mul_zero]
         · have hx1_le : totalDeg x.1 ≤ d := by omega
           by_cases hx1 : totalDeg x.1 = 0
           · have hz1 : coeff x.1 (Φ₁ j ^ (r + 1)) = 0 :=
@@ -714,12 +715,11 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
     | succ k ih =>
       intro j
       fin_cases j
-      · change constantCoeff (X 0 + subst (picardSeq φ ψ k) φ) = 0
-        rw [map_add, constantCoeff_X, zero_add]
+      · simp only [picardSeq, Matrix.cons_val_zero, map_add, constantCoeff_X, zero_add]
         exact constantCoeff_subst_zero ih
           (by simpa [coeff_zero_eq_constantCoeff] using hφ 0 (by simp [totalDeg]))
-      · change constantCoeff (X 1 + subst (picardSeq φ ψ k) ψ) = 0
-        rw [map_add, constantCoeff_X, zero_add]
+      · simp only [picardSeq, Matrix.cons_val_one, Matrix.cons_val_zero, map_add, constantCoeff_X,
+          zero_add]
         exact constantCoeff_subst_zero ih
           (by simpa [coeff_zero_eq_constantCoeff] using hψ 0 (by simp [totalDeg]))
   have hstab : ∀ d j e, totalDeg e ≤ d →
@@ -735,14 +735,10 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
     | succ k ih =>
       intro j e he
       fin_cases j
-      · change coeff e (X 0 + subst (picardSeq φ ψ (k + 1)) φ) =
-          coeff e (X 0 + subst (picardSeq φ ψ k) φ)
-        rw [map_add, map_add]
+      · simp only [picardSeq, Matrix.cons_val_zero, map_add]
         congr 1
         exact coeff_subst_both_order_ge_two hφ (hseq0 (k + 1)) (hseq0 k) ih he
-      · change coeff e (X 1 + subst (picardSeq φ ψ (k + 1)) ψ) =
-          coeff e (X 1 + subst (picardSeq φ ψ k) ψ)
-        rw [map_add, map_add]
+      · simp only [picardSeq, Matrix.cons_val_one, Matrix.cons_val_zero, map_add]
         congr 1
         exact coeff_subst_both_order_ge_two hψ (hseq0 (k + 1)) (hseq0 k) ih he
   have hstab_le : ∀ d₁ d₂ j e, totalDeg e ≤ d₁ → d₁ ≤ d₂ →
@@ -764,18 +760,15 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
     intro j e he
     rw [hΦ_eq_seq 1 j e (le_of_eq he)]
     fin_cases j
-    · change coeff e (X 0 + subst (picardSeq φ ψ 0) φ) = coeff e (X 0)
-      rw [map_add, coeff_subst_order_ge_two_vanish hφ (picardSeq φ ψ 0) (hseq0 0) (le_of_eq he),
-        add_zero]
-    · change coeff e (X 1 + subst (picardSeq φ ψ 0) ψ) = coeff e (X 1)
-      rw [map_add, coeff_subst_order_ge_two_vanish hψ (picardSeq φ ψ 0) (hseq0 0) (le_of_eq he),
-        add_zero]
+    · simp only [picardSeq, Matrix.cons_val_zero, map_add]
+      rw [coeff_subst_order_ge_two_vanish hφ (picardSeq φ ψ 0) (hseq0 0) (le_of_eq he), add_zero]
+    · simp only [picardSeq, Matrix.cons_val_one, Matrix.cons_val_zero, map_add]
+      rw [coeff_subst_order_ge_two_vanish hψ (picardSeq φ ψ 0) (hseq0 0) (le_of_eq he), add_zero]
   have hΦ_fixed0 : Φ 0 = X 0 + subst Φ φ := by
     ext e
     set d := totalDeg e
     rw [hΦ_eq_seq (d + 1) 0 e (by omega)]
-    change coeff e (X 0 + subst (picardSeq φ ψ d) φ) = coeff e (X 0 + subst Φ φ)
-    rw [map_add, map_add]
+    simp only [picardSeq, Matrix.cons_val_zero, map_add]
     congr 1
     exact coeff_subst_both_order_ge_two hφ (hseq0 d) hΦ0
       (fun j a ha ↦ (hΦ_eq_seq d j a ha).symm) (by omega)
@@ -783,8 +776,7 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
     ext e
     set d := totalDeg e
     rw [hΦ_eq_seq (d + 1) 1 e (by omega)]
-    change coeff e (X 1 + subst (picardSeq φ ψ d) ψ) = coeff e (X 1 + subst Φ ψ)
-    rw [map_add, map_add]
+    simp only [picardSeq, Matrix.cons_val_one, Matrix.cons_val_zero, map_add]
     congr 1
     exact coeff_subst_both_order_ge_two hψ (hseq0 d) hΦ0
       (fun j a ha ↦ (hΦ_eq_seq d j a ha).symm) (by omega)
@@ -793,20 +785,18 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
   have hΨ0 : ∀ j, constantCoeff (Ψ j) = 0 := by
     intro j
     fin_cases j
-    · change constantCoeff (X 0 - φ) = 0
-      rw [map_sub, constantCoeff_X, ← coeff_zero_eq_constantCoeff, hφ 0 (by simp [totalDeg]),
-        sub_zero]
-    · change constantCoeff (X 1 - ψ) = 0
-      rw [map_sub, constantCoeff_X, ← coeff_zero_eq_constantCoeff, hψ 0 (by simp [totalDeg]),
-        sub_zero]
+    · simp only [Ψ, Matrix.cons_val_zero, map_sub, constantCoeff_X, ← coeff_zero_eq_constantCoeff,
+        hφ 0 (by simp [totalDeg]), sub_zero]
+    · simp only [Ψ, Matrix.cons_val_one, Matrix.cons_val_zero, map_sub, constantCoeff_X,
+        ← coeff_zero_eq_constantCoeff, hψ 0 (by simp [totalDeg]), sub_zero]
   have hsubΨ := hasSubst_of_constantCoeff_zero hΨ0
   have hΦΨ : ∀ j, subst Φ (Ψ j) = X j := by
     intro j
     fin_cases j
-    · change subst Φ (X 0 - φ) = X 0
+    · simp only [Ψ, Matrix.cons_val_zero]
       rw [← substAlgHom_apply hsubΦ, map_sub, substAlgHom_X, substAlgHom_apply hsubΦ, hΦ_fixed0]
       ring
-    · change subst Φ (X 1 - ψ) = X 1
+    · simp only [Ψ, Matrix.cons_val_one, Matrix.cons_val_zero]
       rw [← substAlgHom_apply hsubΦ, map_sub, substAlgHom_X, substAlgHom_apply hsubΦ, hΦ_fixed1]
       ring
   have hΨΦ : ∀ j, subst Ψ (Φ j) = X j := by
@@ -1252,44 +1242,35 @@ theorem lemma_2_1_nondicritical_germ (a b : MvPowerSeries (Fin 2) ℂ)
     intro j; fin_cases j <;> simp [Ψ, map_add, map_mul, constantCoeff_X]
   have hsubΦ := hasSubst_of_constantCoeff_zero hΦ0
   have hsubΨ := hasSubst_of_constantCoeff_zero hΨ0
+  have hdC : (C d⁻¹ : MvPowerSeries (Fin 2) ℂ) * (C M00 * C M11 - C M01 * C M10) = 1 := by
+    rw [← map_mul, ← map_mul, ← map_sub, ← map_mul,
+      show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one]
   have hΨΦ : ∀ j, subst Ψ (Φ j) = X j := by
     intro j
     fin_cases j
     · change subst Ψ (C M00 * X 0 + C M01 * X 1) = X 0
       rw [← substAlgHom_apply hsubΨ]
-      simp only [map_add, map_mul, substAlgHom_X, substAlgHom_C,
+      simp only [map_add, map_mul, map_neg, substAlgHom_X, substAlgHom_C,
         Ψ, Matrix.cons_val_zero, Matrix.cons_val_one]
-      calc _ = C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 0 := by
-            simp only [map_mul, map_neg, map_sub]; ring
-        _ = X 0 := by
-            rw [show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
+      linear_combination X 0 * hdC
     · change subst Ψ (C M10 * X 0 + C M11 * X 1) = X 1
       rw [← substAlgHom_apply hsubΨ]
-      simp only [map_add, map_mul, substAlgHom_X, substAlgHom_C,
+      simp only [map_add, map_mul, map_neg, substAlgHom_X, substAlgHom_C,
         Ψ, Matrix.cons_val_zero, Matrix.cons_val_one]
-      calc _ = C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 1 := by
-            simp only [map_mul, map_neg, map_sub]; ring
-        _ = X 1 := by
-            rw [show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
+      linear_combination X 1 * hdC
   have hΦΨ : ∀ j, subst Φ (Ψ j) = X j := by
     intro j
     fin_cases j
     · change subst Φ (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) = X 0
       rw [← substAlgHom_apply hsubΦ]
-      simp only [map_add, map_mul, substAlgHom_X, substAlgHom_C,
+      simp only [map_add, map_mul, map_neg, substAlgHom_X, substAlgHom_C,
         Φ, Matrix.cons_val_zero, Matrix.cons_val_one]
-      calc _ = C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 0 := by
-            simp only [map_mul, map_neg, map_sub]; ring
-        _ = X 0 := by
-            rw [show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
+      linear_combination X 0 * hdC
     · change subst Φ (C (-(d⁻¹ * M10)) * X 0 + C (d⁻¹ * M00) * X 1) = X 1
       rw [← substAlgHom_apply hsubΦ]
-      simp only [map_add, map_mul, substAlgHom_X, substAlgHom_C,
+      simp only [map_add, map_mul, map_neg, substAlgHom_X, substAlgHom_C,
         Φ, Matrix.cons_val_zero, Matrix.cons_val_one]
-      calc _ = C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 1 := by
-            simp only [map_mul, map_neg, map_sub]; ring
-        _ = X 1 := by
-            rw [show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
+      linear_combination X 1 * hdC
   refine isNonDicriticalGerm_of_equiv Φ Ψ hΦ0 hΨ0 hΨΦ hΦΨ a b ?_
   have hu : IsUnit (C d⁻¹ : MvPowerSeries (Fin 2) ℂ) :=
     (MvPowerSeries.isUnit_iff_constantCoeff).mpr
