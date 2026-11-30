@@ -56,10 +56,10 @@ theorem isNonDicriticalGerm_of_eigenvalues (a b : MvPowerSeries (Fin 2) ℂ)
   have hsub_lin : ∀ {A : Fin 2 → MvPowerSeries (Fin 2) ℂ} (hA : HasSubst A) (a₀ a₁ : ℂ),
       subst A (C a₀ * X 0 + C a₁ * X 1) = C a₀ * A 0 + C a₁ * A 1 := by
     intro A hA a₀ a₁
+    have h0 : substAlgHom (R := ℂ) hA (C a₀) = C a₀ := AlgHom.commutes (substAlgHom (R := ℂ) hA) a₀
+    have h1 : substAlgHom (R := ℂ) hA (C a₁) = C a₁ := AlgHom.commutes (substAlgHom (R := ℂ) hA) a₁
     rw [← MvPowerSeries.coe_substAlgHom (R := ℂ) hA, map_add, map_mul, map_mul,
-      AlgHom.commutes (substAlgHom (R := ℂ) hA) a₀,
-      AlgHom.commutes (substAlgHom (R := ℂ) hA) a₁, substAlgHom_X, substAlgHom_X]
-    rfl
+      h0, h1, substAlgHom_X, substAlgHom_X]
   have hlin0 : ∀ (p0 p1 q0 q1 r0 r1 : ℂ),
       p0 * q0 + p1 * r0 = 1 → p0 * q1 + p1 * r1 = 0 →
       C p0 * (C q0 * X 0 + C q1 * X 1) + C p1 * (C r0 * X 0 + C r1 * X 1) =
