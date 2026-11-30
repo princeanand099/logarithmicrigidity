@@ -134,8 +134,6 @@ lemma coeff_pow_eq_of_lt {φ₁ φ₂ : MvPowerSeries (Fin 2) ℂ} {n : ℕ}
     by_cases hx2 : totalDeg x.2 ≤ 1
     · rw [h1 x.2 hx2, h2 x.2 hx2, mul_zero, mul_zero]
     · have hx1_lt : totalDeg x.1 < n := by omega
-      have h10 : ∀ a, totalDeg a < 2 → coeff a φ₁ = 0 := fun a ha ↦ h1 a (by omega)
-      have h20 : ∀ a, totalDeg a < 2 → coeff a φ₂ = 0 := fun a ha ↦ h2 a (by omega)
       by_cases hm : m = 1
       · subst hm
         simp only [pow_one]
@@ -300,7 +298,7 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
   have hα_eq : ∀ n, α n =
       if hn : n < 2 then 0
       else
-        let φ_prev := seriesOfV (fun k ↦ if h : k < n then α k else 0)
+        let φ_prev := seriesOfV (fun k ↦ if k < n then α k else 0)
         (coeff (Finsupp.single 1 n)
           (psDeriv 1 φ_prev * subst ![φ_prev, X 1] Q₂ - subst ![φ_prev, X 1] P₂)) /
         (μ₁ - (n : ℂ) * μ₂) := by
@@ -329,13 +327,12 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
       · exact hφ0
       · exact constantCoeff_X 1
   have hLHS : subst ![φ, X 1] (C μ₁ * X 0 + P₂) = C μ₁ * φ + subst ![φ, X 1] P₂ := by
-    change substAlgHom hsubφ (C μ₁ * X 0 + P₂) = _
-    simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes, Matrix.cons_val_zero]
+    rw [← substAlgHom_apply hsubφ, map_add, map_mul, substAlgHom_X, AlgHom.commutes,
+      substAlgHom_apply hsubφ]
     rfl
   have hRHS : subst ![φ, X 1] (C μ₂ * X 1 + Q₂) = C μ₂ * X 1 + subst ![φ, X 1] Q₂ := by
-    change substAlgHom hsubφ (C μ₂ * X 1 + Q₂) = _
-    simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
-      Matrix.cons_val_one, Matrix.head_cons]
+    rw [← substAlgHom_apply hsubφ, map_add, map_mul, substAlgHom_X, AlgHom.commutes,
+      substAlgHom_apply hsubφ]
     rfl
   rw [hLHS, hRHS, mul_add]
   ext e
@@ -394,7 +391,9 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
             simp at this; omega
           have hx11 : x.1 1 = 0 := by omega
           have hdeg' : totalDeg (x.1 + Finsupp.single 1 1) ≤ 1 := by
-            simp only [totalDeg, Finsupp.add_apply, Finsupp.single_apply]; omega
+            rw [totalDeg_add]
+            have hs : totalDeg (Finsupp.single (1 : Fin 2) 1) = 1 := by simp [totalDeg]
+            rw [hs]; simp only [totalDeg]; omega
           rw [coeff_psDeriv, hφ_ord _ hdeg', mul_zero, zero_mul]
         · simp
       have h4 : coeff (Finsupp.single 1 n) (psDeriv 1 φ * subst ![φ, X 1] Q₂) = 0 := by
@@ -451,7 +450,9 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
               (fun j ↦ by fin_cases j <;> [exact hφ0; exact constantCoeff_X 1]) hx2
           rw [hz1, hz2, mul_zero, mul_zero]
         · have hx1_deg : totalDeg (x.1 + Finsupp.single 1 1) < n := by
-            rw [totalDeg_add]; simp only [totalDeg, Finsupp.single_apply]; omega
+            rw [totalDeg_add]
+            have hs : totalDeg (Finsupp.single (1 : Fin 2) 1) = 1 := by simp [totalDeg]
+            rw [hs]; omega
           rw [coeff_psDeriv, coeff_psDeriv, hprev_eq _ hx1_deg,
               coeff_subst_order_ge_two_eq hQ₂ hprev_ord hφ_ord hprev_eq (by omega)]
       have hα_spec := hα_eq n
@@ -472,7 +473,7 @@ theorem exists_formal_separatrix_v (μ₁ μ₂ : ℂ)
         simp only [evalU0, coeff_psDeriv, Finsupp.single_apply, ↓reduceIte]
         have hadd : Finsupp.single (1 : Fin 2) (n - 1) + Finsupp.single 1 1 =
             Finsupp.single 1 n := by
-          ext i; fin_cases i <;> simp <;> omega
+          ext i; fin_cases i <;> simp; omega
         have hn1 : n - 1 + 1 = n := by omega
         rw [hadd, hn1]
         simp only [φ, coeff_seriesOfV, Finsupp.single_apply, Fin.one_eq_zero_iff,
@@ -562,16 +563,12 @@ theorem exists_formal_separatrix_u (μ₁ μ₂ : ℂ)
     simp [he]
   · have hφ0 : constantCoeff φ = 0 := by
       simpa [coeff_zero_eq_constantCoeff] using hφ_ord 0 (by simp [totalDeg])
-    have hψ0 : constantCoeff ψ = 0 := by
-      simpa [coeff_zero_eq_constantCoeff] using hsw φ hφ_ord 0 (by simp [totalDeg])
     have hsub1 : HasSubst (![φ, X 1] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
       hasSubst_of_constantCoeff_zero fun j ↦ by fin_cases j <;> [exact hφ0; exact constantCoeff_X 1]
-    have hsub2 : HasSubst (![X 0, ψ] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
-      hasSubst_of_constantCoeff_zero fun j ↦ by fin_cases j <;> [exact constantCoeff_X 0; exact hψ0]
     have hEq := congr_arg swapPS hφ_eq
     have hswap_mul : swapPS (psDeriv 1 φ * subst ![φ, X 1] (C μ₁ * X 1 + swapPS P₂)) =
-        swapPS (psDeriv 1 φ) * swapPS (subst ![φ, X 1] (C μ₁ * X 1 + swapPS P₂)) :=
-      map_mul (substAlgHom (R := ℂ) hasSubst_swap) _ _
+        swapPS (psDeriv 1 φ) * swapPS (subst ![φ, X 1] (C μ₁ * X 1 + swapPS P₂)) := by
+      simp only [swapPS, ← substAlgHom_apply hasSubst_swap, map_mul]
     rw [hswap_mul, ← psDeriv_swapPS_0 φ] at hEq
     have hcomp : ∀ H : MvPowerSeries (Fin 2) ℂ,
         swapPS (subst ![φ, X 1] (swapPS H)) = subst ![X 0, ψ] H := by
@@ -585,13 +582,14 @@ theorem exists_formal_separatrix_u (μ₁ μ₂ : ℂ)
       · simp [subst_X hsub1, subst_X hasSubst_swap]
       · simp [subst_X hsub1, ψ, swapPS]
     have hswap_Q : C μ₂ * X 0 + swapPS Q₂ = swapPS (C μ₂ * X 1 + Q₂) := by
-      change _ = substAlgHom (R := ℂ) hasSubst_swap (C μ₂ * X 1 + Q₂)
-      simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
-        Matrix.cons_val_one, Matrix.head_cons]
+      symm
+      rw [swapPS, ← substAlgHom_apply hasSubst_swap, map_add, map_mul, substAlgHom_X,
+        AlgHom.commutes, substAlgHom_apply hasSubst_swap]
       rfl
     have hswap_P : C μ₁ * X 1 + swapPS P₂ = swapPS (C μ₁ * X 0 + P₂) := by
-      change _ = substAlgHom (R := ℂ) hasSubst_swap (C μ₁ * X 0 + P₂)
-      simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes, Matrix.cons_val_zero]
+      symm
+      rw [swapPS, ← substAlgHom_apply hasSubst_swap, map_add, map_mul, substAlgHom_X,
+        AlgHom.commutes, substAlgHom_apply hasSubst_swap]
       rfl
     rw [hswap_Q, hswap_P, hcomp, hcomp] at hEq
     exact hEq
@@ -775,14 +773,12 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
   have hΦΨ : ∀ j, subst Φ (Ψ j) = X j := by
     intro j
     fin_cases j
-    · change substAlgHom (R := ℂ) hsubΦ (X 0 - φ) = X 0
-      rw [map_sub, substAlgHom_X]
-      change Φ 0 - subst Φ φ = X 0
-      rw [hΦ_fixed0]; ring
-    · change substAlgHom (R := ℂ) hsubΦ (X 1 - ψ) = X 1
-      rw [map_sub, substAlgHom_X]
-      change Φ 1 - subst Φ ψ = X 1
-      rw [hΦ_fixed1]; ring
+    · change subst Φ (X 0 - φ) = X 0
+      rw [← substAlgHom_apply hsubΦ, map_sub, substAlgHom_X, substAlgHom_apply hsubΦ, hΦ_fixed0]
+      ring
+    · change subst Φ (X 1 - ψ) = X 1
+      rw [← substAlgHom_apply hsubΦ, map_sub, substAlgHom_X, substAlgHom_apply hsubΦ, hΦ_fixed1]
+      ring
   have hΨΦ : ∀ j, subst Ψ (Φ j) = X j := by
     have hind : ∀ d j e, totalDeg e ≤ d → coeff e (subst Ψ (Φ j)) = coeff e (X j) := by
       intro d
@@ -803,10 +799,8 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
         fin_cases j
         · have hstep : subst Ψ (Φ 0) = (X 0 - φ) + subst (fun s ↦ subst Ψ (Φ s)) φ := by
             conv_lhs => rw [hΦ_fixed0]
-            change substAlgHom (R := ℂ) hsubΨ (X 0 + subst Φ φ) = _
-            rw [map_add, substAlgHom_X]
-            change (X 0 - φ) + subst Ψ (subst Φ φ) = _
-            rw [hcomp]
+            rw [← substAlgHom_apply hsubΨ, map_add, substAlgHom_X, substAlgHom_apply hsubΨ, hcomp]
+            rfl
           rw [hstep, map_add, map_sub]
           have hφ_eq := coeff_subst_both_order_ge_two hφ hcomp0
             (fun s ↦ constantCoeff_X s) ih he
@@ -814,10 +808,8 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
           rw [hφ_eq]; ring
         · have hstep : subst Ψ (Φ 1) = (X 1 - ψ) + subst (fun s ↦ subst Ψ (Φ s)) ψ := by
             conv_lhs => rw [hΦ_fixed1]
-            change substAlgHom (R := ℂ) hsubΨ (X 1 + subst Φ ψ) = _
-            rw [map_add, substAlgHom_X]
-            change (X 1 - ψ) + subst Ψ (subst Φ ψ) = _
-            rw [hcomp]
+            rw [← substAlgHom_apply hsubΨ, map_add, substAlgHom_X, substAlgHom_apply hsubΨ, hcomp]
+            rfl
           rw [hstep, map_add, map_sub]
           have hψ_eq := coeff_subst_both_order_ge_two hψ hcomp0
             (fun s ↦ constantCoeff_X s) ih he
@@ -902,7 +894,6 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
   set a' := psDeriv 0 (Φ 0) * subst Φ a + psDeriv 0 (Φ 1) * subst Φ b
   set b' := psDeriv 1 (Φ 0) * subst Φ a + psDeriv 1 (Φ 1) * subst Φ b
   have hsubΦ := hasSubst_of_constantCoeff_zero hΦ0
-  -- Chain rule on `subst Φ (X 0 - φ) = X 0` gives `∂₁ Φ₀ = subst Φ (∂₁ φ) * ∂₁ Φ₁`.
   have hrel0 : psDeriv 1 (Φ 0) = subst Φ (psDeriv 1 φ) * psDeriv 1 (Φ 1) := by
     have h := congr_arg (psDeriv 1) (hΦΨ 0)
     rw [psDeriv_X, if_neg (by decide)] at h
@@ -915,12 +906,12 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
     have hd1 : psDeriv 1 (X 0 - φ) = -psDeriv 1 φ := by
       rw [psDeriv_sub, psDeriv_X, if_neg (by decide), zero_sub]
     rw [hd0, hd1] at h
-    have h1 : subst Φ (1 : MvPowerSeries (Fin 2) ℂ) = 1 := map_one (substAlgHom (R := ℂ) hsubΦ)
-    have hneg : subst Φ (-psDeriv 1 φ) = -subst Φ (psDeriv 1 φ) :=
-      map_neg (substAlgHom (R := ℂ) hsubΦ) _
+    have h1 : subst Φ (1 : MvPowerSeries (Fin 2) ℂ) = 1 := by
+      rw [← substAlgHom_apply hsubΦ, map_one]
+    have hneg : subst Φ (-psDeriv 1 φ) = -subst Φ (psDeriv 1 φ) := by
+      rw [← substAlgHom_apply hsubΦ, map_neg, substAlgHom_apply hsubΦ]
     rw [h1, hneg, one_mul] at h
     linear_combination h
-  -- Chain rule on `subst Φ (X 1 - ψ) = X 1` gives `∂₀ Φ₁ = subst Φ (∂₀ ψ) * ∂₀ Φ₀`.
   have hrel1 : psDeriv 0 (Φ 1) = subst Φ (psDeriv 0 ψ) * psDeriv 0 (Φ 0) := by
     have h := congr_arg (psDeriv 0) (hΦΨ 1)
     rw [psDeriv_X, if_neg (by decide)] at h
@@ -933,25 +924,24 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
         ext e; rw [coeff_psDeriv, hψ_only _ (by simp), mul_zero, map_zero]
       rw [h0, sub_zero]
     rw [hd0, hd1] at h
-    have h1 : subst Φ (1 : MvPowerSeries (Fin 2) ℂ) = 1 := map_one (substAlgHom (R := ℂ) hsubΦ)
-    have hneg : subst Φ (-psDeriv 0 ψ) = -subst Φ (psDeriv 0 ψ) :=
-      map_neg (substAlgHom (R := ℂ) hsubΦ) _
+    have h1 : subst Φ (1 : MvPowerSeries (Fin 2) ℂ) = 1 := by
+      rw [← substAlgHom_apply hsubΦ, map_one]
+    have hneg : subst Φ (-psDeriv 0 ψ) = -subst Φ (psDeriv 0 ψ) := by
+      rw [← substAlgHom_apply hsubΦ, map_neg, substAlgHom_apply hsubΦ]
     rw [h1, hneg, one_mul] at h
     linear_combination h
-  -- Hence `b' = ∂₁ Φ₁ * subst Φ (∂₁ φ * a + b)` and `a' = ∂₀ Φ₀ * subst Φ (a + ∂₀ ψ * b)`.
   have hb'_fac : b' = psDeriv 1 (Φ 1) * subst Φ (psDeriv 1 φ * a + b) := by
     have hm : subst Φ (psDeriv 1 φ * a + b) = subst Φ (psDeriv 1 φ) * subst Φ a + subst Φ b := by
-      change substAlgHom (R := ℂ) hsubΦ _ = _
-      simp only [map_add, map_mul]
+      rw [← substAlgHom_apply hsubΦ, map_add, map_mul]
+      simp only [substAlgHom_apply]
     rw [hm, show b' = psDeriv 1 (Φ 0) * subst Φ a + psDeriv 1 (Φ 1) * subst Φ b from rfl, hrel0]
     ring
   have ha'_fac : a' = psDeriv 0 (Φ 0) * subst Φ (a + psDeriv 0 ψ * b) := by
     have hm : subst Φ (a + psDeriv 0 ψ * b) = subst Φ a + subst Φ (psDeriv 0 ψ) * subst Φ b := by
-      change substAlgHom (R := ℂ) hsubΦ _ = _
-      simp only [map_add, map_mul]
+      rw [← substAlgHom_apply hsubΦ, map_add, map_mul]
+      simp only [substAlgHom_apply]
     rw [hm, show a' = psDeriv 0 (Φ 0) * subst Φ a + psDeriv 0 (Φ 1) * subst Φ b from rfl, hrel1]
     ring
-  -- Show `X 0 ∣ subst Φ (psDeriv 1 φ * a + b)` via `subst ![0, X 1]`.
   have hX0_dvd_b' : (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ b' := by
     rw [hb'_fac]
     refine dvd_mul_of_dvd_right ?_ _
@@ -983,10 +973,8 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
     rw [hcoeff_U0, subst_comp_subst_apply hsubΦ hsubU0]
     have hΦU0 : subst ![0, X 1] (Φ 0) = subst ![0, subst ![0, X 1] (Φ 1)] φ := by
       conv_lhs => rw [hΦ_fix0]
-      change substAlgHom (R := ℂ) hsubU0 (X 0 + subst Φ φ) = _
-      rw [map_add, substAlgHom_X]
+      rw [← substAlgHom_apply hsubU0, map_add, substAlgHom_X, substAlgHom_apply hsubU0]
       simp only [Matrix.cons_val_zero, zero_add]
-      change subst ![0, X 1] (subst Φ φ) = _
       rw [subst_comp_subst_apply hsubΦ hsubU0]
       exact subst_ignore_0 hφ_only _ _
         (fun j ↦ constantCoeff_subst_zero (fun i ↦ by
@@ -997,25 +985,19 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
           · exact constantCoeff_subst_zero (fun i ↦ by
               fin_cases i <;> [exact map_zero _; exact constantCoeff_X 1]) (hΦ0 1))
         rfl
-    have hU0_eq : (fun s : Fin 2 ↦ subst ![0, X 1] (Φ s)) =
-        (fun s : Fin 2 ↦ subst ![0, subst ![0, X 1] (Φ 1)] (![φ, X 1] s)) := by
-      ext j
-      fin_cases j
-      · exact hΦU0
-      · have hsubW : HasSubst (![0, subst ![0, X 1] (Φ 1)] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
-          hasSubst_of_constantCoeff_zero fun i ↦ by
-            fin_cases i
-            · exact map_zero _
-            · exact constantCoeff_subst_zero (fun l ↦ by
-                fin_cases l <;> [exact map_zero _; exact constantCoeff_X 1]) (hΦ0 1)
-        simp [subst_X hsubW]
-    rw [hU0_eq]
     have hsubW : HasSubst (![0, subst ![0, X 1] (Φ 1)] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
       hasSubst_of_constantCoeff_zero fun i ↦ by
         fin_cases i
         · exact map_zero _
         · exact constantCoeff_subst_zero (fun l ↦ by
             fin_cases l <;> [exact map_zero _; exact constantCoeff_X 1]) (hΦ0 1)
+    have hU0_eq : (fun s : Fin 2 ↦ subst ![0, X 1] (Φ s)) =
+        (fun s : Fin 2 ↦ subst ![0, subst ![0, X 1] (Φ 1)] (![φ, X 1] s)) := by
+      ext j
+      fin_cases j
+      · exact hΦU0
+      · simp [subst_X hsubW]
+    rw [hU0_eq]
     have hsubφ : HasSubst (![φ, X 1] : Fin 2 → MvPowerSeries (Fin 2) ℂ) :=
       hasSubst_of_constantCoeff_zero fun j ↦ by
         fin_cases j
@@ -1023,8 +1005,8 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
         · exact constantCoeff_X 1
     rw [← subst_comp_subst_apply hsubφ hsubW]
     have hvan : subst ![φ, X 1] (psDeriv 1 φ * a + b) = 0 := by
-      change substAlgHom (R := ℂ) hsubφ (psDeriv 1 φ * a + b) = 0
-      rw [map_add, map_mul]
+      rw [← substAlgHom_apply hsubφ, map_add, map_mul]
+      simp only [substAlgHom_apply]
       have hφ_self : subst ![φ, X 1] (psDeriv 1 φ) = psDeriv 1 φ := by
         have h1 : subst ![φ, X 1] (psDeriv 1 φ) = subst X (psDeriv 1 φ) := by
           refine subst_ignore_0 (fun e he ↦ ?_) ![φ, X 1] X
@@ -1035,18 +1017,13 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
             (fun j ↦ constantCoeff_X j) rfl
           rw [coeff_psDeriv, hφ_only _ (by simpa using he), mul_zero]
         rw [h1, subst_self_eq]
-      change subst ![φ, X 1] (psDeriv 1 φ) * subst ![φ, X 1] a + subst ![φ, X 1] b = 0
       rw [hφ_self]
       have hb_eq : b = -(C μ₁ * X 0 + (-b₂)) := by simp only [b]; ring
-      rw [hb_eq]
-      change psDeriv 1 φ * subst ![φ, X 1] (C μ₂ * X 1 + a₂) +
-        substAlgHom (R := ℂ) hsubφ (-(C μ₁ * X 0 + (-b₂))) = 0
-      rw [map_neg]
+      rw [hb_eq, ← substAlgHom_apply hsubφ, map_neg, substAlgHom_apply hsubφ]
       change psDeriv 1 φ * subst ![φ, X 1] (C μ₂ * X 1 + a₂) +
         -(subst ![φ, X 1] (C μ₁ * X 0 + (-b₂))) = 0
       rw [hφ_eq]; ring
-    rw [hvan, map_zero, map_zero]
-  -- Symmetrically, show `X 1 ∣ subst Φ (a + psDeriv 0 ψ * b)` via `subst ![X 0, 0]`.
+    rw [hvan, ← substAlgHom_apply hsubW, map_zero, map_zero]
   have hX1_dvd_a' : (X 1 : MvPowerSeries (Fin 2) ℂ) ∣ a' := by
     rw [ha'_fac]
     refine dvd_mul_of_dvd_right ?_ _
@@ -1078,10 +1055,8 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
     rw [hcoeff_V0, subst_comp_subst_apply hsubΦ hsubV0]
     have hΦV0 : subst ![X 0, 0] (Φ 1) = subst ![subst ![X 0, 0] (Φ 0), 0] ψ := by
       conv_lhs => rw [hΦ_fix1]
-      change substAlgHom (R := ℂ) hsubV0 (X 1 + subst Φ ψ) = _
-      rw [map_add, substAlgHom_X]
+      rw [← substAlgHom_apply hsubV0, map_add, substAlgHom_X, substAlgHom_apply hsubV0]
       simp only [Matrix.cons_val_one, Matrix.head_cons, zero_add]
-      change subst ![X 0, 0] (subst Φ ψ) = _
       rw [subst_comp_subst_apply hsubΦ hsubV0]
       exact subst_ignore_1 hψ_only _ _
         (fun j ↦ constantCoeff_subst_zero (fun i ↦ by
@@ -1112,8 +1087,8 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
         · simpa [coeff_zero_eq_constantCoeff] using hψ_ord 0 (by simp [totalDeg])
     rw [← subst_comp_subst_apply hsubψ hsubW]
     have hvan : subst ![X 0, ψ] (a + psDeriv 0 ψ * b) = 0 := by
-      change substAlgHom (R := ℂ) hsubψ (a + psDeriv 0 ψ * b) = 0
-      rw [map_add, map_mul]
+      rw [← substAlgHom_apply hsubψ, map_add, map_mul]
+      simp only [substAlgHom_apply]
       have hψ_self : subst ![X 0, ψ] (psDeriv 0 ψ) = psDeriv 0 ψ := by
         have h1 : subst ![X 0, ψ] (psDeriv 0 ψ) = subst X (psDeriv 0 ψ) := by
           refine subst_ignore_1 (fun e he ↦ ?_) ![X 0, ψ] X
@@ -1124,18 +1099,13 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
             (fun j ↦ constantCoeff_X j) rfl
           rw [coeff_psDeriv, hψ_only _ (by simpa using he), mul_zero]
         rw [h1, subst_self_eq]
-      change subst ![X 0, ψ] a + subst ![X 0, ψ] (psDeriv 0 ψ) * subst ![X 0, ψ] b = 0
       rw [hψ_self]
       have hb_eq : b = -(C μ₁ * X 0 + (-b₂)) := by simp only [b]; ring
-      rw [hb_eq]
-      change subst ![X 0, ψ] (C μ₂ * X 1 + a₂) +
-        psDeriv 0 ψ * substAlgHom (R := ℂ) hsubψ (-(C μ₁ * X 0 + (-b₂))) = 0
-      rw [map_neg]
+      rw [hb_eq, ← substAlgHom_apply hsubψ, map_neg, substAlgHom_apply hsubψ]
       change subst ![X 0, ψ] (C μ₂ * X 1 + a₂) +
         psDeriv 0 ψ * -(subst ![X 0, ψ] (C μ₁ * X 0 + (-b₂))) = 0
       rw [hψ_eq]; ring
-    rw [hvan, map_zero, map_zero]
-  -- Extract quotients `a' = X 1 * (C μ₂ + a₁)` and `b' = -(X 0 * (C μ₁ + b₁))`.
+    rw [hvan, ← substAlgHom_apply hsubW, map_zero, map_zero]
   rcases hX1_dvd_a' with ⟨qa, hqa⟩
   rcases hX0_dvd_b' with ⟨qb, hqb⟩
   have hqa0 : constantCoeff qa = μ₂ := by
@@ -1152,9 +1122,8 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
       rw [← coeff_zero_eq_constantCoeff, coeff_psDeriv]
       simp [hΦ_lin 1 (Finsupp.single 0 1) (by simp [totalDeg]), coeff_X_eq]
     have ha_lin : coeff (Finsupp.single 1 1) (subst Φ a) = μ₂ := by
-      change coeff (Finsupp.single 1 1) (substAlgHom (R := ℂ) hsubΦ (C μ₂ * X 1 + a₂)) = μ₂
-      rw [map_add, map_mul, substAlgHom_X, AlgHom.commutes]
-      change coeff (Finsupp.single 1 1) (C μ₂ * Φ 1 + subst Φ a₂) = μ₂
+      rw [← substAlgHom_apply hsubΦ]
+      simp only [a, map_add, map_mul, substAlgHom_X, AlgHom.commutes, substAlgHom_apply]
       rw [map_add, coeff_C_mul, hΦ_lin 1 _ (by simp [totalDeg]), coeff_X_eq,
         coeff_subst_order_ge_two_vanish ha₂ Φ hΦ0 (by simp [totalDeg])]
       simp
@@ -1189,9 +1158,8 @@ theorem isNonDicriticalGerm_of_diagonalized (μ₁ μ₂ : ℂ)
       rw [← coeff_zero_eq_constantCoeff, coeff_psDeriv]
       simp [hΦ_lin 0 (Finsupp.single 1 1) (by simp [totalDeg]), coeff_X_eq]
     have hb_lin : coeff (Finsupp.single 0 1) (subst Φ b) = -μ₁ := by
-      change coeff (Finsupp.single 0 1) (substAlgHom (R := ℂ) hsubΦ (-(C μ₁ * X 0) + b₂)) = -μ₁
-      rw [map_add, map_neg, map_mul, substAlgHom_X, AlgHom.commutes]
-      change coeff (Finsupp.single 0 1) (-(C μ₁ * Φ 0) + subst Φ b₂) = -μ₁
+      rw [← substAlgHom_apply hsubΦ]
+      simp only [b, map_add, map_neg, map_mul, substAlgHom_X, AlgHom.commutes, substAlgHom_apply]
       rw [map_add, map_neg, coeff_C_mul, hΦ_lin 0 _ (by simp [totalDeg]), coeff_X_eq,
         coeff_subst_order_ge_two_vanish hb₂ Φ hΦ0 (by simp [totalDeg])]
       simp
@@ -1263,7 +1231,8 @@ theorem lemma_2_1_nondicritical_germ (a b : MvPowerSeries (Fin 2) ℂ)
   have hΨΦ : ∀ j, subst Ψ (Φ j) = X j := by
     intro j
     fin_cases j
-    · change substAlgHom (R := ℂ) hsubΨ (C M00 * X 0 + C M01 * X 1) = X 0
+    · change subst Ψ (C M00 * X 0 + C M01 * X 1) = X 0
+      rw [← substAlgHom_apply hsubΨ]
       simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
         Ψ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
       have h1 : C M00 * (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) +
@@ -1271,7 +1240,8 @@ theorem lemma_2_1_nondicritical_germ (a b : MvPowerSeries (Fin 2) ℂ)
           C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 0 := by
         simp only [← map_mul, ← map_add, ← map_sub]; ring
       rw [h1, show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
-    · change substAlgHom (R := ℂ) hsubΨ (C M10 * X 0 + C M11 * X 1) = X 1
+    · change subst Ψ (C M10 * X 0 + C M11 * X 1) = X 1
+      rw [← substAlgHom_apply hsubΨ]
       simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
         Ψ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
       have h1 : C M10 * (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) +
@@ -1282,7 +1252,8 @@ theorem lemma_2_1_nondicritical_germ (a b : MvPowerSeries (Fin 2) ℂ)
   have hΦΨ : ∀ j, subst Φ (Ψ j) = X j := by
     intro j
     fin_cases j
-    · change substAlgHom (R := ℂ) hsubΦ (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) = X 0
+    · change subst Φ (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) = X 0
+      rw [← substAlgHom_apply hsubΦ]
       simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
         Φ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
       have h1 : C (d⁻¹ * M11) * (C M00 * X 0 + C M01 * X 1) +
@@ -1290,7 +1261,8 @@ theorem lemma_2_1_nondicritical_germ (a b : MvPowerSeries (Fin 2) ℂ)
           C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 0 := by
         simp only [← map_mul, ← map_add, ← map_sub]; ring
       rw [h1, show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
-    · change substAlgHom (R := ℂ) hsubΦ (C (-(d⁻¹ * M10)) * X 0 + C (d⁻¹ * M00) * X 1) = X 1
+    · change subst Φ (C (-(d⁻¹ * M10)) * X 0 + C (d⁻¹ * M00) * X 1) = X 1
+      rw [← substAlgHom_apply hsubΦ]
       simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
         Φ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
       have h1 : C (-(d⁻¹ * M10)) * (C M00 * X 0 + C M01 * X 1) +

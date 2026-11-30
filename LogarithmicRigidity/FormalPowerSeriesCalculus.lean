@@ -35,7 +35,6 @@ lemma coeff_psDeriv (i : Fin 2) (p : MvPowerSeries (Fin 2) ℂ) (n : Fin 2 →�
 lemma coeff_X_eq (i : Fin 2) (e : Fin 2 →₀ ℕ) :
     coeff e (X i : MvPowerSeries (Fin 2) ℂ) = if e = Finsupp.single i 1 then 1 else 0 := by
   rw [← pow_one (X i : MvPowerSeries (Fin 2) ℂ), X_pow_eq, coeff_monomial]
-  simp only [eq_comm]
 
 @[simp]
 lemma psDeriv_zero (i : Fin 2) : psDeriv i 0 = 0 := by
@@ -48,7 +47,7 @@ lemma psDeriv_C (i : Fin 2) (c : ℂ) : psDeriv i (C c) = 0 := by
   rw [coeff_psDeriv, coeff_C]
   have hne : n + Finsupp.single i 1 ≠ 0 := by
     intro h
-    have hi : (n + Finsupp.single i 1) i = 0 := by rw [h]; rfl
+    have hi := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f i) h
     simp at hi
   simp [hne]
 
@@ -87,13 +86,13 @@ lemma psDeriv_X (i j : Fin 2) :
     · subst hn; simp
     · have hne : n + Finsupp.single i 1 ≠ Finsupp.single i 1 := by
         intro h
-        exact hn (add_right_cancel (by simpa using h))
+        exact hn (add_right_cancel (b := Finsupp.single i 1) (by simpa using h))
       simp [hn, hne]
   · simp only [hij, ↓reduceIte, map_zero]
     have hne : n + Finsupp.single i 1 ≠ Finsupp.single j 1 := by
       intro h
-      have hi : (n + Finsupp.single i 1) i = (Finsupp.single j 1) i := by rw [h]
-      simp [Finsupp.single_apply, hij] at hi
+      have hi := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f i) h
+      simp [hij] at hi
     simp [hne]
 
 lemma psDeriv_finset_sum {ι : Type*} (s : Finset ι) (f : ι → MvPowerSeries (Fin 2) ℂ)
@@ -115,9 +114,9 @@ lemma psDeriv_mul (i : Fin 2) (p q : MvPowerSeries (Fin 2) ℂ) :
       ∑ x ∈ Finset.HasAntidiagonal.antidiagonal (n + Finsupp.single i 1),
         ((n i + 1 : ℕ) : ℂ) * (coeff x.1 p * coeff x.2 q) =
       (∑ x ∈ Finset.HasAntidiagonal.antidiagonal (n + Finsupp.single i 1),
-        ((x.1 i : ℕ) : ℂ) * (coeff x.1 p * coeff x.2 q)) +
+        (((x : (Fin 2 →₀ ℕ) × (Fin 2 →₀ ℕ)).1 i : ℕ) : ℂ) * (coeff x.1 p * coeff x.2 q)) +
       (∑ x ∈ Finset.HasAntidiagonal.antidiagonal (n + Finsupp.single i 1),
-        ((x.2 i : ℕ) : ℂ) * (coeff x.1 p * coeff x.2 q)) := by
+        (((x : (Fin 2 →₀ ℕ) × (Fin 2 →₀ ℕ)).2 i : ℕ) : ℂ) * (coeff x.1 p * coeff x.2 q)) := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl ?_
     intro x hx
@@ -130,7 +129,7 @@ lemma psDeriv_mul (i : Fin 2) (p q : MvPowerSeries (Fin 2) ℂ) :
     rw [hcast, add_mul]
   rw [hsplit]
   congr 1
-  · rw [← Finset.sum_filter_of_ne (p := fun x ↦ x.1 i ≠ 0) (by
+  · rw [← Finset.sum_filter_of_ne (p := fun x : (Fin 2 →₀ ℕ) × (Fin 2 →₀ ℕ) ↦ x.1 i ≠ 0) (by
       intro x _ hne h0; simp [h0] at hne)]
     symm
     refine Finset.sum_nbij'
@@ -163,7 +162,7 @@ lemma psDeriv_mul (i : Fin 2) (p q : MvPowerSeries (Fin 2) ℂ) :
     · intro x _
       simp [coeff_psDeriv]
       ring
-  · rw [← Finset.sum_filter_of_ne (p := fun x ↦ x.2 i ≠ 0) (by
+  · rw [← Finset.sum_filter_of_ne (p := fun x : (Fin 2 →₀ ℕ) × (Fin 2 →₀ ℕ) ↦ x.2 i ≠ 0) (by
       intro x _ hne h0; simp [h0] at hne)]
     symm
     refine Finset.sum_nbij'
@@ -281,7 +280,6 @@ lemma coeff_X0_pow_mul_X1_pow (a b : ℕ) (e : Fin 2 →₀ ℕ) :
     coeff e ((X 0 : MvPowerSeries (Fin 2) ℂ) ^ a * X 1 ^ b) =
       if e = Finsupp.single 0 a + Finsupp.single 1 b then 1 else 0 := by
   rw [X_pow_eq, X_pow_eq, monomial_mul_monomial, one_mul, coeff_monomial]
-  simp only [eq_comm]
 
 lemma coeff_truncPS (N : ℕ) (g : MvPowerSeries (Fin 2) ℂ) (e : Fin 2 →₀ ℕ) :
     coeff e (truncPS N g) = if e 0 ≤ N ∧ e 1 ≤ N then coeff e g else 0 := by
@@ -352,7 +350,7 @@ lemma coeff_subst_truncPS (Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ)
     (hΦ : ∀ j, constantCoeff (Φ j) = 0) (N : ℕ) (g : MvPowerSeries (Fin 2) ℂ)
     {e : Fin 2 →₀ ℕ} (he : totalDeg e ≤ N) :
     coeff e (subst Φ g) = coeff e (subst Φ (truncPS N g)) :=
-  coeff_subst_eq_of_coeff_eq hΦ fun d hd ↦
+  coeff_subst_eq_of_coeff_eq hΦ fun _ hd ↦
     (coeff_truncPS_of_totalDeg_le (le_trans hd he)).symm
 
 lemma subst_truncPS (Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ)
@@ -361,7 +359,7 @@ lemma subst_truncPS (Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ)
       ∑ a ∈ Finset.range (N + 1), ∑ b ∈ Finset.range (N + 1),
         C (coeff (Finsupp.single 0 a + Finsupp.single 1 b) g) * (Φ 0 ^ a * Φ 1 ^ b) := by
   have hsub := hasSubst_of_constantCoeff_zero hΦ
-  change substAlgHom hsub (truncPS N g) = _
+  rw [← substAlgHom_apply hsub]
   simp only [truncPS, map_sum, map_mul, map_pow, substAlgHom_X]
   refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
   congr 1
@@ -393,7 +391,9 @@ theorem psDeriv_subst (Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ)
     refine coeff_subst_eq_of_coeff_eq hΦ fun d hd ↦ ?_
     rw [coeff_psDeriv, coeff_psDeriv]
     have hd0 : totalDeg (d + Finsupp.single 0 1) ≤ N := by
-      rw [totalDeg_add]; simp only [totalDeg, Finsupp.single_apply]; omega
+      rw [totalDeg_add]
+      have hs : totalDeg (Finsupp.single (0 : Fin 2) 1) = 1 := by simp [totalDeg]
+      rw [hs]; omega
     rw [coeff_truncPS_of_totalDeg_le hd0]
   have hR1 : coeff n (subst Φ (psDeriv 1 g) * psDeriv i (Φ 1)) =
       coeff n (subst Φ (psDeriv 1 (truncPS N g)) * psDeriv i (Φ 1)) := by
@@ -407,7 +407,9 @@ theorem psDeriv_subst (Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ)
     refine coeff_subst_eq_of_coeff_eq hΦ fun d hd ↦ ?_
     rw [coeff_psDeriv, coeff_psDeriv]
     have hd1 : totalDeg (d + Finsupp.single 1 1) ≤ N := by
-      rw [totalDeg_add]; simp only [totalDeg, Finsupp.single_apply]; omega
+      rw [totalDeg_add]
+      have hs : totalDeg (Finsupp.single (1 : Fin 2) 1) = 1 := by simp [totalDeg]
+      rw [hs]; omega
     rw [coeff_truncPS_of_totalDeg_le hd1]
   rw [hL, map_add, hR0, hR1, ← map_add]
   congr 1
@@ -428,7 +430,7 @@ theorem psDeriv_subst (Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ)
     have hX1 : psDeriv 1 (X 1 : MvPowerSeries (Fin 2) ℂ) = 1 := by simp [psDeriv_X]
     have hC : ∀ c : ℂ, substAlgHom hsub (C c) = C c := fun c ↦ AlgHom.commutes (substAlgHom hsub) c
     simp only [psDeriv_mul, psDeriv_C, psDeriv_pow, hX0, hX10, hX01, hX1,
-      mul_one, mul_zero, zero_mul, add_zero, zero_add, map_add, map_mul, map_pow,
+      mul_one, mul_zero, zero_mul, add_zero, zero_add, map_mul, map_pow,
       substAlgHom_X, hC]
     ring
   simp_rw [psDeriv_finset_sum, hterm, Finset.sum_add_distrib]
@@ -438,7 +440,7 @@ theorem psDeriv_subst (Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ)
         substAlgHom hsub (psDeriv j
           (C (coeff (Finsupp.single 0 a + Finsupp.single 1 b) g) * (X 0 ^ a * X 1 ^ b))) := by
     intro j
-    change substAlgHom hsub (psDeriv j (truncPS N g)) = _
+    rw [← substAlgHom_apply hsub]
     simp only [truncPS, psDeriv_finset_sum, map_sum]
   rw [hsum 0, hsum 1, Finset.sum_mul, Finset.sum_mul]
   congr 1 <;> refine Finset.sum_congr rfl fun a _ ↦ ?_ <;> rw [Finset.sum_mul]
@@ -512,20 +514,24 @@ theorem isNonDicriticalGerm_of_equiv
     (substAlgHom (R := ℂ) hsubΦ).toRingHom
   let fΨ : MvPowerSeries (Fin 2) ℂ →+* MvPowerSeries (Fin 2) ℂ :=
     (substAlgHom (R := ℂ) hsubΨ).toRingHom
+  have hfΦ_apply : ∀ g, fΦ g = subst Φ g := fun g ↦ substAlgHom_apply hsubΦ g
+  have hfΨ_apply : ∀ g, fΨ g = subst Ψ g := fun g ↦ substAlgHom_apply hsubΨ g
   have hleft : ∀ g, fΨ (fΦ g) = g := by
     intro g
-    change subst Ψ (subst Φ g) = g
-    rw [subst_comp_subst_apply hsubΦ hsubΨ]
+    rw [hfΦ_apply, hfΨ_apply, subst_comp_subst_apply hsubΦ hsubΨ]
     have hfun : (fun s ↦ subst Ψ (Φ s)) = X := funext hΨΦ
     rw [hfun, subst_self_eq]
   have hright : ∀ g, fΦ (fΨ g) = g := by
     intro g
-    change subst Φ (subst Ψ g) = g
-    rw [subst_comp_subst_apply hsubΨ hsubΦ]
+    rw [hfΨ_apply, hfΦ_apply, subst_comp_subst_apply hsubΨ hsubΦ]
     have hfun : (fun s ↦ subst Φ (Ψ s)) = X := funext hΦΨ
     rw [hfun, subst_self_eq]
   let e : MvPowerSeries (Fin 2) ℂ ≃+* MvPowerSeries (Fin 2) ℂ :=
-    RingEquiv.ofHomInv fΦ fΨ (RingHom.ext hleft) (RingHom.ext hright)
+    { fΦ with
+      invFun := fΨ
+      left_inv := hleft
+      right_inv := hright }
+  have he_apply : ∀ g, e g = subst Φ g := hfΦ_apply
   set J := psDeriv 0 (Φ 0) * psDeriv 1 (Φ 1) - psDeriv 0 (Φ 1) * psDeriv 1 (Φ 0)
   let S_ab := { I : Ideal (MvPowerSeries (Fin 2) ℂ) |
     ∃ g : MvPowerSeries (Fin 2) ℂ,
@@ -545,20 +551,13 @@ theorem isNonDicriticalGerm_of_equiv
     rintro _ ⟨I, ⟨g, hgirr, hg0, ⟨k, hk⟩, rfl⟩, rfl⟩
     refine ⟨e g, ?_, ?_, ?_, ?_⟩
     · exact (MulEquiv.irreducible_iff e.toMulEquiv).mpr hgirr
-    · exact constantCoeff_subst_zero hΦ hg0
+    · rw [he_apply]; exact constantCoeff_subst_zero hΦ hg0
     · refine ⟨J * e k, ?_⟩
       have hchain0 := psDeriv_subst Φ hΦ 0 g
       have hchain1 := psDeriv_subst Φ hΦ 1 g
       have he_eq : e (a * psDeriv 1 g - b * psDeriv 0 g) = e (g * k) := congr_arg e hk
-      simp only [map_sub, map_mul] at he_eq
-      change subst Φ a * subst Φ (psDeriv 1 g) - subst Φ b * subst Φ (psDeriv 0 g) =
-        subst Φ g * subst Φ k at he_eq
-      change (psDeriv 0 (Φ 0) * subst Φ a + psDeriv 0 (Φ 1) * subst Φ b) *
-          psDeriv 1 (subst Φ g) -
-        (psDeriv 1 (Φ 0) * subst Φ a + psDeriv 1 (Φ 1) * subst Φ b) *
-          psDeriv 0 (subst Φ g) =
-        subst Φ g * (J * subst Φ k)
-      rw [hchain0, hchain1]
+      simp only [map_sub, map_mul, he_apply] at he_eq
+      rw [he_apply, he_apply, hchain0, hchain1]
       calc (psDeriv 0 (Φ 0) * subst Φ a + psDeriv 0 (Φ 1) * subst Φ b) *
             (subst Φ (psDeriv 0 g) * psDeriv 1 (Φ 0) + subst Φ (psDeriv 1 g) * psDeriv 1 (Φ 1)) -
           (psDeriv 1 (Φ 0) * subst Φ a + psDeriv 1 (Φ 1) * subst Φ b) *
@@ -621,7 +620,7 @@ lemma X0_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
       · rw [coeff_X_eq]
         simp only [↓reduceIte, one_mul]
         have hadd : (n - Finsupp.single 0 1) + Finsupp.single 0 1 = n := by
-          ext i; fin_cases i <;> simp <;> omega
+          ext i; fin_cases i <;> simp; omega
         exact congr_arg (fun m ↦ coeff m g) hadd.symm
       · intro x hx hne
         rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
@@ -639,7 +638,7 @@ lemma X0_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
         exfalso
         apply hmem
         rw [Finset.HasAntidiagonal.mem_antidiagonal]
-        ext i; fin_cases i <;> simp <;> omega
+        ext i; fin_cases i <;> simp; omega
 
 lemma X1_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
     (X 1 : MvPowerSeries (Fin 2) ℂ) ∣ g ↔ ∀ k : ℕ, evalV0 g k = 0 := by
@@ -681,7 +680,7 @@ lemma X1_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
       · rw [coeff_X_eq]
         simp only [↓reduceIte, one_mul]
         have hadd : (n - Finsupp.single 1 1) + Finsupp.single 1 1 = n := by
-          ext i; fin_cases i <;> simp <;> omega
+          ext i; fin_cases i <;> simp; omega
         exact congr_arg (fun m ↦ coeff m g) hadd.symm
       · intro x hx hne
         rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
@@ -699,7 +698,7 @@ lemma X1_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
         exfalso
         apply hmem
         rw [Finset.HasAntidiagonal.mem_antidiagonal]
-        ext i; fin_cases i <;> simp <;> omega
+        ext i; fin_cases i <;> simp; omega
 
 lemma evalU0_mul_min (f g : MvPowerSeries (Fin 2) ℂ) (r : ℕ)
     (hg : ∀ j < r, evalU0 g j = 0) :
@@ -719,7 +718,9 @@ lemma evalU0_mul_min (f g : MvPowerSeries (Fin 2) ℂ) (r : ℕ)
     have hx2_eq : x.2 = Finsupp.single 1 (x.2 1) := by
       ext i; fin_cases i <;> simp [hx0.2]
     by_cases hlt : x.2 1 < r
-    · rw [hx2_eq, hg (x.2 1) hlt, mul_zero]
+    · rw [hx2_eq]
+      change coeff x.1 f * evalU0 g (x.2 1) = 0
+      rw [hg (x.2 1) hlt, mul_zero]
     · exfalso
       apply hne
       have hx10 : x.1 1 = 0 := by omega
@@ -748,7 +749,9 @@ lemma evalV0_mul_min (f g : MvPowerSeries (Fin 2) ℂ) (s : ℕ)
     have hx2_eq : x.2 = Finsupp.single 0 (x.2 0) := by
       ext i; fin_cases i <;> simp [hx1.2]
     by_cases hlt : x.2 0 < s
-    · rw [hx2_eq, hg (x.2 0) hlt, mul_zero]
+    · rw [hx2_eq]
+      change coeff x.1 f * evalV0 g (x.2 0) = 0
+      rw [hg (x.2 0) hlt, mul_zero]
     · exfalso
       apply hne
       have hx10 : x.1 0 = 0 := by omega
@@ -780,7 +783,7 @@ lemma evalU0_X1_mul (h : MvPowerSeries (Fin 2) ℂ) (r : ℕ) (hr : 1 ≤ r) :
   · intro hmem
     exfalso; apply hmem
     rw [Finset.HasAntidiagonal.mem_antidiagonal]
-    ext i; fin_cases i <;> simp <;> omega
+    ext i; fin_cases i <;> simp; omega
 
 lemma evalV0_X0_mul (h : MvPowerSeries (Fin 2) ℂ) (s : ℕ) (hs : 1 ≤ s) :
     evalV0 (X 0 * h) s = evalV0 h (s - 1) := by
@@ -803,7 +806,7 @@ lemma evalV0_X0_mul (h : MvPowerSeries (Fin 2) ℂ) (s : ℕ) (hs : 1 ≤ s) :
   · intro hmem
     exfalso; apply hmem
     rw [Finset.HasAntidiagonal.mem_antidiagonal]
-    ext i; fin_cases i <;> simp <;> omega
+    ext i; fin_cases i <;> simp; omega
 
 /-- **Axis-Normal-Form Non-Dicriticality Theorem**: If a local foliation germ has the
 rectified form `a = X₁ (μ₂ + a₁)`, `b = -X₀ (μ₁ + b₁)` with `a₁(0, 0) = b₁(0, 0) = 0` and
@@ -898,7 +901,7 @@ theorem isNonDicriticalGerm_of_axis_normal_form
           simp only [evalU0, coeff_psDeriv, Finsupp.single_apply, ↓reduceIte]
           have hadd : Finsupp.single (1 : Fin 2) (r - 1) + Finsupp.single 1 1 =
               Finsupp.single 1 r := by
-            ext i; fin_cases i <;> simp <;> omega
+            ext i; fin_cases i <;> simp; omega
           have hr1 : r - 1 + 1 = r := by omega
           rw [hadd, hr1]
         rw [hc, hdg] at hEq
@@ -947,7 +950,7 @@ theorem isNonDicriticalGerm_of_axis_normal_form
           simp only [evalV0, coeff_psDeriv, Finsupp.single_apply, ↓reduceIte]
           have hadd : Finsupp.single (0 : Fin 2) (s - 1) + Finsupp.single 0 1 =
               Finsupp.single 0 s := by
-            ext i; fin_cases i <;> simp <;> omega
+            ext i; fin_cases i <;> simp; omega
           have hs1 : s - 1 + 1 = s := by omega
           rw [hadd, hs1]
         rw [hc, hdg] at hEq
