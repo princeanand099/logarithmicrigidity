@@ -10,6 +10,8 @@ import LogarithmicRigidity.SyzygyKoszul
 import LogarithmicRigidity.Section5Completeness
 import LogarithmicRigidity.FormalPowerSeriesCalculus
 import LogarithmicRigidity.FormalSeparatrix
+import LogarithmicRigidity.FormalBlowupCore
+import LogarithmicRigidity.FormalBlowupShift
 import LogarithmicRigidity.CaseRNonZero
 import LogarithmicRigidity.CounterexampleCert
 import LogarithmicRigidity.Section6ElimCert
@@ -20,6 +22,8 @@ import LogarithmicRigidity.Section6Q6Cert
 import LogarithmicRigidity.Section6ProjectiveFull
 import LogarithmicRigidity.Section6LimitCyclesFull
 import LogarithmicRigidity.Section5ExistenceFull
+import LogarithmicRigidity.Section5SmoothNonDicritical
+import LogarithmicRigidity.Section5OriginNonDicritical
 import LogarithmicRigidity.SanityChecks
 
 /-!
