@@ -146,7 +146,7 @@ private lemma pBlowMv_support_bound {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
           intro hEq; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq; simp at this; omega
         have hne2 : (0 : Fin 2 →₀ ℕ) ≠ e := by
           intro hEq; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq; simp at this; omega
-        simp [hne1, hne2]
+        simp only [hne1, hne2, ↓reduceIte, sub_self, mul_zero]
       have h2 : (MvPolynomial.X 0 *
           (MvPolynomial.C (-2 * ((m + 1 : ℕ) : ℂ)) * MvPolynomial.X 1 ^ m +
             MvPolynomial.C (lam : ℂ) *
@@ -214,7 +214,7 @@ private lemma qBlowMv_support_bound {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
           intro hEq; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq; simp at this; omega
         have hne2 : (0 : Fin 2 →₀ ℕ) ≠ e := by
           intro hEq; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq; simp at this; omega
-        simp [hne1, hne2]
+        simp only [hne1, hne2, ↓reduceIte, sub_self, mul_zero]
       have h2 : (MvPolynomial.X 0 *
           (MvPolynomial.C ((m + 1 : ℕ) : ℂ) * (1 + 2 * MvPolynomial.X 1 ^ (m + 1)) -
             MvPolynomial.C ((lam : ℂ) / (2 * ((m + 1 : ℕ) : ℂ))) *
@@ -311,7 +311,8 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     simp only [map_add, map_sub, MvPolynomial.pderiv_mul, MvPolynomial.pderiv_pow,
       MvPolynomial.pderiv_C, MvPolynomial.pderiv_X, MvPolynomial.pderiv_one,
       Pi.single_apply, ↓reduceIte, (by decide : (0 : Fin 2) ≠ 1), zero_mul,
-      add_zero, zero_add, map_mul, map_pow, map_zero, map_one, map_natCast,
+      add_zero, zero_add]
+    simp only [map_add, map_sub, map_mul, map_pow, map_zero, map_one, map_natCast,
       MvPolynomial.eval_C, MvPolynomial.eval_X,
       Matrix.cons_val_zero, Matrix.cons_val_one, hζinv]
     simp only [μ₂]; ring
@@ -369,7 +370,7 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
       rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
       simp_rw [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
       have hz11 : coeff a (Φlin 0 * Φlin 1) = 0 :=
-        coeff_mul_eq_zero_of_totalDeg_lt (p := 1) (q := 1)
+        coeff_mul_eq_zero_of_totalDeg_lt (k := 1) (m := 1)
           (fun x hx ↦ by
             have hx0 : x = 0 := by
               ext i; fin_cases i <;> simp only [totalDeg] at hx <;> simp <;> omega
@@ -497,9 +498,8 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
       have hcomp_fun : (fun s : Fin 2 ↦ subst Φ0 (Φrect s)) = ![X 0, wζ] := by
         funext j; fin_cases j
         · simp [Φrect, Φ0, subst_X hsubV0]
-        · dsimp only [Φrect]
-          rw [Matrix.cons_val_one, ← substAlgHom_apply hsubV0, map_add, substAlgHom_X,
-            substAlgHom_apply]
+        · simp only [Fin.mk_one, Φrect, Matrix.cons_val_one]
+          rw [← substAlgHom_apply hsubV0, map_add, substAlgHom_X, substAlgHom_apply]
           change subst ![X 0, 0] wζ + 0 = wζ
           rw [add_zero, subst_X0_only_self hwζ0 hwζ_only 0 (map_zero _)]
       have hcomp_Q : subst Φ0 (subst Φrect Qζ) = subst ![X 0, wζ] Qζ := by
@@ -528,16 +528,19 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
       have hcomp_lin : (fun s : Fin 2 ↦ subst ![X 0, ψ] (Φlin s)) = ![X 0, wζ] := by
         funext j; fin_cases j
         · simp [Φlin, subst_X hsubψ]
-        · dsimp only [Φlin]
-          rw [Matrix.cons_val_one, ← substAlgHom_apply hsubψ]
-          simp only [map_add, map_mul, substAlgHom_X, AlgHom.commutes,
-            Matrix.cons_val_zero, Matrix.cons_val_one]
+        · simp only [Fin.mk_one, Φlin, Matrix.cons_val_one]
+          have hc : substAlgHom (R := ℂ) hsubψ (C cζ) = C cζ :=
+            AlgHom.commutes (substAlgHom (R := ℂ) hsubψ) cζ
+          rw [← substAlgHom_apply hsubψ, map_add, map_mul, substAlgHom_X, substAlgHom_X, hc]
+          simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
           rfl
       have hP_eq : subst ![X 0, ψ] Pdiag = subst ![X 0, wζ] Pζ := by
         simp only [Pdiag]; rw [subst_comp_subst_apply hsubLin hsubψ, hcomp_lin]
       have hQ_eq : subst ![X 0, ψ] Qdiag = subst ![X 0, wζ] Qζ - C cζ * subst ![X 0, wζ] Pζ := by
         dsimp only [Qdiag]
-        rw [← substAlgHom_apply hsubψ, map_sub, map_mul, AlgHom.commutes,
+        have hc : substAlgHom (R := ℂ) hsubψ (C cζ) = C cζ :=
+          AlgHom.commutes (substAlgHom (R := ℂ) hsubψ) cζ
+        rw [← substAlgHom_apply hsubψ, map_sub, map_mul, hc,
           substAlgHom_apply, substAlgHom_apply]
         rw [subst_comp_subst_apply hsubLin hsubψ, hcomp_lin, hP_eq]
       have hdw : psDeriv 0 wζ = C cζ + psDeriv 0 ψ := by
@@ -592,9 +595,8 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     have hcomp_fun : (fun s : Fin 2 ↦ subst ![X 0, 0] (Φrect s)) = ![X 0, wζ] := by
       funext j; fin_cases j
       · simp [Φrect, subst_X hsubV0]
-      · dsimp only [Φrect]
-        rw [Matrix.cons_val_one, ← substAlgHom_apply hsubV0, map_add, substAlgHom_X,
-          substAlgHom_apply]
+      · simp only [Fin.mk_one, Φrect, Matrix.cons_val_one]
+        rw [← substAlgHom_apply hsubV0, map_add, substAlgHom_X, substAlgHom_apply]
         change subst ![X 0, 0] wζ + 0 = wζ
         rw [add_zero, subst_X0_only_self hwζ0 hwζ_only 0 (map_zero _)]
     have h0 : subst ![X 0, 0] hRect = 0 := by
@@ -607,6 +609,8 @@ private lemma origin_blowup_branch_for_zeta {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
 /-- **Origin Non-Dicriticality**: For `m ≥ 2` and `lam ∈ (0, 2(m + 1))`, the origin
 `[0 : 0 : 1]` of `foliationFm m hm lam` is non-dicritical (every formal separatrix ideal
 is either `(X 0)` or `(X 1 - R_ζ)` for one of the `m` roots `ζ^m = 1`). -/
+set_option maxHeartbeats 800000 in
+-- Large blow-up and shift algebra proof for origin non-dicriticality
 theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     (hlam_pos : 0 < lam) (hlam_lt : lam < 2 * ((m + 1 : ℕ) : ℝ)) :
     (foliationFm m hm lam).IsNonDicriticalAt ![0, 0, 1] := by
@@ -658,6 +662,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     simp only [map_mul, map_pow, MvPolynomial.eval_X]
     have hu : u = ![u 0, u 1] := by ext i; fin_cases i <;> rfl
     conv_rhs => rw [hu]
+    simp only [Matrix.cons_val_zero]
     rw [pBlowMv_eval hm lam (u 0) (u 1)]
   have hQm_blowX :
       MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 0 * MvPolynomial.X 1] (qmMv m lam) -
@@ -672,6 +677,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     rw [eval_qmMv hm, eval_pmMv hm]
     have hu : u = ![u 0, u 1] := by ext i; fin_cases i <;> rfl
     conv_rhs => rw [hu]
+    simp only [Matrix.cons_val_zero]
     rw [qBlowMv_eval hm lam (u 0) (u 1)]
   have hQm_blowX_factor :
       MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 0 * MvPolynomial.X 1] (qmMv m lam) =
@@ -694,6 +700,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
     rw [eval_pmMv hm, eval_qmMv hm]
     have hu : u = ![u 0, u 1] := by ext i; fin_cases i <;> rfl
     conv_rhs => rw [hu]
+    simp only [Matrix.cons_val_one]
     rw [pBlowVMv_eval hm lam (u 0) (u 1)]
   let rootPoly : Polynomial ℂ := Polynomial.X ^ m - 1
   have hrootPoly_ne : rootPoly ≠ 0 := by
@@ -888,8 +895,9 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         have he0_0 : e0 0 = 0 := by simp [e0]
         have he0_1 : e0 1 = dg0 1 := by simp [e0]
         simp only [he0_0, he0_1, zero_add, hdg1_le, ↓reduceIte]
-        congr 1
-        ext i; fin_cases i <;> simp only [totalDeg] at hdg0_deg' <;> simp <;> omega
+        have hdg_eq : Finsupp.single (0 : Fin 2) (ν - dg0 1) + Finsupp.single 1 (dg0 1) = dg0 := by
+          ext i; fin_cases i <;> simp only [totalDeg] at hdg0_deg' <;> simp <;> omega
+        rw [hdg_eq]
       rw [hcoeff_gT] at hc
       exact hdg0_ne hc
     have hPg_dvd : Pg ∣ Polynomial.C (m : ℂ) * (1 - Polynomial.X ^ m) * Pg.derivative := by
