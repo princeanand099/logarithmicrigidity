@@ -16,12 +16,9 @@ import LogarithmicRigidity.Section6RealSingFree
 import LogarithmicRigidity.Section6Q4Cert
 import LogarithmicRigidity.Section6Q6Cert
 import LogarithmicRigidity.SanityChecks
-import LogarithmicRigidityConditional
 
 /-!
 # Logarithmic Rigidity and Algebraic Limit Cycles of Non-Dicritical Foliations
 
-Root aggregator importing:
-1. All unconditional Mathlib-only modules (`LogarithmicRigidity.*`, zero custom axioms).
-2. The strictly separated conditional full-manuscript formalization (`LogarithmicRigidityConditional`).
+Root aggregator importing every unconditional Mathlib-only module (zero custom axioms).
 -/
