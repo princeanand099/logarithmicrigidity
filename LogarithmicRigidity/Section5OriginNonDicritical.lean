@@ -848,15 +848,20 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
       have hdg1_le : dg0 1 ≤ ν := by simp only [totalDeg] at hdg0_deg'; omega
       rw [Finset.sum_eq_single (dg0 1) (fun b _ hb ↦ by simp [hb.symm])
         (fun hnot ↦ by simp at hnot; omega)] at hc
-      simp only [↓reduceIte, mul_one, gTilde] at hc
-      have hdg_eq : Finsupp.single (0 : Fin 2) (0 + ν - dg0 1) + Finsupp.single 1 (dg0 1) = dg0 := by
+      simp only [↓reduceIte, mul_one] at hc
+      have hcoeff_gT : coeff (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) gTilde =
+          coeff dg0 g := by
+        change (if (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) 1 ≤
+            (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) 0 + ν then
+            coeff (Finsupp.single 0 ((Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) 0 + ν -
+              (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) 1) +
+              Finsupp.single 1 ((Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) 1)) g
+          else 0) = coeff dg0 g
+        simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
+          zero_ne_one, one_ne_zero, add_zero, zero_add, hdg1_le]
+        congr 1
         ext i; fin_cases i <;> simp only [totalDeg] at hdg0_deg' <;> simp <;> omega
-      rw [if_pos (by simp; omega)] at hc
-      have hdg_eq' : Finsupp.single (0 : Fin 2) ((Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) 0 + ν -
-          (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) 1) +
-          Finsupp.single 1 ((Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 (dg0 1)) 1) = dg0 := by
-        simpa using hdg_eq
-      rw [hdg_eq'] at hc
+      rw [hcoeff_gT] at hc
       exact hdg0_ne hc
     have hPg_dvd : Pg ∣ Polynomial.C (m : ℂ) * (1 - Polynomial.X ^ m) * Pg.derivative := by
       set Kg : Polynomial ℂ := polyAt (m - 2) kTilde 0 -
@@ -962,10 +967,10 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         ext j
         rw [← hevalU0_poly ν _ hdgT_bdd j, Polynomial.coeff_derivative,
           ← hevalU0_poly ν _ hgTilde_bdd (j + 1)]
-        simp only [evalU0, coeff_psDeriv]
+        simp only [evalU0, coeff_psDeriv, Finsupp.single_eq_same]
         have hadd : Finsupp.single (1 : Fin 2) j + Finsupp.single 1 1 = Finsupp.single 1 (j + 1) := by
           ext i; fin_cases i <;> simp
-        rw [hadd]; ring
+        rw [hadd]; push_cast; ring
       have hKg_poly : polyAt m (kTilde - C (ν : ℂ) * mvPolyToPowerSeries (pBlowMv m lam)) 0 = Kg := by
         rw [sub_eq_add_neg, polyAt_add, polyAt_neg, polyAt_C_mul,
           polyAt_eq_of_le (by omega : m - 2 ≤ m) kTilde hkTilde_bdd 0]
@@ -987,9 +992,15 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
             Polynomial.coeff_X_pow]
           rw [Finset.sum_eq_single j (fun b _ hb ↦ by simp [hb.symm])
             (fun hnot ↦ by simp at hnot; omega)]
-          simp only [↓reduceIte, mul_one, gTilde]
-          rw [if_pos (by simp; omega)]
-          simp
+          simp only [↓reduceIte, mul_one]
+          change (if (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 j) 1 ≤
+              (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 j) 0 + ν then
+              coeff (Finsupp.single 0 ((Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 j) 0 + ν -
+                (Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 j) 1) +
+                Finsupp.single 1 ((Finsupp.single (0 : Fin 2) 0 + Finsupp.single 1 j) 1)) g
+            else 0) = _
+          simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
+            zero_ne_one, one_ne_zero, add_zero, zero_add, hj]
         rw [← h1, hPgC, Polynomial.coeff_C]
       let gTildeV : MvPowerSeries (Fin 2) ℂ := fun e ↦
         if e 0 ≤ e 1 + ν then
@@ -1048,12 +1059,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
       have hblowV_eq : mvPolyToPowerSeries (pBlowVMv m lam) * psDeriv 0 gTildeV +
           X 1 * qV * psDeriv 1 gTildeV = (kTildeV - C (ν : ℂ) * qV) * gTildeV := by
         have hsub_hk := congr_arg (substAlgHom (R := ℂ) hsubV) hk
-        simp only [map_add, map_mul] at hsub_hk
-        change subst ![X 0 * X 1, X 1] (mvPolyToPowerSeries (pmMv m lam)) *
-            subst ![X 0 * X 1, X 1] (psDeriv 0 g) +
-          subst ![X 0 * X 1, X 1] (mvPolyToPowerSeries (qmMv m lam)) *
-            subst ![X 0 * X 1, X 1] (psDeriv 1 g) =
-          subst ![X 0 * X 1, X 1] g * subst ![X 0 * X 1, X 1] k at hsub_hk
+        simp only [map_add, map_mul, substAlgHom_apply] at hsub_hk
         rw [hgTildeV_eq, hkTildeV_eq] at hsub_hk
         have hP_s : subst ![X 0 * X 1, X 1] (mvPolyToPowerSeries (pmMv m lam)) =
             X 1 ^ (m - 1) * mvPolyToPowerSeries (pBlowVMv m lam) + X 0 * (X 1 ^ (m - 1) * qV) := by
@@ -1082,21 +1088,23 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         (X1_dvd_iff _).mp ⟨qV * psDeriv 1 gTildeV, by ring⟩ (ν - 1)
       have hgV_eval : ∀ r : ℕ, evalV0 gTildeV r = if r = ν then c₀ else 0 := by
         intro r
-        change (if r ≤ 0 + ν then
-          coeff (Finsupp.single 0 r + Finsupp.single 1 (0 + ν - r)) g else 0) = _
+        change (if (Finsupp.single (0 : Fin 2) r) 0 ≤ (Finsupp.single (0 : Fin 2) r) 1 + ν then
+          coeff (Finsupp.single 0 ((Finsupp.single (0 : Fin 2) r) 0) +
+            Finsupp.single 1 ((Finsupp.single (0 : Fin 2) r) 1 + ν - (Finsupp.single (0 : Fin 2) r) 0)) g
+          else 0) = _
+        simp only [Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
+          zero_add]
         by_cases hr : r ≤ ν
-        · simp only [show r ≤ 0 + ν by omega, ↓reduceIte]
+        · simp only [hr, ↓reduceIte]
           have h1 := hcoeff_j (ν - r) (by omega)
           have hsub' : ν - (ν - r) = r := by omega
           rw [hsub'] at h1
-          have hadd' : Finsupp.single (0 : Fin 2) r + Finsupp.single 1 (0 + ν - r) =
-              Finsupp.single 0 r + Finsupp.single 1 (ν - r) := by simp
-          rw [hadd', h1]
+          rw [h1]
           by_cases hrν : r = ν
           · subst hrν; simp
           · have hne' : ν - r ≠ 0 := by omega
             simp [hrν, hne']
-        · rw [ite_eq_right_iff.mpr (by omega), ite_eq_right_iff.mpr (by omega)]
+        · rw [ite_eq_right_iff.mpr hr, ite_eq_right_iff.mpr (by omega)]
       have hRHS_0 : evalV0 ((kTildeV - C (ν : ℂ) * qV) * gTildeV) (ν - 1) = 0 := by
         rw [evalV0, coeff_mul]
         refine Finset.sum_eq_zero fun x hx ↦ ?_
@@ -1121,7 +1129,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         have hpV0 : constantCoeff (mvPolyToPowerSeries (pBlowVMv m lam)) = (m : ℂ) := by
           rw [← coeff_zero_eq_constantCoeff]
           change (pBlowVMv m lam).coeff 0 = (m : ℂ)
-          rw [← MvPolynomial.eval_zero]
+          rw [← MvPolynomial.constantCoeff_eq, ← MvPolynomial.eval_zero]
           simp [pBlowVMv, zero_pow (by omega : m ≠ 0)]
         have hdgV_top : evalV0 (psDeriv 0 gTildeV) (ν - 1) = (ν : ℂ) * c₀ := by
           simp only [evalV0, coeff_psDeriv, Finsupp.single_eq_same]
@@ -1153,7 +1161,8 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         ext k
         rw [Polynomial.coeff_zero]
         have h' := (X0_dvd_iff hζ).mp hd k
-        rwa [evalU0, coeff_shiftX1] at h'
+        rw [evalU0, coeff_shiftX1] at h'
+        simpa [Pg] using h'
       have h1 : Pg = 0 := by
         have hcomp := congr_arg (fun p : Polynomial ℂ ↦ p.comp (Polynomial.X - Polynomial.C ζ)) h0
         rw [Polynomial.comp_assoc, Polynomial.add_comp, Polynomial.X_comp, Polynomial.C_comp,
@@ -1272,7 +1281,12 @@ theorem theorem_1_3_part2_existence_full {m : ℕ} (hm : 2 ≤ m) :
   · set x₀ : ℂ := p 0 / p 2
     set y₀ : ℂ := p 1 / p 2
     have hscale : p = p 2 • ![x₀, y₀, 1] := by
-      ext i; fin_cases i <;> simp [x₀, y₀] <;> exact (mul_div_cancel₀ _ hp2).symm
+      ext i; fin_cases i
+      · simp only [Fin.zero_eta, Fin.isValue, Pi.smul_apply, Matrix.cons_val_zero, smul_eq_mul, x₀]
+        exact (mul_div_cancel₀ _ hp2).symm
+      · simp only [Fin.mk_one, Fin.isValue, Pi.smul_apply, Matrix.cons_val_one, smul_eq_mul, y₀]
+        exact (mul_div_cancel₀ _ hp2).symm
+      · simp
     have hF_aff : fmPoly m x₀ y₀ = 0 := by
       have hF_eval : MvPolynomial.eval ![x₀, y₀, 1] (FmHom m) = fmPoly m x₀ y₀ := by
         simp only [FmHom, fmPoly, map_add, map_sub, map_mul, map_pow, map_ofNat,
@@ -1281,7 +1295,8 @@ theorem theorem_1_3_part2_existence_full {m : ℕ} (hm : 2 ≤ m) :
         ring
       rw [← hF_eval]
       have hhom := FmHom_isHomogeneous hm
-      have hsc : MvPolynomial.eval p (FmHom m) = p 2 ^ (m + 1) * MvPolynomial.eval ![x₀, y₀, 1] (FmHom m) := by
+      have hsc : MvPolynomial.eval p (FmHom m) =
+          p 2 ^ (m + 1) * MvPolynomial.eval ![x₀, y₀, 1] (FmHom m) := by
         rw [hscale, MvPolynomial.eval_eq', MvPolynomial.eval_eq', Finset.mul_sum]
         refine Finset.sum_congr rfl fun e he ↦ ?_
         have hdeg : e 0 + e 1 + e 2 = m + 1 := by
@@ -1296,7 +1311,8 @@ theorem theorem_1_3_part2_existence_full {m : ℕ} (hm : 2 ≤ m) :
       rw [hsc] at hpF
       exact (mul_eq_zero.mp hpF).resolve_left (pow_ne_zero _ hp2)
     have hsing_aff : (foliationFm m hm lam).IsSingularAt ![x₀, y₀, 1] := by
-      refine ⟨fun h0 ↦ (one_ne_zero : (1 : ℂ) ≠ 0) (by have := congr_fun h0 2; simp at this), ?_, ?_, ?_⟩
+      refine ⟨fun h0 ↦ (one_ne_zero : (1 : ℂ) ≠ 0)
+        (by have := congr_fun h0 2; simp at this), ?_, ?_, ?_⟩
       · have hhom := (foliationFm m hm lam).homA
         have hsc : MvPolynomial.eval p (foliationFm m hm lam).A =
             p 2 ^ (m + 1) * MvPolynomial.eval ![x₀, y₀, 1] (foliationFm m hm lam).A := by
@@ -1363,8 +1379,10 @@ theorem theorem_1_3_part2_existence_full {m : ℕ} (hm : 2 ≤ m) :
       simpa using this.symm
     · have hA_eq : (foliationFm m hm lam).chartA (p 2 • M) =
           C (p 2 ^ (m + 2)) * (foliationFm m hm lam).chartA M := by
-        have hlin : ∀ i, chartLinearSubst (p 2 • M) i = MvPolynomial.C (p 2) * chartLinearSubst M i := by
-          intro i; unfold chartLinearSubst; simp only [Matrix.smul_apply, smul_eq_mul, map_mul]; ring
+        have hlin : ∀ i, chartLinearSubst (p 2 • M) i =
+            MvPolynomial.C (p 2) * chartLinearSubst M i := by
+          intro i; unfold chartLinearSubst
+          simp only [Matrix.smul_apply, smul_eq_mul, map_mul]; ring
         unfold HomogOneForm.chartA
         rw [← mvPolyToPowerSeries_C_mul']
         congr 1
@@ -1394,8 +1412,10 @@ theorem theorem_1_3_part2_existence_full {m : ℕ} (hm : 2 ≤ m) :
         ring
       have hB_eq : (foliationFm m hm lam).chartB (p 2 • M) =
           C (p 2 ^ (m + 2)) * (foliationFm m hm lam).chartB M := by
-        have hlin : ∀ i, chartLinearSubst (p 2 • M) i = MvPolynomial.C (p 2) * chartLinearSubst M i := by
-          intro i; unfold chartLinearSubst; simp only [Matrix.smul_apply, smul_eq_mul, map_mul]; ring
+        have hlin : ∀ i, chartLinearSubst (p 2 • M) i =
+            MvPolynomial.C (p 2) * chartLinearSubst M i := by
+          intro i; unfold chartLinearSubst
+          simp only [Matrix.smul_apply, smul_eq_mul, map_mul]; ring
         unfold HomogOneForm.chartB
         rw [← mvPolyToPowerSeries_C_mul']
         congr 1
