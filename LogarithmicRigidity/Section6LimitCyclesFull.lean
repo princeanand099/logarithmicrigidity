@@ -526,7 +526,7 @@ private lemma hasDerivAt_quarticF_y (x y : ℝ) :
   have h7 := h6.add (hasDerivAt_const y (2 : ℝ))
   convert h7 using 1
   · ext s; simp only [Pi.add_apply, Pi.sub_apply, id_eq]; ring
-  · norm_num
+  · norm_num; ring
 
 /-- Partial derivative `∂/∂x (quarticF x y) = quarticFx x y`. -/
 private lemma hasDerivAt_quarticF_x (x y : ℝ) :
@@ -541,7 +541,7 @@ private lemma hasDerivAt_quarticF_x (x y : ℝ) :
   have h7 := h6.add (hasDerivAt_const x (2 : ℝ))
   convert h7 using 1
   · ext s; simp only [Pi.add_apply, Pi.sub_apply]; ring
-  · norm_num
+  · norm_num; ring
 
 /-- **Local Box Crossing Lemma**: Around any point `q₀ ∈ quarticRealSet`, there exist
 an open neighborhood `W` of `q₀` and a time bound `τ ∈ (0, 1/4)` such that for ANY

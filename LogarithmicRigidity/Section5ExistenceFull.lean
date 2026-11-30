@@ -891,7 +891,7 @@ theorem foliationFm_invariant_FmHom {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
     intro x y
     rw [eval_homogenizeC_one]
     simp only [kmPoly, KmCof, map_add, map_sub, map_mul, map_pow, eval₂_C, eval₂_X, eq_realCast,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+      Matrix.cons_val_zero, Matrix.cons_val_one]
     push_cast; ring
   have heul_aff : ∀ x y : ℂ,
       x * fmDx m x y + y * fmDy m x y + (x ^ m - y ^ m) = ((m + 1 : ℕ) : ℂ) * fmPoly m x y := by
@@ -899,8 +899,8 @@ theorem foliationFm_invariant_FmHom {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
     have h := congr_arg (eval ![x, y, 1]) (prop_5_1_euler_homogeneous F (m + 1) hFhom)
     rw [Fin.sum_univ_three] at h
     simp only [map_add, map_mul, map_natCast, eval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, one_mul, FmHom_eval_one,
-      (FmHom_pderiv_eval_one hm x y).1, (FmHom_pderiv_eval_one hm x y).2.1,
+      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, one_mul] at h
+    rw [FmHom_eval_one, (FmHom_pderiv_eval_one hm x y).1, (FmHom_pderiv_eval_one hm x y).2.1,
       (FmHom_pderiv_eval_one hm x y).2.2] at h
     exact h
   have hdeg_LHS : ∀ (P Q : MvPolynomial (Fin 3) ℂ),
@@ -928,7 +928,7 @@ theorem foliationFm_invariant_FmHom {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
     refine sub_eq_zero.mp (eval_eq_zero_of_eval_one_eq_zero hD fun x y ↦ ?_)
     simp only [map_sub, map_mul, (foliationFm_eval_one hm lam x y).2.1,
       (foliationFm_eval_one hm lam x y).2.2, (FmHom_pderiv_eval_one hm x y).2.1,
-      (FmHom_pderiv_eval_one hm x y).2.2, FmHom_eval_one, hk1_eval]
+      (FmHom_pderiv_eval_one hm x y).2.2, hk1_eval]
     have hcof := (lemma_5_3_foliation_Fm_cofactor_origin hm).1 (lam : ℂ) x y
     have heul := heul_aff x y
     linear_combination -PmVec m (lam : ℂ) x y * heul + x * hcof
@@ -940,7 +940,7 @@ theorem foliationFm_invariant_FmHom {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
     refine sub_eq_zero.mp (eval_eq_zero_of_eval_one_eq_zero hD fun x y ↦ ?_)
     simp only [map_sub, map_mul, (foliationFm_eval_one hm lam x y).1,
       (foliationFm_eval_one hm lam x y).2.2, (FmHom_pderiv_eval_one hm x y).1,
-      (FmHom_pderiv_eval_one hm x y).2.2, FmHom_eval_one, hk2_eval]
+      (FmHom_pderiv_eval_one hm x y).2.2, hk2_eval]
     have hcof := (lemma_5_3_foliation_Fm_cofactor_origin hm).1 (lam : ℂ) x y
     have heul := heul_aff x y
     linear_combination -QmVec m (lam : ℂ) x y * heul + y * hcof
@@ -1005,9 +1005,10 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
     have hnat := Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr (le_of_eq h0)
     have hc : S.coeff (m + 1) = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
     simp only [S, Polynomial.coeff_add, Polynomial.coeff_one, Polynomial.coeff_smul,
-      Polynomial.coeff_X_pow, smul_eq_mul, ↓reduceIte, mul_one] at hc
-    have hm0 : (m + 1 : ℕ) ≠ 0 := by omega
-    simp [hm0] at hc
+      Polynomial.coeff_X_pow, ↓reduceIte] at hc
+    have hm0 : m + 1 ≠ 0 := by omega
+    rw [if_neg hm0] at hc
+    norm_num at hc
   obtain ⟨ω, hω⟩ := IsAlgClosed.exists_root S hS_deg
   have hSω : S.eval ω = 0 := hω
   have hω_eq : 2 * ω ^ (m + 1) + 1 = 0 := by
@@ -1029,7 +1030,7 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
   have hD_ω : Dpoly.eval ω ≠ 0 := by
     simp only [Dpoly, Polynomial.eval_smul, Polynomial.eval_sub, Polynomial.eval_add,
       Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C,
-      hSω, zero_pow (by norm_num : 2 ≠ 0), mul_zero, sub_zero, smul_eq_mul]
+      hSω, zero_pow (by norm_num : 2 ≠ 0), mul_zero, sub_zero, add_zero, smul_eq_mul]
     have hXn : Xn.eval ω = ω ^ m - 1 := by simp [Xn]
     rw [hXn]
     exact mul_ne_zero hm1 (mul_ne_zero (mul_ne_zero hm1 hω_ne) (pow_ne_zero 2 hωm_ne))
@@ -1038,7 +1039,11 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
     intro h0
     have hmul0 : S * ((Polynomial.C (((m : ℂ) - 1) / 2) - Polynomial.X) * Xn +
         Polynomial.C ((m : ℂ) ^ 2 / (2 * ((m + 1 : ℕ) : ℂ))) * S) = 0 := h0
-    have hS_ne : S ≠ 0 := fun hs ↦ by rw [hs, Polynomial.degree_zero] at hS_deg; simp at hS_deg
+    have hS_ne : S ≠ 0 := by
+      intro hs
+      have hc := congr_arg (fun p : Polynomial ℂ ↦ p.coeff (m + 1)) hs
+      have hm0 : m + 1 ≠ 0 := by omega
+      simp [S, hm0] at hc
     have hfac0 := (mul_eq_zero.mp hmul0).resolve_left hS_ne
     have hev := congr_arg (Polynomial.eval ω) hfac0
     simp only [Polynomial.eval_zero, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_sub,
@@ -1094,16 +1099,17 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
   have hlam_ne : (lam : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hlam_mem.1)
   have ht0 : t ≠ 0 := by
     intro h0; rw [h0] at hgm
-    simp only [gmPoly, zero_pow (by omega : m + 1 ≠ 0), mul_zero, add_zero, mul_one,
-      zero_mul, sub_zero, mul_eq_zero, OfNat.ofNat_ne_zero, false_or] at hgm
-    push_cast at hm1
-    exact hm1 hgm
+    simp only [gmPoly, zero_pow (by omega : m + 1 ≠ 0), mul_zero, zero_mul, sub_zero,
+      mul_eq_zero, OfNat.ofNat_ne_zero, false_or] at hgm
+    rcases hgm with h | h
+    · exact hm1 h
+    · norm_num at h
   have h2t1 : 2 * t + 1 ≠ 0 := by
     intro h0
     unfold gmPoly at hgm
     rw [h0, mul_zero, sub_zero] at hgm
     have hS0 : 2 * t ^ (m + 1) + 1 = 0 :=
-      (mul_eq_zero.mp (by linear_combination hgm)).resolve_left (mul_ne_zero (by norm_num) hm1)
+      (mul_eq_zero.mp hgm).resolve_left (mul_ne_zero (by norm_num) hm1)
     rw [add_comm] at hS0
     exact hden hS0
   have hlam_eq : lam = lamOf t := by
@@ -1131,9 +1137,12 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
       simp only [Dpoly, Polynomial.eval_smul, Polynomial.eval_sub, Polynomial.eval_add,
         Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C,
         smul_eq_mul, hS_eq, hXn_eq, xParam]
-      push_cast
-      push_cast at hm1
-      field_simp [hden, hm1]
+      set d : ℂ := 1 + 2 * t ^ (m + 1)
+      set u : ℂ := t ^ m - 1
+      set M : ℂ := ((m + 1 : ℕ) : ℂ)
+      have hd : d ≠ 0 := hden
+      have hM : M ≠ 0 := hm1
+      field_simp [hd, hM]
       ring
     rw [hy_eq, hK, ← hinner]
     ring
@@ -1149,9 +1158,12 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
         Npoly.eval t := by
       simp only [Npoly, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_sub,
         Polynomial.eval_C, Polynomial.eval_X, hS_eq, hXn_eq, xParam]
-      push_cast
-      push_cast at hm1
-      field_simp [hden, hm1]
+      set d : ℂ := 1 + 2 * t ^ (m + 1)
+      set u : ℂ := t ^ m - 1
+      set M : ℂ := ((m + 1 : ℕ) : ℂ)
+      have hd : d ≠ 0 := hden
+      have hM : M ≠ 0 := hm1
+      field_simp [hd, hM]
       ring
     rw [hy_eq, hN, ← hinner]
     ring
