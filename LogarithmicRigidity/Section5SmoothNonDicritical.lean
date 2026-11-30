@@ -99,7 +99,6 @@ lemma pderiv_fmMv {m : ℕ} (_hm : 2 ≤ m) (x y : ℂ) :
   · rw [h1]
     simp only [fmDy, map_add, map_neg, map_mul, map_pow, map_natCast, map_ofNat,
       MvPolynomial.eval_X, Matrix.cons_val_one, Matrix.cons_val_zero]
-    ring
 
 lemma div_pmMv_qmMv {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) (x y : ℂ) :
     MvPolynomial.eval ![x, y]
