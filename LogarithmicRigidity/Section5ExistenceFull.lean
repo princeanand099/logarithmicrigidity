@@ -10,7 +10,7 @@ import LogarithmicRigidity.Section6ProjectiveFull
 import LogarithmicRigidity.FormalSeparatrix
 
 /-!
-# Section 5(2): Existence of Real Degree-`m` Foliations Preserving an Irreducible Non-Dicritical Degree-`(m + 1)` Curve
+# Section 5(2): Real Degree-`m` Foliations with Irreducible Non-Dicritical Degree-`(m + 1)` Curve
 
 This module builds the **100% unconditional, zero-custom-axiom** proof of
 **Theorem 1.3(2)** on top of Mathlib `v4.35.0`:
@@ -45,18 +45,25 @@ lemma FmHom_isHomogeneous {m : ℕ} (_hm : 2 ≤ m) :
   have hX1 := isHomogeneous_X ℂ (1 : Fin 3)
   have hX2 := isHomogeneous_X ℂ (2 : Fin 3)
   have h1 : (X 2 * (X 0 ^ m - X 1 ^ m) : MvPolynomial (Fin 3) ℂ).IsHomogeneous (m + 1) := by
+    have h0m : (X 0 ^ m : MvPolynomial (Fin 3) ℂ).IsHomogeneous m := by
+      simpa [one_mul] using hX0.pow m
+    have h1m : (X 1 ^ m : MvPolynomial (Fin 3) ℂ).IsHomogeneous m := by
+      simpa [one_mul] using hX1.pow m
     rw [show m + 1 = 1 + m by omega]
-    exact hX2.mul ((hX0.pow m).sub (hX1.pow m))
+    exact hX2.mul (h0m.sub h1m)
   have h2 : (X 0 ^ (m + 1) + 2 * X 1 ^ (m + 1) : MvPolynomial (Fin 3) ℂ).IsHomogeneous
       (m + 1) := by
-    have h2C : (2 : MvPolynomial (Fin 3) ℂ) = C 2 := by simp
-    rw [h2C]
-    exact (hX0.pow (m + 1)).add (by simpa using (isHomogeneous_C _ (2 : ℂ)).mul (hX1.pow (m + 1)))
+    have h0m : (X 0 ^ (m + 1) : MvPolynomial (Fin 3) ℂ).IsHomogeneous (m + 1) := by
+      simpa [one_mul] using hX0.pow (m + 1)
+    have h1m : (X 1 ^ (m + 1) : MvPolynomial (Fin 3) ℂ).IsHomogeneous (m + 1) := by
+      simpa [one_mul] using hX1.pow (m + 1)
+    rw [show (2 : MvPolynomial (Fin 3) ℂ) = C 2 from rfl]
+    exact h0m.add (by simpa [zero_add] using (isHomogeneous_C _ (2 : ℂ)).mul h1m)
   exact h1.add h2
 
 /-- View `ℂ[X, Y, Z]` as `ℂ[X, Y][Z]`. -/
 noncomputable def toZPoly : MvPolynomial (Fin 3) ℂ →+* Polynomial (MvPolynomial (Fin 2) ℂ) :=
-  MvPolynomial.eval₂RingHom (Polynomial.C.comp MvPolynomial.C)
+  MvPolynomial.eval₂Hom (Polynomial.C.comp MvPolynomial.C)
     ![Polynomial.C (MvPolynomial.X 0), Polynomial.C (MvPolynomial.X 1), Polynomial.X]
 
 private lemma toZPoly_FmHom (m : ℕ) :
@@ -64,9 +71,9 @@ private lemma toZPoly_FmHom (m : ℕ) :
       Polynomial.C (MvPolynomial.X 0 ^ m - MvPolynomial.X 1 ^ m) * Polynomial.X +
       Polynomial.C (MvPolynomial.X 0 ^ (m + 1) + 2 * MvPolynomial.X 1 ^ (m + 1)) := by
   simp only [toZPoly, FmHom, map_add, map_sub, map_mul, map_pow, map_ofNat,
-    eval₂RingHom_apply, eval₂_X, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Polynomial.C_sub,
-    Polynomial.C_add, Polynomial.C_mul, Polynomial.C_pow, Polynomial.C_ofNat]
+    eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons, Polynomial.C_sub, Polynomial.C_add,
+    Polynomial.C_mul, Polynomial.C_pow, Polynomial.C_ofNat]
   ring
 
 private lemma toZPoly_FmHom_natDegree {m : ℕ} (hm : 2 ≤ m) :
@@ -80,7 +87,7 @@ private lemma toZPoly_FmHom_natDegree {m : ℕ} (hm : 2 ≤ m) :
   refine le_antisymm ?_ ?_
   · refine le_trans (Polynomial.natDegree_add_le _ _) (max_le ?_ ?_)
     · exact le_trans (Polynomial.natDegree_mul_le) (by simp)
-    · simp
+    · rw [Polynomial.natDegree_C]; omega
   · apply Polynomial.le_natDegree_of_ne_zero
     simp only [Polynomial.coeff_add, Polynomial.coeff_C_mul_X, Polynomial.coeff_C,
       one_ne_zero, ↓reduceIte, add_zero]
@@ -125,14 +132,14 @@ theorem FmHom_irreducible {m : ℕ} (hm : 2 ≤ m) : Irreducible (FmHom m) := by
         ext e; rw [coeff_C]
         by_cases he : e = 0
         · subst he; simp
-        · simp only [he, ↓reduceIte]
+        · rw [if_neg (Ne.symm he)]
           by_contra hne'
           have hs := hG hne'
           rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three] at hs
           apply he; ext i; fin_cases i <;> simp <;> omega
       have hc0 : G.coeff 0 ≠ 0 := fun h0 ↦
         left_ne_zero_of_mul (hEq ▸ hFne) (by rw [hGC, h0, map_zero])
-      exact hnot.1 (by rw [hGC]; exact isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0))
+      exact hnot.1 (by rw [hGC]; exact (isUnit_iff_ne_zero.mpr hc0).map MvPolynomial.C)
     have hd2 : 1 ≤ d₂ := by
       by_contra h0
       have hd0 : d₂ = 0 := by omega
@@ -141,14 +148,14 @@ theorem FmHom_irreducible {m : ℕ} (hm : 2 ≤ m) : Irreducible (FmHom m) := by
         ext e; rw [coeff_C]
         by_cases he : e = 0
         · subst he; simp
-        · simp only [he, ↓reduceIte]
+        · rw [if_neg (Ne.symm he)]
           by_contra hne'
           have hs := hH hne'
           rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three] at hs
           apply he; ext i; fin_cases i <;> simp <;> omega
       have hc0 : H.coeff 0 ≠ 0 := fun h0 ↦
         right_ne_zero_of_mul (hEq ▸ hFne) (by rw [hHC, h0, map_zero])
-      exact hnot.2 (by rw [hHC]; exact isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0))
+      exact hnot.2 (by rw [hHC]; exact (isUnit_iff_ne_zero.mpr hc0).map MvPolynomial.C)
     have hZeq : toZPoly (FmHom m) = toZPoly G * toZPoly H := by rw [hEq, map_mul]
     have hZFne : toZPoly (FmHom m) ≠ 0 := by
       intro h0
@@ -174,29 +181,35 @@ theorem FmHom_irreducible {m : ℕ} (hm : 2 ≤ m) : Irreducible (FmHom m) := by
           have := Polynomial.natDegree_mul hAne hBne
           rw [← hAB, toZPoly_FmHom_natDegree hm, hdegA, zero_add] at this
           exact this.symm
-        ext k
+        apply Polynomial.ext; intro k
         rcases k with _ | _ | k
         · simp [b0]
         · simp [b1]
-        · simp only [Polynomial.coeff_add, Polynomial.coeff_C_mul_X, Polynomial.coeff_C,
-            Nat.add_eq_zero_iff, OfNat.one_ne_zero, and_false, ↓reduceIte, add_zero]
-          have h1 : 1 ≠ k + 2 := by omega
-          simp [h1, Polynomial.coeff_eq_zero_of_natDegree_lt (by omega : hdegB ▸ by omega)]
+        · rw [Polynomial.coeff_add, Polynomial.coeff_C_mul_X, Polynomial.coeff_C]
+          simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, add_zero]
+          have h1 : k + 1 ≠ 0 := by omega
+          have h2 : (toZPoly B).natDegree < k + 2 := by omega
+          rw [Polynomial.coeff_eq_zero_of_natDegree_lt h2, Polynomial.coeff_C, if_neg h1]
       have hcoeff1 : g * b1 = MvPolynomial.X 0 ^ m - MvPolynomial.X 1 ^ m := by
         have h := congr_arg (fun p : Polynomial (MvPolynomial (Fin 2) ℂ) ↦ p.coeff 1) hAB
-        rw [toZPoly_FmHom, hAC, hB_eq] at h
-        simpa [Polynomial.mul_add, Polynomial.C_mul_X_pow_eq_monomial] using h.symm
+        rw [toZPoly_FmHom, hAC, hB_eq, mul_add, ← mul_assoc, ← Polynomial.C_mul,
+          ← Polynomial.C_mul] at h
+        simp only [Polynomial.coeff_add, Polynomial.coeff_C_mul_X, Polynomial.coeff_C,
+          one_ne_zero, ↓reduceIte, add_zero] at h
+        exact h.symm
       have hcoeff0 : g * b0 = MvPolynomial.X 0 ^ (m + 1) + 2 * MvPolynomial.X 1 ^ (m + 1) := by
         have h := congr_arg (fun p : Polynomial (MvPolynomial (Fin 2) ℂ) ↦ p.coeff 0) hAB
-        rw [toZPoly_FmHom, hAC, hB_eq] at h
-        simpa using h.symm
+        rw [toZPoly_FmHom, hAC, hB_eq, mul_add, ← mul_assoc, ← Polynomial.C_mul,
+          ← Polynomial.C_mul] at h
+        simp only [Polynomial.coeff_add, Polynomial.coeff_C_mul_X, Polynomial.coeff_C,
+          ↓reduceIte, zero_add] at h
+        exact h.symm
       let eval0 : Polynomial (MvPolynomial (Fin 2) ℂ) →+* MvPolynomial (Fin 2) ℂ :=
         Polynomial.evalRingHom 0
       have heval0_eq : eval0 (toZPoly A) =
           aeval ![MvPolynomial.X 0, MvPolynomial.X 1, (0 : MvPolynomial (Fin 2) ℂ)] A := by
         have hcomp : eval0.comp toZPoly =
-            (aeval ![MvPolynomial.X 0, MvPolynomial.X 1, (0 : MvPolynomial (Fin 2) ℂ)] :
-              MvPolynomial (Fin 3) ℂ →+* MvPolynomial (Fin 2) ℂ) := by
+            (aeval ![MvPolynomial.X 0, MvPolynomial.X 1, (0 : MvPolynomial (Fin 2) ℂ)]).toRingHom := by
           apply MvPolynomial.ringHom_ext
           · intro c; simp [eval0, toZPoly]
           · intro i; fin_cases i <;> simp [eval0, toZPoly]
@@ -204,16 +217,26 @@ theorem FmHom_irreducible {m : ℕ} (hm : 2 ≤ m) : Irreducible (FmHom m) := by
       have hg_eval : ∀ x y : ℂ, eval ![x, y] g = eval ![x, y, 0] A := by
         intro x y
         have h1 : g = eval0 (toZPoly A) := by rw [hAC]; simp [eval0]
-        rw [h1, heval0_eq, ← MvPolynomial.eval₂_comp_left]
-        congr 1; funext i; fin_cases i <;> simp
+        rw [h1, heval0_eq]
+        have hcomp : (eval ![x, y]).comp
+            (aeval ![MvPolynomial.X 0, MvPolynomial.X 1, (0 : MvPolynomial (Fin 2) ℂ)]).toRingHom =
+            eval ![x, y, 0] := by
+          apply MvPolynomial.ringHom_ext
+          · intro c; simp
+          · intro i; fin_cases i <;> simp
+        exact congr_arg (fun f : MvPolynomial (Fin 3) ℂ →+* ℂ ↦ f A) hcomp
       have hroot : ∃ x₀ y₀ : ℂ, (x₀ ≠ 0 ∨ y₀ ≠ 0) ∧ eval ![x₀, y₀] g = 0 := by
         by_cases hx1 : eval ![1, 0] g = 0
         · exact ⟨1, 0, Or.inl one_ne_zero, hx1⟩
         · let q : Polynomial ℂ := aeval ![Polynomial.X, (1 : Polynomial ℂ)] g
           have hq_eval : ∀ x : ℂ, q.eval x = eval ![x, 1] g := by
             intro x; dsimp only [q]
-            rw [Polynomial.eval_eq_eval₂, ← MvPolynomial.eval₂_comp_left]
-            congr 1; funext i; fin_cases i <;> simp
+            have hcomp : (Polynomial.evalRingHom x).comp
+                (aeval ![Polynomial.X, (1 : Polynomial ℂ)]).toRingHom = eval ![x, 1] := by
+              apply MvPolynomial.ringHom_ext
+              · intro c; simp
+              · intro i; fin_cases i <;> simp
+            exact congr_arg (fun f : MvPolynomial (Fin 2) ℂ →+* ℂ ↦ f g) hcomp
           have hq_deg : q.degree ≠ 0 := by
             intro hdeg0
             have hnat := Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr (le_of_eq hdeg0)
@@ -224,21 +247,39 @@ theorem FmHom_irreducible {m : ℕ} (hm : 2 ≤ m) : Irreducible (FmHom m) := by
             let q₁ : Polynomial ℂ := aeval ![(1 : Polynomial ℂ), Polynomial.X] g
             have hq1_eval : ∀ s : ℂ, q₁.eval s = eval ![1, s] g := by
               intro s; dsimp only [q₁]
-              rw [Polynomial.eval_eq_eval₂, ← MvPolynomial.eval₂_comp_left]
-              congr 1; funext i; fin_cases i <;> simp
+              have hcomp : (Polynomial.evalRingHom s).comp
+                  (aeval ![(1 : Polynomial ℂ), Polynomial.X]).toRingHom = eval ![1, s] := by
+                apply MvPolynomial.ringHom_ext
+                · intro c; simp
+                · intro i; fin_cases i <;> simp
+              exact congr_arg (fun f : MvPolynomial (Fin 2) ℂ →+* ℂ ↦ f g) hcomp
             have hagree : ∀ s : ℂ, s ≠ 0 →
                 q₁.eval s = (Polynomial.C c * Polynomial.X ^ dA).eval s := by
               intro s hs
               rw [hq1_eval, hg_eval]
-              have hscale : ![1, s, (0 : ℂ)] = s • ![s⁻¹, 1, 0] := by
-                ext i; fin_cases i <;> simp [hs]
-              rw [hscale, hA.eval_smul, ← hg_eval, hc_eq]
+              have hscale : eval ![1, s, (0 : ℂ)] A = s ^ dA * eval ![s⁻¹, 1, 0] A := by
+                rw [eval_eq', eval_eq', Finset.mul_sum]
+                refine Finset.sum_congr rfl fun e he ↦ ?_
+                have hdeg : e 0 + e 1 + e 2 = dA := by
+                  have h := hA (MvPolynomial.mem_support_iff.mp he)
+                  rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three] at h
+                  simpa using h
+                rw [Fin.prod_univ_three, Fin.prod_univ_three]
+                simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+                  Matrix.head_cons, Matrix.tail_cons, one_pow, one_mul, mul_one]
+                by_cases he2 : e 2 = 0
+                · rw [he2, pow_zero, mul_one, mul_one]
+                  have hsum : e 0 + e 1 = dA := by omega
+                  rw [← hsum, pow_add, inv_pow]
+                  field_simp [hs]
+                · rw [zero_pow he2, mul_zero, mul_zero, mul_zero]
+              rw [hscale, ← hg_eval, hc_eq]
               simp [mul_comm]
             have hpoly_eq : q₁ = Polynomial.C c * Polynomial.X ^ dA := by
               by_contra hne
               have hinf : (Set.univ \ ({(0 : ℂ)} ∪
                   ((q₁ - Polynomial.C c * Polynomial.X ^ dA).roots.toFinset : Set ℂ))).Infinite :=
-                Set.infinite_univ.diff ((Set.finite_singleton 0).union (Finset.finite_toSet _))
+                Set.infinite_univ.sdiff ((Set.finite_singleton 0).union (Finset.finite_toSet _))
               obtain ⟨s, hs⟩ := hinf.nonempty
               have hs0 : s ≠ 0 := fun h ↦ hs.2 (Or.inl h)
               have hr : (q₁ - Polynomial.C c * Polynomial.X ^ dA).eval s = 0 := by
@@ -255,12 +296,12 @@ theorem FmHom_irreducible {m : ℕ} (hm : 2 ≤ m) : Irreducible (FmHom m) := by
       have h1 : x₀ ^ m - y₀ ^ m = 0 := by
         have h := congr_arg (eval ![x₀, y₀]) hcoeff1
         simp only [map_mul, map_sub, map_pow, eval_X, Matrix.cons_val_zero,
-          Matrix.cons_val_one, Matrix.head_cons, hg0, zero_mul] at h
+          Matrix.cons_val_one, hg0, zero_mul] at h
         exact h.symm
       have h2 : x₀ ^ (m + 1) + 2 * y₀ ^ (m + 1) = 0 := by
         have h := congr_arg (eval ![x₀, y₀]) hcoeff0
         simp only [map_mul, map_add, map_pow, map_ofNat, eval_X, Matrix.cons_val_zero,
-          Matrix.cons_val_one, Matrix.head_cons, hg0, zero_mul] at h
+          Matrix.cons_val_one, hg0, zero_mul] at h
         exact h.symm
       have h00 := lemma_5_2_Fm_no_common_root_Linf hm x₀ y₀ h1 h2
       exact hne0.elim (fun h ↦ h h00.1) (fun h ↦ h h00.2)
@@ -273,14 +314,14 @@ theorem FmHom_irreducible {m : ℕ} (hm : 2 ≤ m) : Irreducible (FmHom m) := by
 
 /-- Degree-`≤ m` polynomial `p_m(x, y)` in `P_m = p_m + x r_m`. -/
 noncomputable def pmPoly (m : ℕ) (lam : ℝ) : MvPolynomial (Fin 2) ℝ :=
-  -((m : ℝ) * X 1 ^ (m - 1) - 2 * ((m + 1 : ℕ) : ℝ) * X 1 ^ m) +
+  -(C (m : ℝ) * X 1 ^ (m - 1) - C (2 * ((m + 1 : ℕ) : ℝ)) * X 1 ^ m) +
     C lam * (X 0 ^ (m - 1) * X 1 -
       C ((m : ℝ) / (2 * ((m + 1 : ℕ) : ℝ))) * X 0 ^ m -
       C ((m : ℝ) / (2 * ((m + 1 : ℕ) : ℝ))) * X 0 ^ (m - 1))
 
 /-- Degree-`≤ m` polynomial `q_m(x, y)` in `Q_m = q_m + y r_m`. -/
 noncomputable def qmPoly (m : ℕ) (lam : ℝ) : MvPolynomial (Fin 2) ℝ :=
-  ((m : ℝ) * X 0 ^ (m - 1) + ((m + 1 : ℕ) : ℝ) * X 0 ^ m) +
+  (C (m : ℝ) * X 0 ^ (m - 1) + C ((m + 1 : ℕ) : ℝ) * X 0 ^ m) +
     C lam * (C ((m : ℝ) / ((m + 1 : ℕ) : ℝ)) * X 0 ^ (m - 2) * X 1 ^ 2 -
       C (1 / 2 : ℝ) * X 0 ^ (m - 1) * X 1 -
       C ((m : ℝ) / (2 * ((m + 1 : ℕ) : ℝ))) * X 0 ^ (m - 2) * X 1)
@@ -311,7 +352,7 @@ lemma pmPoly_totalDegree {m : ℕ} (_hm : 2 ≤ m) (lam : ℝ) : (pmPoly m lam).
     · refine le_trans (totalDegree_sub _ _) (max_le ?_ ?_)
       · refine le_trans (totalDegree_mul _ _) ?_
         have h1 := totalDegree_X_pow_le' 0 (m - 1)
-        have h2 : (X 1 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 := totalDegree_X_le 1
+        have h2 : (X 1 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 := by simp
         omega
       · exact le_trans (totalDegree_C_mul_le _ _) (totalDegree_X_pow_le' 0 m)
     · exact le_trans (totalDegree_C_mul_le _ _)
@@ -328,31 +369,30 @@ lemma qmPoly_totalDegree {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) : (qmPoly m lam).t
     refine le_trans (totalDegree_sub _ _) (max_le ?_ ?_)
     · refine le_trans (totalDegree_sub _ _) (max_le ?_ ?_)
       · refine le_trans (totalDegree_mul _ _) ?_
-        have h1 :
-            (C ((m : ℝ) / ((m + 1 : ℕ) : ℝ)) * (X 0 : MvPolynomial (Fin 2) ℝ) ^ (m - 2)).totalDegree ≤
-              m - 2 :=
+        have h1 : (C ((m : ℝ) / ((m + 1 : ℕ) : ℝ)) *
+            (X 0 : MvPolynomial (Fin 2) ℝ) ^ (m - 2)).totalDegree ≤ m - 2 :=
           le_trans (totalDegree_C_mul_le _ _) (totalDegree_X_pow_le' 0 (m - 2))
         have h2 := totalDegree_X_pow_le' 1 2
         omega
       · refine le_trans (totalDegree_mul _ _) ?_
         have h1 : (C (1 / 2 : ℝ) * (X 0 : MvPolynomial (Fin 2) ℝ) ^ (m - 1)).totalDegree ≤ m - 1 :=
           le_trans (totalDegree_C_mul_le _ _) (totalDegree_X_pow_le' 0 (m - 1))
-        have h2 : (X 1 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 := totalDegree_X_le 1
+        have h2 : (X 1 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 := by simp
         omega
     · refine le_trans (totalDegree_mul _ _) ?_
-      have h1 :
-          (C ((m : ℝ) / (2 * ((m + 1 : ℕ) : ℝ))) *
-            (X 0 : MvPolynomial (Fin 2) ℝ) ^ (m - 2)).totalDegree ≤ m - 2 :=
+      have h1 : (C ((m : ℝ) / (2 * ((m + 1 : ℕ) : ℝ))) *
+          (X 0 : MvPolynomial (Fin 2) ℝ) ^ (m - 2)).totalDegree ≤ m - 2 :=
         le_trans (totalDegree_C_mul_le _ _) (totalDegree_X_pow_le' 0 (m - 2))
-      have h2 : (X 1 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 := totalDegree_X_le 1
+      have h2 : (X 1 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 := by simp
       omega
 
 lemma rmPoly_isHomogeneous {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
     (rmPoly m lam).IsHomogeneous m := by
   unfold rmPoly
-  rw [show m = (m - 1) + 1 by omega]
-  exact ((isHomogeneous_C _ lam).mul ((isHomogeneous_X ℝ (0 : Fin 2)).pow (m - 1))).mul
-    (isHomogeneous_X ℝ (1 : Fin 2))
+  have h1 : (C lam * (X (0 : Fin 2) : MvPolynomial (Fin 2) ℝ) ^ (m - 1)).IsHomogeneous (m - 1) := by
+    simpa [zero_add, one_mul] using
+      (isHomogeneous_C _ lam).mul ((isHomogeneous_X ℝ (0 : Fin 2)).pow (m - 1))
+  simpa [show m - 1 + 1 = m by omega] using h1.mul (isHomogeneous_X ℝ (1 : Fin 2))
 
 /-- The real homogeneous degree-`m` foliation `ℱ_m(λ)` of Section 5. -/
 noncomputable def foliationFm (m : ℕ) (hm : 2 ≤ m) (lam : ℝ) : HomogOneForm m where
@@ -383,7 +423,7 @@ private lemma homogenizeC_coeff_im_zero (d : ℕ) (f : MvPolynomial (Fin 2) ℝ)
     (e : Fin 3 →₀ ℕ) : ((homogenizeC d f).coeff e).im = 0 := by
   classical
   unfold homogenizeC
-  rw [MvPolynomial.coeff_sum]
+  rw [MvPolynomial.coeff_sum, Complex.im_sum]
   refine Finset.sum_eq_zero fun m _ ↦ ?_
   rw [MvPolynomial.coeff_monomial]
   split_ifs <;> simp
@@ -397,17 +437,17 @@ lemma foliationFm_isReal {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) : (foliationFm m h
     · simpa using hp (e - Finsupp.single i 1)
     · simp
   have hA : ∀ e, ((foliationFm m hm lam).A.coeff e).im = 0 := fun e ↦ by
-    simp only [foliationFm, AddMonoidAlgebra.coeff_add, Complex.add_im]
+    simp only [foliationFm, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Complex.add_im]
     rw [hXmul 2 _ (homogenizeC_coeff_im_zero m _) e,
         hXmul 1 _ (homogenizeC_coeff_im_zero m _) e, add_zero]
   have hB : ∀ e, ((foliationFm m hm lam).B.coeff e).im = 0 := fun e ↦ by
     simp only [foliationFm, AddMonoidAlgebra.coeff_neg, AddMonoidAlgebra.coeff_add,
-      Complex.neg_im, Complex.add_im]
+      Finsupp.neg_apply, Finsupp.add_apply, Complex.neg_im, Complex.add_im]
     rw [hXmul 2 _ (homogenizeC_coeff_im_zero m _) e,
         hXmul 0 _ (homogenizeC_coeff_im_zero m _) e]
     ring
   have hC : ∀ e, ((foliationFm m hm lam).C.coeff e).im = 0 := fun e ↦ by
-    simp only [foliationFm, AddMonoidAlgebra.coeff_sub, Complex.sub_im]
+    simp only [foliationFm, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, Complex.sub_im]
     rw [hXmul 1 _ (homogenizeC_coeff_im_zero m _) e,
         hXmul 0 _ (homogenizeC_coeff_im_zero m _) e, sub_zero]
   exact ⟨hA, hB, hC⟩
@@ -420,14 +460,16 @@ lemma foliationFm_eval_one {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) (x y : ℂ) :
   have hP : eval ![x, y, 1] (homogenizeC m (pmPoly m lam)) +
       x * eval ![x, y, 1] (homogenizeC m (rmPoly m lam)) = PmVec m (lam : ℂ) x y := by
     rw [eval_homogenizeC_one, eval_homogenizeC_one]
-    simp only [pmPoly, rmPoly, PmVec, fmDy, map_add, map_sub, map_neg, map_mul, map_pow,
-      eval₂_C, eval₂_X, eq_realCast, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+    simp only [pmPoly, rmPoly, PmVec, fmDy, eval₂_add, eval₂_sub, eval₂_neg, eval₂_mul,
+      eval₂_pow, eval₂_C, eval₂_X, Complex.coe_algebraMap,
+      Matrix.cons_val_zero, Matrix.cons_val_one]
     push_cast; ring
   have hQ : eval ![x, y, 1] (homogenizeC m (qmPoly m lam)) +
       y * eval ![x, y, 1] (homogenizeC m (rmPoly m lam)) = QmVec m (lam : ℂ) x y := by
     rw [eval_homogenizeC_one, eval_homogenizeC_one]
-    simp only [qmPoly, rmPoly, QmVec, fmDx, map_add, map_sub, map_mul, map_pow,
-      eval₂_C, eval₂_X, eq_realCast, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+    simp only [qmPoly, rmPoly, QmVec, fmDx, eval₂_add, eval₂_sub, eval₂_mul,
+      eval₂_pow, eval₂_C, eval₂_X, Complex.coe_algebraMap,
+      Matrix.cons_val_zero, Matrix.cons_val_one]
     push_cast; ring
   simp only [foliationFm, map_add, map_sub, map_neg, map_mul, eval_X,
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
@@ -450,9 +492,12 @@ lemma foliationFm_eval_Linf {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) (X0 Y0 : ℂ) :
     rw [homogenizeC_eq_of_isHomogeneous m (rmPoly m lam)
       (rmPoly_isHomogeneous hm lam).totalDegree_le
       (C (lam : ℂ) * X 0 ^ (m - 1) * X 1)
-      (by rw [show m = (m - 1) + 1 by omega]
-          exact ((isHomogeneous_C _ _).mul ((isHomogeneous_X ℂ 0).pow (m - 1))).mul
-            (isHomogeneous_X ℂ 1))
+      (by
+        have h1 : (C (lam : ℂ) * (X (0 : Fin 3) : MvPolynomial (Fin 3) ℂ) ^ (m - 1)).IsHomogeneous
+            (m - 1) := by
+          simpa [zero_add, one_mul] using
+            (isHomogeneous_C _ (lam : ℂ)).mul ((isHomogeneous_X ℂ (0 : Fin 3)).pow (m - 1))
+        simpa [show m - 1 + 1 = m by omega] using h1.mul (isHomogeneous_X ℂ (1 : Fin 3)))
       (fun x y ↦ by simp [rmPoly, map_mul, map_pow, eval₂_C, eval₂_X])]
     simp [map_mul, map_pow, eval_C, eval_X]
   simp only [foliationFm, map_add, map_neg, map_mul, eval_X,
@@ -486,20 +531,25 @@ lemma foliationFm_isSaturated {m : ℕ} (hm : 2 ≤ m) {lam : ℝ} (hlam : lam �
       ext e; rw [coeff_C]
       by_cases he : e = 0
       · subst he; simp
-      · simp only [he, ↓reduceIte]
+      · rw [if_neg (Ne.symm he)]
         by_contra hne'
         have hsum := hHhom hne'
         rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three] at hsum
         apply he; ext i; fin_cases i <;> simp <;> omega
     have hc0 : H.coeff 0 ≠ 0 := fun h0 ↦
       left_ne_zero_of_mul hAK_ne (by rw [hHC, h0, map_zero])
-    exact hnu (by rw [hHC]; exact isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0))
+    exact hnu (by rw [hHC]; exact (isUnit_iff_ne_zero.mpr hc0).map MvPolynomial.C)
   let h : MvPolynomial (Fin 2) ℂ :=
     aeval ![X (0 : Fin 2), X (1 : Fin 2), (1 : MvPolynomial (Fin 2) ℂ)] H
   have hh_eval : ∀ x y : ℂ, eval ![x, y] h = eval ![x, y, 1] H := by
     intro x y; dsimp only [h]
-    rw [← MvPolynomial.eval₂_comp_left]
-    congr 1; funext i; fin_cases i <;> simp
+    have hcomp : (eval ![x, y]).comp
+        (aeval ![X (0 : Fin 2), X (1 : Fin 2), (1 : MvPolynomial (Fin 2) ℂ)]).toRingHom =
+        eval ![x, y, 1] := by
+      apply MvPolynomial.ringHom_ext
+      · intro c; simp
+      · intro i; fin_cases i <;> simp
+    exact congr_arg (fun f : MvPolynomial (Fin 3) ℂ →+* ℂ ↦ f H) hcomp
   have h_root_sing : ∀ x y : ℂ, eval ![x, y] h = 0 →
       PmVec m (lam : ℂ) x y = 0 ∧ QmVec m (lam : ℂ) x y = 0 := by
     intro x y hxy
@@ -514,21 +564,24 @@ lemma foliationFm_isSaturated {m : ℕ} (hm : 2 ≤ m) {lam : ℝ} (hlam : lam �
   · let px : Polynomial ℂ := aeval ![Polynomial.X, (0 : Polynomial ℂ)] h
     have hpx_eval : ∀ x : ℂ, px.eval x = eval ![x, 0] h := by
       intro x; dsimp only [px]
-      rw [Polynomial.eval_eq_eval₂, ← MvPolynomial.eval₂_comp_left]
-      congr 1; funext i; fin_cases i <;> simp
+      have hcomp : (Polynomial.evalRingHom x).comp
+          (aeval ![Polynomial.X, (0 : Polynomial ℂ)]).toRingHom = eval ![x, 0] := by
+        apply MvPolynomial.ringHom_ext
+        · intro c; simp
+        · intro i; fin_cases i <;> simp
+      exact congr_arg (fun f : MvPolynomial (Fin 2) ℂ →+* ℂ ↦ f h) hcomp
     have hh_indep : ∀ x y : ℂ, eval ![x, y] h = px.eval x := by
       intro x y
       rw [hpx_eval, eval_eq', eval_eq']
       refine Finset.sum_congr rfl fun e he ↦ ?_
-      rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two,
-          Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
+      rw [Fin.prod_univ_two, Fin.prod_univ_two]
       simp [hy e he]
     by_cases hdeg : px.natDegree = 0
     · have hpxC : px = Polynomial.C (px.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hdeg
       have hHZ : H = C (px.coeff 0) * X 2 ^ d := by
         have hdiff : (H - C (px.coeff 0) * X 2 ^ d).IsHomogeneous d :=
           hHhom.sub (by
-            simpa [zero_add] using (isHomogeneous_C _ (px.coeff 0)).mul
+            simpa [zero_add, one_mul] using (isHomogeneous_C _ (px.coeff 0)).mul
               ((isHomogeneous_X ℂ 2).pow d))
         have h0 := eval_eq_zero_of_eval_one_eq_zero hdiff fun x y ↦ by
           rw [map_sub, ← hh_eval, hh_indep, hpxC, Polynomial.eval_C]; simp
@@ -546,19 +599,20 @@ lemma foliationFm_isSaturated {m : ℕ} (hm : 2 ≤ m) {lam : ℝ} (hlam : lam �
         (h_root_sing x₀ y (by rw [hh_indep]; exact hx₀)).1
       let py0 : Polynomial ℂ :=
         aeval ![Polynomial.C x₀, Polynomial.X]
-          (MvPolynomial.eval₂RingHom (algebraMap ℝ ℂ) ![X 0, X 1]
+          (MvPolynomial.eval₂Hom (algebraMap ℝ ℂ) ![X 0, X 1]
             (pmPoly m lam + X 0 * rmPoly m lam))
       have hpy0 : ∀ y : ℂ, py0.eval y = PmVec m (lam : ℂ) x₀ y := by
-        intro y; dsimp only [py0]
-        rw [Polynomial.eval_eq_eval₂, ← MvPolynomial.eval₂_comp_left]
-        simp [pmPoly, rmPoly, PmVec, fmDy, map_add, map_sub, map_neg, map_mul, map_pow]
-        ring
+        intro y; dsimp only [py0, pmPoly, rmPoly, PmVec, fmDy]
+        simp only [map_add, map_sub, map_neg, map_mul, map_pow, eval₂Hom_C, eval₂Hom_X',
+          aeval_C, aeval_X, Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_neg,
+          Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_C, Polynomial.eval_X,
+          Complex.coe_algebraMap, Matrix.cons_val_zero, Matrix.cons_val_one]
+        push_cast; ring
       have hpy0_eq : py0 = 0 := Polynomial.funext fun y ↦ by rw [hpy0, hall y, Polynomial.eval_zero]
       have hc_m : py0.coeff m = 2 * ((m + 1 : ℕ) : ℂ) := by
         dsimp only [py0, pmPoly, rmPoly]
-        simp only [map_add, map_sub, map_neg, map_mul, map_pow, eval₂RingHom_apply, eval₂_C,
-          eval₂_X, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-          eq_realCast]
+        simp only [map_add, map_sub, map_neg, map_mul, map_pow, eval₂Hom_C, eval₂Hom_X',
+          aeval_C, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one, Complex.coe_algebraMap]
         have hne1 : m - 1 ≠ m := by omega
         have hne2 : 1 ≠ m := by omega
         have hne3 : 0 ≠ m := by omega
@@ -573,7 +627,9 @@ lemma foliationFm_isSaturated {m : ℕ} (hm : 2 ≤ m) {lam : ℝ} (hlam : lam �
     obtain ⟨e₀, he₀, he₀1⟩ := hy
     let k : ℕ := (h.support.image (fun e ↦ e 1)).max' ⟨e₀ 1, Finset.mem_image.mpr ⟨e₀, he₀, rfl⟩⟩
     have hk_pos : 1 ≤ k := by
-      have hle : e₀ 1 ≤ k := Finset.le_max' _ _ (Finset.mem_image.mpr ⟨e₀, he₀, rfl⟩)
+      have hle : e₀ 1 ≤ k :=
+        Finset.le_max' (h.support.image (fun e ↦ e 1)) (e₀ 1)
+          (Finset.mem_image.mpr ⟨e₀, he₀, rfl⟩)
       omega
     let leadX : Polynomial ℂ :=
       ∑ e ∈ h.support.filter (fun e ↦ e 1 = k), Polynomial.C (h.coeff e) * Polynomial.X ^ (e 0)
@@ -605,14 +661,14 @@ lemma foliationFm_isSaturated {m : ℕ} (hm : 2 ≤ m) {lam : ℝ} (hlam : lam �
       simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X,
         Polynomial.eval_C, Polynomial.eval_smul, smul_eq_mul]
       have hx1 : x ^ (m - 1) = x ^ (m - 2) * x := by
-        rw [← pow_succ', show m - 2 + 1 = m - 1 by omega]
+        rw [← pow_succ, show m - 2 + 1 = m - 1 by omega]
       rw [hx1]; ring
     have hqmY0_ne : qmY0 ≠ 0 := by
       intro h0
       have hc := congr_arg (fun p : Polynomial ℂ ↦ p.coeff m) h0
       rw [Polynomial.coeff_zero] at hc
-      have hm1 : m - 1 ≠ m := by omega
-      have hm2 : m - 2 ≠ m := by omega
+      have hm1 : m ≠ m - 1 := by omega
+      have hm2 : m ≠ m - 2 := by omega
       simp only [qmY0, Polynomial.coeff_add, Polynomial.coeff_smul, Polynomial.coeff_C_mul,
         Polynomial.coeff_X_pow, smul_eq_mul, ↓reduceIte, hm1, hm2, mul_one, mul_zero,
         add_zero, zero_add] at hc
@@ -623,21 +679,21 @@ lemma foliationFm_isSaturated {m : ℕ} (hm : 2 ≤ m) {lam : ℝ} (hlam : lam �
     have hgmP_eval : ∀ t : ℂ, gmP.eval t = gmPoly m (lam : ℂ) t := by
       intro t; dsimp only [gmP, gmPoly]
       simp only [Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_pow,
-        Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_smul, Polynomial.eval_one, smul_eq_mul]
+        Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_smul, Polynomial.eval_one]
       ring
     have hgmP_ne : gmP ≠ 0 := by
       intro h0
       have h1 := congr_arg (Polynomial.eval (0 : ℂ)) h0
       rw [hgmP_eval] at h1
       simp [gmPoly, zero_pow (by omega : m + 1 ≠ 0)] at h1
-      exact (Nat.cast_ne_zero.mpr (by omega) : ((m + 1 : ℕ) : ℂ) ≠ 0) (by linear_combination h1 / 2)
+      exact (Nat.cast_ne_zero.mpr (by omega) : ((m + 1 : ℕ) : ℂ) ≠ 0) (by push_cast; exact h1)
     let badX : Set ℂ :=
       (leadX.roots.toFinset : Set ℂ) ∪ {0, -(m : ℂ) / ((m + 1 : ℕ) : ℂ)} ∪
       (qmY0.roots.toFinset : Set ℂ) ∪ (xParam m '' (gmP.roots.toFinset : Set ℂ))
     have hbad_fin : badX.Finite :=
       (((Finset.finite_toSet _).union (Set.Finite.insert _ (Set.finite_singleton _))).union
         (Finset.finite_toSet _)).union ((Finset.finite_toSet _).image _)
-    obtain ⟨x₀, hx₀⟩ := (Set.infinite_univ.diff hbad_fin).nonempty
+    obtain ⟨x₀, hx₀⟩ := (Set.infinite_univ.sdiff hbad_fin).nonempty
     have hlead_x₀ : leadX.eval x₀ ≠ 0 := fun h0 ↦
       hx₀.2 (Or.inl (Or.inl (Or.inl (Multiset.mem_toFinset.mpr
         ((Polynomial.mem_roots hlead_ne).mpr h0)))))
@@ -649,27 +705,31 @@ lemma foliationFm_isSaturated {m : ℕ} (hm : 2 ≤ m) {lam : ℝ} (hlam : lam �
     let py : Polynomial ℂ := aeval ![Polynomial.C x₀, Polynomial.X] h
     have hpy_eval : ∀ y : ℂ, py.eval y = eval ![x₀, y] h := by
       intro y; dsimp only [py]
-      rw [Polynomial.eval_eq_eval₂, ← MvPolynomial.eval₂_comp_left]
-      congr 1; funext i; fin_cases i <;> simp
+      have hcomp : (Polynomial.evalRingHom y).comp
+          (aeval ![Polynomial.C x₀, Polynomial.X]).toRingHom = eval ![x₀, y] := by
+        apply MvPolynomial.ringHom_ext
+        · intro c; simp
+        · intro i; fin_cases i <;> simp
+      exact congr_arg (fun f : MvPolynomial (Fin 2) ℂ →+* ℂ ↦ f h) hcomp
     have hpy_coeff_k : py.coeff k = leadX.eval x₀ := by
       dsimp only [py, leadX]
-      rw [aeval_def, eval₂_eq', Polynomial.finsetSum_coeff, Polynomial.eval_finset_sum]
+      rw [aeval_def, eval₂_eq', Polynomial.finsetSum_coeff, Polynomial.eval_finsetSum]
       rw [← Finset.sum_filter_add_sum_filter_not h.support (fun e ↦ e 1 = k)]
       have hzero : ∑ e ∈ h.support.filter (fun e ↦ ¬ e 1 = k),
-          (Polynomial.C (h.coeff e) *
-            e.prod (fun i n ↦ (![Polynomial.C x₀, Polynomial.X] i) ^ n)).coeff k = 0 := by
+          ((algebraMap ℂ (Polynomial ℂ)) (h.coeff e) *
+            ∏ i : Fin 2, (![Polynomial.C x₀, Polynomial.X] i) ^ e i).coeff k = 0 := by
         refine Finset.sum_eq_zero fun e he ↦ ?_
         rw [Finset.mem_filter] at he
-        rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
-        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
+        rw [Fin.prod_univ_two]
+        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Polynomial.algebraMap_eq,
           ← Polynomial.C_pow, ← mul_assoc, ← Polynomial.C_mul,
           Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-        simp [he.2]
+        rw [if_neg (Ne.symm he.2), mul_zero]
       rw [hzero, add_zero]
       refine Finset.sum_congr rfl fun e he ↦ ?_
       rw [Finset.mem_filter] at he
-      rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, he.2,
+      rw [Fin.prod_univ_two]
+      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, he.2, Polynomial.algebraMap_eq,
         ← Polynomial.C_pow, ← mul_assoc, ← Polynomial.C_mul,
         Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ↓reduceIte, mul_one,
         Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
@@ -719,8 +779,7 @@ lemma foliationFm_isSaturated {m : ℕ} (hm : 2 ≤ m) {lam : ℝ} (hlam : lam �
             have hyt0 : y₀ = 0 := by rw [hyt]; simp [yParam]
             have hQ0 : QmVec m (lam : ℂ) (-1) 0 = -((-1 : ℂ) ^ (m - 1)) := by
               unfold QmVec fmDx
-              rw [zero_pow (by omega : m ≠ 0), mul_zero, add_zero,
-                pow_succ (-1 : ℂ) (m - 1), show m - 1 + 1 = m by omega]
+              rw [pow_succ (-1 : ℂ) (m - 1), show m - 1 + 1 = m by omega]
               ring
             rw [hxt0, hyt0, hQ0] at hPQ
             exact absurd hPQ.2 (neg_ne_zero.mpr (pow_ne_zero _ (by norm_num)))
@@ -733,7 +792,8 @@ lemma foliationFm_isSaturated {m : ℕ} (hm : 2 ≤ m) {lam : ℝ} (hlam : lam �
             exact (mul_eq_zero.mp hprod).resolve_left
               (mul_ne_zero (mul_ne_zero h1 hy_ne) h2)
         have ht_mem : t ∈ gmP.roots.toFinset :=
-          Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hgmP_ne).mpr (by rw [hgmP_eval]; exact hgm0))
+          Multiset.mem_toFinset.mpr
+            ((Polynomial.mem_roots hgmP_ne).mpr (by rw [Polynomial.IsRoot, hgmP_eval]; exact hgm0))
         exact hx₀.2 (Or.inr ⟨t, ht_mem, hxt.symm⟩)
 
 private lemma FmHom_eval_one (m : ℕ) (x y : ℂ) :
@@ -751,26 +811,23 @@ private lemma FmHom_pderiv_eval_one {m : ℕ} (hm : 2 ≤ m) (x y : ℂ) :
       (m : MvPolynomial (Fin 3) ℂ) * X 2 * X 0 ^ (m - 1) +
       ((m + 1 : ℕ) : MvPolynomial (Fin 3) ℂ) * X 0 ^ m := by
     unfold FmHom
-    have h2C : (2 : MvPolynomial (Fin 3) ℂ) = C 2 := by simp
-    rw [h2C]
+    rw [show (2 : MvPolynomial (Fin 3) ℂ) = C 2 from rfl]
     simp only [map_add, map_sub, pderiv_mul, pderiv_pow, pderiv_C, pderiv_X,
-      Pi.single_apply, ↓reduceIte, zero_ne_one, (by decide : (2 : Fin 3) ≠ 0),
+      Pi.single_apply, ↓reduceIte, (by decide : (2 : Fin 3) ≠ 0),
       (by decide : (1 : Fin 3) ≠ 0), Nat.add_sub_cancel]
     push_cast; ring
   have h1 : pderiv (1 : Fin 3) (FmHom m) =
       -(m : MvPolynomial (Fin 3) ℂ) * X 2 * X 1 ^ (m - 1) +
       2 * ((m + 1 : ℕ) : MvPolynomial (Fin 3) ℂ) * X 1 ^ m := by
     unfold FmHom
-    have h2C : (2 : MvPolynomial (Fin 3) ℂ) = C 2 := by simp
-    rw [h2C]
+    rw [show (2 : MvPolynomial (Fin 3) ℂ) = C 2 from rfl]
     simp only [map_add, map_sub, pderiv_mul, pderiv_pow, pderiv_C, pderiv_X,
-      Pi.single_apply, ↓reduceIte, one_ne_zero, (by decide : (2 : Fin 3) ≠ 1),
+      Pi.single_apply, ↓reduceIte, (by decide : (2 : Fin 3) ≠ 1),
       (by decide : (0 : Fin 3) ≠ 1), Nat.add_sub_cancel]
     push_cast; ring
   have h2 : pderiv (2 : Fin 3) (FmHom m) = X 0 ^ m - X 1 ^ m := by
     unfold FmHom
-    have h2C : (2 : MvPolynomial (Fin 3) ℂ) = C 2 := by simp
-    rw [h2C]
+    rw [show (2 : MvPolynomial (Fin 3) ℂ) = C 2 from rfl]
     simp only [map_add, map_sub, pderiv_mul, pderiv_pow, pderiv_C, pderiv_X,
       Pi.single_apply, ↓reduceIte, (by decide : (0 : Fin 3) ≠ 2),
       (by decide : (1 : Fin 3) ≠ 2)]
@@ -778,8 +835,7 @@ private lemma FmHom_pderiv_eval_one {m : ℕ} (hm : 2 ≤ m) (x y : ℂ) :
   refine ⟨?_, ?_, ?_⟩
   · rw [h0]
     simp only [fmDx, map_add, map_mul, map_pow, map_natCast, eval_X,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-      Matrix.tail_cons]
+      Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
     ring
   · rw [h1]
     simp only [fmDy, map_add, map_neg, map_mul, map_pow, map_natCast, map_ofNat, eval_X,
@@ -787,8 +843,7 @@ private lemma FmHom_pderiv_eval_one {m : ℕ} (hm : 2 ≤ m) (x y : ℂ) :
       Matrix.tail_cons]
     ring
   · rw [h2]
-    simp only [map_sub, map_pow, eval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.head_cons]
+    simp only [map_sub, map_pow, eval_X, Matrix.cons_val_zero, Matrix.cons_val_one]
 
 /-- **Lemma 5.3 (Projective Curve Invariance)**: `FmHom m` is invariant under `foliationFm m lam`. -/
 theorem foliationFm_invariant_FmHom {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
@@ -805,9 +860,9 @@ theorem foliationFm_invariant_FmHom {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
     have h1 : (C (lam * ((m + 1 : ℕ) : ℝ)) * (X 0 : MvPolynomial (Fin 2) ℝ) ^ (m - 2)).totalDegree ≤
         m - 2 := le_trans (totalDegree_C_mul_le _ _) (totalDegree_X_pow_le' 0 (m - 2))
     have h2 : (X 0 + C ((m : ℝ) / ((m + 1 : ℕ) : ℝ)) : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 :=
-      le_trans (totalDegree_add _ _) (max_le (by simpa using totalDegree_X_pow_le' 0 1) (by simp))
+      le_trans (totalDegree_add _ _) (max_le (by simp) (by simp))
     have h3 : (X 1 - C ((m : ℝ) / (2 * ((m + 1 : ℕ) : ℝ))) : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 :=
-      le_trans (totalDegree_sub _ _) (max_le (by simpa using totalDegree_X_pow_le' 1 1) (by simp))
+      le_trans (totalDegree_sub _ _) (max_le (by simp) (by simp))
     refine le_trans (totalDegree_mul _ _) ?_
     refine le_trans (add_le_add (le_trans (totalDegree_mul _ _) (add_le_add h1 h2)) h3) ?_
     omega
@@ -826,8 +881,8 @@ theorem foliationFm_invariant_FmHom {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
   have hk1_deg : k1Poly.totalDegree ≤ m := by
     unfold k1Poly
     refine le_trans (totalDegree_add _ _) (max_le ?_ ?_)
-    · rw [neg_mul]
-      exact le_trans (totalDegree_neg _) (le_trans (totalDegree_C_mul_le _ _) (pmPoly_totalDegree hm lam))
+    · rw [neg_mul, totalDegree_neg]
+      exact le_trans (totalDegree_C_mul_le _ _) (pmPoly_totalDegree hm lam)
     · refine le_trans (totalDegree_mul _ _) ?_
       have h1 : (C (lam * ((m + 1 : ℕ) : ℝ)) * (X 0 : MvPolynomial (Fin 2) ℝ) ^ (m - 1)).totalDegree ≤
           m - 1 := le_trans (totalDegree_C_mul_le _ _) (totalDegree_X_pow_le' 0 (m - 1))
@@ -836,30 +891,30 @@ theorem foliationFm_invariant_FmHom {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
           C ((m : ℝ) ^ 2 / (2 * ((m + 1 : ℕ) : ℝ) ^ 2)) : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 :=
         le_trans (totalDegree_sub _ _) (max_le
           (le_trans (totalDegree_sub _ _) (max_le
-            (le_trans (totalDegree_C_mul_le _ _) (by simpa using totalDegree_X_pow_le' 1 1))
-            (le_trans (totalDegree_C_mul_le _ _) (by simpa using totalDegree_X_pow_le' 0 1))))
+            (le_trans (totalDegree_C_mul_le _ _) (by simp))
+            (le_trans (totalDegree_C_mul_le _ _) (by simp))))
           (by simp))
       omega
   have hk2_deg : k2Poly.totalDegree ≤ m := by
     unfold k2Poly
     refine le_trans (totalDegree_add _ _) (max_le ?_ ?_)
-    · rw [neg_mul]
-      exact le_trans (totalDegree_neg _) (le_trans (totalDegree_C_mul_le _ _) (qmPoly_totalDegree hm lam))
+    · rw [neg_mul, totalDegree_neg]
+      exact le_trans (totalDegree_C_mul_le _ _) (qmPoly_totalDegree hm lam)
     · refine le_trans (totalDegree_mul _ _) ?_
       have h1 : (C (lam * ((m + 1 : ℕ) : ℝ)) * (X 0 : MvPolynomial (Fin 2) ℝ) ^ (m - 2) *
           (X 1 : MvPolynomial (Fin 2) ℝ)).totalDegree ≤ m - 1 := by
         refine le_trans (totalDegree_mul _ _) ?_
         have ha : (C (lam * ((m + 1 : ℕ) : ℝ)) * (X 0 : MvPolynomial (Fin 2) ℝ) ^ (m - 2)).totalDegree ≤
             m - 2 := le_trans (totalDegree_C_mul_le _ _) (totalDegree_X_pow_le' 0 (m - 2))
-        have hb : (X 1 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 := by simpa using totalDegree_X_pow_le' 1 1
+        have hb : (X 1 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 := by simp
         omega
       have h2 : (C ((m : ℝ) / ((m + 1 : ℕ) : ℝ)) * X 1 -
           C ((m : ℝ) / (2 * ((m + 1 : ℕ) : ℝ))) * X 0 -
           C ((m : ℝ) ^ 2 / (2 * ((m + 1 : ℕ) : ℝ) ^ 2)) : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 :=
         le_trans (totalDegree_sub _ _) (max_le
           (le_trans (totalDegree_sub _ _) (max_le
-            (le_trans (totalDegree_C_mul_le _ _) (by simpa using totalDegree_X_pow_le' 1 1))
-            (le_trans (totalDegree_C_mul_le _ _) (by simpa using totalDegree_X_pow_le' 0 1))))
+            (le_trans (totalDegree_C_mul_le _ _) (by simp))
+            (le_trans (totalDegree_C_mul_le _ _) (by simp))))
           (by simp))
       omega
   have hk1_eval : ∀ x y : ℂ, eval ![x, y, 1] (homogenizeC m k1Poly) =
@@ -914,12 +969,15 @@ theorem foliationFm_invariant_FmHom {m : ℕ} (hm : 2 ≤ m) (lam : ℝ) :
     intro K hK
     rw [show 2 * m + 1 = m + (m + 1) by omega]
     exact (isHomogeneous_homogenizeC m K hK).mul hFhom
-  have hp0_hom : (pderiv (0 : Fin 3) F).IsHomogeneous m :=
-    Nat.add_sub_cancel m 1 ▸ hFhom.pderiv 0
-  have hp1_hom : (pderiv (1 : Fin 3) F).IsHomogeneous m :=
-    Nat.add_sub_cancel m 1 ▸ hFhom.pderiv 1
-  have hp2_hom : (pderiv (2 : Fin 3) F).IsHomogeneous m :=
-    Nat.add_sub_cancel m 1 ▸ hFhom.pderiv 2
+  have hp0_hom : (pderiv (0 : Fin 3) F).IsHomogeneous m := by
+    have := MvPolynomial.IsHomogeneous.pderiv (i := (0 : Fin 3)) hFhom
+    simpa [Nat.add_sub_cancel] using this
+  have hp1_hom : (pderiv (1 : Fin 3) F).IsHomogeneous m := by
+    have := MvPolynomial.IsHomogeneous.pderiv (i := (1 : Fin 3)) hFhom
+    simpa [Nat.add_sub_cancel] using this
+  have hp2_hom : (pderiv (2 : Fin 3) F).IsHomogeneous m := by
+    have := MvPolynomial.IsHomogeneous.pderiv (i := (2 : Fin 3)) hFhom
+    simpa [Nat.add_sub_cancel] using this
   refine ⟨⟨homogenizeC m k1Poly, ?_⟩, ⟨homogenizeC m k2Poly, ?_⟩, ⟨homogenizeC m kmPoly, ?_⟩⟩
   · rw [mul_comm F]
     have hD : (ω.B * pderiv 2 F - ω.C * pderiv 1 F - homogenizeC m k1Poly * F).IsHomogeneous
@@ -993,7 +1051,8 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
       ∀ t : ℂ, 1 + 2 * t ^ (m + 1) ≠ 0 → gmPoly m (lam : ℂ) t = 0 →
         KmTilde m (xParam m t) (yParam m t) ≠ 0 ∧
         (∀ q : ℚ, 0 ≤ q →
-          divYm m (xParam m t) (yParam m t) / KmTilde m (xParam m t) (yParam m t) - 1 ≠ (q : ℂ)) := by
+          divYm m (xParam m t) (yParam m t) /
+            KmTilde m (xParam m t) (yParam m t) - 1 ≠ (q : ℂ)) := by
   let S : Polynomial ℂ := 1 + 2 • Polynomial.X ^ (m + 1)
   let Xn : Polynomial ℂ := Polynomial.X ^ m - 1
   let Dpoly : Polynomial ℂ :=
@@ -1010,8 +1069,7 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
     have hc : S.coeff (m + 1) = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
     simp only [S, Polynomial.coeff_add, Polynomial.coeff_one, Polynomial.coeff_smul,
       Polynomial.coeff_X_pow, ↓reduceIte] at hc
-    have hm0 : (m + 1 : ℕ) ≠ 0 := by omega
-    simp [hm0] at hc
+    simp at hc
   obtain ⟨ω, hω⟩ := IsAlgClosed.exists_root S hS_deg
   have hSω : S.eval ω = 0 := hω
   have hω_eq : 2 * ω ^ (m + 1) + 1 = 0 := by
@@ -1237,6 +1295,7 @@ theorem exists_good_lam_smooth_nondicritical {m : ℕ} (hm : 2 ≤ m) :
     exact (mul_eq_zero.mp h2).resolve_left (pow_ne_zero _ hx_ne)
   exact hlam_notE (Or.inr (Set.mem_iUnion.mpr ⟨q, t, by
     simp only [badT_q, hq, ↓reduceDIte]
-    exact Multiset.mem_toFinset.mpr ((Polynomial.mem_roots (hPq_ne q hq)).mpr hPq_t), hlam_eq.symm⟩))
+    exact Multiset.mem_toFinset.mpr
+      ((Polynomial.mem_roots (hPq_ne q hq)).mpr hPq_t), hlam_eq.symm⟩))
 
 end LogarithmicRigidity
