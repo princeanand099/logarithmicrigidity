@@ -160,7 +160,7 @@ lemma shiftX1_mul {d₁ d₂ : ℕ} (ζ : ℂ) (f g : MvPowerSeries (Fin 2) ℂ)
         have hsum0 : (∑ x ∈ Finset.range (a + d₁ + 1),
             coeff (Finsupp.single 0 a + Finsupp.single 1 x) f * (if c = x then 1 else 0)) = 0 :=
           Finset.sum_eq_zero fun x hx ↦ by rw [Finset.mem_range] at hx; simp [show c ≠ x by omega]
-        rw [hz, hsum0, zero_mul]
+        rw [hz, hsum0, zero_mul, zero_mul]
     · have hk_ge : n + (d₁ + d₂) < k := by omega
       have hL0 : ∑ x ∈ Finset.range (n + (d₁ + d₂) + 1),
           coeff (Finsupp.single 0 n + Finsupp.single 1 x) (f * g) * (if k = x then 1 else 0) = 0 :=
@@ -292,7 +292,8 @@ lemma psDeriv1_shiftX1 (ζ : ℂ) (d : ℕ) (f : MvPowerSeries (Fin 2) ℂ)
       · have hzero : (∑ x ∈ Finset.range (e 0 + d + 1),
             coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 x) f *
               (if k + 1 = x then 1 else 0)) = 0 :=
-          Finset.sum_eq_zero fun x hx ↦ by rw [Finset.mem_range] at hx; simp [show k + 1 ≠ x by omega]
+          Finset.sum_eq_zero fun x hx ↦ by
+            rw [Finset.mem_range] at hx; simp [show k + 1 ≠ x by omega]
         rw [hzero, zero_mul]
         have hlt : ((Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single 1 k + Finsupp.single 1 1 :
               Fin 2 →₀ ℕ) 0) + d <
@@ -303,7 +304,8 @@ lemma psDeriv1_shiftX1 (ζ : ℂ) (d : ℕ) (f : MvPowerSeries (Fin 2) ℂ)
     · have hL0 : (∑ x ∈ Finset.range (e 0 + d + 1),
           coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 x) f *
             (if k + 1 = x then 1 else 0)) = 0 :=
-        Finset.sum_eq_zero fun x hx ↦ by rw [Finset.mem_range] at hx; simp [show k + 1 ≠ x by omega]
+        Finset.sum_eq_zero fun x hx ↦ by
+          rw [Finset.mem_range] at hx; simp [show k + 1 ≠ x by omega]
       have hR0 : (∑ x ∈ Finset.range (e 0 + d + 1),
           ((((Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single 1 x : Fin 2 →₀ ℕ) 1) + 1 : ℕ) : ℂ) *
             coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 x + Finsupp.single 1 1) f *
@@ -622,7 +624,7 @@ lemma blow_subst_shiftX1_eq (g : MvPowerSeries (Fin 2) ℂ) (ν : ℕ)
           refine ⟨⟨d 0 + d 1 - ν, d 1⟩, Finset.mem_sigma.mpr ⟨Finset.mem_range.mpr
             (by dsimp only; simp only [totalDeg] at hd_ge; omega),
             Finset.mem_range.mpr (by dsimp only; simp only [totalDeg] at hd_ge; omega)⟩, ?_⟩
-          ext i; fin_cases i <;> (simp only [totalDeg] at hd_ge; simp; omega)
+          ext i; fin_cases i <;> (simp only [totalDeg] at hd_ge; simp; try omega)
         rw [finsum_eq_sum_of_support_subset _ hsupp, Finset.sum_image]
         · rw [Finset.sum_sigma']
           refine Finset.sum_congr rfl fun p hp ↦ ?_
@@ -640,7 +642,7 @@ lemma blow_subst_shiftX1_eq (g : MvPowerSeries (Fin 2) ℂ) (ν : ℕ)
             show p.1 + ν ≤ n by omega, smul_eq_mul]
           have hsub_n : Finsupp.single (0 : Fin 2) n - Finsupp.single 0 (p.1 + ν) =
               Finsupp.single 0 (n - ν - p.1) := by
-            ext i; fin_cases i <;> (simp; omega)
+            ext i; fin_cases i <;> (simp; try omega)
           rw [hsub_n]
         · intro p₁ hp₁ p₂ hp₂ hEq
           rcases p₁ with ⟨a₁, b₁⟩
