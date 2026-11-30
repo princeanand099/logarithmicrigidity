@@ -796,11 +796,13 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
     match j with
     | 0 =>
       simp only [Ψ, Matrix.cons_val_zero]
-      rw [← substAlgHom_apply hsubΦ, map_sub, substAlgHom_X, substAlgHom_apply hsubΦ, hΦ_fixed0]
+      rw [← substAlgHom_apply (R := ℂ) hsubΦ, map_sub, substAlgHom_X,
+        substAlgHom_apply (R := ℂ) hsubΦ, hΦ_fixed0]
       ring
     | 1 =>
       simp only [Ψ, Matrix.cons_val_one, Matrix.cons_val_zero]
-      rw [← substAlgHom_apply hsubΦ, map_sub, substAlgHom_X, substAlgHom_apply hsubΦ, hΦ_fixed1]
+      rw [← substAlgHom_apply (R := ℂ) hsubΦ, map_sub, substAlgHom_X,
+        substAlgHom_apply (R := ℂ) hsubΦ, hΦ_fixed1]
       ring
   have hΨΦ : ∀ j, subst Ψ (Φ j) = X j := by
     have hind : ∀ d j e, totalDeg e ≤ d → coeff e (subst Ψ (Φ j)) = coeff e (X j) := by
@@ -822,7 +824,8 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
         | 0 =>
           have hstep : subst Ψ (Φ 0) = (X 0 - φ) + subst (fun s ↦ subst Ψ (Φ s)) φ := by
             conv_lhs => rw [hΦ_fixed0]
-            rw [← substAlgHom_apply hsubΨ, map_add, substAlgHom_X, substAlgHom_apply hsubΨ, hcomp]
+            rw [← substAlgHom_apply (R := ℂ) hsubΨ, map_add, substAlgHom_X,
+              substAlgHom_apply (R := ℂ) hsubΨ, hcomp]
             rfl
           rw [hstep, map_add, map_sub]
           have hφ_eq := coeff_subst_both_order_ge_two hφ hcomp0
@@ -832,7 +835,8 @@ theorem exists_rectifying_equiv (φ ψ : MvPowerSeries (Fin 2) ℂ)
         | 1 =>
           have hstep : subst Ψ (Φ 1) = (X 1 - ψ) + subst (fun s ↦ subst Ψ (Φ s)) ψ := by
             conv_lhs => rw [hΦ_fixed1]
-            rw [← substAlgHom_apply hsubΨ, map_add, substAlgHom_X, substAlgHom_apply hsubΨ, hcomp]
+            rw [← substAlgHom_apply (R := ℂ) hsubΨ, map_add, substAlgHom_X,
+              substAlgHom_apply (R := ℂ) hsubΨ, hcomp]
             rfl
           rw [hstep, map_add, map_sub]
           have hψ_eq := coeff_subst_both_order_ge_two hψ hcomp0
