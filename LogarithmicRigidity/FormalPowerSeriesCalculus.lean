@@ -32,6 +32,11 @@ lemma coeff_psDeriv (i : Fin 2) (p : MvPowerSeries (Fin 2) ℂ) (n : Fin 2 →�
     coeff n (psDeriv i p) = ((n i + 1 : ℕ) : ℂ) * coeff (n + Finsupp.single i 1) p :=
   rfl
 
+lemma coeff_X_eq (i : Fin 2) (e : Fin 2 →₀ ℕ) :
+    coeff e (X i : MvPowerSeries (Fin 2) ℂ) = if e = Finsupp.single i 1 then 1 else 0 := by
+  rw [← pow_one (X i : MvPowerSeries (Fin 2) ℂ), X_pow_eq, coeff_monomial]
+  simp only [eq_comm]
+
 @[simp]
 lemma psDeriv_zero (i : Fin 2) : psDeriv i 0 = 0 := by
   ext n
@@ -74,7 +79,7 @@ lemma psDeriv_C_mul (i : Fin 2) (c : ℂ) (p : MvPowerSeries (Fin 2) ℂ) :
 lemma psDeriv_X (i j : Fin 2) :
     psDeriv i (X j) = if i = j then 1 else 0 := by
   ext n
-  rw [coeff_psDeriv, coeff_X']
+  rw [coeff_psDeriv, coeff_X_eq]
   by_cases hij : i = j
   · subst hij
     simp only [↓reduceIte, coeff_one]
@@ -107,16 +112,16 @@ lemma psDeriv_mul (i : Fin 2) (p q : MvPowerSeries (Fin 2) ℂ) :
   ext n
   rw [coeff_psDeriv, map_add, coeff_mul, coeff_mul, coeff_mul, Finset.mul_sum]
   have hsplit :
-      ∑ x ∈ Finset.antidiagonal (n + Finsupp.single i 1),
+      ∑ x ∈ Finset.HasAntidiagonal.antidiagonal (n + Finsupp.single i 1),
         ((n i + 1 : ℕ) : ℂ) * (coeff x.1 p * coeff x.2 q) =
-      (∑ x ∈ Finset.antidiagonal (n + Finsupp.single i 1),
+      (∑ x ∈ Finset.HasAntidiagonal.antidiagonal (n + Finsupp.single i 1),
         ((x.1 i : ℕ) : ℂ) * (coeff x.1 p * coeff x.2 q)) +
-      (∑ x ∈ Finset.antidiagonal (n + Finsupp.single i 1),
+      (∑ x ∈ Finset.HasAntidiagonal.antidiagonal (n + Finsupp.single i 1),
         ((x.2 i : ℕ) : ℂ) * (coeff x.1 p * coeff x.2 q)) := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl ?_
     intro x hx
-    rw [Finset.mem_antidiagonal] at hx
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
     have hdeg : x.1 i + x.2 i = n i + 1 := by
       have h := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f i) hx
       simpa using h
@@ -133,14 +138,14 @@ lemma psDeriv_mul (i : Fin 2) (p q : MvPowerSeries (Fin 2) ℂ) :
       (fun x ↦ (x.1 - Finsupp.single i 1, x.2))
       ?_ ?_ ?_ ?_ ?_
     · intro x hx
-      rw [Finset.mem_filter, Finset.mem_antidiagonal]
-      rw [Finset.mem_antidiagonal] at hx
+      rw [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal]
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
       refine ⟨?_, by simp⟩
       calc (x.1 + Finsupp.single i 1) + x.2 = (x.1 + x.2) + Finsupp.single i 1 := by abel
         _ = n + Finsupp.single i 1 := by rw [hx]
     · intro x hx
-      rw [Finset.mem_filter, Finset.mem_antidiagonal] at hx
-      rw [Finset.mem_antidiagonal]
+      rw [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal] at hx
+      rw [Finset.HasAntidiagonal.mem_antidiagonal]
       ext j
       have hj := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f j) hx.1
       by_cases hji : j = i
@@ -166,14 +171,14 @@ lemma psDeriv_mul (i : Fin 2) (p q : MvPowerSeries (Fin 2) ℂ) :
       (fun x ↦ (x.1, x.2 - Finsupp.single i 1))
       ?_ ?_ ?_ ?_ ?_
     · intro x hx
-      rw [Finset.mem_filter, Finset.mem_antidiagonal]
-      rw [Finset.mem_antidiagonal] at hx
+      rw [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal]
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
       refine ⟨?_, by simp⟩
       calc x.1 + (x.2 + Finsupp.single i 1) = (x.1 + x.2) + Finsupp.single i 1 := by abel
         _ = n + Finsupp.single i 1 := by rw [hx]
     · intro x hx
-      rw [Finset.mem_filter, Finset.mem_antidiagonal] at hx
-      rw [Finset.mem_antidiagonal]
+      rw [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal] at hx
+      rw [Finset.HasAntidiagonal.mem_antidiagonal]
       ext j
       have hj := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f j) hx.1
       by_cases hji : j = i
@@ -235,7 +240,7 @@ lemma coeff_mul_eq_zero_of_totalDeg_lt {f g : MvPowerSeries (Fin 2) ℂ} {k m : 
   rw [coeff_mul]
   refine Finset.sum_eq_zero ?_
   intro x hx
-  rw [Finset.mem_antidiagonal] at hx
+  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
   have hsum : totalDeg x.1 + totalDeg x.2 = totalDeg e := by
     rw [← totalDeg_add, hx]
   by_cases h1 : totalDeg x.1 < k
@@ -380,7 +385,7 @@ theorem psDeriv_subst (Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ)
       coeff n (subst Φ (psDeriv 0 (truncPS N g)) * psDeriv i (Φ 0)) := by
     rw [coeff_mul, coeff_mul]
     refine Finset.sum_congr rfl fun x hx ↦ ?_
-    rw [Finset.mem_antidiagonal] at hx
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
     have hx1 : totalDeg x.1 ≤ totalDeg n := by
       have := totalDeg_add x.1 x.2
       rw [hx] at this; omega
@@ -394,7 +399,7 @@ theorem psDeriv_subst (Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ)
       coeff n (subst Φ (psDeriv 1 (truncPS N g)) * psDeriv i (Φ 1)) := by
     rw [coeff_mul, coeff_mul]
     refine Finset.sum_congr rfl fun x hx ↦ ?_
-    rw [Finset.mem_antidiagonal] at hx
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
     have hx1 : totalDeg x.1 ≤ totalDeg n := by
       have := totalDeg_add x.1 x.2
       rw [hx] at this; omega
@@ -406,34 +411,41 @@ theorem psDeriv_subst (Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ)
     rw [coeff_truncPS_of_totalDeg_le hd1]
   rw [hL, map_add, hR0, hR1, ← map_add]
   congr 1
-  -- Now prove the chain rule for the finite polynomial `truncPS N g`.
   have hsub := hasSubst_of_constantCoeff_zero hΦ
   rw [subst_truncPS Φ hΦ N g, psDeriv_finset_sum]
   have hterm : ∀ a b : ℕ,
       psDeriv i (C (coeff (Finsupp.single 0 a + Finsupp.single 1 b) g) * (Φ 0 ^ a * Φ 1 ^ b)) =
       substAlgHom hsub
-        (psDeriv 0 (C (coeff (Finsupp.single 0 a + Finsupp.single 1 b) g) * (X 0 ^ a * X 1 ^ b))) *
-          psDeriv i (Φ 0) +
+        (psDeriv 0 (C (coeff (Finsupp.single 0 a + Finsupp.single 1 b) g) *
+          (X 0 ^ a * X 1 ^ b))) * psDeriv i (Φ 0) +
       substAlgHom hsub
-        (psDeriv 1 (C (coeff (Finsupp.single 0 a + Finsupp.single 1 b) g) * (X 0 ^ a * X 1 ^ b))) *
-          psDeriv i (Φ 1) := by
+        (psDeriv 1 (C (coeff (Finsupp.single 0 a + Finsupp.single 1 b) g) *
+          (X 0 ^ a * X 1 ^ b))) * psDeriv i (Φ 1) := by
     intro a b
     have hX0 : psDeriv 0 (X 0 : MvPowerSeries (Fin 2) ℂ) = 1 := by simp [psDeriv_X]
     have hX10 : psDeriv 0 (X 1 : MvPowerSeries (Fin 2) ℂ) = 0 := by simp [psDeriv_X]
     have hX01 : psDeriv 1 (X 0 : MvPowerSeries (Fin 2) ℂ) = 0 := by simp [psDeriv_X]
     have hX1 : psDeriv 1 (X 1 : MvPowerSeries (Fin 2) ℂ) = 1 := by simp [psDeriv_X]
-    simp only [psDeriv_C_mul, psDeriv_mul, psDeriv_pow, hX0, hX10, hX01, hX1,
-      mul_one, mul_zero, add_zero, zero_add, map_mul, map_pow, substAlgHom_X,
-      AlgHom.commutes]
+    have hC : ∀ c : ℂ, substAlgHom hsub (C c) = C c := fun c ↦ AlgHom.commutes (substAlgHom hsub) c
+    simp only [psDeriv_mul, psDeriv_C, psDeriv_pow, hX0, hX10, hX01, hX1,
+      mul_one, mul_zero, zero_mul, add_zero, zero_add, map_add, map_mul, map_pow,
+      substAlgHom_X, hC]
     ring
   simp_rw [psDeriv_finset_sum, hterm, Finset.sum_add_distrib]
-  simp only [truncPS, psDeriv_finset_sum]
-  change _ = (substAlgHom hsub _) * psDeriv i (Φ 0) + (substAlgHom hsub _) * psDeriv i (Φ 1)
-  simp only [map_sum, Finset.sum_mul]
+  have hsum : ∀ j : Fin 2,
+      subst Φ (psDeriv j (truncPS N g)) =
+      ∑ a ∈ Finset.range (N + 1), ∑ b ∈ Finset.range (N + 1),
+        substAlgHom hsub (psDeriv j
+          (C (coeff (Finsupp.single 0 a + Finsupp.single 1 b) g) * (X 0 ^ a * X 1 ^ b))) := by
+    intro j
+    change substAlgHom hsub (psDeriv j (truncPS N g)) = _
+    simp only [truncPS, psDeriv_finset_sum, map_sum]
+  rw [hsum 0, hsum 1, Finset.sum_mul, Finset.sum_mul]
+  congr 1 <;> refine Finset.sum_congr rfl fun a _ ↦ ?_ <;> rw [Finset.sum_mul]
 
 /-! ## 3. Invariance of `IsNonDicriticalGerm` Under Unit Scaling and Automorphisms -/
 
-lemma isNonDicriticalGerm_of_unit_mul {u a b : MvPowerSeries (Fin 2) ℂ} (hu : IsUnit u)
+lemma isNonDicriticalGerm_of_unit_mul {u a b : MvPowerSeries (Fin 2) ℂ} (_hu : IsUnit u)
     (h : IsNonDicriticalGerm (u * a) (u * b)) :
     IsNonDicriticalGerm a b := by
   refine h.subset ?_
@@ -489,17 +501,17 @@ theorem isNonDicriticalGerm_of_equiv
     (hΨ : ∀ j, constantCoeff (Ψ j) = 0)
     (hΨΦ : ∀ j, subst Ψ (Φ j) = X j)
     (hΦΨ : ∀ j, subst Φ (Ψ j) = X j)
-    (hjac : constantCoeff
-      (psDeriv 0 (Φ 0) * psDeriv 1 (Φ 1) - psDeriv 0 (Φ 1) * psDeriv 1 (Φ 0)) ≠ 0)
     (a b : MvPowerSeries (Fin 2) ℂ)
     (hnd : IsNonDicriticalGerm
       (psDeriv 0 (Φ 0) * subst Φ a + psDeriv 0 (Φ 1) * subst Φ b)
       (psDeriv 1 (Φ 0) * subst Φ a + psDeriv 1 (Φ 1) * subst Φ b)) :
     IsNonDicriticalGerm a b := by
-  have hsubΦ := hasSubst_of_constantCoeff_zero hΦ
-  have hsubΨ := hasSubst_of_constantCoeff_zero hΨ
-  let fΦ := (substAlgHom hsubΦ).toRingHom
-  let fΨ := (substAlgHom hsubΨ).toRingHom
+  have hsubΦ : HasSubst Φ := hasSubst_of_constantCoeff_zero hΦ
+  have hsubΨ : HasSubst Ψ := hasSubst_of_constantCoeff_zero hΨ
+  let fΦ : MvPowerSeries (Fin 2) ℂ →+* MvPowerSeries (Fin 2) ℂ :=
+    (substAlgHom (R := ℂ) hsubΦ).toRingHom
+  let fΨ : MvPowerSeries (Fin 2) ℂ →+* MvPowerSeries (Fin 2) ℂ :=
+    (substAlgHom (R := ℂ) hsubΨ).toRingHom
   have hleft : ∀ g, fΨ (fΦ g) = g := by
     intro g
     change subst Ψ (subst Φ g) = g
@@ -515,7 +527,6 @@ theorem isNonDicriticalGerm_of_equiv
   let e : MvPowerSeries (Fin 2) ℂ ≃+* MvPowerSeries (Fin 2) ℂ :=
     RingEquiv.ofHomInv fΦ fΨ (RingHom.ext hleft) (RingHom.ext hright)
   set J := psDeriv 0 (Φ 0) * psDeriv 1 (Φ 1) - psDeriv 0 (Φ 1) * psDeriv 1 (Φ 0)
-  have hJunit : IsUnit J := (MvPowerSeries.isUnit_iff_constantCoeff).mpr (isUnit_iff_ne_zero.mpr hjac)
   let S_ab := { I : Ideal (MvPowerSeries (Fin 2) ℂ) |
     ∃ g : MvPowerSeries (Fin 2) ℂ,
       Irreducible g ∧ constantCoeff g = 0 ∧
@@ -574,12 +585,11 @@ lemma X0_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
     (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ g ↔ ∀ k : ℕ, evalU0 g k = 0 := by
   constructor
   · rintro ⟨h, rfl⟩ k
-    simp only [evalU0, coeff_X_mul_of_apply_eq_zero]
-    have h0 : (Finsupp.single (0 : Fin 2) 0) 0 = 0 := rfl
+    simp only [evalU0]
     rw [coeff_mul]
     refine Finset.sum_eq_zero fun x hx ↦ ?_
-    rw [Finset.mem_antidiagonal] at hx
-    rw [coeff_X']
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+    rw [coeff_X_eq]
     split_ifs with h1
     · exfalso
       have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hx
@@ -587,7 +597,8 @@ lemma X0_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
       simp at this
     · simp
   · intro h
-    refine ⟨fun n ↦ coeff (n + Finsupp.single 0 1) g, ?_⟩
+    let q : MvPowerSeries (Fin 2) ℂ := fun n ↦ coeff (n + Finsupp.single 0 1) g
+    refine ⟨q, ?_⟩
     ext n
     by_cases hn : n 0 = 0
     · have hneq : n = Finsupp.single 1 (n 1) := by
@@ -597,8 +608,8 @@ lemma X0_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
       rw [h0]
       symm
       refine Finset.sum_eq_zero fun x hx ↦ ?_
-      rw [Finset.mem_antidiagonal] at hx
-      rw [coeff_X']
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+      rw [coeff_X_eq]
       split_ifs with h1
       · exfalso
         have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hx
@@ -607,14 +618,14 @@ lemma X0_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
       · simp
     · rw [coeff_mul]
       rw [Finset.sum_eq_single (Finsupp.single 0 1, n - Finsupp.single 0 1)]
-      · rw [coeff_X']
+      · rw [coeff_X_eq]
         simp only [↓reduceIte, one_mul]
         have hadd : (n - Finsupp.single 0 1) + Finsupp.single 0 1 = n := by
           ext i; fin_cases i <;> simp <;> omega
         exact congr_arg (fun m ↦ coeff m g) hadd.symm
       · intro x hx hne
-        rw [Finset.mem_antidiagonal] at hx
-        rw [coeff_X']
+        rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+        rw [coeff_X_eq]
         split_ifs with h1
         · exfalso
           apply hne
@@ -627,7 +638,7 @@ lemma X0_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
       · intro hmem
         exfalso
         apply hmem
-        rw [Finset.mem_antidiagonal]
+        rw [Finset.HasAntidiagonal.mem_antidiagonal]
         ext i; fin_cases i <;> simp <;> omega
 
 lemma X1_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
@@ -637,8 +648,8 @@ lemma X1_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
     simp only [evalV0]
     rw [coeff_mul]
     refine Finset.sum_eq_zero fun x hx ↦ ?_
-    rw [Finset.mem_antidiagonal] at hx
-    rw [coeff_X']
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+    rw [coeff_X_eq]
     split_ifs with h1
     · exfalso
       have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hx
@@ -646,7 +657,8 @@ lemma X1_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
       simp at this
     · simp
   · intro h
-    refine ⟨fun n ↦ coeff (n + Finsupp.single 1 1) g, ?_⟩
+    let q : MvPowerSeries (Fin 2) ℂ := fun n ↦ coeff (n + Finsupp.single 1 1) g
+    refine ⟨q, ?_⟩
     ext n
     by_cases hn : n 1 = 0
     · have hneq : n = Finsupp.single 0 (n 0) := by
@@ -656,8 +668,8 @@ lemma X1_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
       rw [h0]
       symm
       refine Finset.sum_eq_zero fun x hx ↦ ?_
-      rw [Finset.mem_antidiagonal] at hx
-      rw [coeff_X']
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+      rw [coeff_X_eq]
       split_ifs with h1
       · exfalso
         have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hx
@@ -666,14 +678,14 @@ lemma X1_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
       · simp
     · rw [coeff_mul]
       rw [Finset.sum_eq_single (Finsupp.single 1 1, n - Finsupp.single 1 1)]
-      · rw [coeff_X']
+      · rw [coeff_X_eq]
         simp only [↓reduceIte, one_mul]
         have hadd : (n - Finsupp.single 1 1) + Finsupp.single 1 1 = n := by
           ext i; fin_cases i <;> simp <;> omega
         exact congr_arg (fun m ↦ coeff m g) hadd.symm
       · intro x hx hne
-        rw [Finset.mem_antidiagonal] at hx
-        rw [coeff_X']
+        rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+        rw [coeff_X_eq]
         split_ifs with h1
         · exfalso
           apply hne
@@ -686,7 +698,7 @@ lemma X1_dvd_iff (g : MvPowerSeries (Fin 2) ℂ) :
       · intro hmem
         exfalso
         apply hmem
-        rw [Finset.mem_antidiagonal]
+        rw [Finset.HasAntidiagonal.mem_antidiagonal]
         ext i; fin_cases i <;> simp <;> omega
 
 lemma evalU0_mul_min (f g : MvPowerSeries (Fin 2) ℂ) (r : ℕ)
@@ -697,7 +709,7 @@ lemma evalU0_mul_min (f g : MvPowerSeries (Fin 2) ℂ) (r : ℕ)
   rw [Finset.sum_eq_single (0, Finsupp.single 1 r)]
   · rw [coeff_zero_eq_constantCoeff]
   · intro x hx hne
-    rw [Finset.mem_antidiagonal] at hx
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
     have hx0 : x.1 0 = 0 ∧ x.2 0 = 0 := by
       have h := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 0) hx
       simp at h; omega
@@ -726,7 +738,7 @@ lemma evalV0_mul_min (f g : MvPowerSeries (Fin 2) ℂ) (s : ℕ)
   rw [Finset.sum_eq_single (0, Finsupp.single 0 s)]
   · rw [coeff_zero_eq_constantCoeff]
   · intro x hx hne
-    rw [Finset.mem_antidiagonal] at hx
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
     have hx1 : x.1 1 = 0 ∧ x.2 1 = 0 := by
       have h := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 1) hx
       simp at h; omega
@@ -752,10 +764,10 @@ lemma evalU0_X1_mul (h : MvPowerSeries (Fin 2) ℂ) (r : ℕ) (hr : 1 ≤ r) :
   classical
   simp only [evalU0, coeff_mul]
   rw [Finset.sum_eq_single (Finsupp.single 1 1, Finsupp.single 1 (r - 1))]
-  · rw [coeff_X']; simp
+  · rw [coeff_X_eq]; simp
   · intro x hx hne
-    rw [Finset.mem_antidiagonal] at hx
-    rw [coeff_X']
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+    rw [coeff_X_eq]
     split_ifs with h1
     · exfalso
       apply hne
@@ -767,7 +779,7 @@ lemma evalU0_X1_mul (h : MvPowerSeries (Fin 2) ℂ) (r : ℕ) (hr : 1 ≤ r) :
     · simp
   · intro hmem
     exfalso; apply hmem
-    rw [Finset.mem_antidiagonal]
+    rw [Finset.HasAntidiagonal.mem_antidiagonal]
     ext i; fin_cases i <;> simp <;> omega
 
 lemma evalV0_X0_mul (h : MvPowerSeries (Fin 2) ℂ) (s : ℕ) (hs : 1 ≤ s) :
@@ -775,10 +787,10 @@ lemma evalV0_X0_mul (h : MvPowerSeries (Fin 2) ℂ) (s : ℕ) (hs : 1 ≤ s) :
   classical
   simp only [evalV0, coeff_mul]
   rw [Finset.sum_eq_single (Finsupp.single 0 1, Finsupp.single 0 (s - 1))]
-  · rw [coeff_X']; simp
+  · rw [coeff_X_eq]; simp
   · intro x hx hne
-    rw [Finset.mem_antidiagonal] at hx
-    rw [coeff_X']
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+    rw [coeff_X_eq]
     split_ifs with h1
     · exfalso
       apply hne
@@ -790,7 +802,7 @@ lemma evalV0_X0_mul (h : MvPowerSeries (Fin 2) ℂ) (s : ℕ) (hs : 1 ≤ s) :
     · simp
   · intro hmem
     exfalso; apply hmem
-    rw [Finset.mem_antidiagonal]
+    rw [Finset.HasAntidiagonal.mem_antidiagonal]
     ext i; fin_cases i <;> simp <;> omega
 
 /-- **Axis-Normal-Form Non-Dicriticality Theorem**: If a local foliation germ has the
@@ -827,11 +839,11 @@ theorem isNonDicriticalGerm_of_axis_normal_form
     · exfalso
       have hexU : ∃ r : ℕ, evalU0 g r ≠ 0 := by
         by_contra h
-        push_neg at h
+        push Not at h
         exact h0 ((X0_dvd_iff g).mpr h)
       have hexV : ∃ s : ℕ, evalV0 g s ≠ 0 := by
         by_contra h
-        push_neg at h
+        push Not at h
         exact h1 ((X1_dvd_iff g).mpr h)
       set r := Nat.find hexU
       set s := Nat.find hexV
@@ -873,7 +885,9 @@ theorem isNonDicriticalGerm_of_axis_normal_form
           have hadd : Finsupp.single (1 : Fin 2) j + Finsupp.single 1 1 =
               Finsupp.single 1 (j + 1) := by
             ext i; fin_cases i <;> simp
-          rw [hadd, hr_min (j + 1) (by omega), mul_zero]
+          rw [hadd]
+          change ((j + 1 : ℕ) : ℂ) * evalU0 g (j + 1) = 0
+          rw [hr_min (j + 1) (by omega), mul_zero]
         rw [evalU0_mul_min _ _ (r - 1) hderiv_min] at hEq
         have hgk : evalU0 (g * k) r = constantCoeff k * evalU0 g r := by
           rw [mul_comm]; exact evalU0_mul_min k g r hr_min
@@ -920,7 +934,9 @@ theorem isNonDicriticalGerm_of_axis_normal_form
           have hadd : Finsupp.single (0 : Fin 2) j + Finsupp.single 0 1 =
               Finsupp.single 0 (j + 1) := by
             ext i; fin_cases i <;> simp
-          rw [hadd, hs_min (j + 1) (by omega), mul_zero]
+          rw [hadd]
+          change ((j + 1 : ℕ) : ℂ) * evalV0 g (j + 1) = 0
+          rw [hs_min (j + 1) (by omega), mul_zero]
         rw [evalV0_mul_min _ _ (s - 1) hderiv_min] at hEq
         have hgk : evalV0 (g * k) s = constantCoeff k * evalV0 g s := by
           rw [mul_comm]; exact evalV0_mul_min k g s hs_min

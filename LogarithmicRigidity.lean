@@ -5,6 +5,7 @@ Authors: Prince Anand
 -/
 import LogarithmicRigidity.Preliminaries
 import LogarithmicRigidity.FormalPowerSeriesCalculus
+import LogarithmicRigidity.FormalSeparatrix
 import LogarithmicRigidity.RealLogarithmicCalculus
 import LogarithmicRigidity.JacobianSyzygies
 import LogarithmicRigidity.SyzygyKoszul
