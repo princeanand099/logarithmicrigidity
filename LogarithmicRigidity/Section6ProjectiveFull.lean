@@ -45,7 +45,14 @@ private lemma finsupp_weight_one_eq_sum {σ : Type*} [Fintype σ] (e : σ →₀
 
 private lemma finsupp_degree_eq_sum {σ : Type*} [Fintype σ] (e : σ →₀ ℕ) :
     Finsupp.degree e = ∑ i, e i := by
-  simp [Finsupp.degree_apply, Finsupp.sum_fintype]
+  rw [Finsupp.degree_apply]
+  exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ Finsupp.notMem_support_iff.mp hi
+
+private lemma eval₂_ofNat_eq (v : Fin 2 → ℂ) (n : ℕ) [n.AtLeastTwo] :
+    eval₂ (algebraMap ℝ ℂ) v (no_index (OfNat.ofNat n) : MvPolynomial (Fin 2) ℝ) =
+      (OfNat.ofNat n : ℂ) := by
+  change (eval₂Hom (algebraMap ℝ ℂ) v) (OfNat.ofNat n) = _
+  exact map_ofNat _ _
 
 private lemma isHomogeneous_eval_smul {D : MvPolynomial (Fin 3) ℂ} {d : ℕ}
     (hD : D.IsHomogeneous d) (t : ℂ) (p : Fin 3 → ℂ) :
@@ -56,8 +63,7 @@ private lemma isHomogeneous_eval_smul {D : MvPolynomial (Fin 3) ℂ} {d : ℕ}
     have h1 := hD (MvPolynomial.mem_support_iff.mp he)
     rw [finsupp_weight_one_eq_sum, Fin.sum_univ_three] at h1
     exact h1
-  rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
-      Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
+  rw [Fin.prod_univ_three, Fin.prod_univ_three]
   simp only [Pi.smul_apply, smul_eq_mul, mul_pow]
   rw [← hdeg]
   ring
@@ -99,7 +105,7 @@ lemma isHomogeneous_homogenizeC (d : ℕ) (f : MvPolynomial (Fin 2) ℝ)
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
     omega
   rw [finsupp_degree_eq_sum, Fin.sum_univ_three]
-  simp only [Finsupp.add_apply, Finsupp.single_apply]
+  simp [Finsupp.add_apply, Finsupp.single_apply]
   omega
 
 lemma eval_homogenizeC_one (d : ℕ) (f : MvPolynomial (Fin 2) ℝ) (x y : ℂ) :
@@ -108,13 +114,9 @@ lemma eval_homogenizeC_one (d : ℕ) (f : MvPolynomial (Fin 2) ℝ) (x y : ℂ) 
   unfold homogenizeC
   rw [map_sum, eval₂_eq']
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  rw [eval_monomial]
-  rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
-  rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
-    zero_ne_one, one_ne_zero, add_zero, zero_add, one_pow, mul_one]
-  rfl
+  rw [eval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+      Fin.prod_univ_three, Fin.prod_univ_two]
+  simp [Finsupp.add_apply, Finsupp.single_apply]
 
 lemma eval_eq_zero_of_eval_one_eq_zero {D : MvPolynomial (Fin 3) ℂ} {d : ℕ}
     (hD : D.IsHomogeneous d) (h1 : ∀ x y : ℂ, eval ![x, y, 1] D = 0) :
@@ -134,7 +136,7 @@ lemma eval_eq_zero_of_eval_one_eq_zero {D : MvPolynomial (Fin 3) ℂ} {d : ℕ}
       intro z
       dsimp only [q]
       rw [eval_aeval_poly]
-      congr 1; funext i; fin_cases i <;> simp
+      congr 2; funext i; fin_cases i <;> simp
     have hq_zero : q = 0 := by
       by_contra hne
       have hfin : (q.roots.toFinset : Set ℂ).Finite := Finset.finite_toSet _
@@ -175,10 +177,10 @@ private lemma coeff_homogeneousComponent_mul_of_min {G H : MvPolynomial (Fin 3) 
   ext e
   rw [coeff_homogeneousComponent, coeff_mul, coeff_mul]
   by_cases he : Finsupp.degree e = aMin + bMin
-  · rw [if_pos he]
+  · simp only [he, ↓reduceIte]
     rw [finsupp_degree_eq_sum] at he
     refine Finset.sum_congr rfl fun uv huv ↦ ?_
-    rw [Finset.mem_antidiagonal] at huv
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at huv
     rw [coeff_homogeneousComponent, coeff_homogeneousComponent,
       finsupp_degree_eq_sum, finsupp_degree_eq_sum]
     have hsum : (∑ i, uv.1 i) + (∑ i, uv.2 i) = aMin + bMin := by
@@ -196,10 +198,10 @@ private lemma coeff_homogeneousComponent_mul_of_min {G H : MvPolynomial (Fin 3) 
         have ha_eq : ∑ i, uv.1 i = aMin := by omega
         have hb_eq : ∑ i, uv.2 i = bMin := by omega
         simp [ha_eq, hb_eq]
-  · rw [if_neg he]
+  · simp only [he, ↓reduceIte]
     symm
     refine Finset.sum_eq_zero fun uv huv ↦ ?_
-    rw [Finset.mem_antidiagonal] at huv
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at huv
     rw [coeff_homogeneousComponent, coeff_homogeneousComponent]
     split_ifs with h1 h2
     · exfalso
@@ -221,10 +223,10 @@ private lemma coeff_homogeneousComponent_mul_of_max {G H : MvPolynomial (Fin 3) 
   ext e
   rw [coeff_homogeneousComponent, coeff_mul, coeff_mul]
   by_cases he : Finsupp.degree e = aMax + bMax
-  · rw [if_pos he]
+  · simp only [he, ↓reduceIte]
     rw [finsupp_degree_eq_sum] at he
     refine Finset.sum_congr rfl fun uv huv ↦ ?_
-    rw [Finset.mem_antidiagonal] at huv
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at huv
     rw [coeff_homogeneousComponent, coeff_homogeneousComponent,
       finsupp_degree_eq_sum, finsupp_degree_eq_sum]
     have hsum : (∑ i, uv.1 i) + (∑ i, uv.2 i) = aMax + bMax := by
@@ -242,10 +244,10 @@ private lemma coeff_homogeneousComponent_mul_of_max {G H : MvPolynomial (Fin 3) 
         have ha_eq : ∑ i, uv.1 i = aMax := by omega
         have hb_eq : ∑ i, uv.2 i = bMax := by omega
         simp [ha_eq, hb_eq]
-  · rw [if_neg he]
+  · simp only [he, ↓reduceIte]
     symm
     refine Finset.sum_eq_zero fun uv huv ↦ ?_
-    rw [Finset.mem_antidiagonal] at huv
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at huv
     rw [coeff_homogeneousComponent, coeff_homogeneousComponent]
     split_ifs with h1 h2
     · exfalso
@@ -279,25 +281,25 @@ lemma isHomogeneous_factors_of_mul {G H : MvPolynomial (Fin 3) ℂ} {d : ℕ}
     rcases Finset.mem_image.mp hk with ⟨e, he, rfl⟩
     intro h0
     have hcoeff := congr_arg (fun p : MvPolynomial (Fin 3) ℂ ↦ p.coeff e) h0
-    rw [coeff_homogeneousComponent, finsupp_degree_eq_sum, if_pos rfl] at hcoeff
-    simp only [MvPolynomial.coeff_zero] at hcoeff
+    rw [coeff_homogeneousComponent, finsupp_degree_eq_sum] at hcoeff
+    simp only [↓reduceIte, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
     exact MvPolynomial.mem_support_iff.mp he hcoeff
   have hH_comp_ne : ∀ k ∈ degsH, homogeneousComponent k H ≠ 0 := by
     intro k hk
     rcases Finset.mem_image.mp hk with ⟨e, he, rfl⟩
     intro h0
     have hcoeff := congr_arg (fun p : MvPolynomial (Fin 3) ℂ ↦ p.coeff e) h0
-    rw [coeff_homogeneousComponent, finsupp_degree_eq_sum, if_pos rfl] at hcoeff
-    simp only [MvPolynomial.coeff_zero] at hcoeff
+    rw [coeff_homogeneousComponent, finsupp_degree_eq_sum] at hcoeff
+    simp only [↓reduceIte, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
     exact MvPolynomial.mem_support_iff.mp he hcoeff
   have hG_min : ∀ e : Fin 3 →₀ ℕ, G.coeff e ≠ 0 → aMin ≤ ∑ i, e i := fun e he ↦
-    Finset.min'_le _ _ (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
+    Finset.min'_le degsG (∑ i, e i) (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
   have hH_min : ∀ e : Fin 3 →₀ ℕ, H.coeff e ≠ 0 → bMin ≤ ∑ i, e i := fun e he ↦
-    Finset.min'_le _ _ (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
+    Finset.min'_le degsH (∑ i, e i) (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
   have hG_max : ∀ e : Fin 3 →₀ ℕ, G.coeff e ≠ 0 → ∑ i, e i ≤ aMax := fun e he ↦
-    Finset.le_max' _ _ (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
+    Finset.le_max' degsG (∑ i, e i) (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
   have hH_max : ∀ e : Fin 3 →₀ ℕ, H.coeff e ≠ 0 → ∑ i, e i ≤ bMax := fun e he ↦
-    Finset.le_max' _ _ (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
+    Finset.le_max' degsH (∑ i, e i) (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr he, rfl⟩)
   have hmin_ne : homogeneousComponent (aMin + bMin) (G * H) ≠ 0 := by
     rw [coeff_homogeneousComponent_mul_of_min hG_min hH_min]
     exact mul_ne_zero (hG_comp_ne aMin (Finset.min'_mem _ _))
@@ -310,7 +312,7 @@ lemma isHomogeneous_factors_of_mul {G H : MvPolynomial (Fin 3) ℂ} {d : ℕ}
     intro k hk
     ext e
     rw [coeff_homogeneousComponent]
-    simp only [MvPolynomial.coeff_zero]
+    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
     split_ifs with he
     · by_contra hne'
       have hd' := hGH hne'
@@ -356,17 +358,13 @@ private lemma totalDegree_ofNat_mul_le (k : ℕ) (p : MvPolynomial (Fin 2) ℝ) 
     ((k : MvPolynomial (Fin 2) ℝ) * p).totalDegree ≤ p.totalDegree := by
   have hk : (k : MvPolynomial (Fin 2) ℝ) = C (k : ℝ) := by simp
   rw [hk]
-  exact totalDegree_C_mul_le _ _
+  refine le_trans (totalDegree_mul _ _) ?_
+  simp
 
 private lemma totalDegree_X_pow_le (i : Fin 2) (n : ℕ) :
     ((X i : MvPolynomial (Fin 2) ℝ) ^ n).totalDegree ≤ n := by
   refine le_trans (totalDegree_pow _ _) ?_
   simp [totalDegree_X]
-
-private lemma totalDegree_X_mul_X_le (i j : Fin 2) (a b : ℕ) :
-    ((X i : MvPolynomial (Fin 2) ℝ) ^ a * (X j : MvPolynomial (Fin 2) ℝ) ^ b).totalDegree ≤
-      a + b :=
-  le_trans (totalDegree_mul _ _) (add_le_add (totalDegree_X_pow_le i a) (totalDegree_X_pow_le j b))
 
 private lemma td_add_le {p q : MvPolynomial (Fin 2) ℝ} {n : ℕ}
     (hp : p.totalDegree ≤ n) (hq : q.totalDegree ≤ n) : (p + q).totalDegree ≤ n :=
@@ -495,8 +493,9 @@ lemma homogenizeC_counterexampleP3 :
   refine homogenizeC_eq_of_isHomogeneous 3 counterexampleP3 counterexampleP3_totalDegree
     counterexamplePh counterexamplePh_hom fun x y ↦ ?_
   simp only [counterexamplePh, counterexampleP3, eval₂_add, eval₂_sub, eval₂_mul, eval₂_pow,
-    eval₂_X, map_add, map_sub, map_mul, map_pow, map_ofNat, eval_X,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
+    eval₂_X, eval₂_ofNat_eq, map_add, map_sub, map_mul, map_pow, map_ofNat, eval_X,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons]
   ring
 
 lemma homogenizeC_counterexampleQ3 :
@@ -504,8 +503,9 @@ lemma homogenizeC_counterexampleQ3 :
   refine homogenizeC_eq_of_isHomogeneous 3 counterexampleQ3 counterexampleQ3_totalDegree
     counterexampleQh counterexampleQh_hom fun x y ↦ ?_
   simp only [counterexampleQh, counterexampleQ3, eval₂_add, eval₂_sub, eval₂_mul, eval₂_pow,
-    eval₂_X, map_add, map_sub, map_mul, map_pow, map_ofNat, eval_X,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
+    eval₂_X, eval₂_ofNat_eq, map_add, map_sub, map_mul, map_pow, map_ofNat, eval_X,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons]
   ring
 
 lemma homogenizeC_counterexampleR3 :
@@ -513,8 +513,8 @@ lemma homogenizeC_counterexampleR3 :
   refine homogenizeC_eq_of_isHomogeneous 3 counterexampleR3
     (counterexampleR3_isHomogeneous.totalDegree_le)
     counterexampleRh counterexampleRh_hom fun x y ↦ ?_
-  simp only [counterexampleRh, counterexampleR3, eval₂_mul, eval₂_pow, eval₂_X,
-    map_mul, map_pow, map_ofNat, eval_X, Matrix.cons_val_one]
+  simp only [counterexampleRh, counterexampleR3, eval₂_mul, eval₂_pow, eval₂_X, eval₂_ofNat_eq,
+    map_mul, map_pow, map_ofNat, eval_X, Matrix.cons_val_one, Matrix.head_cons]
 
 /-- The degree-3 projective foliation `ω = A dX + B dY + C dZ` of the counterexample (6.2). -/
 noncomputable def counterexampleForm : HomogOneForm 3 where
@@ -541,7 +541,8 @@ lemma counterexampleForm_eval_one (x y : ℂ) :
     eval ![x, y, 1] counterexampleForm.C = y * vecP x y - x * vecQ x y := by
   simp only [counterexampleForm, counterexamplePh, counterexampleQh, counterexampleRh,
     vecP, vecQ, map_add, map_sub, map_neg, map_mul, map_pow, map_ofNat, eval_X,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons]
   exact ⟨by ring, by ring, by ring⟩
 
 lemma counterexampleForm_eval_Linf (X0 Y0 : ℂ) :
@@ -551,7 +552,8 @@ lemma counterexampleForm_eval_Linf (X0 Y0 : ℂ) :
   simp only [counterexampleForm, counterexamplePh, counterexampleQh, counterexampleRh,
     counterexampleLinfForm, InducedOneForm.A, InducedOneForm.B, InducedOneForm.C,
     map_add, map_sub, map_neg, map_mul, map_pow, map_ofNat, eval_X,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons]
   exact ⟨by ring, by ring, by ring⟩
 
 lemma counterexampleForm_isSaturated : counterexampleForm.IsSaturated := by
@@ -575,7 +577,7 @@ lemma counterexampleForm_isSaturated : counterexampleForm.IsSaturated := by
       rw [coeff_C]
       by_cases he : e = 0
       · subst he; simp
-      · rw [if_neg (Ne.symm he)]
+      · simp only [Ne.symm he, ↓reduceIte]
         by_contra hne'
         have hsum := hHhom hne'
         rw [finsupp_weight_one_eq_sum, Fin.sum_univ_three] at hsum
@@ -586,14 +588,13 @@ lemma counterexampleForm_isSaturated : counterexampleForm.IsSaturated := by
       rw [h0, map_zero] at hHC
       exact left_ne_zero_of_mul hAK_ne hHC
     exact hnu (by rw [hHC]; exact isUnit_C_of_ne_zero hc0)
-  -- Restrict `H` to the affine chart `Z = 1`.
   let h : MvPolynomial (Fin 2) ℂ :=
     aeval ![X (0 : Fin 2), X (1 : Fin 2), (1 : MvPolynomial (Fin 2) ℂ)] H
   have hh_eval : ∀ x y : ℂ, eval ![x, y] h = eval ![x, y, 1] H := by
     intro x y
     dsimp only [h]
     rw [eval_aeval_mv]
-    congr 1; funext i; fin_cases i <;> simp
+    congr 2; funext i; fin_cases i <;> simp
   have h_root_sing : ∀ x y : ℂ, eval ![x, y] h = 0 → vecP x y = 0 ∧ vecQ x y = 0 := by
     intro x y hxy
     rw [hh_eval] at hxy
@@ -605,19 +606,18 @@ lemma counterexampleForm_isSaturated : counterexampleForm.IsSaturated := by
     rw [(counterexampleForm_eval_one x y).1] at hA0
     rw [(counterexampleForm_eval_one x y).2.1, neg_eq_zero] at hB0
     exact ⟨hB0, hA0⟩
-  -- Split on whether `h` depends on `X 1` (i.e. `y`).
   by_cases hy : ∀ e ∈ h.support, e 1 = 0
   · let px : Polynomial ℂ := aeval ![Polynomial.X, (0 : Polynomial ℂ)] h
     have hpx_eval : ∀ x : ℂ, px.eval x = eval ![x, 0] h := by
       intro x
       dsimp only [px]
       rw [eval_aeval_poly]
-      congr 1; funext i; fin_cases i <;> simp
+      congr 2; funext i; fin_cases i <;> simp
     have hh_indep : ∀ x y : ℂ, eval ![x, y] h = px.eval x := by
       intro x y
       rw [hpx_eval, eval_eq', eval_eq']
       refine Finset.sum_congr rfl fun e he ↦ ?_
-      rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
+      rw [Fin.prod_univ_two, Fin.prod_univ_two]
       simp [hy e he]
     by_cases hdeg : px.natDegree = 0
     · have hpxC : px = Polynomial.C (px.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hdeg
@@ -690,30 +690,32 @@ lemma counterexampleForm_isSaturated : counterexampleForm.IsSaturated := by
       intro y
       dsimp only [py]
       rw [eval_aeval_poly]
-      congr 1; funext i; fin_cases i <;> simp
+      congr 2; funext i; fin_cases i <;> simp
     have hpy_coeff_k : py.coeff k = leadX.eval x₀ := by
       dsimp only [py, leadX]
       rw [aeval_def, eval₂_eq', Polynomial.finsetSum_coeff, Polynomial.eval_finsetSum]
       rw [← Finset.sum_filter_add_sum_filter_not h.support (fun e ↦ e 1 = k)]
       have hzero : ∑ e ∈ h.support.filter (fun e ↦ ¬ e 1 = k),
           ((algebraMap ℂ (Polynomial ℂ)) (h.coeff e) *
-            e.prod (fun i n ↦ (![Polynomial.C x₀, Polynomial.X] i) ^ n)).coeff k = 0 := by
+            ∏ i : Fin 2, (![Polynomial.C x₀, Polynomial.X] i) ^ e i).coeff k = 0 := by
         refine Finset.sum_eq_zero fun e he ↦ ?_
         rw [Finset.mem_filter] at he
-        rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
+        rw [Fin.prod_univ_two]
         change (Polynomial.C (h.coeff e) *
           (Polynomial.C x₀ ^ e 0 * Polynomial.X ^ e 1)).coeff k = 0
         rw [← Polynomial.C_pow, ← mul_assoc, ← Polynomial.C_mul,
-          Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (Ne.symm he.2), mul_zero]
+          Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+        simp [Ne.symm he.2]
       rw [hzero, add_zero]
       refine Finset.sum_congr rfl fun e he ↦ ?_
       rw [Finset.mem_filter] at he
-      rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
+      rw [Fin.prod_univ_two]
       change (Polynomial.C (h.coeff e) *
         (Polynomial.C x₀ ^ e 0 * Polynomial.X ^ e 1)).coeff k = _
       rw [← Polynomial.C_pow, ← mul_assoc, ← Polynomial.C_mul,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_pos he.2.symm, mul_one]
-      simp [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
+        Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+      simp [he.2.symm, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow,
+        Polynomial.eval_X]
     have hpy_deg : py.degree ≠ 0 := by
       intro h0
       have hnat := Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr (le_of_eq h0)
@@ -769,7 +771,7 @@ private lemma eval_zero_eq_coeff_zero (p : MvPolynomial (Fin 2) ℂ) :
     · intro e _ hne
       have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
         by_contra h; push Not at h; apply hne; ext i; fin_cases i <;> simp [h.1, h.2]
-      rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
+      rw [Fin.prod_univ_two]
       rcases hex with h | h <;> simp [zero_pow h]
     · intro h; exact absurd h0 h
   · rw [MvPolynomial.notMem_support_iff.mp h0]
@@ -777,11 +779,11 @@ private lemma eval_zero_eq_coeff_zero (p : MvPolynomial (Fin 2) ℂ) :
     have hne : e ≠ 0 := fun h ↦ h0 (h ▸ he)
     have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
       by_contra h; push Not at h; apply hne; ext i; fin_cases i <;> simp [h.1, h.2]
-    rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
+    rw [Fin.prod_univ_two]
     rcases hex with h | h <;> simp [zero_pow h]
 
 private lemma pderiv_ofNat_zero (i : Fin 2) (n : ℕ) [n.AtLeastTwo] :
-    pderiv i (OfNat.ofNat n : MvPolynomial (Fin 2) ℂ) = 0 := by
+    pderiv i (no_index (OfNat.ofNat n) : MvPolynomial (Fin 2) ℂ) = 0 := by
   have h : (OfNat.ofNat n : MvPolynomial (Fin 2) ℂ) = C (OfNat.ofNat n : ℂ) := rfl
   rw [h, pderiv_C]
 
@@ -809,16 +811,12 @@ private lemma linear_coeffs_vecQ_shift (x₀ y₀ : ℂ) :
       eval_zero_eq_coeff_zero]
   have h1 : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries qShift) =
       eval ![0, 0] (pderiv 0 qShift) := by
-    rw [coeff_mvPolyToPowerSeries, eval_zero_eq_coeff_zero]
-    have hp := MvPolynomial.coeff_pderiv (0 : Fin 2) qShift 0
-    simp at hp
-    exact hp.symm
+    rw [coeff_mvPolyToPowerSeries, eval_zero_eq_coeff_zero, MvPolynomial.coeff_pderiv]
+    simp
   have h2 : MvPowerSeries.coeff (Finsupp.single 1 1) (mvPolyToPowerSeries qShift) =
       eval ![0, 0] (pderiv 1 qShift) := by
-    rw [coeff_mvPolyToPowerSeries, eval_zero_eq_coeff_zero]
-    have hp := MvPolynomial.coeff_pderiv (1 : Fin 2) qShift 0
-    simp at hp
-    exact hp.symm
+    rw [coeff_mvPolyToPowerSeries, eval_zero_eq_coeff_zero, MvPolynomial.coeff_pderiv]
+    simp
   refine ⟨?_, ?_, ?_⟩
   · rw [h0]
     simp only [qShift, vecQ, map_add, map_sub, map_mul, map_pow, map_ofNat, eval_X, eval_C,
@@ -849,16 +847,12 @@ private lemma linear_coeffs_neg_vecP_shift (x₀ y₀ : ℂ) :
       eval_zero_eq_coeff_zero]
   have h1 : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries pShift) =
       eval ![0, 0] (pderiv 0 pShift) := by
-    rw [coeff_mvPolyToPowerSeries, eval_zero_eq_coeff_zero]
-    have hp := MvPolynomial.coeff_pderiv (0 : Fin 2) pShift 0
-    simp at hp
-    exact hp.symm
+    rw [coeff_mvPolyToPowerSeries, eval_zero_eq_coeff_zero, MvPolynomial.coeff_pderiv]
+    simp
   have h2 : MvPowerSeries.coeff (Finsupp.single 1 1) (mvPolyToPowerSeries pShift) =
       eval ![0, 0] (pderiv 1 pShift) := by
-    rw [coeff_mvPolyToPowerSeries, eval_zero_eq_coeff_zero]
-    have hp := MvPolynomial.coeff_pderiv (1 : Fin 2) pShift 0
-    simp at hp
-    exact hp.symm
+    rw [coeff_mvPolyToPowerSeries, eval_zero_eq_coeff_zero, MvPolynomial.coeff_pderiv]
+    simp
   refine ⟨?_, ?_, ?_⟩
   · rw [h0]
     simp only [pShift, vecP, map_neg, map_add, map_sub, map_mul, map_pow, map_ofNat,
@@ -917,7 +911,14 @@ theorem counterexampleForm_all_nondicritical (p : Fin 3 → ℂ)
     refine ⟨M, ?_, ?_, ?_⟩
     · rw [hMdet]; exact isUnit_iff_ne_zero.mpr (pow_ne_zero 3 hp2)
     · intro i; fin_cases i <;> simp [M]
-    · have hchartA : counterexampleForm.chartA M =
+    · have hsubst : ∀ u : Fin 2 → ℂ,
+          (fun i ↦ eval u (chartLinearSubst M i)) = p 2 • ![u 0 + x₀, u 1 + y₀, 1] := by
+        intro u; funext i
+        fin_cases i
+        · simp [chartLinearSubst, M, x₀, mul_add, mul_div_cancel₀ _ hp2]
+        · simp [chartLinearSubst, M, y₀, mul_add, mul_div_cancel₀ _ hp2]
+        · simp [chartLinearSubst, M]
+      have hchartA : counterexampleForm.chartA M =
           MvPowerSeries.C (p 2 ^ 5) *
             mvPolyToPowerSeries (vecQ (X 0 + C x₀) (X 1 + C y₀)) := by
         rw [← mvPolyToPowerSeries_C_mul]
@@ -925,14 +926,17 @@ theorem counterexampleForm_all_nondicritical (p : Fin 3 → ℂ)
         congr 1
         apply MvPolynomial.funext
         intro u
-        simp only [chartLinearSubst, M, counterexampleForm,
-          counterexamplePh, counterexampleQh, counterexampleRh, vecQ,
-          map_add, map_sub, map_neg, map_mul, map_pow, map_ofNat, eval_X, eval_C, aeval_X,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-          zero_mul, add_zero, zero_add]
-        have hx : p 0 = p 2 * x₀ := (mul_div_cancel₀ (p 0) hp2).symm
-        have hy : p 1 = p 2 * y₀ := (mul_div_cancel₀ (p 1) hp2).symm
-        rw [hx, hy]
+        simp only [map_add, map_mul, eval_C, eval_aeval_mv, hsubst,
+          isHomogeneous_eval_smul counterexampleForm.homA,
+          (counterexampleForm_eval_one (u 0 + x₀) (u 1 + y₀)).1]
+        have hM00 : M 0 0 = p 2 := rfl
+        have hM10 : M 1 0 = 0 := rfl
+        have hM20 : M 2 0 = 0 := rfl
+        rw [hM00, hM10, hM20]
+        simp only [zero_mul, add_zero]
+        have hevQ : eval u (vecQ (X 0 + C x₀) (X 1 + C y₀)) = vecQ (u 0 + x₀) (u 1 + y₀) := by
+          simp [vecQ]
+        rw [hevQ]
         ring
       have hchartB : counterexampleForm.chartB M =
           MvPowerSeries.C (p 2 ^ 5) *
@@ -942,14 +946,17 @@ theorem counterexampleForm_all_nondicritical (p : Fin 3 → ℂ)
         congr 1
         apply MvPolynomial.funext
         intro u
-        simp only [chartLinearSubst, M, counterexampleForm,
-          counterexamplePh, counterexampleQh, counterexampleRh, vecP,
-          map_add, map_sub, map_neg, map_mul, map_pow, map_ofNat, eval_X, eval_C, aeval_X,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-          zero_mul, add_zero, zero_add]
-        have hx : p 0 = p 2 * x₀ := (mul_div_cancel₀ (p 0) hp2).symm
-        have hy : p 1 = p 2 * y₀ := (mul_div_cancel₀ (p 1) hp2).symm
-        rw [hx, hy]
+        simp only [map_add, map_mul, eval_C, eval_aeval_mv, hsubst,
+          isHomogeneous_eval_smul counterexampleForm.homB,
+          (counterexampleForm_eval_one (u 0 + x₀) (u 1 + y₀)).2.1]
+        have hM01 : M 0 1 = 0 := rfl
+        have hM11 : M 1 1 = p 2 := rfl
+        have hM21 : M 2 1 = 0 := rfl
+        rw [hM01, hM11, hM21]
+        simp only [zero_mul, zero_add, add_zero]
+        have hevP : eval u (-vecP (X 0 + C x₀) (X 1 + C y₀)) = -vecP (u 0 + x₀) (u 1 + y₀) := by
+          simp [vecP]
+        rw [hevP]
         ring
       rw [hchartA, hchartB]
       have hu : IsUnit (MvPowerSeries.C (p 2 ^ 5) : MvPowerSeries (Fin 2) ℂ) :=
@@ -1023,14 +1030,15 @@ lemma quarticFMv_totalDegree : quarticFMv.totalDegree ≤ 4 := by
   · exact le_trans (totalDegree_ofNat_mul_le 2 _) (totalDegree_X_pow_le 1 4)
   · exact le_trans (totalDegree_ofNat_mul_le 4 _)
       (le_trans (totalDegree_X_pow_le 1 2) (by decide))
-  · simp
+  · change (C (2 : ℝ) : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 4; simp
 
 lemma homogenizeC_quarticFMv : homogenizeC 4 quarticFMv = quarticHom := by
   refine homogenizeC_eq_of_isHomogeneous 4 quarticFMv quarticFMv_totalDegree
     quarticHom quarticHom_isHomogeneous fun x y ↦ ?_
   simp only [quarticHom, quarticFMv, quarticF, eval₂_add, eval₂_sub, eval₂_mul, eval₂_pow,
-    eval₂_X, map_add, map_sub, map_mul, map_pow, map_ofNat, eval_X,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
+    eval₂_X, eval₂_ofNat_eq, map_add, map_sub, map_mul, map_pow, map_ofNat, eval_X,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons]
   ring
 
 private lemma hom_deg1_form (G : MvPolynomial (Fin 3) ℂ) (hG : G.IsHomogeneous 1) :
@@ -1061,7 +1069,7 @@ private lemma hom_deg1_form (G : MvPolynomial (Fin 3) ℂ) (hG : G.IsHomogeneous
   rw [Finset.sum_insert (by simp [hne01, hne02]),
       Finset.sum_insert (by simp [hne12]),
       Finset.sum_singleton]
-  simp only [map_add, map_mul, eval_C, eval_X, Finsupp.prod_single_index, pow_zero, pow_one]
+  simp [Fin.prod_univ_three, Finsupp.single_apply]
   ring
 
 private lemma hom_deg2_form (G : MvPolynomial (Fin 3) ℂ) (hG : G.IsHomogeneous 2) :
@@ -1117,10 +1125,7 @@ private lemma hom_deg2_form (G : MvPolynomial (Fin 3) ℂ) (hG : G.IsHomogeneous
         simp only [Finset.mem_singleton]
         exact hdistinct _ _ ⟨1, by simp [e12, e22]⟩),
       Finset.sum_singleton]
-  simp only [map_add, map_mul, map_pow, eval_C, eval_X,
-    Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
-    e00, e01, e02, e11, e12, e22, Finsupp.add_apply, Finsupp.single_apply, Fin.isValue,
-    ↓reduceIte, zero_ne_one, one_ne_zero, add_zero, zero_add, pow_zero, pow_one, mul_one, one_mul]
+  simp [Fin.prod_univ_three, e00, e01, e02, e11, e12, e22, Finsupp.add_apply, Finsupp.single_apply]
   ring
 
 private lemma no_deg1_factor_quarticHom (G H : MvPolynomial (Fin 3) ℂ)
@@ -1143,7 +1148,8 @@ private lemma no_deg1_factor_quarticHom (G H : MvPolynomial (Fin 3) ℂ)
         have hG1 : a * (-c / a) + 0 * (1 : ℂ) + c * 1 = 0 := by field_simp [ha]; ring
         have hG2 : a * (-c / a) + 0 * (2 : ℂ) + c * 1 = 0 := by field_simp [ha]; ring
         simp only [quarticHom, map_add, map_sub, map_mul, map_pow, map_ofNat, eval_X, eval_C,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two] at h0 h1 h2
+          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+          Matrix.head_cons, Matrix.tail_cons] at h0 h1 h2
         rw [hG0, zero_mul] at h0
         rw [hG1, zero_mul] at h1
         rw [hG2, zero_mul] at h2
@@ -1157,7 +1163,8 @@ private lemma no_deg1_factor_quarticHom (G H : MvPolynomial (Fin 3) ℂ)
       have hG0 : a * x + b * (α * x + β) + c * 1 = 0 := by
         simp only [α, β]; field_simp [hb]; ring
       simp only [quarticHom, map_add, map_sub, map_mul, map_pow, map_ofNat, eval_X, eval_C,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two] at hx
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+        Matrix.head_cons, Matrix.tail_cons] at hx
       rw [hG0, zero_mul] at hx
       simpa only [quarticF, mul_one, one_pow] using hx
     clear_value α β
@@ -1187,7 +1194,7 @@ private lemma no_deg1_factor_quarticHom (G H : MvPolynomial (Fin 3) ℂ)
       linear_combination (147 + 20 * β) * hlin + 400 * hβ
     norm_num at hcontra
 
-private lemma no_deg2_caseA {A₁ B₁ D₁ A₂ B₂ D₂ : ℂ}
+private lemma no_deg2_caseA (A₁ B₁ D₁ A₂ B₂ D₂ : ℂ)
     (hP : ∀ x y : ℂ, quarticF x y =
       (y ^ 2 + 1 + x * (A₁ * x + B₁ * y + D₁)) *
       (2 * (y ^ 2 + 1) + x * (A₂ * x + B₂ * y + D₂))) : False := by
@@ -1197,18 +1204,21 @@ private lemma no_deg2_caseA {A₁ B₁ D₁ A₂ B₂ D₂ : ℂ}
     linear_combination (8 * (hm1 - h1) - (hm2 - h2)) / 12
   have hB : 2 * B₁ + B₂ = 0 := by
     have h11 := hP 1 1; have hm11 := hP (-1) 1; have h21 := hP 2 1; have hm21 := hP (-2) 1
-    have h1m := hP 1 (-1); have hm1m := hP (-1) (-1); have h2m := hP 2 (-1); have hm2m := hP (-2) (-1)
+    have h1m := hP 1 (-1); have hm1m := hP (-1) (-1)
+    have h2m := hP 2 (-1); have hm2m := hP (-2) (-1)
     simp only [quarticF] at h11 hm11 h21 hm21 h1m hm1m h2m hm2m
     linear_combination (8 * ((hm11 - h11) - (hm1m - h1m)) - ((hm21 - h21) - (hm2m - h2m))) / 48
   have hBD : B₁ * D₂ + B₂ * D₁ = 1 := by
     have h11 := hP 1 1; have hm11 := hP (-1) 1; have h21 := hP 2 1; have hm21 := hP (-2) 1
-    have h1m := hP 1 (-1); have hm1m := hP (-1) (-1); have h2m := hP 2 (-1); have hm2m := hP (-2) (-1)
+    have h1m := hP 1 (-1); have hm1m := hP (-1) (-1)
+    have h2m := hP 2 (-1); have hm2m := hP (-2) (-1)
     simp only [quarticF] at h11 hm11 h21 hm21 h1m hm1m h2m hm2m
     linear_combination
       (16 * ((h11 + hm11) - (h1m + hm1m)) - ((h21 + hm21) - (h2m + hm2m))) / (-48)
   have hAB : A₁ * B₂ + A₂ * B₁ = 0 := by
     have h11 := hP 1 1; have hm11 := hP (-1) 1; have h21 := hP 2 1; have hm21 := hP (-2) 1
-    have h1m := hP 1 (-1); have hm1m := hP (-1) (-1); have h2m := hP 2 (-1); have hm2m := hP (-2) (-1)
+    have h1m := hP 1 (-1); have hm1m := hP (-1) (-1)
+    have h2m := hP 2 (-1); have hm2m := hP (-2) (-1)
     simp only [quarticF] at h11 hm11 h21 hm21 h1m hm1m h2m hm2m
     linear_combination (((hm21 - h21) - (hm2m - h2m)) - 2 * ((hm11 - h11) - (hm1m - h1m))) / 24
   have hAD : A₁ * D₂ + A₂ * D₁ = 1 := by
@@ -1234,7 +1244,8 @@ private lemma no_deg2_factor_quarticHom (G H : MvPolynomial (Fin 3) ℂ)
     intro y
     have h := congr_arg (eval ![(0 : ℂ), y, 1]) hEq
     simp only [quarticHom, map_add, map_sub, map_mul, map_pow, map_ofNat, eval_X, eval_C,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two] at h
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at h
     linear_combination h
   have he12 : e₁ * e₂ = 2 := by
     have h0 := hY 0; have h1 := hY 1; have hm1 := hY (-1)
@@ -1251,7 +1262,8 @@ private lemma no_deg2_factor_quarticHom (G H : MvPolynomial (Fin 3) ℂ)
     intro x y
     have h := congr_arg (eval ![x, y, 1]) hEq
     simp only [quarticHom, map_add, map_sub, map_mul, map_pow, map_ofNat, eval_X, eval_C,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two] at h
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] at h
     have hfac : (y ^ 2 + F₁ * y + G₁ + x * (A₁ * x + B₁ * y + D₁)) *
         (2 * y ^ 2 + F₂ * y + G₂ + x * (A₂ * x + B₂ * y + D₂)) =
         (a₁ * x ^ 2 + b₁ * x * y + d₁ * x * 1 + e₁ * y ^ 2 + f₁ * y * 1 + g₁ * 1 ^ 2) *
@@ -1283,7 +1295,7 @@ private lemma no_deg2_factor_quarticHom (G H : MvPolynomial (Fin 3) ℂ)
       have hsq : (G₁ - 1) ^ 2 = 0 := by linear_combination (hy0 - G₁ * hGsum) / (-2)
       exact sub_eq_zero.mp (eq_zero_of_pow_eq_zero hsq)
     have hG2 : G₂ = 2 := by linear_combination hGsum - 2 * hG1
-    exact no_deg2_caseA fun x y ↦ by
+    exact no_deg2_caseA A₁ B₁ D₁ A₂ B₂ D₂ fun x y ↦ by
       have h := hnorm x y; rw [hF1, hF2, hG1, hG2] at h; linear_combination h
   · have hG1sq : G₁ ^ 2 = 1 := by linear_combination (hy0 - G₁ * hGrel) / 2
     have hGcases : G₁ = 1 ∨ G₁ = -1 := by
@@ -1296,7 +1308,7 @@ private lemma no_deg2_factor_quarticHom (G H : MvPolynomial (Fin 3) ℂ)
       have hF1sq : F₁ ^ 2 = 0 := by linear_combination (F₁ * hy3 - hy2 + 2 * hG1 + hG2) / 2
       have hF1 : F₁ = 0 := eq_zero_of_pow_eq_zero hF1sq
       have hF2 : F₂ = 0 := by linear_combination hy3 - 2 * hF1
-      exact no_deg2_caseA fun x y ↦ by
+      exact no_deg2_caseA A₁ B₁ D₁ A₂ B₂ D₂ fun x y ↦ by
         have h := hnorm x y; rw [hF1, hF2, hG1, hG2] at h; linear_combination h
     · have hG2 : G₂ = -2 := by linear_combination hGrel + 2 * hG1
       have hF1sq : F₁ ^ 2 = -4 := by linear_combination (F₁ * hy3 - hy2 + 2 * hG1 + hG2) / 2
@@ -1361,7 +1373,7 @@ theorem quarticFMv_homog_irreducible : Irreducible (homogenizeC 4 quarticFMv) :=
           refine Finset.sum_eq_zero fun e he ↦ ?_
           have hsum4 := quarticHom_isHomogeneous (MvPolynomial.mem_support_iff.mp he)
           rw [finsupp_weight_one_eq_sum, Fin.sum_univ_three] at hsum4
-          rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
+          rw [Fin.prod_univ_three]
           by_cases h01 : e 0 = 0 ∧ e 1 = 0
           · have he_eq : e = Finsupp.single 2 4 := by
               ext i; fin_cases i <;> simp [h01.1, h01.2]; omega
@@ -1391,7 +1403,7 @@ theorem quarticFMv_homog_irreducible : Irreducible (homogenizeC 4 quarticFMv) :=
         ext e; rw [coeff_C]
         by_cases he : e = 0
         · subst he; simp
-        · rw [if_neg (Ne.symm he)]
+        · simp only [Ne.symm he, ↓reduceIte]
           by_contra hne'
           have hs := hG hne'
           rw [finsupp_weight_one_eq_sum, Fin.sum_univ_three] at hs
@@ -1407,7 +1419,7 @@ theorem quarticFMv_homog_irreducible : Irreducible (homogenizeC 4 quarticFMv) :=
         ext e; rw [coeff_C]
         by_cases he : e = 0
         · subst he; simp
-        · rw [if_neg (Ne.symm he)]
+        · simp only [Ne.symm he, ↓reduceIte]
           by_contra hne'
           have hs := hH hne'
           rw [finsupp_weight_one_eq_sum, Fin.sum_univ_three] at hs
