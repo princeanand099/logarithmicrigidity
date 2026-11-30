@@ -53,42 +53,65 @@ theorem isNonDicriticalGerm_of_eigenvalues (a b : MvPowerSeries (Fin 2) ℂ)
     intro j; fin_cases j <;> simp [Ψ, map_add, map_mul, constantCoeff_X]
   have hsubΦ := hasSubst_of_constantCoeff_zero hΦ0
   have hsubΨ := hasSubst_of_constantCoeff_zero hΨ0
+  have hsubC : ∀ {Ψ' : Fin 2 → MvPowerSeries (Fin 2) ℂ} (h : HasSubst Ψ') (c : ℂ),
+      substAlgHom (R := ℂ) h (C c) = C c :=
+    fun h c ↦ AlgHom.commutes (substAlgHom (R := ℂ) h) c
   have hΨΦ : ∀ j, subst Ψ (Φ j) = X j := by
     intro j
     rw [← MvPowerSeries.coe_substAlgHom (R := ℂ) hsubΨ]
     fin_cases j
-    · simp only [Φ, Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero, map_add, map_mul,
-        substAlgHom_X, AlgHom.commutes, Ψ, Matrix.cons_val_one, Matrix.head_cons]
-      have h1 : C M00 * (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) +
+    · dsimp only [Φ, Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero]
+      rw [AlgHom.map_add, AlgHom.map_mul, AlgHom.map_mul, hsubC, hsubC,
+        substAlgHom_X, substAlgHom_X]
+      dsimp only [Ψ, Matrix.cons_val_zero, Matrix.cons_val_one]
+      rw [show C M00 * (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) +
           C M01 * (C (-(d⁻¹ * M10)) * X 0 + C (d⁻¹ * M00) * X 1) =
-          C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 0 := by
-        simp only [← map_mul, ← map_add, ← map_sub]; ring
-      rw [h1, show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
-    · simp only [Φ, Fin.mk_one, Fin.isValue, Matrix.cons_val_one, Matrix.head_cons,
-        map_add, map_mul, substAlgHom_X, AlgHom.commutes, Ψ, Matrix.cons_val_zero]
-      have h1 : C M10 * (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) +
+          (C M00 * C (d⁻¹ * M11) + C M01 * C (-(d⁻¹ * M10))) * X 0 +
+          (C M00 * C (-(d⁻¹ * M01)) + C M01 * C (d⁻¹ * M00)) * X 1 by ring]
+      simp only [← map_mul, ← map_add]
+      have h0 : M00 * -(d⁻¹ * M01) + M01 * (d⁻¹ * M00) = 0 := by ring
+      have h2 : M00 * (d⁻¹ * M11) + M01 * -(d⁻¹ * M10) = d⁻¹ * d := by dsimp [d]; ring
+      rw [h0, h2, inv_mul_cancel₀ hd, map_zero, map_one, zero_mul, one_mul, add_zero]
+    · dsimp only [Φ, Fin.mk_one, Fin.isValue, Matrix.cons_val_one]
+      rw [AlgHom.map_add, AlgHom.map_mul, AlgHom.map_mul, hsubC, hsubC,
+        substAlgHom_X, substAlgHom_X]
+      dsimp only [Ψ, Matrix.cons_val_zero, Matrix.cons_val_one]
+      rw [show C M10 * (C (d⁻¹ * M11) * X 0 + C (-(d⁻¹ * M01)) * X 1) +
           C M11 * (C (-(d⁻¹ * M10)) * X 0 + C (d⁻¹ * M00) * X 1) =
-          C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 1 := by
-        simp only [← map_mul, ← map_add, ← map_sub]; ring
-      rw [h1, show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
+          (C M10 * C (d⁻¹ * M11) + C M11 * C (-(d⁻¹ * M10))) * X 0 +
+          (C M10 * C (-(d⁻¹ * M01)) + C M11 * C (d⁻¹ * M00)) * X 1 by ring]
+      simp only [← map_mul, ← map_add]
+      have h0 : M10 * (d⁻¹ * M11) + M11 * -(d⁻¹ * M10) = 0 := by ring
+      have h2 : M10 * -(d⁻¹ * M01) + M11 * (d⁻¹ * M00) = d⁻¹ * d := by dsimp [d]; ring
+      rw [h0, h2, inv_mul_cancel₀ hd, map_zero, map_one, zero_mul, one_mul, zero_add]
   have hΦΨ : ∀ j, subst Φ (Ψ j) = X j := by
     intro j
     rw [← MvPowerSeries.coe_substAlgHom (R := ℂ) hsubΦ]
     fin_cases j
-    · simp only [Ψ, Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero, map_add, map_mul,
-        substAlgHom_X, AlgHom.commutes, Φ, Matrix.cons_val_one, Matrix.head_cons]
-      have h1 : C (d⁻¹ * M11) * (C M00 * X 0 + C M01 * X 1) +
+    · dsimp only [Ψ, Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero]
+      rw [AlgHom.map_add, AlgHom.map_mul, AlgHom.map_mul, hsubC, hsubC,
+        substAlgHom_X, substAlgHom_X]
+      dsimp only [Φ, Matrix.cons_val_zero, Matrix.cons_val_one]
+      rw [show C (d⁻¹ * M11) * (C M00 * X 0 + C M01 * X 1) +
           C (-(d⁻¹ * M01)) * (C M10 * X 0 + C M11 * X 1) =
-          C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 0 := by
-        simp only [← map_mul, ← map_add, ← map_sub]; ring
-      rw [h1, show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
-    · simp only [Ψ, Fin.mk_one, Fin.isValue, Matrix.cons_val_one, Matrix.head_cons,
-        map_add, map_mul, substAlgHom_X, AlgHom.commutes, Φ, Matrix.cons_val_zero]
-      have h1 : C (-(d⁻¹ * M10)) * (C M00 * X 0 + C M01 * X 1) +
+          (C (d⁻¹ * M11) * C M00 + C (-(d⁻¹ * M01)) * C M10) * X 0 +
+          (C (d⁻¹ * M11) * C M01 + C (-(d⁻¹ * M01)) * C M11) * X 1 by ring]
+      simp only [← map_mul, ← map_add]
+      have h0 : d⁻¹ * M11 * M01 + -(d⁻¹ * M01) * M11 = 0 := by ring
+      have h2 : d⁻¹ * M11 * M00 + -(d⁻¹ * M01) * M10 = d⁻¹ * d := by dsimp [d]; ring
+      rw [h0, h2, inv_mul_cancel₀ hd, map_zero, map_one, zero_mul, one_mul, add_zero]
+    · dsimp only [Ψ, Fin.mk_one, Fin.isValue, Matrix.cons_val_one]
+      rw [AlgHom.map_add, AlgHom.map_mul, AlgHom.map_mul, hsubC, hsubC,
+        substAlgHom_X, substAlgHom_X]
+      dsimp only [Φ, Matrix.cons_val_zero, Matrix.cons_val_one]
+      rw [show C (-(d⁻¹ * M10)) * (C M00 * X 0 + C M01 * X 1) +
           C (d⁻¹ * M00) * (C M10 * X 0 + C M11 * X 1) =
-          C (d⁻¹ * (M00 * M11 - M01 * M10)) * X 1 := by
-        simp only [← map_mul, ← map_add, ← map_sub]; ring
-      rw [h1, show M00 * M11 - M01 * M10 = d from rfl, inv_mul_cancel₀ hd, map_one, one_mul]
+          (C (-(d⁻¹ * M10)) * C M00 + C (d⁻¹ * M00) * C M10) * X 0 +
+          (C (-(d⁻¹ * M10)) * C M01 + C (d⁻¹ * M00) * C M11) * X 1 by ring]
+      simp only [← map_mul, ← map_add]
+      have h0 : -(d⁻¹ * M10) * M00 + d⁻¹ * M00 * M10 = 0 := by ring
+      have h2 : -(d⁻¹ * M10) * M01 + d⁻¹ * M00 * M11 = d⁻¹ * d := by dsimp [d]; ring
+      rw [h0, h2, inv_mul_cancel₀ hd, map_zero, map_one, zero_mul, one_mul, zero_add]
   refine isNonDicriticalGerm_of_equiv Φ Ψ hΦ0 hΨ0 hΨΦ hΦΨ a b ?_
   have hu : IsUnit (C d⁻¹ : MvPowerSeries (Fin 2) ℂ) :=
     (MvPowerSeries.isUnit_iff_constantCoeff).mpr
