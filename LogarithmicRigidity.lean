@@ -4,12 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Prince Anand
 -/
 import LogarithmicRigidity.Preliminaries
-import LogarithmicRigidity.FormalPowerSeriesCalculus
-import LogarithmicRigidity.FormalSeparatrix
 import LogarithmicRigidity.RealLogarithmicCalculus
 import LogarithmicRigidity.JacobianSyzygies
 import LogarithmicRigidity.SyzygyKoszul
 import LogarithmicRigidity.Section5Completeness
+import LogarithmicRigidity.FormalPowerSeriesCalculus
+import LogarithmicRigidity.FormalSeparatrix
 import LogarithmicRigidity.CaseRNonZero
 import LogarithmicRigidity.CounterexampleCert
 import LogarithmicRigidity.Section6ElimCert
@@ -19,6 +19,7 @@ import LogarithmicRigidity.Section6Q4Cert
 import LogarithmicRigidity.Section6Q6Cert
 import LogarithmicRigidity.Section6ProjectiveFull
 import LogarithmicRigidity.Section6LimitCyclesFull
+import LogarithmicRigidity.Section5ExistenceFull
 import LogarithmicRigidity.SanityChecks
 
 /-!
