@@ -113,6 +113,7 @@ private lemma pderiv_chartLinearSubst (M : Matrix (Fin 3) (Fin 3) ℂ)
     fin_cases k <;> simp <;> ring
 
 set_option maxHeartbeats 800000 in
+-- Combined Koszul syzygy, projective chart, and infinite separatrix proof.
 /-- **Theorem 1.3(1) (Complete Unconditional Proof)**: For every `m ≥ 1`, no saturated
 degree-`m` foliation on `ℂℙ²` admits a smooth irreducible non-dicritical invariant
 algebraic curve of degree `m + 1` (and for `m = 1`, no irreducible conic). -/
@@ -129,6 +130,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
   have hreg : IsRegularSeq3 (MvPolynomial.pderiv 0 F) (MvPolynomial.pderiv 1 F)
       (MvPolynomial.pderiv 2 F) :=
     isSmoothProjectiveCurve_isRegularSeq3 (by omega : 2 ≤ m + 1) hF_hom hsm
+  -- Step 1: Extract homogeneous degree-`m` Jacobian syzygy `(P₁, P₂, P₃)` inducing `ω`.
   obtain ⟨V₁, V₂, V₃, hVform⟩ := prop_5_1_euler_kernel_surj ω.A ω.B ω.C ω.euler
   have hsyz_corr := prop_5_1_syzygy_correspondence F (m + 1) (by omega) hF_hom hF_irr.ne_zero
   have hV_id := hsyz_corr.1 V₁ V₂ V₃
@@ -161,6 +163,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
   dsimp only [S] at hK
   obtain ⟨P₁, P₂, P₃, hPsyz, hPform⟩ := hsyz_corr.2.2 V₁ V₂ V₃ K (hK.trans (mul_comm F K))
   have hPform' : formOfSyzygy P₁ P₂ P₃ = (ω.A, ω.B, ω.C) := hPform.trans hVform
+  -- Take degree-`m` homogeneous components `P₁', P₂', P₃'`
   let P₁' := MvPolynomial.homogeneousComponent m P₁
   let P₂' := MvPolynomial.homogeneousComponent m P₂
   let P₃' := MvPolynomial.homogeneousComponent m P₃
@@ -235,6 +238,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       hhc_mul_hom m 1 _ _ (MvPolynomial.isHomogeneous_X ℂ (2 : Fin 3)),
       hhc_self ω.homA, hhc_self ω.homB, hhc_self ω.homC] at h1 h2 h3
     exact Prod.ext h1 (Prod.ext h2 h3)
+  -- Step 2: Apply `theorem_1_3_part1_koszul_rigidity` to get `ω = L dF - (m + 1) F dL`.
   obtain ⟨c₀, c₁, c₂, _, _, _, hkos⟩ :=
     theorem_1_3_part1_koszul_rigidity F (m + 1) (by omega) hF_hom hreg P₁' P₂' P₃'
       (by simpa using hP₁'_hom) (by simpa using hP₂'_hom) (by simpa using hP₃'_hom) hP'_syz
@@ -270,6 +274,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     (((MvPolynomial.isHomogeneous_C _ c₀).mul (MvPolynomial.isHomogeneous_X _ (0 : Fin 3))).add
       ((MvPolynomial.isHomogeneous_C _ c₁).mul (MvPolynomial.isHomogeneous_X _ (1 : Fin 3)))).add
       ((MvPolynomial.isHomogeneous_C _ c₂).mul (MvPolynomial.isHomogeneous_X _ (2 : Fin 3)))
+  -- Step 3: Pick `p ∈ {L = 0} ∩ {F = 0}` via Projective Bézout.
   obtain ⟨p, hp0, hLp, hFp⟩ :=
     exists_common_projective_root le_rfl (by omega : 1 ≤ m + 1) hL_hom hF_hom hL_ne hF_irr.ne_zero
   have hsing_p : ω.IsSingularAt p := by
@@ -277,6 +282,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     · rw [hωA]; simp [map_sub, map_mul, hLp, hFp]
     · rw [hωB]; simp [map_sub, map_mul, hLp, hFp]
     · rw [hωC]; simp [map_sub, map_mul, hLp, hFp]
+  -- Step 4: Obtain local chart `M ∈ GL₃(ℂ)` centered at `p` where `ω` is non-dicritical.
   obtain ⟨M, hMdet, hMcol, hMnd⟩ := hnd.2.2.2 p hFp hsing_p
   let fPoly : MvPolynomial (Fin 2) ℂ := MvPolynomial.aeval (chartLinearSubst M) F
   let lPoly : MvPolynomial (Fin 2) ℂ := MvPolynomial.aeval (chartLinearSubst M) L
@@ -296,6 +302,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     rw [← MvPolynomial.constantCoeff_eq, ← MvPolynomial.eval_zero]
     dsimp only [lPoly]; rw [mvEval_aeval_eq]
     rw [hsubst0]; exact hLp
+  -- `ω.chartA M` and `ω.chartB M` equal `ℓ ∂_i f - (m + 1) f ∂_i ℓ`.
   have hchartA : ω.chartA M = ℓ * psDeriv 0 f - C ((m + 1 : ℕ) : ℂ) * f * psDeriv 0 ℓ := by
     rw [psDeriv_mvPolyToPowerSeries, psDeriv_mvPolyToPowerSeries]
     have hpoly : MvPolynomial.C (M 0 0) * MvPolynomial.aeval (chartLinearSubst M) ω.A +
@@ -356,6 +363,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     simp only [map_sub, map_mul]
     rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes]
     rfl
+  -- Smoothness of `F` at `p` gives a nonzero linear term in `f`.
   have hf_lin : coeff (Finsupp.single 0 1) f ≠ 0 ∨ coeff (Finsupp.single 1 1) f ≠ 0 := by
     by_contra h0; push Not at h0
     have hev_pd : ∀ j : Fin 2,
@@ -399,6 +407,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     · exact h (congr_fun hg0 0)
     · exact h (congr_fun hg0 1)
     · exact h (congr_fun hg0 2)
+  -- `ℓ = C α * X 0 + C β * X 1` with `α ≠ 0 ∨ β ≠ 0`.
   set α : ℂ := M 0 0 * c₀ + M 1 0 * c₁ + M 2 0 * c₂
   set β : ℂ := M 0 1 * c₀ + M 1 1 * c₁ + M 2 1 * c₂
   have hℓ_eq : ℓ = C α * X 0 + C β * X 1 := by
@@ -449,12 +458,14 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     · exact h (congr_fun hc0' 0)
     · exact h (congr_fun hc0' 1)
     · exact h (congr_fun hc0' 2)
+  -- Build a linear substitution `Φ : Fin 2 → ℂ[[x, y]]` sending `ℓ ↦ X 0` and `¬ X 0 ∣ subst Φ f`.
   have hΦ_ex : ∃ Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ,
       (∀ j, constantCoeff (Φ j) = 0) ∧
       subst Φ ℓ = X 0 ∧
       ¬ ((X 0 : MvPowerSeries (Fin 2) ℂ) ∣ subst Φ f) := by
     have hnot_vanish_line : ∃ t : ℂ, MvPolynomial.eval ![-β * t, α * t] fPoly ≠ 0 := by
       by_contra hvan; push Not at hvan
+      -- Then `F` vanishes identically on `{L = 0}`, so `L ∣ F`, contradicting `Irreducible F`.
       let v : Fin 3 → ℂ := M.mulVec ![-β, α, 0]
       have hLv : MvPolynomial.eval v L = 0 := by
         simp only [L, map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, v,
@@ -503,6 +514,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
               rw [hsc, eval_smul_of_isHomogeneous hF_hom, hF_s1 (t / r), mul_zero]
             exact hr (Or.inl (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hne).mpr hroot)))
           rw [← hR_eval 0, hR0, Polynomial.eval_zero]
+      -- Any `w` with `L(w) = 0` is a linear combination of `p` and `v`.
       have hF_on_L : ∀ w : Fin 3 → ℂ, MvPolynomial.eval w L = 0 → MvPolynomial.eval w F = 0 := by
         intro w hLw
         let u := M⁻¹.mulVec w
@@ -536,6 +548,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
         rcases hw_comb with ⟨t, ht⟩
         rw [ht]
         exact hF_span (u 2) t
+      -- Change coordinates so `L` becomes `X 0`, deduce `L ∣ F`, contradict `Irreducible F`.
       let ML₀ : Matrix (Fin 3) (Fin 3) ℂ :=
         Matrix.of ![![c₀⁻¹, -c₀⁻¹ * c₁, -c₀⁻¹ * c₂], ![0, 1, 0], ![0, 0, 1]]
       let ML₁ : Matrix (Fin 3) (Fin 3) ℂ :=
@@ -617,7 +630,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
           have hc := congr_arg (fun q : MvPolynomial (Fin 2) ℂ ↦
             q.coeff (Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2))) hF'_zero
           rw [MvPolynomial.coeff_zero] at hc
-          have hev_c : (MvPolynomial.aeval ![(0 : MvPolynomial (Fin 2) ℂ), MvPolynomial.X 0, MvPolynomial.X 1] G).coeff
+          have hev_c : (MvPolynomial.aeval ![0, MvPolynomial.X 0, MvPolynomial.X 1] G).coeff
               (Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2)) = G.coeff e := by
             conv_lhs => rw [G.as_sum, map_sum]
             rw [MvPolynomial.coeff_sum, Finset.sum_eq_single e]
@@ -632,9 +645,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
               have hadd : (0 : Fin 2 →₀ ℕ) + (e 1 • Finsupp.single 0 1 + e 2 • Finsupp.single 1 1) =
                   Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2) := by
                 simp [Finsupp.smul_single]
-              split_ifs with hEq
-              · simp
-              · exact absurd hadd hEq
+              simp [hadd]
             · intro e' _ hne
               simp only [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
               rw [Finsupp.prod_of_support_subset e' (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _),
@@ -651,9 +662,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
                   have h1 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
                   have h2 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq
                   simp at h1 h2; ext i; fin_cases i <;> simp [he0', he'0, h1, h2]
-                split_ifs with hEq
-                · exact absurd hEq hne'
-                · rfl
+                simp [hne']
               · simp [zero_pow he'0]
             · intro hnot; exact absurd he hnot
           have hc' : (MvPolynomial.aeval ![(0 : MvPolynomial (Fin 2) ℂ), MvPolynomial.X 0, MvPolynomial.X 1] G).coeff
@@ -822,6 +831,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
         exact ht₀ hev0
   obtain ⟨Φ, hΦ0, hΦℓ, hΦf_notX0⟩ := hΦ_ex
   have hsubΦ := hasSubst_of_constantCoeff_zero hΦ0
+  -- Step 5: Exhibit the infinite family `g_t = f + C t * ℓ ^ (m + 1)` (`t ∈ ℂ`).
   let gOf : ℂ → MvPowerSeries (Fin 2) ℂ := fun t ↦ f + C t * ℓ ^ (m + 1)
   have hℓpow_lin : ∀ e, totalDeg e ≤ 1 → coeff e (ℓ ^ (m + 1)) = 0 := by
     intro e he
@@ -886,6 +896,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
   have hinj : Function.Injective (fun t : ℂ ↦ Ideal.span {gOf t}) := by
     intro t₁ t₂ hEq
     obtain ⟨u, hu⟩ := Ideal.span_singleton_le_span_singleton.mp hEq.symm.le
+    -- `gOf t₂ = gOf t₁ * u`, i.e., `f * (u - 1) = (C t₂ - C t₁ * u) * ℓ ^ (m + 1)`.
     have hrel : f * (u - 1) = (C t₂ - C t₁ * u) * ℓ ^ (m + 1) := by
       dsimp only [gOf] at hu
       linear_combination hu.symm
