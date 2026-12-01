@@ -44,10 +44,15 @@ private lemma coeff_sliceX0 (f : MvPowerSeries (Fin 2) ℂ) (j : ℕ) :
     PowerSeries.coeff j (sliceX f 0) = coeff (Finsupp.single 1 j) f := by
   rw [coeff_sliceX, Finsupp.single_zero, zero_add]
 
-lemma subst_blowXC_X0 (c : ℂ) : subst (blowXC c) (X (0 : Fin 2)) = X 0 := by
+private lemma psDeriv_X_self (j : Fin 2) : psDeriv j (X j) = 1 := by
+  simp [psDeriv_X]
+
+lemma subst_blowXC_X0 (c : ℂ) :
+    subst (blowXC c) (X (0 : Fin 2) : MvPowerSeries (Fin 2) ℂ) = X 0 := by
   rw [subst_X (hasSubst_blowXC c) (0 : Fin 2)]; rfl
 
-lemma subst_blowXC_X1 (c : ℂ) : subst (blowXC c) (X (1 : Fin 2)) = X 0 * (C c + X 1) := by
+lemma subst_blowXC_X1 (c : ℂ) :
+    subst (blowXC c) (X (1 : Fin 2) : MvPowerSeries (Fin 2) ℂ) = X 0 * (C c + X 1) := by
   rw [subst_X (hasSubst_blowXC c) (1 : Fin 2)]; rfl
 
 lemma subst_blowXC_add (c : ℂ) (f g : MvPowerSeries (Fin 2) ℂ) :
@@ -256,7 +261,7 @@ lemma psDeriv0_subst_blowXC (c : ℂ) (H : MvPowerSeries (Fin 2) ℂ) :
         (subst (blowXC c) (psDeriv 0 H_lo) + (C c + X 1) * subst (blowXC c) (psDeriv 1 H_lo)) +
         (subst (blowXC c) (psDeriv 0 H_hi) + (C c + X 1) * subst (blowXC c) (psDeriv 1 H_hi)) by ring]
     rw [map_add, map_add, map_add, hhi_rhs0, hhi_rhs1, add_zero, add_zero]
-  rw [hlo_eq]
+  rw [hlo_eq, map_add]
 
 /-! ## 2. Blow-Down of Weierstrass Polynomials -/
 
@@ -405,7 +410,7 @@ lemma embedX0_pow (φ : PowerSeries ℂ) (n : ℕ) : embedX0 (φ ^ n) = (embedX0
 lemma polyToMvPS_eq_sum (P : Polynomial (PowerSeries ℂ)) (k : ℕ) (hk : P.natDegree ≤ k) :
     polyToMvPS P = ∑ j ∈ Finset.range (k + 1), embedX0 (P.coeff j) * X 1 ^ j := by
   have hP : P = ∑ j ∈ Finset.range (k + 1), Polynomial.C (P.coeff j) * Polynomial.X ^ j := by
-    ext j
+    refine Polynomial.ext fun j ↦ ?_
     rw [Polynomial.finsetSum_coeff]
     by_cases hj : j ≤ k
     · rw [Finset.sum_eq_single j (fun b _ hbj ↦ by
@@ -548,7 +553,7 @@ lemma coeff_subst_blowXC_yRegular (c : ℂ) {g : MvPowerSeries (Fin 2) ℂ} {k :
           have hd0_eq : d 0 = 0 := by omega
           exact hd (by ext i; fin_cases i <;> simp [hd0_eq, hd1_eq])
         rw [hpow_deg (d 1) k hd1_lt, smul_zero]
-      · have hne0 : (Finsupp.single (0 : Fin 2) k + Finsupp.single 1 k) 0 ≠ d 0 + d 1 := by
+      · have hne0 : ((Finsupp.single (0 : Fin 2) k + Finsupp.single (1 : Fin 2) k : Fin 2 →₀ ℕ) 0) ≠ d 0 + d 1 := by
           simp; exact Ne.symm hsum
         rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hne0), smul_zero]
   · intro j hj
@@ -560,7 +565,7 @@ lemma coeff_subst_blowXC_yRegular (c : ℂ) {g : MvPowerSeries (Fin 2) ℂ} {k :
         show (0 : Fin 2) ≠ 1 by decide, show (1 : Fin 2) ≠ 0 by decide,
         add_zero, zero_add, hsum]
       rw [hpow_deg (d 1) j (by omega), smul_zero]
-    · have hne0 : (Finsupp.single (0 : Fin 2) k + Finsupp.single 1 j) 0 ≠ d 0 + d 1 := by
+    · have hne0 : ((Finsupp.single (0 : Fin 2) k + Finsupp.single (1 : Fin 2) j : Fin 2 →₀ ℕ) 0) ≠ d 0 + d 1 := by
         simp; exact Ne.symm hsum
       rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hne0), smul_zero]
 
@@ -662,7 +667,7 @@ theorem irreducible_polyToMvPS_blowDownWeierstrass {c : ℂ} {k : ℕ} (hk : 1 �
           rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
           by_cases hp1 : p.1 < k₁
           · rw [← coeff_sliceX0, hk₁_reg.1 p.1 hp1, zero_mul]
-          · rw [← coeff_sliceX0, hk₂_reg.1 p.2 (by omega), mul_zero]
+          · rw [← coeff_sliceX0 g₂, hk₂_reg.1 p.2 (by omega), mul_zero]
         · rw [coeff_sliceX0, hslice (k₁ + k₂), Finset.sum_eq_single (k₁, k₂)]
           · rw [← coeff_sliceX0, ← coeff_sliceX0]; exact mul_ne_zero hk₁_reg.2 hk₂_reg.2
           · intro p hp hne
@@ -672,8 +677,8 @@ theorem irreducible_polyToMvPS_blowDownWeierstrass {c : ℂ} {k : ℕ} (hk : 1 �
             · have hp2 : p.2 < k₂ := by
                 by_contra hge
                 exact hne (Prod.ext (by omega) (by omega))
-              rw [← coeff_sliceX0, hk₂_reg.1 p.2 hp2, mul_zero]
-          · intro hnot; exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl) hnot
+              rw [← coeff_sliceX0 g₂, hk₂_reg.1 p.2 hp2, mul_zero]
+          · intro hnot; exfalso; exact hnot (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl)
       rw [← hg] at hmul_reg
       by_contra hne
       rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -848,7 +853,7 @@ lemma eq_zero_of_weierstrass_dvd_of_yDeg_lt {k : ℕ} {W : Polynomial (PowerSeri
     have hmin : ∀ m < n, ∀ i, coeff (Finsupp.single 0 m + Finsupp.single 1 i) Q = 0 := by
       intro m hm i
       by_contra hc
-      exact not_lt_of_ge (Nat.sInf_le ⟨i, hc⟩) hm
+      exact not_lt_of_ge (Nat.sInf_le (s := { m : ℕ | ∃ j : ℕ, coeff (Finsupp.single 0 m + Finsupp.single 1 j) Q ≠ 0 }) ⟨i, hc⟩) hm
     have hcoeff_eq : coeff (Finsupp.single 0 n + Finsupp.single 1 (k + j)) (polyToMvPS W * Q) =
         coeff (Finsupp.single 0 n + Finsupp.single 1 j) Q := by
       rw [coeff_mul]
@@ -883,7 +888,7 @@ lemma eq_zero_of_weierstrass_dvd_of_yDeg_lt {k : ℕ} {W : Polynomial (PowerSeri
             · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [hW.2.1]; exact hgt), map_zero]
           rw [hW0, zero_mul]
       · intro hnot
-        apply hnot
+        exfalso; apply hnot
         rw [Finset.HasAntidiagonal.mem_antidiagonal]
         ext i; fin_cases i <;> simp
     have h0 : coeff (Finsupp.single 0 n + Finsupp.single 1 (k + j)) R' = 0 :=
@@ -965,15 +970,13 @@ theorem isNonDicriticalGerm_blowXC {A B A₁ B₁ : MvPowerSeries (Fin 2) ℂ} {
         exact ⟨(u' : MvPowerSeries (Fin 2) ℂ), by rw [hg_eq, mul_comm]⟩
       · rw [Ideal.span_singleton_le_span_singleton]
         exact ⟨(↑(u'⁻¹) : MvPowerSeries (Fin 2) ℂ),
-          by rw [hg_eq, mul_comm, mul_assoc, Units.mul_inv, mul_one]⟩
+          by rw [hg_eq, mul_comm (↑u' : MvPowerSeries (Fin 2) ℂ), mul_assoc, Units.mul_inv, mul_one]⟩
     have hW_irr : Irreducible (polyToMvPS W) := by
-      have hass : Associated g (polyToMvPS W) := by
-        rcases hu with ⟨u', rfl⟩
-        exact ⟨u'⁻¹, by rw [hg_eq, mul_comm, mul_assoc, Units.mul_inv, mul_one]⟩
+      have hass : Associated g (polyToMvPS W) :=
+        ⟨u'⁻¹, by rw [hg_eq, mul_comm (↑u' : MvPowerSeries (Fin 2) ℂ), mul_assoc, Units.mul_inv, mul_one]⟩
       exact hass.irreducible hg_irr
     have hW_inv : polyToMvPS W ∣
         (A' * psDeriv 1 (polyToMvPS W) - B' * psDeriv 0 (polyToMvPS W)) := by
-      rcases hu with ⟨u', rfl⟩
       rcases hg_inv with ⟨q, hq⟩
       have h1 : A' * psDeriv 1 g - B' * psDeriv 0 g =
           (↑u' : MvPowerSeries (Fin 2) ℂ) *
@@ -992,7 +995,7 @@ theorem isNonDicriticalGerm_blowXC {A B A₁ B₁ : MvPowerSeries (Fin 2) ℂ} {
     have hP_W : IsWeierstrassPoly P k := isWeierstrassPoly_blowDownWeierstrass hW
     have hH_irr : Irreducible H := irreducible_polyToMvPS_blowDownWeierstrass hk_pos hW hW_irr
     have hH0 : constantCoeff H = 0 := by
-      rw [← coeff_zero_eq_constantCoeff, ← Finsupp.single_zero (a := (1 : Fin 2))]
+      rw [← coeff_zero_eq_constantCoeff, ← Finsupp.single_zero (a := (1 : Fin 2)), ← coeff_sliceX0]
       exact (isYRegular_of_isWeierstrassPoly hP_W).1 0 (by omega)
     have hH_inv : H ∣ (A * psDeriv 1 H - B * psDeriv 0 H) := by
       -- Chain rule under `blowXC c`!
@@ -1074,9 +1077,9 @@ theorem isNonDicriticalGerm_blowXC {A B A₁ B₁ : MvPowerSeries (Fin 2) ℂ} {
             rw [hprod m, coeff_X0_pow_mul_C_add_X1_pow] at hm
             have hdeg : m 0 + m 1 = d := by
               by_contra hne'
-              have : (Finsupp.single (0 : Fin 2) d + Finsupp.single 1 j) 0 ≠ m 0 + m 1 := by simp; omega
+              have : ((Finsupp.single (0 : Fin 2) d + Finsupp.single (1 : Fin 2) j : Fin 2 →₀ ℕ) 0) ≠ m 0 + m 1 := by simp; omega
               simp [this] at hm
-            rw [Finset.mem_image]
+            change m ∈ S; rw [Finset.mem_image]
             refine ⟨m 0, Finset.mem_range.mpr (by omega), ?_⟩
             ext i; fin_cases i <;> simp <;> omega)] at hc0
           rw [Finset.sum_image (by
@@ -1090,9 +1093,9 @@ theorem isNonDicriticalGerm_blowXC {A B A₁ B₁ : MvPowerSeries (Fin 2) ℂ} {
           have hm0 : m 0 = i := by simp [m]
           have hm1 : m 1 = d - i := by simp [m]
           rw [hprod m, coeff_X0_pow_mul_C_add_X1_pow]
-          have hsum : (Finsupp.single (0 : Fin 2) d + Finsupp.single 1 j) 0 = m 0 + m 1 := by
+          have hsum : ((Finsupp.single (0 : Fin 2) d + Finsupp.single (1 : Fin 2) j : Fin 2 →₀ ℕ) 0) = m 0 + m 1 := by
             simp; omega
-          have h1 : (Finsupp.single (0 : Fin 2) d + Finsupp.single 1 j) 1 = j := by simp
+          have h1 : ((Finsupp.single (0 : Fin 2) d + Finsupp.single (1 : Fin 2) j : Fin 2 →₀ ℕ) 1) = j := by simp
           rw [if_pos hsum, h1, smul_eq_mul, MvPolynomial.eval₂_monomial,
             Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
           simp only [Matrix.cons_val_zero, Matrix.cons_val_one, one_pow, one_mul,
@@ -1142,8 +1145,7 @@ theorem isNonDicriticalGerm_blowXC {A B A₁ B₁ : MvPowerSeries (Fin 2) ℂ} {
         by_cases hu0 : u 0 ≠ 0
         · have hu : u = u 0 • ![1, u 1 / u 0] := by
             funext s; fin_cases s <;> simp [hu0]; field_simp [hu0]
-          rw [hu, eval_smul_of_isHomogeneous (homogPart_isHomogeneous d R), hev0, mul_zero,
-            MvPolynomial.eval_zero]
+          rw [hu, eval_smul_of_isHomogeneous (homogPart_isHomogeneous d R), hev0, mul_zero, map_zero]
         · push Not at hu0
           let Q : Polynomial ℂ :=
             MvPolynomial.eval₂ Polynomial.C ![Polynomial.X, Polynomial.C (u 1)] (homogPart d R)
@@ -1166,7 +1168,7 @@ theorem isNonDicriticalGerm_blowXC {A B A₁ B₁ : MvPowerSeries (Fin 2) ℂ} {
           have h0 := hQ_eval 0
           rw [hQ0, Polynomial.eval_zero] at h0
           have hu_eq : ![0, u 1] = u := by funext s; fin_cases s <;> simp [hu0]
-          rw [hu_eq] at h0; rw [MvPolynomial.eval_zero]; exact h0.symm
+          rw [hu_eq] at h0; rw [map_zero]; exact h0.symm
       exact ⟨Q, by rw [hdiv, hR0, add_zero, mul_comm]⟩
     exact ⟨k, W, hk_pos, hW, hI_eq, H, hH_irr, hH0, hH_inv, rfl⟩
   choose kOf WOf hkOf hWOf hIOf hmemOf using hmap
