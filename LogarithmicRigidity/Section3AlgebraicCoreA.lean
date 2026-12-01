@@ -71,7 +71,7 @@ lemma prime_X_fin3 (i : Fin 3) : Prime (X i : MvPolynomial (Fin 3) ℂ) := by
         by_contra hlt
         have he0 : e i = 0 := by omega
         have hc := congr_arg (fun Q : MvPolynomial (Fin 3) ℂ ↦ Q.coeff e) hP0
-        rw [MvPolynomial.coeff_zero] at hc
+        rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
         have hev_c : (ev0 P).coeff e = P.coeff e := by
           conv_lhs => rw [P.as_sum, map_sum, coeff_sum]
           rw [Finset.sum_eq_single e]
@@ -112,7 +112,7 @@ lemma prime_X_fin3 (i : Fin 3) : Prime (X i : MvPolynomial (Fin 3) ℂ) := by
                 rw [Finsupp.prod_of_support_subset e' (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _)]
                 refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
                 simp [zero_pow he'0]
-              rw [h0, mul_zero, MvPolynomial.coeff_zero]
+              rw [h0, mul_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
           · intro hnot; exact absurd he hnot
         rw [hev_c] at hc
         exact (mem_support_iff.mp he) hc
@@ -509,8 +509,9 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
   classical
   have hf_prime : Prime f := UniqueFactorizationMonoid.irreducible_iff_prime.mp hf
   let I : Ideal (MvPolynomial (Fin 2) ℂ) := Ideal.span {f}
-  have hI_prime : I.IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf_prime
+  haveI hI_prime : I.IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf_prime
   let A := MvPolynomial (Fin 2) ℂ ⧸ I
+  haveI : IsDomain A := Ideal.Quotient.isDomain I
   let mk : MvPolynomial (Fin 2) ℂ →+* A := Ideal.Quotient.mk I
   have hmk_zero : ∀ g, mk g = 0 ↔ f ∣ g := fun g ↦ by
     rw [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
@@ -559,7 +560,7 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
     rcases hg with ⟨w, rfl⟩
     rw [hD0_mul, hD0_f, mul_zero, add_zero, map_mul, (hmk_zero f).mpr dvd_rfl, zero_mul]
   let DA : A → A := Quotient.lift (fun g ↦ mk (D0 g)) (fun g₁ g₂ hrel ↦ by
-    have hsub : g₁ - g₂ ∈ I := Submodule.quotientRel_def.mp hrel
+    have hsub : g₁ - g₂ ∈ I := Ideal.Quotient.eq.mp (Quotient.sound hrel)
     have h0 := hD0_mem (g₁ - g₂) hsub
     have hDsub : D0 (g₁ - g₂) = D0 g₁ - D0 g₂ := by
       simp only [D0, map_sub]; ring
@@ -653,10 +654,10 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
     ring
   have hD_zero : D 0 = 0 := by
     have h : (0 : L) = ι 0 / ι (1 : nonZeroDivisors A).1 := by simp
-    rw [h, hD_eq, hDA_zero, hDA_one]; simp
+    rw [h, hD_eq, OneMemClass.coe_one, hDA_zero, hDA_one]; simp
   have hD_one : D 1 = 0 := by
     have h : (1 : L) = ι 1 / ι (1 : nonZeroDivisors A).1 := by simp
-    rw [h, hD_eq, hDA_one]; simp
+    rw [h, hD_eq, OneMemClass.coe_one, hDA_one]; simp
   have hD_pow : ∀ (x : L) (n : ℕ), D (x ^ n) = (n : L) * x ^ (n - 1) * D x := by
     intro x n
     induction n with
@@ -677,7 +678,7 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
     change D (ι (mk p) / ι (⟨mk q, hq_nzd⟩ : nonZeroDivisors A).1) = 0
     rw [hD_eq, hDA_mk, hDA_mk]
     have hnum : ι (mk q) * ι (mk (D0 p)) - ι (mk p) * ι (mk (D0 q)) = 0 := by
-      rw [← map_mul, ← map_mul, ← map_sub, ← map_mul, ← map_mul, ← map_sub]
+      rw [← map_mul ι, ← map_mul ι, ← map_sub ι, ← map_mul mk, ← map_mul mk, ← map_sub mk]
       have h0 : mk (q * D0 p - p * D0 q) = 0 := by
         rw [hmk_zero]
         convert hjac using 1
@@ -1055,17 +1056,18 @@ theorem exists_const_sub_mul_dvd_of_jacobian_dvd {f p q : MvPolynomial (Fin 2) �
             have hadd : e - Finsupp.single 0 1 + Finsupp.single 0 1 = e := by
               ext i; fin_cases i <;> simp <;> omega
             rw [hadd] at hc
-            have hne : ((e - Finsupp.single (0 : Fin 2) 1) 0 : ℂ) + 1 ≠ 0 := by
-              have : (e - Finsupp.single (0 : Fin 2) 1) 0 + 1 = e 0 := by simp; omega
-              exact_mod_cast (show (e - Finsupp.single (0 : Fin 2) 1) 0 + 1 ≠ 0 by omega)
+            have hne : (((e - Finsupp.single (0 : Fin 2) 1 : Fin 2 →₀ ℕ) 0 : ℕ) : ℂ) + 1 ≠ 0 := by
+              have h1 : (e - Finsupp.single (0 : Fin 2) 1 : Fin 2 →₀ ℕ) 0 + 1 = e 0 := by simp; omega
+              exact_mod_cast (show (e - Finsupp.single (0 : Fin 2) 1 : Fin 2 →₀ ℕ) 0 + 1 ≠ 0 by omega)
             exact (mul_eq_zero.mp hc).resolve_right hne
           · have hc := congr_arg (fun P : MvPolynomial (Fin 2) ℂ ↦ P.coeff (e - Finsupp.single 1 1)) hf1
             rw [coeff_pderiv, AddMonoidAlgebra.coeff_zero] at hc
             have hadd : e - Finsupp.single 1 1 + Finsupp.single 1 1 = e := by
               ext i; fin_cases i <;> simp <;> omega
             rw [hadd] at hc
-            have hne : ((e - Finsupp.single (1 : Fin 2) 1) 1 : ℂ) + 1 ≠ 0 := by
-              exact_mod_cast (show (e - Finsupp.single (1 : Fin 2) 1) 1 + 1 ≠ 0 by omega)
+            have hne : (((e - Finsupp.single (1 : Fin 2) 1 : Fin 2 →₀ ℕ) 1 : ℕ) : ℂ) + 1 ≠ 0 := by
+              have h1' : (e - Finsupp.single (1 : Fin 2) 1 : Fin 2 →₀ ℕ) 1 + 1 = e 1 := by simp; omega
+              exact_mod_cast (show (e - Finsupp.single (1 : Fin 2) 1 : Fin 2 →₀ ℕ) 1 + 1 ≠ 0 by omega)
             exact (mul_eq_zero.mp hc).resolve_right hne
       have hne0 : f.coeff 0 ≠ 0 := fun h ↦ hf.ne_zero (by rw [hconst, h, map_zero])
       exact hf.not_isUnit (by rw [hconst]; exact (isUnit_iff_ne_zero.mpr hne0).map C)
