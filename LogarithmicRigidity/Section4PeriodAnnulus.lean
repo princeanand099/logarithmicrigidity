@@ -5,14 +5,6 @@ Authors: Prince Anand
 -/
 import LogarithmicRigidity.Section4RealDescent
 
-/-!
-# Section 4 Period-Annulus Obstruction from a `C¹` Local First Integral
-
-This module proves the ODE regularity, Picard–Lindelöf flow stepping with Gronwall continuous
-dependence, periodic orbit extension, and the period-annulus obstruction
-`not_isLimitCycle_of_local_first_integral` used in Proposition 4.1.
--/
-
 namespace LogarithmicRigidity
 
 open MvPolynomial
@@ -38,9 +30,8 @@ lemma hasFDerivAt_mvPoly_eval (f : MvPolynomial (Fin 2) ℝ) (p : ℝ × ℝ) :
     rw [hfun]
     convert h using 1
     apply ContinuousLinearMap.ext; rintro ⟨dx, dy⟩
-    simp only [map_add, ContinuousLinearMap.coe_add, ContinuousLinearMap.coe_smul,
-      Pi.add_apply, Pi.smul_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
-      smul_eq_mul]
+    simp only [map_add, ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+      ContinuousLinearMap.fst_apply, ContinuousLinearMap.snd_apply, smul_eq_mul]
     ring
   | mul_X a j ha =>
     have hXj : HasFDerivAt (fun q : ℝ × ℝ ↦ MvPolynomial.eval ![q.1, q.2] (MvPolynomial.X j))
@@ -58,8 +49,8 @@ lemma hasFDerivAt_mvPoly_eval (f : MvPolynomial (Fin 2) ℝ) (p : ℝ × ℝ) :
     apply ContinuousLinearMap.ext; rintro ⟨dx, dy⟩
     fin_cases j <;>
       simp only [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X, map_add, map_mul,
-        ContinuousLinearMap.coe_add, ContinuousLinearMap.coe_smul, Pi.add_apply, Pi.smul_apply,
-        ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul,
+        ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+        ContinuousLinearMap.fst_apply, ContinuousLinearMap.snd_apply, smul_eq_mul,
         ↓reduceIte, Pi.single_eq_same, Pi.single_eq_of_ne (show (0 : Fin 2) ≠ 1 by decide),
         Pi.single_eq_of_ne (show (1 : Fin 2) ≠ 0 by decide), map_one, map_zero, zero_ne_one, one_ne_zero] <;>
       ring
@@ -87,9 +78,8 @@ lemma hasDerivAt_mvPoly_comp (f : MvPolynomial (Fin 2) ℝ) {α : ℝ → ℝ ×
         ContinuousLinearMap.snd ℝ ℝ ℝ) (vx, vy)) =
       vx * MvPolynomial.eval ![(α t).1, (α t).2] (MvPolynomial.pderiv 0 f) +
       vy * MvPolynomial.eval ![(α t).1, (α t).2] (MvPolynomial.pderiv 1 f) := by
-    simp only [ContinuousLinearMap.coe_add, ContinuousLinearMap.coe_smul,
-      Pi.add_apply, Pi.smul_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
-      smul_eq_mul]
+    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+      ContinuousLinearMap.fst_apply, ContinuousLinearMap.snd_apply, smul_eq_mul]
     ring
   rw [← hval]
   exact hcomp
@@ -103,7 +93,7 @@ lemma lipschitzOnWith_evalAt_closedBall (X : PlanarPolyVF) (c : ℝ × ℝ) (R :
     intro f
     induction f using MvPolynomial.induction_on with
     | C a =>
-      exact ⟨0, by simp [LipschitzOnWith.const]⟩
+      exact ⟨0, by simpa using (LipschitzWith.const a).lipschitzOnWith (s := Metric.closedBall c R)⟩
     | add a b ha hb =>
       obtain ⟨La, hLa⟩ := ha
       obtain ⟨Lb, hLb⟩ := hb
@@ -129,8 +119,10 @@ lemma lipschitzOnWith_evalAt_closedBall (X : PlanarPolyVF) (c : ℝ × ℝ) (R :
       have hXj_lip : |MvPolynomial.eval ![p.1, p.2] (MvPolynomial.X j) -
           MvPolynomial.eval ![q.1, q.2] (MvPolynomial.X j)| ≤ dist p q := by
         fin_cases j
-        · simpa [Real.dist_eq] using dist_fst_le p q
-        · simpa [Real.dist_eq] using dist_snd_le p q
+        · simp only [MvPolynomial.eval_X, Matrix.cons_val_zero, Prod.dist_eq]
+          exact le_trans (le_of_eq (Real.dist_eq p.1 q.1).symm) (le_max_left _ _)
+        · simp only [MvPolynomial.eval_X, Matrix.cons_val_one, Prod.dist_eq]
+          exact le_trans (le_of_eq (Real.dist_eq p.2 q.2).symm) (le_max_right _ _)
       have ha_lip : |MvPolynomial.eval ![p.1, p.2] a - MvPolynomial.eval ![q.1, q.2] a| ≤
           (La : ℝ) * dist p q := by
         simpa [Real.dist_eq] using (lipschitzOnWith_iff_dist_le_mul.mp hLa) p hp q hq
@@ -172,6 +164,7 @@ lemma periodicOrbit_evalAt_ne_zero (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → �
     (hper : X.IsPeriodicOrbit T γ) (t₀ : ℝ) : X.evalAt (γ t₀) ≠ (0, 0) := by
   intro h0
   rcases hper with ⟨hT, hdx, hdy, hshift, hmin⟩
+  -- Compare `γ` with the constant trajectory `t ↦ γ t₀` on `[t₀, t₀ + T]` via Gronwall uniqueness.
   have hcont : Continuous γ :=
     continuous_iff_continuousAt.mpr fun t ↦ ((hdx t).prodMk (hdy t)).continuousAt
   have hcomp : IsCompact (γ '' Set.Icc (t₀ - 1) (t₀ + T + 1)) := isCompact_Icc.image hcont
@@ -195,7 +188,10 @@ lemma periodicOrbit_evalAt_ne_zero (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → �
         rwa [← h0] at hc)
       (fun _ _ ↦ Metric.mem_closedBall_self hR_nn)
       rfl ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  -- Now `γ (t₀ + T/2) = γ t₀`. Wait: by periodicity, `γ` is constant on `[t₀, t₀ + T]`, so
+  -- `γ (T/2) = γ 0`!
   have hconst_on : ∀ t ∈ Set.Icc t₀ (t₀ + T), γ t = γ t₀ := huniq
+  -- Find an integer `n` such that `t₀ ≤ n * T`? Even simpler: `γ (t + k * T) = γ t` for all `k : ℤ`.
   have hper_int : ∀ (k : ℤ) (t : ℝ), γ (t + k * T) = γ t := by
     intro k
     induction k using Int.induction_on with
@@ -211,7 +207,8 @@ lemma periodicOrbit_evalAt_ne_zero (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → �
       have h1 := hshift (t + (-(n : ℝ) - 1) * T)
       rw [show t + (-(n : ℝ) - 1) * T + T = t + (-(n : ℝ)) * T by ring] at h1
       rw [← h1]
-      exact ih t
+      simpa using ih t
+  -- Pick `n : ℤ` so that `0 + n * T ∈ [t₀, t₀ + T]` and `T/2 + m * T ∈ [t₀, t₀ + T]`.
   set n0 : ℤ := ⌈t₀ / T⌉
   have hn0_lo : t₀ ≤ (n0 : ℝ) * T := by
     have := Int.le_ceil (t₀ / T)
@@ -274,6 +271,7 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
     linarith
   have hM_bound : ∀ p ∈ Metric.closedBall (γ 0) R, ‖X.evalAt p‖ ≤ (M : ℝ) := fun p hp ↦
     le_trans (hM₀ p hp) (le_trans (le_max_left M₀ 1) (Real.le_coe_toNNReal _))
+  -- Choose integer `N ≥ 1` so step size `h = B / N` satisfies `M * h ≤ r / 2`.
   obtain ⟨N, hN⟩ := exists_nat_gt (2 * (M : ℝ) * B / r)
   set N' : ℕ := max N 1
   have hN'_pos : (0 : ℝ) < (N' : ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le Nat.zero_lt_one (le_max_right N 1))
@@ -297,6 +295,7 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
         ε * Real.exp ((L : ℝ) * B) :=
       mul_le_mul (le_of_lt hq) hexp_le (Real.exp_nonneg _) (le_of_lt hε_pos)
     rwa [div_mul_cancel₀ _ (ne_of_gt (Real.exp_pos _))] at h1
+  -- Build the solution inductively on `[0, k * h]` for `k = 0, 1, ..., N'`.
   have hstep : ∀ k : ℕ, k ≤ N' →
       ∃ α : ℝ → ℝ × ℝ,
         α 0 = q ∧
@@ -313,7 +312,7 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
         subst ht0
         have hsub : Set.Icc (0 : ℝ) ((0 : ℕ) * h) = {0} := by simp
         rw [hsub]
-        rw [hasDerivWithinAt_iff_tendsto_slope]; simp
+        rw [hasDerivWithinAt_iff_tendsto_slope]; simp [Set.diff_self]
       · have ht0 : t = 0 := by simp at ht; linarith
         subst ht0; simp
     | succ k ih =>
@@ -330,6 +329,8 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
         have : ((k + 1 : ℕ) : ℝ) ≤ (N' : ℝ) := Nat.cast_le.mpr hk_le
         nlinarith
       have ht₁_le_B : t₁ ≤ B := le_trans ht₁_le_t₂ ht₂_le_B
+      -- `α₀ t₁` is within `r / 2` of `γ t₁`, hence the closed ball of radius `r / 2` around `α₀ t₁`
+      -- lies inside `Metric.closedBall (γ 0) R`.
       have hdist_t₁ : dist (α₀ t₁) (γ t₁) ≤ r / 2 :=
         le_trans (hα₀_dist t₁ ⟨ht₁_nn, le_rfl⟩) (hq_exp t₁ ⟨ht₁_nn, ht₁_le_B⟩)
       have hball_sub : Metric.closedBall (α₀ t₁) (r / 2) ⊆ Metric.closedBall (γ 0) R := by
@@ -342,6 +343,7 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
             linarith [dist_triangle (α₀ t₁) (γ t₁) (γ 0)]
           _ ≤ r / 2 + (r / 2 + R₀) := by linarith
           _ ≤ R := by dsimp [R]; linarith
+      -- Apply Picard–Lindelöf on `[t₁, t₂]` starting at `α₀ t₁`!
       have hPL : IsPicardLindelof (fun (_ : ℝ) p ↦ X.evalAt p)
           ⟨t₁, Set.left_mem_Icc.mpr ht₁_le_t₂⟩ (α₀ t₁) ⟨r / 2, by linarith⟩ 0 M L :=
         { lipschitzOnWith := fun _ _ ↦ hLip.mono hball_sub
@@ -351,11 +353,12 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
             have h1 : t₂ - t₁ = h := by dsimp [t₁, t₂]; push_cast; ring
             have h2 : max (t₂ - t₁) (t₁ - t₁) = h := by
               rw [h1, sub_self, max_eq_left (le_of_lt hh_pos)]
-            show (M : ℝ) * max (t₂ - t₁) (t₁ - t₁) ≤ r / 2
+            dsimp only [Subtype.coe_mk, NNReal.coe_zero, sub_zero]
             rw [h2]
             exact hMh }
       obtain ⟨β, hβ_init, hβ_deriv⟩ :=
         hPL.exists_eq_forall_mem_Icc_hasDerivWithinAt (Metric.mem_closedBall_self (le_refl (0 : ℝ)))
+      -- Patch `α₀` on `[0, t₁]` and `β` on `[t₁, t₂]`.
       let α : ℝ → ℝ × ℝ := fun t ↦ if t ≤ t₁ then α₀ t else β t
       have hα_le : ∀ t ≤ t₁, α t = α₀ t := fun t ht ↦ by simp [α, ht]
       have hα_ge : ∀ t, t₁ ≤ t → α t = β t := fun t ht ↦ by
@@ -376,7 +379,8 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
             refine ⟨Set.Iio t₁, isOpen_Iio, hlt, fun s hs ↦ ⟨hs.2.1, le_of_lt hs.1⟩⟩
           exact ((hd.mono_of_mem_nhdsWithin hsub).congr_of_eventuallyEq hev (hα_le t (le_of_lt hlt)))
             |> fun h' ↦ by rwa [← hα_le t (le_of_lt hlt)] at h'
-        · have hdL : HasDerivWithinAt α (X.evalAt (α t₁)) (Set.Icc 0 t₁) t₁ := by
+        · -- Glue at `t = t₁` using left and right derivatives!
+          have hdL : HasDerivWithinAt α (X.evalAt (α t₁)) (Set.Icc 0 t₁) t₁ := by
             have hd := hα₀_deriv t₁ ⟨ht₁_nn, le_rfl⟩
             have hcongr := hd.congr (fun s hs ↦ hα_le s hs.2) (hα_le t₁ le_rfl)
             rwa [← hα_le t₁ le_rfl] at hcongr
@@ -397,6 +401,8 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
             refine ⟨Set.Ioi t₁, isOpen_Ioi, hgt, fun s hs ↦ ⟨le_of_lt hs.1, hs.2.2⟩⟩
           exact ((hd.mono_of_mem_nhdsWithin hsub).congr_of_eventuallyEq hev (hα_ge t (le_of_lt hgt)))
             |> fun h' ↦ by rwa [← hα_ge t (le_of_lt hgt)] at h'
+      -- Bootstrap `β t ∈ Metric.closedBall (α₀ t₁) (3 * r / 4) ⊆ Metric.closedBall (γ 0) R`
+      -- via compactness of the first-exit set + IVT + Mean Value Inequality.
       have hball_sub34 : Metric.closedBall (α₀ t₁) (3 * r / 4) ⊆ Metric.closedBall (γ 0) R := by
         intro p hp
         rw [Metric.mem_closedBall] at hp ⊢
@@ -470,6 +476,7 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
       by_cases hle : t ≤ t₁
       · rw [hα_le t hle]; exact hα₀_dist t ⟨ht.1, hle⟩
       · push Not at hle
+        -- Apply `norm_le_gronwallBound_of_norm_deriv_right_le` to `α - γ` on `[t₁, t₂]`
         have hα_cont : ContinuousOn α (Set.Icc t₁ t₂) :=
           fun s hs ↦ (hα_deriv_Icc s ⟨le_trans ht₁_nn hs.1, hs.2⟩).continuousWithinAt.mono
             (Set.Icc_subset_Icc_left ht₁_nn)
@@ -552,8 +559,10 @@ lemma periodic_extension_of_closed_segment (X : PlanarPolyVF) {T : ℝ} (hT : 0 
     set s₀ : ℝ := t - (k : ℝ) * T
     have hs₀ : s₀ ∈ Set.Ico (0 : ℝ) T := hmod_mem t
     by_cases hs0 : s₀ = 0
-    · have ht_eq : t = (k : ℝ) * T := sub_eq_zero.mp hs0
+    · -- At `t = k * T`, combine left derivative (from `α` near `T`) and right derivative (near `0`).
+      have ht_eq : t = (k : ℝ) * T := sub_eq_zero.mp hs0
       have hγ_t : γ t = α 0 := by dsimp [γ]; rw [show t - (⌊t / T⌋ : ℝ) * T = s₀ from rfl, hs0]
+      -- Right derivative on `[t, t + T / 2]`
       have hdR : HasDerivWithinAt γ (X.evalAt (γ t)) (Set.Ici t) t := by
         have hmaps : Set.MapsTo (fun u : ℝ ↦ u - (k : ℝ) * T) (Set.Icc t (t + T / 2)) (Set.Icc 0 T) := by
           intro u hu; exact ⟨by linarith [hu.1], by linarith [hu.2]⟩
@@ -573,11 +582,13 @@ lemma periodic_extension_of_closed_segment (X : PlanarPolyVF) {T : ℝ} (hT : 0 
           rw [hfl]
         have hd_icc : HasDerivWithinAt γ (X.evalAt (γ t)) (Set.Icc t (t + T / 2)) t := by
           rw [hγ_t]
-          exact hcomp.congr heq_on (by rw [hγ_t, ht_eq, sub_self])
+          exact hcomp.congr heq_on (by dsimp only [Function.comp_apply]; rw [hγ_t, ht_eq, sub_self])
         have hmem : Set.Icc t (t + T / 2) ∈ nhdsWithin t (Set.Ici t) := by
           rw [mem_nhdsWithin]
-          exact ⟨Set.Iio (t + T / 2), isOpen_Iio, by linarith, fun u hu ↦ ⟨hu.2, le_of_lt hu.1⟩⟩
+          exact ⟨Set.Iio (t + T / 2), isOpen_Iio, show t < t + T / 2 by linarith,
+            fun u hu ↦ ⟨hu.2, le_of_lt hu.1⟩⟩
         exact hd_icc.mono_of_mem_nhdsWithin hmem
+      -- Left derivative on `[t - T / 2, t]`
       have hdL : HasDerivWithinAt γ (X.evalAt (γ t)) (Set.Iic t) t := by
         have hmaps : Set.MapsTo (fun u : ℝ ↦ u - ((k - 1 : ℤ) : ℝ) * T)
             (Set.Icc (t - T / 2) t) (Set.Icc 0 T) := by
@@ -593,8 +604,8 @@ lemma periodic_extension_of_closed_segment (X : PlanarPolyVF) {T : ℝ} (hT : 0 
         have heq_on : Set.EqOn γ (fun u ↦ α (u - ((k - 1 : ℤ) : ℝ) * T))
             (Set.Icc (t - T / 2) t) := by
           intro u hu
-          rcases eq_or_lt_of_le hu.2 with rfl | hlt
-          · rw [hγ_t]; push_cast; rw [show t - ((k : ℝ) - 1) * T = T by linarith, hclosed]
+          rcases eq_or_lt_of_le hu.2 with hu_eq | hlt
+          · rw [hu_eq, hγ_t]; push_cast; rw [show t - ((k : ℝ) - 1) * T = T by linarith, hclosed]
           · dsimp [γ]
             have hfl : ⌊u / T⌋ = k - 1 := by
               rw [Int.floor_eq_iff]
@@ -605,15 +616,18 @@ lemma periodic_extension_of_closed_segment (X : PlanarPolyVF) {T : ℝ} (hT : 0 
         have hd_icc : HasDerivWithinAt γ (X.evalAt (γ t)) (Set.Icc (t - T / 2) t) t := by
           rw [hγ_t, ← hclosed]
           exact hcomp.congr heq_on (by
+            dsimp only [Function.comp_apply]
             rw [hγ_t]; push_cast; rw [show t - ((k : ℝ) - 1) * T = T by linarith, hclosed])
         have hmem : Set.Icc (t - T / 2) t ∈ nhdsWithin t (Set.Iic t) := by
           rw [mem_nhdsWithin]
-          exact ⟨Set.Ioi (t - T / 2), isOpen_Ioi, by linarith, fun u hu ↦ ⟨le_of_lt hu.1, hu.2⟩⟩
+          exact ⟨Set.Ioi (t - T / 2), isOpen_Ioi, show t - T / 2 < t by linarith,
+            fun u hu ↦ ⟨le_of_lt hu.1, hu.2⟩⟩
         exact hd_icc.mono_of_mem_nhdsWithin hmem
       have hunion := hdL.union hdR
       rw [Set.Iic_union_Ici] at hunion
       exact hasDerivWithinAt_univ.mp hunion
-    · have hs_pos : 0 < s₀ := lt_of_le_of_ne hs₀.1 (Ne.symm hs0)
+    · -- Interior point `0 < s₀ < T`: `γ` agrees with `u ↦ α (u - k * T)` on a neighborhood of `t`.
+      have hs_pos : 0 < s₀ := lt_of_le_of_ne hs₀.1 (Ne.symm hs0)
       have hnbhd : Set.Ioo ((k : ℝ) * T) (((k : ℝ) + 1) * T) ∈ nhds t :=
         Ioo_mem_nhds (by linarith) (by linarith [hs₀.2])
       have hev : γ =ᶠ[nhds t] (fun u ↦ α (u - (k : ℝ) * T)) := by
@@ -631,7 +645,9 @@ lemma periodic_extension_of_closed_segment (X : PlanarPolyVF) {T : ℝ} (hT : 0 
       have hd_comp : HasDerivAt (fun u ↦ α (u - (k : ℝ) * T)) (X.evalAt (α s₀)) t := by
         have hsub : HasDerivAt (fun u : ℝ ↦ u - (k : ℝ) * T) 1 t := (hasDerivAt_id t).sub_const ((k : ℝ) * T)
         have hd_s0' : HasDerivAt α (X.evalAt (α s₀)) (t - (k : ℝ) * T) := hd_s0
-        simpa [one_smul] using hd_s0'.scomp t hsub
+        have h1 := hd_s0'.scomp t hsub
+        rw [one_smul] at h1
+        exact h1
       have hγ_t : γ t = α s₀ := rfl
       rw [hγ_t]
       exact hd_comp.congr_of_eventuallyEq hev
@@ -672,6 +688,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     (hfirst : ∀ p ∈ U, (X.evalAt p).1 * ux p + (X.evalAt p).2 * uy p = 0)
     (hgrad0 : ux (γ 0) ≠ 0 ∨ uy (γ 0) ≠ 0) : False := by
   rcases hlim with ⟨hper, W, hW_open, hγW, hisol⟩
+  -- Shrink `U` to `U ∩ W` so every orbit in `U'` automatically lies in `W`.
   let U' : Set (ℝ × ℝ) := U ∩ W
   have hU'_open : IsOpen U' := hU_open.inter hW_open
   have hγU' : Set.range γ ⊆ U' := Set.subset_inter hγU hγW
@@ -692,6 +709,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
       by_contra h; push Not at h; exact hw_ne (Prod.ext h.1 h.2)
     rcases hdisj with h | h <;> positivity
   have hvw : w.1 * v.1 + w.2 * v.2 = 0 := hfirst p₀ hp₀U
+  -- 1. Normal section `σ(s) = p₀ + s • v`: `u ∘ σ` is strictly increasing on `[-δ₁, δ₁]`.
   let σ : ℝ → ℝ × ℝ := fun s ↦ (p₀.1 + s * v.1, p₀.2 + s * v.2)
   have hσ_cont : Continuous σ :=
     (continuous_const.add (continuous_id.mul continuous_const)).prodMk
@@ -743,6 +761,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     have hs' : s ∈ Set.Icc (-δ₁) δ₁ := interior_subset hs
     rw [(huσ_deriv s hs').deriv]
     exact (hσ_Icc s hs').2.1
+  -- 2. Transverse crossing functional `g(p) = ⟨p - p₀, w⟩` near `t = T`.
   let g : ℝ × ℝ → ℝ := fun p ↦ (p.1 - p₀.1) * w.1 + (p.2 - p₀.2) * w.2
   have hg_T : g (γ T) = 0 := by
     have hγT : γ T = p₀ := by simpa using hshift 0
@@ -756,6 +775,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
       have h2 := ((hdy T).sub_const p₀.2).mul_const w.2
       rwa [hγT] at h2
     convert hd1.add hd2 using 1; ring
+  -- Choose `δ_T ∈ (0, T / 4)` so `g(γ(T - δ_T)) < 0 < g(γ(T + δ_T))` and `γ` stays close to `p₀`.
   set C_v : ℝ := (|v.1| + |v.2|) / (v.1 ^ 2 + v.2 ^ 2)
   have hCv_pos : 0 < C_v := by
     have hnum : 0 < |v.1| + |v.2| := by
@@ -804,6 +824,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     rw [Metric.mem_ball, Real.dist_eq, abs_lt]
     have hle : δ_T ≤ δ_c / 2 := min_le_right _ _
     constructor <;> linarith [ht.1, ht.2]
+  -- 3. Compact tube around `γ '' [0, T + δ_T]` inside `U'`.
   set B : ℝ := T + δ_T
   have hB_pos : 0 < B := by linarith
   have hcomp_γB : IsCompact (γ '' Set.Icc 0 B) := isCompact_Icc.image hcont_γ
@@ -812,7 +833,9 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
   obtain ⟨r₀, hr₀_pos, hr₀_sub⟩ := hcomp_γB.exists_thickening_subset_open hU'_open hsub_γB
   set r : ℝ := min r₀ (δ₁ / (2 * C_v))
   have hr_pos : 0 < r := lt_min hr₀_pos (div_pos hδ₁_pos (by positivity))
+  -- 4. Local ODE flow stepping + Gronwall on `[0, B]`.
   obtain ⟨ε, L, hε_pos, hflow⟩ := exists_nearby_ode_solution X hB_pos hr_pos hdx hdy
+  -- Choose `s ∈ (0, δ₁)` small enough for `dist (σ s) p₀ < ε` and sign preservation of `g`.
   set C_w : ℝ := |w.1| + |w.2| + 1
   have hCw_pos : 0 < C_w := by positivity
   set m_g : ℝ := min (-g (γ (T - δ_T))) (g (γ (T + δ_T)))
@@ -848,6 +871,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     rw [Metric.mem_thickening_iff]
     refine ⟨γ t, ⟨t, ht, rfl⟩, lt_of_le_of_lt (hα_r2 t ht) ?_⟩
     exact lt_of_lt_of_le (by linarith : r / 2 < r) (min_le_left _ _)
+  -- 5. Sign change of `g ∘ α` on `[T - δ_T, T + δ_T]` and IVT crossing `T₁`.
   have hg_lip : ∀ p q : ℝ × ℝ, |g p - g q| ≤ C_w * dist p q := by
     intro p q
     have h1 : |p.1 - q.1| ≤ dist p q := by
@@ -902,6 +926,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
       ⟨le_of_lt hgα_neg, le_of_lt hgα_pos⟩
   have hT₁_pos : 0 < T₁ := by linarith [hT₁_Icc.1]
   have hT₁_le_B : T₁ ≤ B := hT₁_Icc.2
+  -- 6. `g (α T₁) = 0` places `α T₁ = σ r₀` with `|r₀| ≤ δ₁`; constancy of `u` forces `r₀ = s`!
   set r₀_val : ℝ :=
     (((α T₁).1 - p₀.1) * v.1 + ((α T₁).2 - p₀.2) * v.2) / (v.1 ^ 2 + v.2 ^ 2)
   have hαT₁_eq_σ : α T₁ = σ r₀_val := by
@@ -975,6 +1000,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
   have hr₀_eq_s : r₀_val = s :=
     huσ_strict.injOn (abs_le.mp hr₀_abs) ⟨by linarith, hs_le⟩ huα_const
   have hα_closed : α T₁ = α 0 := by rw [hαT₁_eq_σ, hr₀_eq_s, hα0]
+  -- 7. Extract minimal positive period `T_min ∈ (0, T₁]` and extend `α` to a periodic orbit in `W`.
   have hα'_0_ne : X.evalAt (α 0) ≠ (0, 0) := by
     rw [hα0]; exact (hσ_Icc s ⟨by linarith, hs_le⟩).2.2
   have hex_pos_lb : ∃ c > 0, ∀ t ∈ Set.Ioo (0 : ℝ) c, α t ≠ α 0 := by
@@ -990,7 +1016,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     have h1 := hc_prop (y := t) (by
       rw [Real.dist_eq, sub_zero, abs_of_pos ht.1]; exact ht_lt_c)
       ⟨⟨le_of_lt ht.1, ht_le_B⟩, ne_of_gt ht.1⟩
-    exact h1 (by rw [slope_def_field, hEq, sub_self, smul_zero])
+    exact h1 (by rw [slope_def_module, hEq, sub_self, smul_zero])
   obtain ⟨c_lb, hc_lb_pos, hc_lb_ne⟩ := hex_pos_lb
   let P_ret : Set ℝ := Set.Icc (min c_lb T₁) T₁ ∩ {t | α t = α 0}
   have hP_ne : P_ret.Nonempty := ⟨T₁, ⟨min_le_right _ _, le_rfl⟩, hα_closed⟩
@@ -1023,6 +1049,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     rintro _ ⟨t, ht, rfl⟩
     exact (hα_in_U' t ⟨ht.1, le_trans ht.2 hTmin_le_B⟩).2
   have hrange_eq : Set.range α_per = Set.range γ := hisol T_min α_per hαper_orb hαper_W
+  -- `σ s = α 0 ∈ Set.range α_per = Set.range γ` implies `u (σ s) = u (p₀) = u (σ 0)`!
   have hσs_mem : σ s ∈ Set.range γ := by
     rw [← hrange_eq, hαper_range]
     exact ⟨0, ⟨le_rfl, le_of_lt hTmin_pos⟩, hα0⟩
@@ -1042,5 +1069,6 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
   rw [ht_γ] at hu_γ_const
   have hu_eq : u (σ s) = u (σ 0) := by rw [hσ0]; exact hu_γ_const
   exact ne_of_gt (huσ_strict ⟨by linarith, by linarith⟩ ⟨by linarith, hs_le⟩ hs_pos) hu_eq
+
 
 end LogarithmicRigidity
