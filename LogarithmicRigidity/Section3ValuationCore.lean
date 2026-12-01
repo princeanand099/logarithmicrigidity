@@ -117,9 +117,12 @@ theorem isLogarithmic_of_constant_residues {m : ℕ} (ω : HomogOneForm m) (hsat
           rcases hS_dvd with ⟨q, hq⟩
           have ha_not_prod : ¬ (F_i a ∣ ∏ i ∈ S, F_i i) := by
             intro hd
-            obtain ⟨b, hb, hab⟩ := hprime.dvd_finset_prod_iff _ |>.mp hd
-            exact hnot_assoc a b (fun h ↦ ha (h ▸ hb))
-              ((h_irred b).dvd_iff_associated (h_irred a).not_isUnit |>.mp hab)
+            obtain ⟨b, hb, hab⟩ := (hprime.dvd_finsetProd_iff F_i).mp hd
+            have hass : Associated (F_i a) (F_i b) := by
+              rcases hab with ⟨u, hu⟩
+              have hu' : IsUnit u := ((h_irred b).isUnit_or_isUnit hu).resolve_left (h_irred a).not_isUnit
+              exact ⟨hu'.unit, hu.symm⟩
+            exact hnot_assoc a b (fun h ↦ ha (h ▸ hb)) hass
           have ha_dvd_q : F_i a ∣ q :=
             (hprime.dvd_or_dvd (hq ▸ ha_dvd)).resolve_left ha_not_prod
           rcases ha_dvd_q with ⟨q', hq'⟩
@@ -131,7 +134,7 @@ theorem isLogarithmic_of_constant_residues {m : ℕ} (ω : HomogOneForm m) (hsat
         intro e he
         have hne : (pderiv s (F_i i)).coeff e ≠ 0 := he
         rw [coeff_pderiv] at hne
-        have hne' : (F_i i).coeff (e + Finsupp.single s 1) ≠ 0 := right_ne_zero_of_mul hne
+        have hne' : (F_i i).coeff (e + Finsupp.single s 1) ≠ 0 := left_ne_zero_of_mul hne
         have hwt := h_hom i hne'
         rw [map_add, Finsupp.weight_apply, Finsupp.sum_single_index (by simp)] at hwt
         have hpos := h_deg_pos i
@@ -149,23 +152,22 @@ theorem isLogarithmic_of_constant_residues {m : ℕ} (ω : HomogOneForm m) (hsat
       rcases hF_dvd_R with ⟨w, hw⟩
       by_contra hR_ne
       have hw_ne : w ≠ 0 := fun h0 ↦ hR_ne (by rw [hw, h0, mul_zero])
-      have hex : ∃ e ∈ w.support, True := by
-        rcases Finset.nonempty_iff_ne_empty.mpr (support_nonempty.mpr hw_ne) with ⟨e, he⟩
-        exact ⟨e, he, trivial⟩
-      set n₀ := Finsupp.weight 1 (Classical.choose hex)
+      obtain ⟨e₀, he₀⟩ := support_nonempty.mpr hw_ne
+      set n₀ := Finsupp.degree e₀
       have hw_hom_ne : homogeneousComponent n₀ w ≠ 0 := by
         intro h0
-        have he := (Classical.choose_spec hex).1
-        have h1 := congr_arg (coeff (Classical.choose hex)) h0
-        rw [coeff_homogeneousComponent, coeff_zero] at h1; simp only [↓reduceIte] at h1
-        exact mem_support_iff.mp he h1
+        have h1 := congr_arg (fun P : MvPolynomial (Fin 3) ℂ ↦ P.coeff e₀) h0
+        rw [coeff_homogeneousComponent, MvPolynomial.coeff_zero] at h1
+        simp only [n₀, ↓reduceIte] at h1
+        exact mem_support_iff.mp he₀ h1
       have hcomp := congr_arg (homogeneousComponent (m + 2 + n₀)) hw
       have hL : homogeneousComponent (m + 2 + n₀) R = 0 := by
         ext e
-        rw [coeff_homogeneousComponent, coeff_zero]
+        rw [coeff_homogeneousComponent, MvPolynomial.coeff_zero]
         split_ifs with he
         · by_contra hne
-          have := hR_hom hne
+          have hwt := hR_hom hne
+          rw [← Finsupp.degree_eq_weight_one] at hwt
           omega
         · rfl
       have hR' : homogeneousComponent (m + 2 + n₀) (F * w) = F * homogeneousComponent n₀ w := by
@@ -177,10 +179,11 @@ theorem isLogarithmic_of_constant_residues {m : ℕ} (ω : HomogOneForm m) (hsat
           rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
           rw [coeff_homogeneousComponent]
           by_cases hx1 : x.1 ∈ F.support
-          · have hx_wt : Finsupp.weight 1 x.1 + Finsupp.weight 1 x.2 = (m + 2) + n₀ := by
+          · have hx_wt : Finsupp.degree x.1 + Finsupp.degree x.2 = (m + 2) + n₀ := by
               rw [← map_add, hx]; exact hwt
-            have hx1_wt : Finsupp.weight 1 x.1 = m + 2 := hF_hom (mem_support_iff.mp hx1)
-            rw [if_pos (by omega : Finsupp.weight 1 x.2 = n₀)]
+            have hx1_wt : Finsupp.degree x.1 = m + 2 := by
+              rw [Finsupp.degree_eq_weight_one]; exact hF_hom (mem_support_iff.mp hx1)
+            rw [ite_eq_left_iff.mpr (fun hnot ↦ absurd (by omega : Finsupp.degree x.2 = n₀) hnot)]
           · rw [notMem_support_iff.mp hx1, zero_mul, zero_mul]
         · symm; rw [coeff_mul]
           refine Finset.sum_eq_zero fun x hx ↦ ?_
@@ -189,7 +192,8 @@ theorem isLogarithmic_of_constant_residues {m : ℕ} (ω : HomogOneForm m) (hsat
           split_ifs with hx2
           · by_cases hx1 : x.1 ∈ F.support
             · exfalso; apply hwt
-              have hx1_wt : Finsupp.weight 1 x.1 = m + 2 := hF_hom (mem_support_iff.mp hx1)
+              have hx1_wt : Finsupp.degree x.1 = m + 2 := by
+                rw [Finsupp.degree_eq_weight_one]; exact hF_hom (mem_support_iff.mp hx1)
               rw [← hx, map_add, hx1_wt, hx2]
             · rw [notMem_support_iff.mp hx1, zero_mul]
           · rw [mul_zero]
@@ -239,7 +243,7 @@ lemma mem_complex_of_mem_poly_and_inv {K : Type*} [Field K] [Algebra ℂ K]
     {x : K} (hx : Function.Injective (Polynomial.aeval x : Polynomial ℂ →ₐ[ℂ] K))
     {c : K} (hp : ∃ p : Polynomial ℂ, Polynomial.aeval x p = c)
     (hq : ∃ q : Polynomial ℂ, Polynomial.aeval x⁻¹ q = c) :
-    ∃ λ : ℂ, algebraMap ℂ K λ = c := by
+    ∃ lam : ℂ, algebraMap ℂ K lam = c := by
   rcases hp with ⟨p, hp⟩
   rcases hq with ⟨q, hq⟩
   have hx0 : x ≠ 0 := by
@@ -294,7 +298,7 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
       Polynomial.eval₂ ((Polynomial.aeval x : Polynomial ℂ →ₐ[ℂ] K).toRingHom) r P = 0)
     (hneg : ∃ Q : Polynomial (Polynomial ℂ), Q.Monic ∧
       Polynomial.eval₂ ((Polynomial.aeval x⁻¹ : Polynomial ℂ →ₐ[ℂ] K).toRingHom) r Q = 0) :
-    ∃ λ : ℂ, algebraMap ℂ K λ = r := by
+    ∃ lam : ℂ, algebraMap ℂ K lam = r := by
   classical
   have hx0 : x ≠ 0 := by
     intro h0
@@ -337,7 +341,6 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
   let E : IntermediateField ℂ K := IntermediateField.adjoin ℂ {x}
   have hxE : x ∈ E := IntermediateField.subset_adjoin ℂ {x} (Set.mem_singleton x)
   have hxinvE : x⁻¹ ∈ E := inv_mem hxE
-  -- Both `ℂ[x]` and `ℂ[x⁻¹]` sit inside `E` as integrally closed subrings with fraction field `E`.
   let φpos : Polynomial ℂ →+* E :=
     (Polynomial.aeval (⟨x, hxE⟩ : E) : Polynomial ℂ →ₐ[ℂ] E).toRingHom
   let φneg : Polynomial ℂ →+* E :=
@@ -360,7 +363,6 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
     hx (by rw [← hφpos_comp, ← hφpos_comp, hab])
   have hφneg_inj : Function.Injective φneg := fun a b hab ↦
     hxinv_inj (by rw [← hφneg_comp, ← hφneg_comp, hab])
-  -- Show `r` is integral over `E`, so `μ = minpoly E r` is monic and irreducible over `E`.
   rcases hpos with ⟨P, hP_monic, hP_eval⟩
   rcases hneg with ⟨Q, hQ_monic, hQ_eval⟩
   have hr_int_E : IsIntegral E r := by
@@ -372,7 +374,6 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
   set μ : Polynomial E := minpoly E r
   have hμ_monic : μ.Monic := minpoly.monic hr_int_E
   have hμ_eval : Polynomial.aeval r μ = 0 := minpoly.aeval E r
-  -- `μ` divides `P.map φpos` in `Polynomial E`, and `μ` divides `Q.map φneg` in `Polynomial E`.
   have hμ_dvd_P : μ ∣ P.map φpos := by
     refine minpoly.dvd E r ?_
     rw [Polynomial.aeval_def, Polynomial.eval₂_map]
@@ -385,21 +386,14 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
     convert hQ_eval using 1
     congr 1; ext q
     exact hφneg_comp q
-  -- Every coefficient of `μ` lies in `φpos.range` and `φneg.range` (Gauss's lemma over UFD `ℂ[T]`).
-  -- Specifically, `φpos` makes `E` the fraction field of `Polynomial ℂ`, and `Polynomial ℂ` is
-  -- integrally closed (being a UFD / PID).
   have hμ_in_pos : ∀ n : ℕ, ∃ p : Polynomial ℂ, φpos p = μ.coeff n := by
-    -- Factor `P.map φpos = μ * μ'` in `E[Y]`, clear denominators from `μ` and `μ'` using
-    -- `IsFractionRing` of `φpos.range ⊆ E`...
     let Apos : Subring E := φpos.range
     have hE_frac : ∀ z : E, ∃ a b : Polynomial ℂ, b ≠ 0 ∧ z * φpos b = φpos a := by
       intro z
-      -- Every element of `E = ℂ(x)` is a ratio of two polynomials in `x`.
       have hz := z.2
       change z.1 ∈ IntermediateField.adjoin ℂ ({x} : Set K) at hz
       have hmem : z.1 ∈ (Subfield.closure (Set.range (algebraMap ℂ K) ∪ {x})) := by
         simpa [IntermediateField.adjoin_eq_closure_union] using hz
-      -- Induct on `Subfield.closure`!
       induction hmem using Subfield.closure_induction with
       | mem y hy =>
         rcases hy with ⟨c, rfl⟩ | rfl
@@ -553,7 +547,6 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
     rcases hμ_int with ⟨μ₀, _, hμ₀⟩
     intro n
     exact ⟨μ₀.coeff n, by rw [← hμ₀, Polynomial.coeff_map]⟩
-  -- Every coefficient of `μ` lies in `ℂ`, so `μ = μℂ.map (algebraMap ℂ E)` for a monic `μℂ ∈ ℂ[T]`.
   have hμ_in_C : ∀ n : ℕ, ∃ c : ℂ, algebraMap ℂ E c = μ.coeff n := by
     intro n
     obtain ⟨p, hp⟩ := hμ_in_pos n
@@ -587,7 +580,6 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
       rw [Polynomial.aeval_map_algebraMap]
     rw [← h1, hμC_map]
     exact hμ_eval
-  -- Since `ℂ` is algebraically closed, `μC` splits into linear factors over `ℂ`.
   have hsplits := IsAlgClosed.splits μC
   have hμC_ne : μC ≠ 0 := by
     intro h0; rw [h0, Polynomial.natDegree_zero] at hμC_deg; omega
@@ -602,8 +594,8 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
     (mul_eq_zero.mp hprod0.symm).resolve_left hlc_ne
   obtain ⟨q, hq_mem, hq0⟩ := Multiset.prod_eq_zero_iff.mp hmp0
   obtain ⟨f, hf_mem, rfl⟩ := Multiset.mem_map.mp hq_mem
-  obtain ⟨λ, _, rfl⟩ := Multiset.mem_map.mp hf_mem
+  obtain ⟨lam, _, rfl⟩ := Multiset.mem_map.mp hf_mem
   simp only [map_sub, Polynomial.aeval_X, Polynomial.aeval_C, sub_eq_zero] at hq0
-  exact ⟨λ, hq0.symm⟩
+  exact ⟨lam, hq0.symm⟩
 
 end LogarithmicRigidity
