@@ -397,20 +397,17 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
     congr 1
     exact RingHom.ext fun q ↦ hφneg_comp q
   -- Every coefficient of `μ` lies in `φpos.range` and `φneg.range` (Gauss's lemma over UFD `ℂ[T]`).
+  -- Specifically, `φpos` makes `E` the fraction field of `Polynomial ℂ`, and `Polynomial ℂ` is
+  -- integrally closed (being a UFD / PID).
   have hμ_in_pos : ∀ n : ℕ, ∃ p : Polynomial ℂ, φpos p = μ.coeff n := by
     let Spos : IntermediateField ℂ K :=
       { carrier := {y : K | ∃ a b : Polynomial ℂ, b ≠ 0 ∧ y * Polynomial.aeval x b = Polynomial.aeval x a}
         algebraMap_mem' := fun c ↦ ⟨Polynomial.C c, 1, one_ne_zero, by simp⟩
-        zero_mem' := ⟨0, 1, one_ne_zero, by simp⟩
-        one_mem' := ⟨1, 1, one_ne_zero, by simp⟩
         add_mem' := by
           rintro y₁ y₂ ⟨a₁, b₁, hb₁, h₁⟩ ⟨a₂, b₂, hb₂, h₂⟩
           refine ⟨a₁ * b₂ + a₂ * b₁, b₁ * b₂, mul_ne_zero hb₁ hb₂, ?_⟩
           simp only [map_add, map_mul]
           linear_combination Polynomial.aeval x b₂ * h₁ + Polynomial.aeval x b₁ * h₂
-        neg_mem' := by
-          rintro y ⟨a, b, hb, h⟩
-          exact ⟨-a, b, hb, by rw [map_neg]; linear_combination -h⟩
         mul_mem' := by
           rintro y₁ y₂ ⟨a₁, b₁, hb₁, h₁⟩ ⟨a₂, b₂, hb₂, h₂⟩
           refine ⟨a₁ * a₂, b₁ * b₂, mul_ne_zero hb₁ hb₂, ?_⟩
@@ -428,8 +425,8 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
           · have ha0 : Polynomial.aeval x a ≠ 0 := fun h0 ↦ ha (hx (by rw [h0, map_zero]))
             have hy0 : y ≠ 0 := fun h0 ↦ ha0 (by rw [← h, h0, zero_mul])
             refine ⟨b, a, ha, ?_⟩
-            field_simp [hy0]
-            linear_combination h.symm }
+            calc y⁻¹ * Polynomial.aeval x a = y⁻¹ * (y * Polynomial.aeval x b) := by rw [h]
+              _ = Polynomial.aeval x b := by rw [← mul_assoc, inv_mul_cancel₀ hy0, one_mul] }
     have hE_le : E ≤ Spos := IntermediateField.adjoin_le_iff.mpr
       (Set.singleton_subset_iff.mpr ⟨Polynomial.X, 1, one_ne_zero, by simp⟩)
     have hE_frac : ∀ z : E, ∃ a b : Polynomial ℂ, b ≠ 0 ∧ z * φpos b = φpos a := by
@@ -438,11 +435,11 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
       exact ⟨a, b, hb, Subtype.ext (by simpa [hφpos_comp] using hab)⟩
     letI : Algebra (Polynomial ℂ) E := φpos.toAlgebra
     haveI : IsFractionRing (Polynomial ℂ) E :=
-      { map_units' := fun ⟨b, hb⟩ ↦ isUnit_iff_ne_zero.mpr fun h0 ↦
+      { map_units := fun ⟨b, hb⟩ ↦ isUnit_iff_ne_zero.mpr fun h0 ↦
           (mem_nonZeroDivisors_iff_ne_zero.mp hb) (hφpos_inj (by rwa [map_zero]))
-        surj' := fun z ↦ by
+        surj := fun z ↦ by
           rcases hE_frac z with ⟨a, b, hb, hab⟩
-          exact ⟨⟨a, ⟨b, mem_nonZeroDivisors_iff_ne_zero.mpr hb⟩⟩, hab⟩
+          exact ⟨⟨a, ⟨b, mem_nonZeroDivisors_iff_ne_zero.mp hb⟩⟩, hab⟩
         exists_of_eq := fun {a b} hab ↦ ⟨1, by
           rw [OneMemClass.coe_one, one_mul, one_mul, hφpos_inj hab]⟩ }
     have hμ_int : ∃ μ₀ : Polynomial (Polynomial ℂ), μ₀.Monic ∧ μ₀.map φpos = μ := by
@@ -459,16 +456,11 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
     let Sneg : IntermediateField ℂ K :=
       { carrier := {y : K | ∃ a b : Polynomial ℂ, b ≠ 0 ∧ y * Polynomial.aeval x⁻¹ b = Polynomial.aeval x⁻¹ a}
         algebraMap_mem' := fun c ↦ ⟨Polynomial.C c, 1, one_ne_zero, by simp⟩
-        zero_mem' := ⟨0, 1, one_ne_zero, by simp⟩
-        one_mem' := ⟨1, 1, one_ne_zero, by simp⟩
         add_mem' := by
           rintro y₁ y₂ ⟨a₁, b₁, hb₁, h₁⟩ ⟨a₂, b₂, hb₂, h₂⟩
           refine ⟨a₁ * b₂ + a₂ * b₁, b₁ * b₂, mul_ne_zero hb₁ hb₂, ?_⟩
           simp only [map_add, map_mul]
           linear_combination Polynomial.aeval x⁻¹ b₂ * h₁ + Polynomial.aeval x⁻¹ b₁ * h₂
-        neg_mem' := by
-          rintro y ⟨a, b, hb, h⟩
-          exact ⟨-a, b, hb, by rw [map_neg]; linear_combination -h⟩
         mul_mem' := by
           rintro y₁ y₂ ⟨a₁, b₁, hb₁, h₁⟩ ⟨a₂, b₂, hb₂, h₂⟩
           refine ⟨a₁ * a₂, b₁ * b₂, mul_ne_zero hb₁ hb₂, ?_⟩
@@ -486,8 +478,8 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
           · have ha0 : Polynomial.aeval x⁻¹ a ≠ 0 := fun h0 ↦ ha (hxinv_inj (by rw [h0, map_zero]))
             have hy0 : y ≠ 0 := fun h0 ↦ ha0 (by rw [← h, h0, zero_mul])
             refine ⟨b, a, ha, ?_⟩
-            field_simp [hy0]
-            linear_combination h.symm }
+            calc y⁻¹ * Polynomial.aeval x⁻¹ a = y⁻¹ * (y * Polynomial.aeval x⁻¹ b) := by rw [h]
+              _ = Polynomial.aeval x⁻¹ b := by rw [← mul_assoc, inv_mul_cancel₀ hy0, one_mul] }
     have hE_le : E ≤ Sneg := IntermediateField.adjoin_le_iff.mpr
       (Set.singleton_subset_iff.mpr ⟨1, Polynomial.X, Polynomial.X_ne_zero, by
         simp [mul_inv_cancel₀ hx0]⟩)
@@ -497,11 +489,11 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
       exact ⟨a, b, hb, Subtype.ext (by simpa [hφneg_comp] using hab)⟩
     letI : Algebra (Polynomial ℂ) E := φneg.toAlgebra
     haveI : IsFractionRing (Polynomial ℂ) E :=
-      { map_units' := fun ⟨b, hb⟩ ↦ isUnit_iff_ne_zero.mpr fun h0 ↦
+      { map_units := fun ⟨b, hb⟩ ↦ isUnit_iff_ne_zero.mpr fun h0 ↦
           (mem_nonZeroDivisors_iff_ne_zero.mp hb) (hφneg_inj (by rwa [map_zero]))
-        surj' := fun z ↦ by
+        surj := fun z ↦ by
           rcases hE_frac z with ⟨a, b, hb, hab⟩
-          exact ⟨⟨a, ⟨b, mem_nonZeroDivisors_iff_ne_zero.mpr hb⟩⟩, hab⟩
+          exact ⟨⟨a, ⟨b, mem_nonZeroDivisors_iff_ne_zero.mp hb⟩⟩, hab⟩
         exists_of_eq := fun {a b} hab ↦ ⟨1, by
           rw [OneMemClass.coe_one, one_mul, one_mul, hφneg_inj hab]⟩ }
     have hμ_int : ∃ μ₀ : Polynomial (Polynomial ℂ), μ₀.Monic ∧ μ₀.map φneg = μ := by
@@ -556,9 +548,9 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
     induction n using Nat.strong_induction_on with
     | h n ih =>
       intro P hdeg hpos hev
-      have hP_ne : P ≠ 0 := Polynomial.ne_zero_of_natDegree_gt (by omega)
+      have hP_ne : P ≠ 0 := Polynomial.ne_zero_of_natDegree_gt (hdeg ▸ hpos)
       have hdeg_ne : P.degree ≠ 0 := by
-        rw [Polynomial.degree_eq_natDegree hP_ne]
+        rw [Polynomial.degree_eq_natDegree hP_ne, hdeg]
         exact_mod_cast (by omega : n ≠ 0)
       obtain ⟨c, hc⟩ := IsAlgClosed.exists_root P hdeg_ne
       obtain ⟨Q, hQ⟩ := Polynomial.dvd_iff_isRoot.mpr hc
@@ -575,7 +567,7 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
           have hQC : Q = Polynomial.C (Q.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hQ0
           have hc0 : Q.coeff 0 ≠ 0 := fun h0 ↦ hQ_ne (by rw [hQC, h0, map_zero])
           rw [hQC, Polynomial.aeval_C] at hQev
-          exact hc0 ((algebraMap ℂ K).injective (by rwa [map_zero]))
+          exact hc0 ((algebraMap ℂ K).injective (hQev.trans (map_zero (algebraMap ℂ K)).symm))
         · exact ih Q.natDegree (by omega) Q rfl (by omega) hQev
   exact hroot_mem_C μC.natDegree μC rfl hμC_deg hμC_eval
 

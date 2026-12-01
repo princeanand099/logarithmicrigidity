@@ -30,6 +30,7 @@ import LogarithmicRigidity.Section5Part1Full
 import LogarithmicRigidity.Section3ValuationCore
 import LogarithmicRigidity.Section3AlgebraicCore
 import LogarithmicRigidity.Section3Part2Full
+import LogarithmicRigidity.Section3LocalCarnicer
 import LogarithmicRigidity.Section4Prop41Full
 import LogarithmicRigidity.SanityChecks
 

@@ -427,7 +427,8 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       by_cases h : Finsupp.single (1 : Fin 2) 1 = e
       · subst h; simp
       · simp [h, Ne.symm h]
-    rw [map_add, map_mul, map_mul, AlgHom.commutes, AlgHom.commutes, hX0, hX1]
+    rw [map_add, map_mul, map_mul, ← MvPolynomial.algebraMap_eq, ← MvPolynomial.algebraMap_eq,
+      AlgHom.commutes, AlgHom.commutes, hX0, hX1]
     rfl
   have hαβ : α ≠ 0 ∨ β ≠ 0 := by
     by_contra h0; push Not at h0
@@ -478,10 +479,10 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
               Matrix.mulVec, dotProduct, Fin.sum_univ_three, Matrix.cons_val_zero,
               Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, hMcol i]
             ring
-          simpa [harg] using h1
+          rw [harg] at h1; exact h1
         by_cases hs : s ≠ 0
         · have hsc : s • p + t • v = s • (p + (t / s) • v) := by
-            funext i; simp [hs]; field_simp [hs]; ring
+            funext i; simp [hs]; field_simp [hs]
           rw [hsc, eval_smul_of_isHomogeneous hF_hom, hF_s1 (t / s), mul_zero]
         · push Not at hs; subst hs
           let R : Polynomial ℂ :=
@@ -502,7 +503,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
             have hroot : R.IsRoot r := by
               rw [Polynomial.IsRoot, hR_eval]
               have hsc : r • p + t • v = r • (p + (t / r) • v) := by
-                funext i; simp [hr0]; field_simp [hr0]; ring
+                funext i; simp [hr0]; field_simp [hr0]
               rw [hsc, eval_smul_of_isHomogeneous hF_hom, hF_s1 (t / r), mul_zero]
             exact hr (Or.inl (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hne).mpr hroot)))
           rw [← hR_eval 0, hR0, Polynomial.eval_zero]
@@ -529,15 +530,16 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
             simp only [v, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct,
               Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
               Matrix.head_cons, Matrix.tail_cons, hMcol i, hu0]
-            ring
+            field_simp [hα]; try ring
           · refine ⟨-(u 0 / β), ?_⟩
             rw [← hMu]; funext i
             have hu1 : u 1 = α * (-(u 0 / β)) := by field_simp [hβ]; linear_combination hαβ_u
             simp only [v, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct,
               Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
               Matrix.head_cons, Matrix.tail_cons, hMcol i, hu1]
-            ring
-        rcases hw_comb with ⟨t, rfl⟩
+            field_simp [hβ]; try ring
+        rcases hw_comb with ⟨t, ht⟩
+        rw [ht]
         exact hF_span (u 2) t
       -- Change coordinates so `L` becomes `X 0`, deduce `L ∣ F`, contradict `Irreducible F`.
       let ML : Matrix (Fin 3) (Fin 3) ℂ :=
@@ -546,35 +548,50 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
         else ![![0, 1, 0], ![0, 0, 1], ![c₂⁻¹, 0, 0]]
       have hML_det : IsUnit ML.det := by
         by_cases h0 : c₀ ≠ 0
-        · simp only [ML, h0, ↓reduceIte, Matrix.det_fin_three]; simp [h0]
+        · have hML_eq : ML = ![![c₀⁻¹, -c₀⁻¹ * c₁, -c₀⁻¹ * c₂], ![0, 1, 0], ![0, 0, 1]] := by
+            dsimp only [ML]; rw [if_pos h0]
+          rw [hML_eq, Matrix.det_fin_three]; simp [h0]
         · by_cases h1 : c₁ ≠ 0
-          · simp only [ML, h0, h1, ↓reduceIte, Matrix.det_fin_three]; simp [h1]
+          · have hML_eq : ML = ![![0, 1, 0], ![c₁⁻¹, 0, -c₁⁻¹ * c₂], ![0, 0, 1]] := by
+              dsimp only [ML]; rw [if_neg h0, if_pos h1]
+            rw [hML_eq, Matrix.det_fin_three]; simp [h1]
           · have h2 : c₂ ≠ 0 := by rcases hc_ne with h | h | h <;> simp_all
-            simp only [ML, h0, h1, ↓reduceIte, Matrix.det_fin_three]; simp [h2]
+            have hML_eq : ML = ![![0, 1, 0], ![0, 0, 1], ![c₂⁻¹, 0, 0]] := by
+              dsimp only [ML]; rw [if_neg h0, if_neg h1]
+            rw [hML_eq, Matrix.det_fin_three]; simp [h2]
       have hML_L : linAlgHom3 ML L = MvPolynomial.X 0 := by
         apply MvPolynomial.funext; intro w
         rw [eval_linAlgHom3, MvPolynomial.eval_X]
         by_cases h0 : c₀ ≠ 0
-        · simp only [ML, h0, ↓reduceIte, L, map_add, map_mul, MvPolynomial.eval_C,
+        · have hML_eq : ML = ![![c₀⁻¹, -c₀⁻¹ * c₁, -c₀⁻¹ * c₂], ![0, 1, 0], ![0, 0, 1]] := by
+            dsimp only [ML]; rw [if_pos h0]
+          rw [hML_eq]
+          simp only [L, map_add, map_mul, MvPolynomial.eval_C,
             MvPolynomial.eval_X, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
             Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
             Matrix.head_cons, Matrix.tail_cons]
-          field_simp [h0]; ring
+          field_simp [h0]; try ring
         · by_cases h1 : c₁ ≠ 0
           · have hc0 : c₀ = 0 := not_not.mp h0
-            simp only [ML, h0, h1, hc0, ↓reduceIte, L, map_add, map_mul, MvPolynomial.eval_C,
+            have hML_eq : ML = ![![0, 1, 0], ![c₁⁻¹, 0, -c₁⁻¹ * c₂], ![0, 0, 1]] := by
+              dsimp only [ML]; rw [if_neg h0, if_pos h1]
+            rw [hML_eq]
+            simp only [L, hc0, map_add, map_mul, MvPolynomial.eval_C,
               MvPolynomial.eval_X, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
               Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
               Matrix.head_cons, Matrix.tail_cons]
-            field_simp [h1]; ring
+            field_simp [h1]; try ring
           · have hc0 : c₀ = 0 := not_not.mp h0
             have hc1 : c₁ = 0 := not_not.mp h1
             have h2 : c₂ ≠ 0 := by rcases hc_ne with h | h | h <;> simp_all
-            simp only [ML, h0, h1, hc0, hc1, ↓reduceIte, L, map_add, map_mul, MvPolynomial.eval_C,
+            have hML_eq : ML = ![![0, 1, 0], ![0, 0, 1], ![c₂⁻¹, 0, 0]] := by
+              dsimp only [ML]; rw [if_neg h0, if_neg h1]
+            rw [hML_eq]
+            simp only [L, hc0, hc1, map_add, map_mul, MvPolynomial.eval_C,
               MvPolynomial.eval_X, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
               Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
               Matrix.head_cons, Matrix.tail_cons]
-            field_simp [h2]; ring
+            field_simp [h2]; try ring
       have hF'_zero : MvPolynomial.aeval ![0, MvPolynomial.X 0, MvPolynomial.X 1] (linAlgHom3 ML F) = 0 := by
         apply MvPolynomial.funext; intro yz
         rw [mvEval_aeval_eq, MvPolynomial.eval_zero]
@@ -856,7 +873,6 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     have hrel : f * (u - 1) = (C t₂ - C t₁ * u) * ℓ ^ (m + 1) := by
       dsimp only [gOf] at hu
       linear_combination hu.symm
-    have hC_alg : ∀ c : ℂ, algebraMap ℂ (MvPowerSeries (Fin 2) ℂ) c = C c := fun _ ↦ rfl
     have hsub_rel := congr_arg (substAlgHom (R := ℂ) hsubΦ) hrel
     simp only [map_mul, map_sub, map_pow, map_one, ← hC_alg,
       AlgHom.commutes] at hsub_rel
