@@ -40,3 +40,4 @@ import LogarithmicRigidity.Section5Part1Full
 import LogarithmicRigidity.Section3Part2Full
 import LogarithmicRigidity.Section3LocalCarnicer
 import LogarithmicRigidity.Section3BlowupRigidity
+import LogarithmicRigidity.Section3Discriminant
