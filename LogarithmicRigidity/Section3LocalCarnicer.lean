@@ -30,6 +30,16 @@ namespace LogarithmicRigidity
 
 open MvPowerSeries
 
+lemma psDeriv_X_of_ne {i j : Fin 2} (hij : i ≠ j) :
+    psDeriv i (X j : MvPowerSeries (Fin 2) ℂ) = 0 := by
+  ext e
+  rw [coeff_psDeriv, coeff_X_eq, map_zero]
+  have hne : e + Finsupp.single i 1 ≠ Finsupp.single j 1 := by
+    intro hEq
+    have hi := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g i) hEq
+    simp [Finsupp.single_apply, hij, hij.symm] at hi
+  rw [if_neg hne, zero_mul]
+
 /-! ## 1. Order and Initial Homogeneous Form of Bivariate Formal Power Series -/
 
 /-- A bivariate formal power series `f` has order `ν` if all coefficients of total degree `< ν`
@@ -501,7 +511,6 @@ theorem exists_formal_frobenius (A B : MvPowerSeries (Fin 2) ℂ)
         PowerSeries.coeff k (psDeriv1D φ) =
         b₀ * (((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) φ) := by
       rw [hB_0, coeff_psDeriv1D]
-      push_cast; ring
     have h0_R : PowerSeries.coeff 0 (evalCurve B (seq k)) *
         PowerSeries.coeff k (psDeriv1D (seq k)) = 0 := by
       rw [coeff_psDeriv1D, hseq_gt k (k + 1) (by omega), mul_zero, mul_zero]
@@ -1067,7 +1076,7 @@ theorem tangentCone_ne_zero_of_isNonDicriticalGerm {A B : MvPowerSeries (Fin 2) 
       · intro h i
         by_cases hij : i = j
         · subst hij; simp; omega
-        · rw [Finsupp.single_eq_of_ne (Ne.symm hij)]; exact Nat.zero_le _
+        · simp [Finsupp.single_apply, hij]
     by_cases hlt : totalDeg e < ν + 1
     · split_ifs with h0 h1 h1
       · have he0 : 1 ≤ e 0 := by simpa using h0 0
