@@ -1181,7 +1181,7 @@ theorem isNonDicriticalGerm_blowXC {A B A₁ B₁ : MvPowerSeries (Fin 2) ℂ} {
     have hH1_ne : polyToMvPS (blowDownWeierstrass c (kOf I₁) (WOf I₁)) ≠ 0 := by
       intro h0
       have := (isYRegular_of_isWeierstrassPoly (isWeierstrassPoly_blowDownWeierstrass (c := c) (hWOf I₁))).2
-      rw [h0, map_zero] at this; exact this rfl
+      rw [h0, coeff_sliceX0, map_zero] at this; exact this rfl
     have huv : u * v = 1 := by
       have h1 : polyToMvPS (blowDownWeierstrass c (kOf I₁) (WOf I₁)) * (u * v) =
           polyToMvPS (blowDownWeierstrass c (kOf I₁) (WOf I₁)) * 1 := by
