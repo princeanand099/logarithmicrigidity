@@ -642,7 +642,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
               rw [← MvPolynomial.monomial_zero', MvPolynomial.X, MvPolynomial.X,
                 MvPolynomial.monomial_pow, MvPolynomial.monomial_pow, MvPolynomial.monomial_mul_monomial,
                 MvPolynomial.monomial_mul_monomial, MvPolynomial.coeff_monomial]
-              have hadd : (0 : Fin 2 →₀ ℕ) + e 1 • Finsupp.single 0 1 + e 2 • Finsupp.single 1 1 =
+              have hadd : (0 : Fin 2 →₀ ℕ) + (e 1 • Finsupp.single 0 1 + e 2 • Finsupp.single 1 1) =
                   Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2) := by
                 simp [Finsupp.smul_single]
               rw [hadd]; simp
@@ -656,18 +656,21 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
                 rw [← MvPolynomial.monomial_zero', MvPolynomial.X, MvPolynomial.X,
                   MvPolynomial.monomial_pow, MvPolynomial.monomial_pow, MvPolynomial.monomial_mul_monomial,
                   MvPolynomial.monomial_mul_monomial, MvPolynomial.coeff_monomial]
-                have hne' : (0 : Fin 2 →₀ ℕ) + e' 1 • Finsupp.single 0 1 + e' 2 • Finsupp.single 1 1 ≠
+                have hne' : (0 : Fin 2 →₀ ℕ) + (e' 1 • Finsupp.single 0 1 + e' 2 • Finsupp.single 1 1) ≠
                     Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2) := by
                   intro hEq; apply hne
                   have h1 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
                   have h2 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq
                   simp at h1 h2; ext i; fin_cases i <;> simp [he0', he'0, h1, h2]
-                simp [hne']
+                rw [if_neg hne']
               · simp [zero_pow he'0]
             · intro hnot; exact absurd he hnot
-          rw [hev_c] at hc; exact (MvPolynomial.mem_support_iff.mp he) hc
+          have hc' : (MvPolynomial.aeval ![0, MvPolynomial.X 0, MvPolynomial.X 1] G).coeff
+              (Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2)) = 0 := hc
+          rw [hev_c] at hc'; exact (MvPolynomial.mem_support_iff.mp he) hc'
         rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
-        congr 1; ext i; fin_cases i <;> simp <;> omega
+        rw [show Finsupp.single (0 : Fin 3) 1 + (e - Finsupp.single 0 1) = e by
+          ext i; fin_cases i <;> simp <;> omega]
       rcases hX0_dvd with ⟨Q, hQ⟩
       have hLF : F = L * linAlgHom3 ML⁻¹ Q := by
         have h := congr_arg (linAlgHom3 ML⁻¹) hQ
@@ -711,7 +714,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
         simp only [hC_alg]
         have h1 : (C α : MvPowerSeries (Fin 2) ℂ) * (C α⁻¹ * X 0 + C (-β) * X 1) + C β * (C α * X 1) =
             C (α * α⁻¹) * X 0 := by
-          calc C α * (C α⁻¹ * X 0 + C (-β) * X 1) + C β * (C α * X 1)
+          calc (C α : MvPowerSeries (Fin 2) ℂ) * (C α⁻¹ * X 0 + C (-β) * X 1) + C β * (C α * X 1)
               = (C α * C (-β) + C β * C α) * X 1 + (C α * C α⁻¹) * X 0 := by ring
             _ = C (α * (-β) + β * α) * X 1 + C (α * α⁻¹) * X 0 := by simp only [← map_mul, ← map_add]
             _ = C (α * α⁻¹) * X 0 := by ring_nf; simp
@@ -774,7 +777,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
         simp only [hC_alg]
         have h1 : (C α : MvPowerSeries (Fin 2) ℂ) * (C (-β) * X 1) + C β * (C β⁻¹ * X 0 + C α * X 1) =
             C (β * β⁻¹) * X 0 := by
-          calc C α * (C (-β) * X 1) + C β * (C β⁻¹ * X 0 + C α * X 1)
+          calc (C α : MvPowerSeries (Fin 2) ℂ) * (C (-β) * X 1) + C β * (C β⁻¹ * X 0 + C α * X 1)
               = (C α * C (-β) + C β * C α) * X 1 + (C β * C β⁻¹) * X 0 := by ring
             _ = C (α * (-β) + β * α) * X 1 + C (β * β⁻¹) * X 0 := by simp only [← map_mul, ← map_add]
             _ = C (β * β⁻¹) * X 0 := by ring_nf; simp
@@ -916,7 +919,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       exact sub_eq_zero.mp h0
     have hfq : subst Φ f * q = C t₂ - C t₁ * subst Φ u := by
       apply X0_pow_mul_cancel (k := m + 1)
-      linear_combination -hsub_rel + subst Φ f * hq
+      linear_combination hsub_rel - subst Φ f * hq
     have hcc := congr_arg constantCoeff hfq
     simp only [map_mul, map_sub, constantCoeff_C, constantCoeff_subst_zero hΦ0 hf0,
       zero_mul, hcc_u, mul_one] at hcc
