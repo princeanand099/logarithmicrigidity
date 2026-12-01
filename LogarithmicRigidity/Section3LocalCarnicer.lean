@@ -430,6 +430,9 @@ private noncomputable def frobeniusSeq (A B : MvPowerSeries (Fin 2) ℂ) : ℕ �
   | 0 => 0
   | k + 1 => frobeniusStep A B k (frobeniusSeq A B k)
 
+private noncomputable def frobeniusSol (A B : MvPowerSeries (Fin 2) ℂ) : PowerSeries ℂ :=
+  PowerSeries.mk fun n ↦ PowerSeries.coeff n (frobeniusSeq A B n)
+
 theorem exists_formal_frobenius (A B : MvPowerSeries (Fin 2) ℂ)
     (hB0 : constantCoeff B ≠ 0) :
     ∃ φ : PowerSeries ℂ,
@@ -437,29 +440,29 @@ theorem exists_formal_frobenius (A B : MvPowerSeries (Fin 2) ℂ)
       evalCurve A φ + evalCurve B φ * psDeriv1D φ = 0 := by
   classical
   set b₀ : ℂ := constantCoeff B
-  let step := frobeniusStep A B
-  let seq := frobeniusSeq A B
-  have hseq_0 : seq 0 = 0 := rfl
-  have hseq_succ : ∀ k, seq (k + 1) = step k (seq k) := fun _ ↦ rfl
-  have hseq_zero : ∀ n, PowerSeries.constantCoeff (seq n) = 0 := by
+  have hseq_0 : frobeniusSeq A B 0 = 0 := rfl
+  have hseq_succ : ∀ k, frobeniusSeq A B (k + 1) = frobeniusStep A B k (frobeniusSeq A B k) :=
+    fun _ ↦ rfl
+  have hseq_zero : ∀ n, PowerSeries.constantCoeff (frobeniusSeq A B n) = 0 := by
     intro n
     induction n with
     | zero => rw [hseq_0, map_zero]
     | succ k ih =>
       rw [hseq_succ k]
-      simp only [step, frobeniusStep, map_add, ih, zero_add]
+      simp only [frobeniusStep, map_add, ih, zero_add]
       rw [← PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.coeff_monomial]
       simp
-  have hseq_gt : ∀ n m, n < m → PowerSeries.coeff m (seq n) = 0 := by
+  have hseq_gt : ∀ n m, n < m → PowerSeries.coeff m (frobeniusSeq A B n) = 0 := by
     intro n
     induction n with
     | zero => intro m _; rw [hseq_0, map_zero]
     | succ k ih =>
       intro m hm
       rw [hseq_succ k]
-      simp only [step, frobeniusStep, map_add, PowerSeries.coeff_monomial]
-      rw [ih m (by omega), zero_add, if_neg (by omega)]
-  have hseq_stable : ∀ n k, k ≤ n → PowerSeries.coeff k (seq n) = PowerSeries.coeff k (seq k) := by
+      simp only [frobeniusStep, map_add, PowerSeries.coeff_monomial]
+      rw [ih m (by omega), zero_add, ite_eq_right_iff.mpr (fun h ↦ by omega)]
+  have hseq_stable : ∀ n k, k ≤ n →
+      PowerSeries.coeff k (frobeniusSeq A B n) = PowerSeries.coeff k (frobeniusSeq A B k) := by
     intro n
     induction n with
     | zero => intro k hk; simp [Nat.le_zero.mp hk]
@@ -469,30 +472,31 @@ theorem exists_formal_frobenius (A B : MvPowerSeries (Fin 2) ℂ)
       · rfl
       · have hle : k ≤ m := by omega
         rw [hseq_succ m]
-        simp only [step, frobeniusStep, map_add, PowerSeries.coeff_monomial]
+        simp only [frobeniusStep, map_add, PowerSeries.coeff_monomial]
         split_ifs with heq
         · omega
         · rw [add_zero]; exact ih k hle
-  let φ : PowerSeries ℂ := PowerSeries.mk fun n ↦ PowerSeries.coeff n (seq n)
-  have hφ_coeff : ∀ n, PowerSeries.coeff n φ = PowerSeries.coeff n (seq n) := fun n ↦ by
-    simp [φ]
-  have hφ0 : PowerSeries.constantCoeff φ = 0 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff, hφ_coeff 0]
-    simp [seq]
-  have hφ_agree : ∀ n k, k ≤ n → PowerSeries.coeff k φ = PowerSeries.coeff k (seq n) := by
+  have hφ_coeff : ∀ n,
+      PowerSeries.coeff n (frobeniusSol A B) = PowerSeries.coeff n (frobeniusSeq A B n) := fun n ↦ by
+    simp [frobeniusSol]
+  have hφ0 : PowerSeries.constantCoeff (frobeniusSol A B) = 0 := by
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff, hφ_coeff 0, hseq_0, map_zero]
+  have hφ_agree : ∀ n k, k ≤ n →
+      PowerSeries.coeff k (frobeniusSol A B) = PowerSeries.coeff k (frobeniusSeq A B n) := by
     intro n k hk
     rw [hφ_coeff k, hseq_stable n k hk]
-  refine ⟨φ, hφ0, ?_⟩
+  refine ⟨frobeniusSol A B, hφ0, ?_⟩
   ext k
   rw [map_add, map_zero, PowerSeries.coeff_mul]
-  -- Compare `evalCurve A φ` and `evalCurve B φ` at degree `≤ k` with `seq k`!
-  have hA_eq : PowerSeries.coeff k (evalCurve A φ) = PowerSeries.coeff k (evalCurve A (seq k)) :=
+  have hA_eq : PowerSeries.coeff k (evalCurve A (frobeniusSol A B)) =
+      PowerSeries.coeff k (evalCurve A (frobeniusSeq A B k)) :=
     coeff_evalCurve_congr A hφ0 (hseq_zero k) (hφ_agree k)
   have hB_eq : ∀ j ≤ k,
-      PowerSeries.coeff j (evalCurve B φ) = PowerSeries.coeff j (evalCurve B (seq k)) := by
+      PowerSeries.coeff j (evalCurve B (frobeniusSol A B)) =
+        PowerSeries.coeff j (evalCurve B (frobeniusSeq A B k)) := by
     intro j hj
     exact coeff_evalCurve_congr B hφ0 (hseq_zero k) (fun m hm ↦ hφ_agree k m (by omega))
-  have hB_0 : PowerSeries.coeff 0 (evalCurve B φ) = b₀ := by
+  have hB_0 : PowerSeries.coeff 0 (evalCurve B (frobeniusSol A B)) = b₀ := by
     rw [coeff_evalCurve, coeff_subst (hasSubst_curve hφ0)]
     rw [finsum_eq_single _ (0 : Fin 2 →₀ ℕ)]
     · simp [b₀, coeff_zero_eq_constantCoeff]
@@ -500,7 +504,7 @@ theorem exists_formal_frobenius (A B : MvPowerSeries (Fin 2) ℂ)
       have hpos : 0 < d 0 ∨ 0 < d 1 := by
         by_contra h0; push Not at h0
         exact hd (by ext i; fin_cases i <;> simp <;> omega)
-      have hcc : coeff 0 (d.prod fun s m ↦ (![X 0, embedX0 φ] s) ^ m) = 0 := by
+      have hcc : coeff 0 (d.prod fun s m ↦ (![X 0, embedX0 (frobeniusSol A B)] s) ^ m) = 0 := by
         rw [coeff_zero_eq_constantCoeff, Finsupp.prod, map_prod]
         rcases hpos with h0 | h1
         · exact Finset.prod_eq_zero (i := (0 : Fin 2)) (Finsupp.mem_support_iff.mpr (by omega))
@@ -508,26 +512,26 @@ theorem exists_formal_frobenius (A B : MvPowerSeries (Fin 2) ℂ)
         · exact Finset.prod_eq_zero (i := (1 : Fin 2)) (Finsupp.mem_support_iff.mpr (by omega))
             (by simp [map_pow, constantCoeff_embedX0, hφ0, zero_pow (by omega : d 1 ≠ 0)])
       rw [Finsupp.single_zero, hcc, smul_zero]
-  -- Split the convolution sum `∑_{p.1 + p.2 = k} B_p1 * (p.2 + 1) * φ_{p.2 + 1}` into `p = (0, k)` and `p.2 < k`.
   have hsum_split :
       ∑ p ∈ Finset.HasAntidiagonal.antidiagonal k,
-        PowerSeries.coeff p.1 (evalCurve B φ) * PowerSeries.coeff p.2 (psDeriv1D φ) =
-      b₀ * (((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) φ) +
+        PowerSeries.coeff p.1 (evalCurve B (frobeniusSol A B)) *
+          PowerSeries.coeff p.2 (psDeriv1D (frobeniusSol A B)) =
+      b₀ * (((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) (frobeniusSol A B)) +
       ∑ p ∈ Finset.HasAntidiagonal.antidiagonal k,
-        PowerSeries.coeff p.1 (evalCurve B (seq k)) *
-          PowerSeries.coeff p.2 (psDeriv1D (seq k)) := by
+        PowerSeries.coeff p.1 (evalCurve B (frobeniusSeq A B k)) *
+          PowerSeries.coeff p.2 (psDeriv1D (frobeniusSeq A B k)) := by
     rw [← Finset.add_sum_erase _ _ (Finset.HasAntidiagonal.mem_antidiagonal (a := (0, k)).mpr (zero_add k))]
     conv_rhs =>
       rw [← Finset.add_sum_erase _ _ (Finset.HasAntidiagonal.mem_antidiagonal (a := (0, k)).mpr (zero_add k))]
-    have h0_L : PowerSeries.coeff 0 (evalCurve B φ) *
-        PowerSeries.coeff k (psDeriv1D φ) =
-        b₀ * (((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) φ) := by
+    have h0_L : PowerSeries.coeff 0 (evalCurve B (frobeniusSol A B)) *
+        PowerSeries.coeff k (psDeriv1D (frobeniusSol A B)) =
+        b₀ * (((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) (frobeniusSol A B)) := by
       rw [hB_0, coeff_psDeriv1D]
-    have h0_R : PowerSeries.coeff 0 (evalCurve B (seq k)) *
-        PowerSeries.coeff k (psDeriv1D (seq k)) = 0 := by
+    have h0_R : PowerSeries.coeff 0 (evalCurve B (frobeniusSeq A B k)) *
+        PowerSeries.coeff k (psDeriv1D (frobeniusSeq A B k)) = 0 := by
       rw [coeff_psDeriv1D, hseq_gt k (k + 1) (by omega), mul_zero, mul_zero]
     rw [h0_L, h0_R, zero_add]
-    congr 1
+    apply congrArg (b₀ * (((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) (frobeniusSol A B)) + ·)
     refine Finset.sum_congr rfl fun p hp ↦ ?_
     have hp_mem := (Finset.mem_erase.mp hp).2
     have hp_ne := (Finset.mem_erase.mp hp).1
@@ -540,24 +544,22 @@ theorem exists_formal_frobenius (A B : MvPowerSeries (Fin 2) ℂ)
     rw [hB_eq p.1 (by omega), coeff_psDeriv1D, coeff_psDeriv1D,
       hφ_agree k (p.2 + 1) (by omega)]
   rw [hsum_split, hA_eq]
-  -- Evaluate `PowerSeries.coeff (k + 1) φ = -rhs / (b₀ * (k + 1))`!
-  have hφ_k1 : PowerSeries.coeff (k + 1) φ =
-      -(PowerSeries.coeff k (evalCurve A (seq k) +
-          evalCurve B (seq k) * psDeriv1D (seq k))) /
+  have hφ_k1 : PowerSeries.coeff (k + 1) (frobeniusSol A B) =
+      -(PowerSeries.coeff k (evalCurve A (frobeniusSeq A B k) +
+          evalCurve B (frobeniusSeq A B k) * psDeriv1D (frobeniusSeq A B k))) /
         (b₀ * ((k + 1 : ℕ) : ℂ)) := by
-    rw [hφ_coeff (k + 1)]
-    change PowerSeries.coeff (k + 1) (step k (seq k)) = _
-    simp only [step, frobeniusStep, map_add, PowerSeries.coeff_monomial, ↓reduceIte,
+    rw [hφ_coeff (k + 1), hseq_succ k]
+    simp only [frobeniusStep, map_add, PowerSeries.coeff_monomial, ↓reduceIte,
       hseq_gt k (k + 1) (by omega), zero_add]
   rw [hφ_k1]
   have hden : b₀ * ((k + 1 : ℕ) : ℂ) ≠ 0 :=
     mul_ne_zero hB0 (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k))
   have hmul : b₀ * (((k + 1 : ℕ) : ℂ) *
-      (-(PowerSeries.coeff k (evalCurve A (seq k) +
-          evalCurve B (seq k) * psDeriv1D (seq k))) /
+      (-(PowerSeries.coeff k (evalCurve A (frobeniusSeq A B k) +
+          evalCurve B (frobeniusSeq A B k) * psDeriv1D (frobeniusSeq A B k))) /
         (b₀ * ((k + 1 : ℕ) : ℂ)))) =
-      -(PowerSeries.coeff k (evalCurve A (seq k) +
-          evalCurve B (seq k) * psDeriv1D (seq k))) := by
+      -(PowerSeries.coeff k (evalCurve A (frobeniusSeq A B k) +
+          evalCurve B (frobeniusSeq A B k) * psDeriv1D (frobeniusSeq A B k))) := by
     field_simp [hB0, (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k) : ((k + 1 : ℕ) : ℂ) ≠ 0)]
   rw [hmul, map_add, PowerSeries.coeff_mul]
   ring

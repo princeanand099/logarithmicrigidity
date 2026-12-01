@@ -630,7 +630,8 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
           have hc := congr_arg (fun q : MvPolynomial (Fin 2) ℂ ↦
             q.coeff (Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2))) hF'_zero
           rw [MvPolynomial.coeff_zero] at hc
-          have hev_c : (MvPolynomial.aeval ![0, MvPolynomial.X 0, MvPolynomial.X 1] G).coeff
+          have hev_c : (MvPolynomial.aeval (![0, MvPolynomial.X 0, MvPolynomial.X 1] :
+              Fin 3 → MvPolynomial (Fin 2) ℂ) G).coeff
               (Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2)) = G.coeff e := by
             conv_lhs => rw [G.as_sum, map_sum]
             rw [MvPolynomial.coeff_sum, Finset.sum_eq_single e]
@@ -642,10 +643,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
               rw [← MvPolynomial.monomial_zero', MvPolynomial.X, MvPolynomial.X,
                 MvPolynomial.monomial_pow, MvPolynomial.monomial_pow, MvPolynomial.monomial_mul_monomial,
                 MvPolynomial.monomial_mul_monomial, MvPolynomial.coeff_monomial]
-              have hadd : (0 : Fin 2 →₀ ℕ) + (e 1 • Finsupp.single 0 1 + e 2 • Finsupp.single 1 1) =
-                  Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2) := by
-                simp [Finsupp.smul_single]
-              simp [hadd]
+              simp
             · intro e' _ hne
               simp only [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
               rw [Finsupp.prod_of_support_subset e' (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _),
@@ -656,18 +654,19 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
                 rw [← MvPolynomial.monomial_zero', MvPolynomial.X, MvPolynomial.X,
                   MvPolynomial.monomial_pow, MvPolynomial.monomial_pow, MvPolynomial.monomial_mul_monomial,
                   MvPolynomial.monomial_mul_monomial, MvPolynomial.coeff_monomial]
-                have hne' : (0 : Fin 2 →₀ ℕ) + (e' 1 • Finsupp.single 0 1 + e' 2 • Finsupp.single 1 1) ≠
-                    Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2) := by
-                  intro hEq; apply hne
+                simp only [Finsupp.smul_single, smul_eq_mul, mul_one, zero_add]
+                split_ifs with hEq
+                · exfalso; apply hne
                   have h1 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
                   have h2 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq
                   simp at h1 h2; ext i; fin_cases i <;> simp [he0', he'0, h1, h2]
-                simp [hne']
+                · rfl
               · simp [zero_pow he'0]
             · intro hnot; exact absurd he hnot
-          have hc' : (MvPolynomial.aeval ![(0 : MvPolynomial (Fin 2) ℂ), MvPolynomial.X 0, MvPolynomial.X 1] G).coeff
+          have hc' : (MvPolynomial.aeval (![0, MvPolynomial.X 0, MvPolynomial.X 1] :
+              Fin 3 → MvPolynomial (Fin 2) ℂ) G).coeff
               (Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2)) = 0 := hc
-          rw [hev_c] at hc'; exact (MvPolynomial.mem_support_iff.mp he) hc'
+          exact (MvPolynomial.mem_support_iff.mp he) (hev_c.symm.trans hc')
         rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
         rw [show Finsupp.single (0 : Fin 3) 1 + (e - Finsupp.single 0 1) = e by
           ext i; fin_cases i <;> simp <;> omega]
