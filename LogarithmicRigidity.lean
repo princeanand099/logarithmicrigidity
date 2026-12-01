@@ -3,6 +3,7 @@ Copyright (c) 2026 Prince Anand. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Prince Anand
 -/
+import ChallengeDefs
 import LogarithmicRigidity.Preliminaries
 import LogarithmicRigidity.RealLogarithmicCalculus
 import LogarithmicRigidity.JacobianSyzygies
@@ -18,24 +19,24 @@ import LogarithmicRigidity.Section6ElimCert
 import LogarithmicRigidity.Section6RealSingFree
 import LogarithmicRigidity.Section6Q4Cert
 import LogarithmicRigidity.Section6Q6Cert
+import LogarithmicRigidity.Section6GeometryCert
 import LogarithmicRigidity.Section6ProjectiveFull
 import LogarithmicRigidity.Section6LimitCyclesFull
 import LogarithmicRigidity.Section5ExistenceFull
 import LogarithmicRigidity.Section5SmoothNonDicritical
 import LogarithmicRigidity.Section5OriginNonDicritical
 import LogarithmicRigidity.Section4SharpnessLinear
+import LogarithmicRigidity.SanityChecks
 import LogarithmicRigidity.WeierstrassPrep
+import LogarithmicRigidity.Section4RealDescent
+import LogarithmicRigidity.ProjectiveBezoutCore
 import LogarithmicRigidity.ProjectiveBezout
-import LogarithmicRigidity.Section5Part1Full
-import LogarithmicRigidity.Section3ValuationCore
+import LogarithmicRigidity.Section3AlgebraicCoreA
 import LogarithmicRigidity.Section3AlgebraicCore
+import LogarithmicRigidity.Section3ValuationCore
+import LogarithmicRigidity.Section4PeriodAnnulus
+import LogarithmicRigidity.Section4Prop41Full
+import LogarithmicRigidity.Section5Part1Full
 import LogarithmicRigidity.Section3Part2Full
 import LogarithmicRigidity.Section3LocalCarnicer
-import LogarithmicRigidity.Section4Prop41Full
-import LogarithmicRigidity.SanityChecks
-
-/-!
-# Logarithmic Rigidity and Algebraic Limit Cycles of Non-Dicritical Foliations
-
-Root library entry point importing all unconditional modules of the formalization.
--/
+import LogarithmicRigidity.Section3BlowupRigidity
