@@ -144,22 +144,6 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     linear_combination -h1 + hq
   have hF_not_dvd_X2 : ¬ F ∣ MvPolynomial.X 2 := by
     rintro ⟨q, hq⟩
-    have hdeg_X2 : (MvPolynomial.X 2 : MvPolynomial (Fin 3) ℂ).totalDegree = 1 :=
-      MvPolynomial.totalDegree_X 2
-    have hF_deg : F.totalDegree = m + 1 := by
-      have hsup : F.support.Nonempty := MvPolynomial.support_nonempty.mpr hF_irr.ne_zero
-      obtain ⟨e, he⟩ := hsup
-      have hge : m + 1 ≤ F.totalDegree := by
-        have hw := hF_hom (MvPolynomial.mem_support_iff.mp he)
-        have hle := MvPolynomial.le_totalDegree he
-        simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hw ▸ hle
-      have hle : F.totalDegree ≤ m + 1 := by
-        rw [MvPolynomial.totalDegree, Finset.sup_le_iff]
-        intro e' he'
-        have hw := hF_hom (MvPolynomial.mem_support_iff.mp he')
-        simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using le_of_eq hw
-      omega
-    have hq0 : q ≠ 0 := fun h ↦ MvPolynomial.X_ne_zero (2 : Fin 3) (by rw [hq, h, mul_zero])
     have hq_hom : ∃ k, q.IsHomogeneous k :=
       isHomogeneous_of_dvd_homogeneous (MvPolynomial.isHomogeneous_X ℂ (2 : Fin 3))
         (MvPolynomial.X_ne_zero 2) ⟨F, by rw [mul_comm]; exact hq⟩
@@ -169,12 +153,13 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       have he0 : (Finsupp.single (2 : Fin 3) 1) ∈ (F * q).support := by
         rw [← hq]; simp [MvPolynomial.X]
       have hw := hmul_hom (MvPolynomial.mem_support_iff.mp he0)
-      simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three] using hw
+      simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three] using hw.symm
     omega
   have hF_prime : Prime F := UniqueFactorizationMonoid.irreducible_iff_prime.mp hF_irr
   have hF_dvd_S : F ∣ S := (hF_prime.dvd_or_dvd hF_dvd_X2S).resolve_left hF_not_dvd_X2
   rcases hF_dvd_S with ⟨K, hK⟩
-  obtain ⟨P₁, P₂, P₃, hPsyz, hPform⟩ := hsyz_corr.2.2 V₁ V₂ V₃ K (by rw [mul_comm]; exact hK)
+  dsimp only [S] at hK
+  obtain ⟨P₁, P₂, P₃, hPsyz, hPform⟩ := hsyz_corr.2.2 V₁ V₂ V₃ K (hK.trans (mul_comm F K))
   have hPform' : formOfSyzygy P₁ P₂ P₃ = (ω.A, ω.B, ω.C) := hPform.trans hVform
   -- Take degree-`m` homogeneous components `P₁', P₂', P₃'`
   let P₁' := MvPolynomial.homogeneousComponent m P₁
@@ -200,7 +185,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
       have hne2 : x.2 ≠ d := fun h ↦ hne (Prod.ext (by omega) h)
       rw [hH.homogeneousComponent_eq_zero hne2, mul_zero]
-    · intro hnot; exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl) hnot
+    · intro hnot; rw [Finset.HasAntidiagonal.mem_antidiagonal] at hnot; exact hnot rfl
   have hP'_syz : IsJacobianSyzygy F P₁' P₂' P₃' := by
     unfold IsJacobianSyzygy at hPsyz ⊢
     have h := congr_arg (MvPolynomial.homogeneousComponent (m + m)) hPsyz
@@ -366,15 +351,15 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
         hFp, mul_zero] at h
       simpa [hMcol 0, hMcol 1, hMcol 2] using h
     let gvec : Fin 3 → ℂ := fun i ↦ MvPolynomial.eval p (MvPolynomial.pderiv i F)
-    have hMT : Mᵀ.mulVec gvec = 0 := by
+    have hMT : M.transpose.mulVec gvec = 0 := by
       funext j; fin_cases j
       · simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three, gvec] using hev_pd 0
       · simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three, gvec] using hev_pd 1
       · simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three, gvec] using heul
     have hg0 : gvec = 0 := by
-      have hdetT : IsUnit Mᵀ.det := by rw [Matrix.det_transpose]; exact hMdet
-      have := congr_arg (Mᵀ⁻¹.mulVec) hMT
-      rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul Mᵀ hdetT, Matrix.one_mulVec,
+      have hdetT : IsUnit M.transpose.det := by rw [Matrix.det_transpose]; exact hMdet
+      have := congr_arg (M.transpose⁻¹.mulVec) hMT
+      rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul M.transpose hdetT, Matrix.one_mulVec,
         Matrix.mulVec_zero] at this
       exact this
     rcases hsm p hp0 with h | h | h
@@ -409,15 +394,15 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     have hLp' : M 0 2 * c₀ + M 1 2 * c₁ + M 2 2 * c₂ = 0 := by
       simp only [L, map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X] at hLp
       simpa [hMcol 0, hMcol 1, hMcol 2, mul_comm] using hLp
-    have hMT : Mᵀ.mulVec cvec = 0 := by
+    have hMT : M.transpose.mulVec cvec = 0 := by
       funext j; fin_cases j
       · simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three, cvec, α] using h0.1
       · simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three, cvec, β] using h0.2
       · simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three, cvec] using hLp'
-    have hdetT : IsUnit Mᵀ.det := by rw [Matrix.det_transpose]; exact hMdet
+    have hdetT : IsUnit M.transpose.det := by rw [Matrix.det_transpose]; exact hMdet
     have hc0' : cvec = 0 := by
-      have := congr_arg (Mᵀ⁻¹.mulVec) hMT
-      rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul Mᵀ hdetT, Matrix.one_mulVec,
+      have := congr_arg (M.transpose⁻¹.mulVec) hMT
+      rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul M.transpose hdetT, Matrix.one_mulVec,
         Matrix.mulVec_zero] at this
       exact this
     rcases hc_ne with h | h | h
@@ -461,11 +446,13 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
               (fun i ↦ Polynomial.C (p i) * Polynomial.X + Polynomial.C (t * v i)) F
           have hR_eval : ∀ r : ℂ, R.eval r = MvPolynomial.eval (r • p + t • v) F := by
             intro r; simp only [R]; rw [polyEval_mvEval₂_eq]
-            congr 1; funext i; simp; ring
+            have harg : (fun i ↦ Polynomial.eval r (Polynomial.C (p i) * Polynomial.X + Polynomial.C (t * v i))) =
+                r • p + t • v := by funext i; simp; ring
+            rw [harg]
           have hR0 : R = 0 := by
             by_contra hne
-            obtain ⟨r, hr⟩ := Set.Infinite.exists_notMem_finite
-              (Set.infinite_univ_of_infinite (α := ℂ))
+            obtain ⟨r, -, hr⟩ := Set.Infinite.exists_notMem_finite
+              (Set.infinite_univ (α := ℂ))
               ((Finset.finite_toSet R.roots.toFinset).union (Set.finite_singleton (0 : ℂ)))
             have hr0 : r ≠ 0 := fun h ↦ hr (Or.inr h)
             have hroot : R.IsRoot r := by
@@ -560,8 +547,9 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
               rw [← MvPolynomial.monomial_zero', MvPolynomial.X, MvPolynomial.X,
                 MvPolynomial.monomial_pow, MvPolynomial.monomial_pow, MvPolynomial.monomial_mul_monomial,
                 MvPolynomial.monomial_mul_monomial, MvPolynomial.coeff_monomial]
-              have hadd : (0 : Fin 2 →₀ ℕ) + Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2) =
-                  Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2) := by simp
+              have hadd : (0 : Fin 2 →₀ ℕ) + (e 1 • Finsupp.single 0 1 + e 2 • Finsupp.single 1 1) =
+                  Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2) := by
+                ext i; fin_cases i <;> simp
               rw [hadd]; simp
             · intro e' _ hne
               simp only [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
@@ -573,7 +561,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
                 rw [← MvPolynomial.monomial_zero', MvPolynomial.X, MvPolynomial.X,
                   MvPolynomial.monomial_pow, MvPolynomial.monomial_pow, MvPolynomial.monomial_mul_monomial,
                   MvPolynomial.monomial_mul_monomial, MvPolynomial.coeff_monomial]
-                have hne' : (0 : Fin 2 →₀ ℕ) + Finsupp.single 0 (e' 1) + Finsupp.single 1 (e' 2) ≠
+                have hne' : (0 : Fin 2 →₀ ℕ) + (e' 1 • Finsupp.single 0 1 + e' 2 • Finsupp.single 1 1) ≠
                     Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2) := by
                   intro hEq; apply hne
                   have h1 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
@@ -584,7 +572,9 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
             · intro hnot; exact absurd he hnot
           rw [hev_c] at hc; exact (MvPolynomial.mem_support_iff.mp he) hc
         rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
-        congr 1; ext i; fin_cases i <;> simp <;> omega
+        have hsub : e = Finsupp.single (0 : Fin 3) 1 + (e - Finsupp.single 0 1) := by
+          apply Finsupp.ext; intro i; fin_cases i <;> simp <;> omega
+        rw [← hsub]
       rcases hX0_dvd with ⟨Q, hQ⟩
       have hLF : F = L * linAlgHom3 ML⁻¹ Q := by
         have h := congr_arg (linAlgHom3 ML⁻¹) hQ
@@ -659,7 +649,11 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
           · rw [Fin.prod_univ_two]; simp [zero_pow he0]
         have hev_eq : MvPolynomial.eval ![0, t₀] fΦ = MvPolynomial.eval ![-β * t₀, α * t₀] fPoly := by
           dsimp only [fΦ]; rw [mvEval_aeval_eq]
-          congr 1; funext i; fin_cases i <;> simp
+          have harg : (fun i ↦ MvPolynomial.eval ![0, t₀]
+              (![MvPolynomial.C α⁻¹ * MvPolynomial.X 0 + MvPolynomial.C (-β) * MvPolynomial.X 1,
+                MvPolynomial.C α * MvPolynomial.X 1] i)) = ![-β * t₀, α * t₀] := by
+            funext i; fin_cases i <;> simp
+          rw [harg]
         rw [hev_eq] at hev0
         exact ht₀ hev0
     · have hβ : β ≠ 0 := hαβ.resolve_left hα
@@ -708,7 +702,12 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
           · rw [Fin.prod_univ_two]; simp [zero_pow he0]
         have hev_eq : MvPolynomial.eval ![0, t₀] fΦ = MvPolynomial.eval ![-β * t₀, α * t₀] fPoly := by
           dsimp only [fΦ]; rw [mvEval_aeval_eq]
-          congr 1; funext i; fin_cases i <;> simp
+          have harg : (fun i ↦ MvPolynomial.eval ![0, t₀]
+              (![MvPolynomial.C (-β) * MvPolynomial.X 1,
+                MvPolynomial.C β⁻¹ * MvPolynomial.X 0 + MvPolynomial.C α * MvPolynomial.X 1] i)) =
+              ![-β * t₀, α * t₀] := by
+            funext i; fin_cases i <;> simp
+          rw [harg]
         rw [hev_eq] at hev0
         exact ht₀ hev0
   obtain ⟨Φ, hΦ0, hΦℓ, hΦf_notX0⟩ := hΦ_ex
