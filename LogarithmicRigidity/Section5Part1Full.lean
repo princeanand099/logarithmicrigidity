@@ -172,8 +172,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     rw [MvPolynomial.coeff_pderiv] at he
     have hne : F.coeff (e + Finsupp.single i 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
     have hw := hF_hom hne
-    simp only [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three,
-      Finsupp.add_apply, Finsupp.single_apply] at hw ⊢
+    simp only [Finsupp.weight_apply] at hw ⊢
     fin_cases i <;> simp at hw ⊢ <;> omega
   have hhc_mul_hom : ∀ (k d : ℕ) (P H : MvPolynomial (Fin 3) ℂ), H.IsHomogeneous d →
       MvPolynomial.homogeneousComponent (k + d) (P * H) =
@@ -185,7 +184,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
       have hne2 : x.2 ≠ d := fun h ↦ hne (Prod.ext (by omega) h)
       rw [hH.homogeneousComponent_eq_zero hne2, mul_zero]
-    · intro hnot; rw [Finset.HasAntidiagonal.mem_antidiagonal] at hnot; exact hnot rfl
+    · intro hnot; exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl) hnot
   have hP'_syz : IsJacobianSyzygy F P₁' P₂' P₃' := by
     unfold IsJacobianSyzygy at hPsyz ⊢
     have h := congr_arg (MvPolynomial.homogeneousComponent (m + m)) hPsyz
@@ -289,13 +288,15 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
         MvPolynomial.C (M 2 0) * (lPoly * _ - ((m + 1 : ℕ) : MvPolynomial (Fin 2) ℂ) * fPoly * MvPolynomial.C c₂) = _
       have hcast : ((m + 1 : ℕ) : MvPolynomial (Fin 2) ℂ) = MvPolynomial.C ((m + 1 : ℕ) : ℂ) := by simp
       rw [hcast, hpdF, hpdL]
-      simp only [MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
+      simp only [MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
+        show (0 : Fin 2).castSucc = 0 from rfl]
       ring
     unfold HomogOneForm.chartA
     rw [hpoly]
     change mvPolyToPSAlgHom (lPoly * MvPolynomial.pderiv 0 fPoly -
       MvPolynomial.C ((m + 1 : ℕ) : ℂ) * fPoly * MvPolynomial.pderiv 0 lPoly) = _
-    simp only [map_sub, map_mul, AlgHom.commutes]
+    simp only [map_sub, map_mul]
+    rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes]
     rfl
   have hchartB : ω.chartB M = ℓ * psDeriv 1 f - C ((m + 1 : ℕ) : ℂ) * f * psDeriv 1 ℓ := by
     rw [psDeriv_mvPolyToPowerSeries, psDeriv_mvPolyToPowerSeries]
@@ -317,13 +318,15 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
         MvPolynomial.C (M 2 1) * (lPoly * _ - ((m + 1 : ℕ) : MvPolynomial (Fin 2) ℂ) * fPoly * MvPolynomial.C c₂) = _
       have hcast : ((m + 1 : ℕ) : MvPolynomial (Fin 2) ℂ) = MvPolynomial.C ((m + 1 : ℕ) : ℂ) := by simp
       rw [hcast, hpdF, hpdL]
-      simp only [MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
+      simp only [MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
+        show (1 : Fin 2).castSucc = 1 from rfl]
       ring
     unfold HomogOneForm.chartB
     rw [hpoly]
     change mvPolyToPSAlgHom (lPoly * MvPolynomial.pderiv 1 fPoly -
       MvPolynomial.C ((m + 1 : ℕ) : ℂ) * fPoly * MvPolynomial.pderiv 1 lPoly) = _
-    simp only [map_sub, map_mul, AlgHom.commutes]
+    simp only [map_sub, map_mul]
+    rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes]
     rfl
   -- Smoothness of `F` at `p` gives a nonzero linear term in `f`.
   have hf_lin : coeff (Finsupp.single 0 1) f ≠ 0 ∨ coeff (Finsupp.single 1 1) f ≠ 0 := by
@@ -336,13 +339,16 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       have hc : (MvPolynomial.pderiv j fPoly).coeff 0 = 0 := by
         rw [MvPolynomial.coeff_pderiv]
         have h1 : fPoly.coeff (0 + Finsupp.single j 1) = 0 := by
+          rw [zero_add]
           fin_cases j
-          · simpa using h0.1
-          · simpa using h0.2
-        rw [h1, mul_zero]
+          · exact h0.1
+          · exact h0.2
+        rw [h1, zero_mul]
       rw [← MvPolynomial.constantCoeff_eq, ← MvPolynomial.eval_zero, pderiv_chartLinearSubst M F j] at hc
       simp only [map_add, map_mul, MvPolynomial.eval_C, mvEval_aeval_eq] at hc
-      simpa [hsubst0] using hc
+      have hsubst0' : (fun i ↦ MvPolynomial.constantCoeff (chartLinearSubst M i)) = p := by
+        funext i; rw [← MvPolynomial.eval_zero]; exact congr_fun hsubst0 i
+      simpa [hsubst0'] using hc
     have heul : M 0 2 * MvPolynomial.eval p (MvPolynomial.pderiv 0 F) +
         M 1 2 * MvPolynomial.eval p (MvPolynomial.pderiv 1 F) +
         M 2 2 * MvPolynomial.eval p (MvPolynomial.pderiv 2 F) = 0 := by
@@ -383,11 +389,19 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     rw [hlPoly_eq]
     have hX0 : mvPolyToPSAlgHom (MvPolynomial.X 0) = X 0 := by
       ext e; change (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 0)
-      rw [MvPolynomial.coeff_X, coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
+      rw [MvPolynomial.coeff_X, coeff_X_eq]
+      by_cases h : Finsupp.single (0 : Fin 2) 1 = e
+      · subst h; simp
+      · simp [h, Ne.symm h]
     have hX1 : mvPolyToPSAlgHom (MvPolynomial.X 1) = X 1 := by
       ext e; change (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 1)
-      rw [MvPolynomial.coeff_X, coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
-    simp only [map_add, map_mul, AlgHom.commutes, hX0, hX1]; rfl
+      rw [MvPolynomial.coeff_X, coeff_X_eq]
+      by_cases h : Finsupp.single (1 : Fin 2) 1 = e
+      · subst h; simp
+      · simp [h, Ne.symm h]
+    rw [map_add, map_mul, map_mul, ← MvPolynomial.algebraMap_eq, ← MvPolynomial.algebraMap_eq,
+      AlgHom.commutes, AlgHom.commutes, hX0, hX1]
+    rfl
   have hαβ : α ≠ 0 ∨ β ≠ 0 := by
     by_contra h0; push Not at h0
     let cvec : Fin 3 → ℂ := ![c₀, c₁, c₂]
@@ -446,7 +460,8 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
               (fun i ↦ Polynomial.C (p i) * Polynomial.X + Polynomial.C (t * v i)) F
           have hR_eval : ∀ r : ℂ, R.eval r = MvPolynomial.eval (r • p + t • v) F := by
             intro r; simp only [R]; rw [polyEval_mvEval₂_eq]
-            have harg : (fun i ↦ Polynomial.eval r (Polynomial.C (p i) * Polynomial.X + Polynomial.C (t * v i))) =
+            have harg : (fun i ↦ Polynomial.eval r
+                (Polynomial.C (p i) * Polynomial.X + Polynomial.C (t * v i))) =
                 r • p + t • v := by funext i; simp; ring
             rw [harg]
           have hR0 : R = 0 := by
@@ -520,7 +535,6 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
         have harg : (fun i ↦ MvPolynomial.eval yz
             (![0, MvPolynomial.X 0, MvPolynomial.X 1] i : MvPolynomial (Fin 2) ℂ)) =
             ![0, yz 0, yz 1] := by funext i; fin_cases i <;> simp
-        change MvPolynomial.eval _ (linAlgHom3 ML F) = 0
         rw [harg, eval_linAlgHom3]
         apply hF_on_L
         rw [← eval_linAlgHom3, hML_L]; simp
@@ -547,9 +561,9 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
               rw [← MvPolynomial.monomial_zero', MvPolynomial.X, MvPolynomial.X,
                 MvPolynomial.monomial_pow, MvPolynomial.monomial_pow, MvPolynomial.monomial_mul_monomial,
                 MvPolynomial.monomial_mul_monomial, MvPolynomial.coeff_monomial]
-              have hadd : (0 : Fin 2 →₀ ℕ) + (e 1 • Finsupp.single 0 1 + e 2 • Finsupp.single 1 1) =
+              have hadd : (0 : Fin 2 →₀ ℕ) + e 1 • Finsupp.single 0 1 + e 2 • Finsupp.single 1 1 =
                   Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2) := by
-                ext i; fin_cases i <;> simp
+                simp [Finsupp.smul_single]
               rw [hadd]; simp
             · intro e' _ hne
               simp only [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
@@ -561,7 +575,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
                 rw [← MvPolynomial.monomial_zero', MvPolynomial.X, MvPolynomial.X,
                   MvPolynomial.monomial_pow, MvPolynomial.monomial_pow, MvPolynomial.monomial_mul_monomial,
                   MvPolynomial.monomial_mul_monomial, MvPolynomial.coeff_monomial]
-                have hne' : (0 : Fin 2 →₀ ℕ) + (e' 1 • Finsupp.single 0 1 + e' 2 • Finsupp.single 1 1) ≠
+                have hne' : (0 : Fin 2 →₀ ℕ) + e' 1 • Finsupp.single 0 1 + e' 2 • Finsupp.single 1 1 ≠
                     Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2) := by
                   intro hEq; apply hne
                   have h1 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
@@ -572,9 +586,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
             · intro hnot; exact absurd he hnot
           rw [hev_c] at hc; exact (MvPolynomial.mem_support_iff.mp he) hc
         rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
-        have hsub : e = Finsupp.single (0 : Fin 3) 1 + (e - Finsupp.single 0 1) := by
-          apply Finsupp.ext; intro i; fin_cases i <;> simp <;> omega
-        rw [← hsub]
+        congr 1; ext i; fin_cases i <;> simp <;> omega
       rcases hX0_dvd with ⟨Q, hQ⟩
       have hLF : F = L * linAlgHom3 ML⁻¹ Q := by
         have h := congr_arg (linAlgHom3 ML⁻¹) hQ
@@ -613,8 +625,9 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       refine ⟨Φ, hΦ0, ?_, ?_⟩
       · rw [hℓ_eq]
         change substAlgHom (R := ℂ) hsubΦ (C α * X 0 + C β * X 1) = X 0
-        simp only [map_add, map_mul, AlgHom.commutes, substAlgHom_X, Φ,
+        simp only [map_add, map_mul, ← MvPowerSeries.algebraMap_eq, AlgHom.commutes, substAlgHom_X, Φ,
           Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+        simp only [MvPowerSeries.algebraMap_eq]
         have h1 : C α * (C α⁻¹ * X 0 + C (-β) * X 1) + C β * (C α * X 1) =
             C (α * α⁻¹) * X 0 := by simp only [← map_mul, ← map_add]; ring
         rw [h1, mul_inv_cancel₀ hα, map_one, one_mul]
@@ -631,11 +644,19 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
             apply MvPolynomial.algHom_ext; intro i
             have hX0' : mvPolyToPSAlgHom (MvPolynomial.X 0) = X 0 := by
               ext e; change (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 0)
-              rw [MvPolynomial.coeff_X, coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
+              rw [MvPolynomial.coeff_X, coeff_X_eq]
+              by_cases h : Finsupp.single (0 : Fin 2) 1 = e
+              · subst h; simp
+              · simp [h, Ne.symm h]
             have hX1' : mvPolyToPSAlgHom (MvPolynomial.X 1) = X 1 := by
               ext e; change (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 1)
-              rw [MvPolynomial.coeff_X, coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
-            fin_cases i <;> simp [Φ, map_add, map_mul, AlgHom.commutes, hX0', hX1'] <;> rfl
+              rw [MvPolynomial.coeff_X, coeff_X_eq]
+              by_cases h : Finsupp.single (1 : Fin 2) 1 = e
+              · subst h; simp
+              · simp [h, Ne.symm h]
+            fin_cases i <;>
+              simp [Φ, map_add, map_mul, ← MvPolynomial.algebraMap_eq, AlgHom.commutes, hX0', hX1'] <;>
+              rfl
           exact (congr_arg (fun g : MvPolynomial (Fin 2) ℂ →ₐ[ℂ] MvPowerSeries (Fin 2) ℂ ↦ g fPoly) hcomp).symm
         rw [hfΦ_eq] at hX0
         have hev0 : MvPolynomial.eval ![0, t₀] fΦ = 0 := by
@@ -665,8 +686,9 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       refine ⟨Φ, hΦ0, ?_, ?_⟩
       · rw [hℓ_eq]
         change substAlgHom (R := ℂ) hsubΦ (C α * X 0 + C β * X 1) = X 0
-        simp only [map_add, map_mul, AlgHom.commutes, substAlgHom_X, Φ,
+        simp only [map_add, map_mul, ← MvPowerSeries.algebraMap_eq, AlgHom.commutes, substAlgHom_X, Φ,
           Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+        simp only [MvPowerSeries.algebraMap_eq]
         have h1 : C α * (C (-β) * X 1) + C β * (C β⁻¹ * X 0 + C α * X 1) =
             C (β * β⁻¹) * X 0 := by simp only [← map_mul, ← map_add]; ring
         rw [h1, mul_inv_cancel₀ hβ, map_one, one_mul]
@@ -684,11 +706,19 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
             apply MvPolynomial.algHom_ext; intro i
             have hX0' : mvPolyToPSAlgHom (MvPolynomial.X 0) = X 0 := by
               ext e; change (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 0)
-              rw [MvPolynomial.coeff_X, coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
+              rw [MvPolynomial.coeff_X, coeff_X_eq]
+              by_cases h : Finsupp.single (0 : Fin 2) 1 = e
+              · subst h; simp
+              · simp [h, Ne.symm h]
             have hX1' : mvPolyToPSAlgHom (MvPolynomial.X 1) = X 1 := by
               ext e; change (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff e = coeff e (X 1)
-              rw [MvPolynomial.coeff_X, coeff_X_eq]; split_ifs with h1 h2 h2 <;> simp_all [eq_comm]
-            fin_cases i <;> simp [Φ, map_add, map_mul, AlgHom.commutes, hX0', hX1'] <;> rfl
+              rw [MvPolynomial.coeff_X, coeff_X_eq]
+              by_cases h : Finsupp.single (1 : Fin 2) 1 = e
+              · subst h; simp
+              · simp [h, Ne.symm h]
+            fin_cases i <;>
+              simp [Φ, map_add, map_mul, ← MvPolynomial.algebraMap_eq, AlgHom.commutes, hX0', hX1'] <;>
+              rfl
           exact (congr_arg (fun g : MvPolynomial (Fin 2) ℂ →ₐ[ℂ] MvPowerSeries (Fin 2) ℂ ↦ g fPoly) hcomp).symm
         rw [hfΦ_eq] at hX0
         have hev0 : MvPolynomial.eval ![0, t₀] fΦ = 0 := by
@@ -762,7 +792,9 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       dsimp only [gOf] at hu
       linear_combination hu.symm
     have hsub_rel := congr_arg (substAlgHom (R := ℂ) hsubΦ) hrel
-    simp only [map_mul, map_sub, map_pow, map_one, AlgHom.commutes] at hsub_rel
+    simp only [map_mul, map_sub, map_pow, map_one, ← MvPowerSeries.algebraMap_eq,
+      AlgHom.commutes] at hsub_rel
+    simp only [MvPowerSeries.algebraMap_eq] at hsub_rel
     change subst Φ f * (subst Φ u - 1) =
       (C t₂ - C t₁ * subst Φ u) * (subst Φ ℓ) ^ (m + 1) at hsub_rel
     rw [hΦℓ] at hsub_rel
