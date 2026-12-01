@@ -654,7 +654,7 @@ private lemma subst_blowXC_polyToMvPS (c : ℂ) (P : Polynomial (PowerSeries ℂ
     congr 1
     have hX : polyToMvPS (Polynomial.X : Polynomial (PowerSeries ℂ)) = X 1 := by
       simpa using polyToMvPS_X_pow 1
-    rw [hX, subst_blowXC_X1, map_add, map_mul, polyToMvPS_C, polyToMvPS_C, hX,
+    rw [hX, subst_blowXC_X1, map_add polyToMvPS, map_mul polyToMvPS, polyToMvPS_C, polyToMvPS_C, hX,
       embedX0_mul, embedX0_C, embedX0_X]
     ring
 
@@ -1213,7 +1213,7 @@ private lemma chart1_blowup_step {K : Type*} [Field K] [Algebra ℂ K]
       have hd' : (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ swapXY a * swapXY b := by
         rcases hdvd with ⟨q, hq⟩
         refine ⟨swapXY q, ?_⟩
-        rw [← swapXY_mul, ← swapXY_mul, ← hq, swapXY_X1]
+        rw [← swapXY_mul, hq, swapXY_mul, swapXY_X1]
       rcases prime_X0_s3.dvd_or_dvd hd' with ha | hb
       · left; rcases ha with ⟨q, hq⟩
         exact ⟨swapXY q, by rw [← swapXY_swapXY a, hq, swapXY_mul, swapXY_X0]⟩
@@ -1475,9 +1475,9 @@ private lemma chart1_blowup_step {K : Type*} [Field K] [Algebra ℂ K]
         MvPolynomial.aeval ![x, y] (eDivPoly eX0 eX1 * MvPolynomial.pderiv 0 f) +
           (algebraMap ℂ K c + y₁) *
             MvPolynomial.aeval ![x, y] (eDivPoly eX0 eX1 * MvPolynomial.pderiv 1 f) := by
-      rw [pderiv0_polyBlowXC, MvPolynomial.aeval_add, hev_comp, MvPolynomial.aeval_mul,
-        MvPolynomial.aeval_add, MvPolynomial.aeval_C, MvPolynomial.aeval_X,
-        Matrix.cons_val_one, hev_comp]
+      rw [pderiv0_polyBlowXC, map_add (MvPolynomial.aeval ![x, y₁]), hev_comp,
+        map_mul (MvPolynomial.aeval ![x, y₁]), map_add (MvPolynomial.aeval ![x, y₁]),
+        MvPolynomial.aeval_C, MvPolynomial.aeval_X, Matrix.cons_val_one, hev_comp]
       simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, hfev, zero_mul, add_zero]
     have hR : MvPolynomial.aeval ![x, y₁]
         (MvPolynomial.pderiv 0 (MvPolynomial.X 0 ^ (eDivDeg eX0 eX1 + r) * uE *
@@ -2130,7 +2130,7 @@ theorem residue_mem_valuationSubring {K : Type*} [Field K] [Algebra ℂ K]
                     fun a b hdvd ↦ ?_⟩
                   have hd' : (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ swapXY a * swapXY b := by
                     rcases hdvd with ⟨q, hq⟩
-                    exact ⟨swapXY q, by rw [← swapXY_mul, ← swapXY_mul, ← hq, swapXY_X1]⟩
+                    exact ⟨swapXY q, by rw [← swapXY_mul, hq, swapXY_mul, swapXY_X1]⟩
                   rcases prime_X0_s3.dvd_or_dvd hd' with ha | hb
                   · left; rcases ha with ⟨q, hq⟩
                     exact ⟨swapXY q, by rw [← swapXY_swapXY a, hq, swapXY_mul, swapXY_X0]⟩
