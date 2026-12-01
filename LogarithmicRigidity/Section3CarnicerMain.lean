@@ -594,10 +594,12 @@ theorem carnicer_tangency_strong :
                       rcases hex with ⟨i, hi⟩
                       rw [fin2_finsupp_prod e _ (fun _ ↦ pow_zero _), map_mul, map_pow, map_pow]
                       fin_cases i
-                      · simp only [blowXC, Matrix.cons_val_zero, constantCoeff_X, zero_pow hi,
+                      · have hi0 : e 0 ≠ 0 := hi
+                        simp only [blowXC, Matrix.cons_val_zero, constantCoeff_X, zero_pow hi0,
                           zero_mul]
-                      · simp only [blowXC, Matrix.cons_val_one, map_mul, constantCoeff_X, zero_mul,
-                          zero_pow hi, mul_zero]
+                      · have hi1 : e 1 ≠ 0 := hi
+                        simp only [blowXC, Matrix.cons_val_one, Matrix.cons_val_zero, map_mul,
+                          constantCoeff_X, zero_mul, zero_pow hi1, mul_zero]
                     rw [coeff_zero_eq_constantCoeff, hzero, smul_zero]
                 rw [hcc_eq]
                 exact (MvPowerSeries.isUnit_iff_constantCoeff).mp ⟨u₀U, hu₀U⟩

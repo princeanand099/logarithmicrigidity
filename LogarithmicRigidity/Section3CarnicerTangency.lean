@@ -153,7 +153,7 @@ lemma yOrder_mul {f g : MvPowerSeries (Fin 2) ℂ}
       · have hp2 : p.2 < yOrder g := by
           by_contra hge; exact hne (Prod.ext (by omega) (by omega))
         rw [hrg1 p.2 hp2, mul_zero]
-    · intro hnot; exact hnot (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl)
+    · intro hnot; exfalso; exact hnot (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl)
 
 /-- If `X 0 ∣ B`, `¬ X 0 ∣ A`, `¬ X 0 ∣ f`, `1 ≤ yOrder f`, and `f ∣ A f_y - B f_x`,
 then `constantCoeff A = 0` (hence `1 ≤ yOrder A`). -/
@@ -257,7 +257,8 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
     intro j
     rcases j with _ | _ | j
     · simp [φ]
-    · simp only [Polynomial.coeff_sub, Polynomial.coeff_X_one, Polynomial.coeff_C_succ, sub_zero]
+    · simp only [Nat.zero_add, Polynomial.coeff_sub, Polynomial.coeff_X_one,
+        Polynomial.coeff_C_succ, sub_zero]
       rw [← hW.2.1]; exact hW.1.leadingCoeff
     · simp only [Polynomial.coeff_sub, Polynomial.coeff_X, Polynomial.coeff_C_succ, sub_zero]
       rw [if_neg (by omega), Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [hW.2.1]; omega)]
@@ -316,8 +317,11 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
           rcases hex with ⟨i, hi⟩
           rw [fin2_finsupp_prod e _ (fun _ ↦ pow_zero _), map_mul, map_pow, map_pow]
           fin_cases i
-          · simp only [Matrix.cons_val_zero, constantCoeff_X, zero_pow hi, zero_mul]
-          · simp only [Matrix.cons_val_one, constantCoeff_embedX0, hφ0, zero_pow hi, mul_zero]
+          · have hi0 : e 0 ≠ 0 := hi
+            simp only [Matrix.cons_val_zero, constantCoeff_X, zero_pow hi0, zero_mul]
+          · have hi1 : e 1 ≠ 0 := hi
+            simp only [Matrix.cons_val_one, Matrix.cons_val_zero, constantCoeff_embedX0, hφ0,
+              zero_pow hi1, mul_zero]
         rw [coeff_zero_eq_constantCoeff, hzero, smul_zero]
     exact (mul_eq_zero.mp h2).resolve_left hu_ne
   -- Compute coefficient of `x^a` in `evalCurve A φ + evalCurve B φ * psDeriv1D φ = 0`:
@@ -480,7 +484,7 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
         -- Compare `coeff (single 0 1 + single 1 1)` of `subst (blowXC 0) Aj = X 0 * A₁`.
         have hc := congr_arg (coeff (Finsupp.single 0 1 + Finsupp.single 1 1)) hA₁
         rw [coeff_X0_pow_mul'] at hc
-        have hle : 1 ≤ (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1) 0 := by simp
+        have hle : 1 ≤ ((Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 : Fin 2 →₀ ℕ)) 0 := by simp
         rw [if_pos hle] at hc
         have hsub : Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 - Finsupp.single 0 1 =
             Finsupp.single 1 1 := by ext i; fin_cases i <;> simp
