@@ -226,7 +226,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     split_ifs with he
     · rfl
     · by_contra hne
-      exact he (by rw [Finsupp.degree_eq_weight_one]; exact hP hne)
+      exact he (by rw [Finsupp.degree_eq_weight_one]; exact hP (Ne.symm hne))
   have hP'_form : formOfSyzygy P₁' P₂' P₃' = (ω.A, ω.B, ω.C) := by
     unfold formOfSyzygy at hPform' ⊢
     have h1 := congr_arg (MvPolynomial.homogeneousComponent (m + 1) ∘ Prod.fst) hPform'
@@ -489,7 +489,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
           rw [harg] at h1; exact h1
         by_cases hs : s ≠ 0
         · have hsc : s • p + t • v = s • (p + (t / s) • v) := by
-            funext i; simp [hs]; field_simp [hs]
+            funext i; simp; field_simp [hs]
           rw [hsc, eval_smul_of_isHomogeneous hF_hom, hF_s1 (t / s), mul_zero]
         · push Not at hs; subst hs
           let R : Polynomial ℂ :=
@@ -510,7 +510,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
             have hroot : R.IsRoot r := by
               rw [Polynomial.IsRoot, hR_eval]
               have hsc : r • p + t • v = r • (p + (t / r) • v) := by
-                funext i; simp [hr0]; field_simp [hr0]
+                funext i; simp; field_simp [hr0]
               rw [hsc, eval_smul_of_isHomogeneous hF_hom, hF_s1 (t / r), mul_zero]
             exact hr (Or.inl (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hne).mpr hroot)))
           rw [← hR_eval 0, hR0, Polynomial.eval_zero]
@@ -706,10 +706,14 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       refine ⟨Φ, hΦ0, ?_, ?_⟩
       · rw [hℓ_eq, ← substAlgHom_apply hsubΦ]
         simp only [map_add, map_mul, ← hC_alg, AlgHom.commutes, substAlgHom_X, Φ,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+          Matrix.cons_val_zero, Matrix.cons_val_one]
         simp only [hC_alg]
         have h1 : C α * (C α⁻¹ * X 0 + C (-β) * X 1) + C β * (C α * X 1) =
-            C (α * α⁻¹) * X 0 := by simp only [← map_mul, ← map_add]; ring
+            C (α * α⁻¹) * X 0 := by
+          calc C α * (C α⁻¹ * X 0 + C (-β) * X 1) + C β * (C α * X 1)
+              = (C α * C (-β) + C β * C α) * X 1 + (C α * C α⁻¹) * X 0 := by ring
+            _ = C (α * (-β) + β * α) * X 1 + C (α * α⁻¹) * X 0 := by simp only [← map_mul, ← map_add]
+            _ = C (α * α⁻¹) * X 0 := by ring_nf; simp
         rw [h1, mul_inv_cancel₀ hα, map_one, one_mul]
       · intro hX0
         let fΦ : MvPolynomial (Fin 2) ℂ :=
@@ -735,8 +739,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
               · subst h; simp
               · simp [h, Ne.symm h]
             fin_cases i <;>
-              simp [Φ, map_add, map_mul, ← MvPolynomial.algebraMap_eq, AlgHom.commutes,
-                hC_alg, hX0', hX1']
+              simp [Φ, map_add, map_mul, ← MvPolynomial.algebraMap_eq, hC_alg, hX0', hX1']
           exact (congr_arg (fun g : MvPolynomial (Fin 2) ℂ →ₐ[ℂ] MvPowerSeries (Fin 2) ℂ ↦ g fPoly) hcomp).symm
         rw [hfΦ_eq] at hX0
         have hev0 : MvPolynomial.eval ![0, t₀] fΦ = 0 := by
@@ -766,10 +769,14 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       refine ⟨Φ, hΦ0, ?_, ?_⟩
       · rw [hℓ_eq, ← substAlgHom_apply hsubΦ]
         simp only [map_add, map_mul, ← hC_alg, AlgHom.commutes, substAlgHom_X, Φ,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+          Matrix.cons_val_zero, Matrix.cons_val_one]
         simp only [hC_alg]
         have h1 : C α * (C (-β) * X 1) + C β * (C β⁻¹ * X 0 + C α * X 1) =
-            C (β * β⁻¹) * X 0 := by simp only [← map_mul, ← map_add]; ring
+            C (β * β⁻¹) * X 0 := by
+          calc C α * (C (-β) * X 1) + C β * (C β⁻¹ * X 0 + C α * X 1)
+              = (C α * C (-β) + C β * C α) * X 1 + (C β * C β⁻¹) * X 0 := by ring
+            _ = C (α * (-β) + β * α) * X 1 + C (β * β⁻¹) * X 0 := by simp only [← map_mul, ← map_add]
+            _ = C (β * β⁻¹) * X 0 := by ring_nf; simp
         rw [h1, mul_inv_cancel₀ hβ, map_one, one_mul]
       · intro hX0
         let fΦ : MvPolynomial (Fin 2) ℂ :=
@@ -796,8 +803,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
               · subst h; simp
               · simp [h, Ne.symm h]
             fin_cases i <;>
-              simp [Φ, map_add, map_mul, ← MvPolynomial.algebraMap_eq, AlgHom.commutes,
-                hC_alg, hX0', hX1']
+              simp [Φ, map_add, map_mul, ← MvPolynomial.algebraMap_eq, hC_alg, hX0', hX1']
           exact (congr_arg (fun g : MvPolynomial (Fin 2) ℂ →ₐ[ℂ] MvPowerSeries (Fin 2) ℂ ↦ g fPoly) hcomp).symm
         rw [hfΦ_eq] at hX0
         have hev0 : MvPolynomial.eval ![0, t₀] fΦ = 0 := by
@@ -863,10 +869,16 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
           zero_pow (by omega : m + 1 ≠ 0), mul_zero, add_zero]
       · rcases hf_lin with h0 | h1
         · left
-          simp only [gOf, map_add, coeff_C_mul, hℓpow_lin _ (by simp [totalDeg]), mul_zero, add_zero]
+          rw [show coeff (Finsupp.single 0 1) (gOf t) =
+              coeff (Finsupp.single 0 1) f + t * coeff (Finsupp.single 0 1) (ℓ ^ (m + 1)) by
+                simp [gOf, coeff_C_mul],
+            hℓpow_lin (Finsupp.single 0 1) (by simp [totalDeg]), mul_zero, add_zero]
           exact h0
         · right
-          simp only [gOf, map_add, coeff_C_mul, hℓpow_lin _ (by simp [totalDeg]), mul_zero, add_zero]
+          rw [show coeff (Finsupp.single 1 1) (gOf t) =
+              coeff (Finsupp.single 1 1) f + t * coeff (Finsupp.single 1 1) (ℓ ^ (m + 1)) by
+                simp [gOf, coeff_C_mul],
+            hℓpow_lin (Finsupp.single 1 1) (by simp [totalDeg]), mul_zero, add_zero]
           exact h1
     · simp only [gOf, map_add, map_mul, map_pow, hf0, hℓ0,
         zero_pow (by omega : m + 1 ≠ 0), mul_zero, add_zero]
@@ -890,9 +902,9 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     have hrel : f * (u - 1) = (C t₂ - C t₁ * u) * ℓ ^ (m + 1) := by
       dsimp only [gOf] at hu
       linear_combination hu.symm
+    have hC_alg : ∀ c : ℂ, algebraMap ℂ (MvPowerSeries (Fin 2) ℂ) c = C c := fun _ ↦ rfl
     have hsub_rel := congr_arg (substAlgHom (R := ℂ) hsubΦ) hrel
-    simp only [map_mul, map_sub, map_pow, map_one, ← hC_alg,
-      AlgHom.commutes] at hsub_rel
+    simp only [map_mul, map_sub, map_pow, map_one, ← hC_alg] at hsub_rel
     simp only [hC_alg] at hsub_rel
     change subst Φ f * (subst Φ u - 1) =
       (C t₂ - C t₁ * subst Φ u) * (subst Φ ℓ) ^ (m + 1) at hsub_rel
