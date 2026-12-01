@@ -5,6 +5,14 @@ Authors: Prince Anand
 -/
 import LogarithmicRigidity.ProjectiveBezoutCore
 
+/-!
+# Projective Bézout Theorem: Smoothness of Conics and Regular Sequence of Partial Derivatives
+
+Proves that every irreducible projective conic is smooth (`irreducible_conic_isSmooth`) and that
+the partial derivatives `(F_X, F_Y, F_Z)` of any smooth projective curve of degree `d ≥ 2` form
+a regular sequence of length 3 in `ℂ[X, Y, Z]` (`isSmoothProjectiveCurve_isRegularSeq3`).
+-/
+
 namespace LogarithmicRigidity
 
 /-! ## 3. Irreducible Conics Are Smooth (`m = 1`) -/
@@ -64,7 +72,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
           have hne : G.coeff (e + Finsupp.single 2 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
           have hd := hG_hom hne
           rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at hd ⊢
-          simp [Finsupp.add_apply, Finsupp.single_apply, Fin.ext_iff] at hd ⊢
+          simp [Finsupp.add_apply, Fin.ext_iff] at hd ⊢
           omega
         by_cases hmem : Finsupp.single (2 : Fin 3) 1 ∈ (MvPolynomial.pderiv 2 G).support
         · rw [Finset.sum_eq_single (Finsupp.single 2 1)]
@@ -78,7 +86,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
               simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three] using hw
             have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
               by_contra h0; push Not at h0; apply hne
-              ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
+              ext i; fin_cases i <;> (simp [h0.1, h0.2]; omega)
             rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
           · intro hnot; exact absurd hmem hnot
         · have hc0 := MvPolynomial.notMem_support_iff.mp hmem
@@ -98,7 +106,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
           have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
             by_contra h0; push Not at h0; apply hmem
             have heq : e = Finsupp.single 2 1 := by
-              ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
+              ext i; fin_cases i <;> (simp [h0.1, h0.2]; omega)
             rwa [← heq]
           rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
       rw [hev] at h; exact (mul_eq_zero.mp h).resolve_left (by norm_num)
@@ -109,7 +117,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
         have hne : G.coeff (e + Finsupp.single 0 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
         have hd := hG_hom hne
         rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at hd ⊢
-        simp [Finsupp.add_apply, Finsupp.single_apply, Fin.ext_iff] at hd ⊢; omega
+        simp [Finsupp.add_apply, Fin.ext_iff] at hd ⊢; omega
       have hev : MvPolynomial.eval ![0, 0, 1] (MvPolynomial.pderiv 0 G) =
           (MvPolynomial.pderiv 0 G).coeff (Finsupp.single 2 1) := by
         rw [MvPolynomial.eval_eq']
@@ -122,7 +130,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
               simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three] using hw
             have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
               by_contra h0; push Not at h0; apply hne
-              ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
+              ext i; fin_cases i <;> (simp [h0.1, h0.2]; omega)
             rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
           · intro hnot; exact absurd hmem hnot
         · rw [MvPolynomial.notMem_support_iff.mp hmem]
@@ -133,7 +141,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
           have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
             by_contra h0; push Not at h0; apply hmem
             have heq : e = Finsupp.single 2 1 := by
-              ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
+              ext i; fin_cases i <;> (simp [h0.1, h0.2]; omega)
             rwa [← heq]
           rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
       rw [hev, MvPolynomial.coeff_pderiv] at h
@@ -145,7 +153,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
         have hne : G.coeff (e + Finsupp.single 1 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
         have hd := hG_hom hne
         rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at hd ⊢
-        simp [Finsupp.add_apply, Finsupp.single_apply, Fin.ext_iff] at hd ⊢; omega
+        simp [Finsupp.add_apply, Fin.ext_iff] at hd ⊢; omega
       have hev : MvPolynomial.eval ![0, 0, 1] (MvPolynomial.pderiv 1 G) =
           (MvPolynomial.pderiv 1 G).coeff (Finsupp.single 2 1) := by
         rw [MvPolynomial.eval_eq']
@@ -158,7 +166,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
               simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three] using hw
             have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
               by_contra h0; push Not at h0; apply hne
-              ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
+              ext i; fin_cases i <;> (simp [h0.1, h0.2]; omega)
             rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
           · intro hnot; exact absurd hmem hnot
         · rw [MvPolynomial.notMem_support_iff.mp hmem]
@@ -169,7 +177,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
           have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
             by_contra h0; push Not at h0; apply hmem
             have heq : e = Finsupp.single 2 1 := by
-              ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
+              ext i; fin_cases i <;> (simp [h0.1, h0.2]; omega)
             rwa [← heq]
           rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
       rw [hev, MvPolynomial.coeff_pderiv] at h
@@ -241,7 +249,9 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
       intro h0
       have hnd := Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr (le_of_eq h0)
       have hc2 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega : Q.natDegree < 2)
-      simp [Q] at hc2; exact ha hc2
+      simp only [Q, Polynomial.coeff_add, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
+        Polynomial.coeff_X, Polynomial.coeff_C, ↓reduceIte, mul_one, mul_zero, add_zero] at hc2
+      exact ha hc2
     obtain ⟨r₁, hr₁⟩ := IsAlgClosed.exists_root Q hQ_deg
     have hr₁_eq : a * r₁ ^ 2 + b * r₁ + c = 0 := by simpa [Q, Polynomial.IsRoot] using hr₁
     let r₂ : ℂ := -(b / a) - r₁
@@ -303,7 +313,9 @@ lemma homogX0_isHomogeneous {k : ℕ} {f : MvPolynomial (Fin 2) ℂ} (hf : f.tot
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at h
     omega
   refine MvPolynomial.isHomogeneous_monomial _ ?_
-  rw [Finsupp.degree_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three]
+  rw [Finsupp.degree_apply,
+    Finset.sum_subset (Finset.subset_univ _) (fun _ _ hx ↦ Finsupp.notMem_support_iff.mp hx),
+    Fin.sum_univ_three]
   simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte]
   omega
 
@@ -321,9 +333,8 @@ lemma evalX0One_homogX0 {k : ℕ} {f : MvPolynomial (Fin 2) ℂ} :
     Fin.isValue, ↓reduceIte, zero_ne_one, one_ne_zero, add_zero, zero_add]
   have hne02 : (0 : Fin 3) ≠ 2 := by decide
   have hne12 : (1 : Fin 3) ≠ 2 := by decide
-  have hne20 : (2 : Fin 3) ≠ 0 := by decide
   have hne21 : (2 : Fin 3) ≠ 1 := by decide
-  simp only [hne02, hne12, hne20, hne21, ↓reduceIte, add_zero, zero_add, one_pow, one_mul]
+  simp only [hne02, hne12, hne21, ↓reduceIte, add_zero, zero_add]
   rw [← MvPolynomial.monomial_zero', MvPolynomial.X, MvPolynomial.X, MvPolynomial.monomial_pow,
     MvPolynomial.monomial_pow, MvPolynomial.monomial_mul_monomial, MvPolynomial.monomial_mul_monomial]
   have heq : (0 : Fin 2 →₀ ℕ) + (e 0 • Finsupp.single (0 : Fin 2) 1 + e 1 • Finsupp.single 1 1) = e := by
@@ -412,8 +423,7 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
               rw [Finsupp.prod_of_support_subset e (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _),
                 Fin.prod_univ_three]
               by_cases he2 : e 2 = 0
-              · simp only [he2, pow_zero, mul_one, Matrix.cons_val_zero, Matrix.cons_val_one,
-                  Matrix.head_cons]
+              · simp only [he2, pow_zero, mul_one, Matrix.cons_val_zero, Matrix.cons_val_one]
                 have h2 := ((MvPolynomial.isHomogeneous_C _ (P.coeff e)).mul
                   ((MvPolynomial.isHomogeneous_X _ (0 : Fin 2)).pow (e 0))).mul
                   ((MvPolynomial.isHomogeneous_X _ (1 : Fin 2)).pow (e 1))
@@ -609,8 +619,9 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
           simp only [P', Polynomial.finsetSum_coeff]
           by_cases hk : k ∈ Finset.range (P.natDegree + 1)
           · rw [Finset.sum_eq_single k]
-            · simp only [hk, ↓reduceDIte, ← Polynomial.C_mul, Polynomial.coeff_C_mul,
-                Polynomial.coeff_X_pow, ↓reduceIte, mul_one, map_mul]
+            · simp only [hk, ↓reduceDIte]
+              rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+              simp only [↓reduceIte, mul_one, map_mul]
               have hD_split : D = den k hk * ∏ j ∈ (Finset.range (P.natDegree + 1)).erase k,
                   if hj : j ∈ Finset.range (P.natDegree + 1) then den j hj else 1 := by
                 dsimp only [D]
@@ -620,7 +631,7 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
               linear_combination (ι (∏ j ∈ (Finset.range (P.natDegree + 1)).erase k,
                 if hj : j ∈ Finset.range (P.natDegree + 1) then den j hj else 1)) * (hden_eq k hk).symm
             · intro j hj hjk
-              simp only [hj, ↓reduceDIte, ← Polynomial.C_mul, Polynomial.coeff_C_mul,
+              simp only [hj, ↓reduceDIte, Polynomial.coeff_C_mul,
                 Polynomial.coeff_X_pow, show k ≠ j by exact Ne.symm hjk, ↓reduceIte, mul_zero]
             · intro hnot; exact absurd hk hnot
           · have hgt : P.natDegree < k := by rw [Finset.mem_range] at hk; omega
@@ -845,7 +856,7 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
                 have h2 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq
                 simp at h1 h2
                 ext i; fin_cases i <;> simp [he0', he'0, h1, h2]
-              rw [if_neg hne']
+              rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hne')]
             · simp [zero_pow he'0]
           · intro hnot; exact absurd he hnot
         rw [hev_c] at hc
