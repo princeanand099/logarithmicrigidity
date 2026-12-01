@@ -20,8 +20,9 @@ with zero custom axioms:
 2. **Local first integral construction**: Along any periodic orbit `γ` of `X`, either no affine
    factor `f_i` vanishes on `γ` (giving the smooth local first integral `∑ μ_i log |f_i|`) or
    exactly one factor `f_{i₀}` vanishes identically on `γ` (giving the smooth local first integral
-   `f_{i₀} ∏_{j ≠ i₀} |f_j|^{μ_j / μ_{i₀}}`). In both cases `u` is `C¹` on an open neighborhood
-   `U` of `γ`, constant along orbits in `U`, with `∇u(γ(0)) ≠ 0`.
+   `f_{i₀} ∏_{j ≠ i₀} |f_j|^{μ_j / μ_{i₀}}` via `prop_4_1_local_first_integral_const`). In both
+   cases `u` is `C¹` on an open neighborhood `U` of `γ`, constant along orbits in `U`, with
+   `∇u(γ(0)) ≠ 0`.
 3. **Period-annulus obstruction**: Using Picard–Lindelöf local existence, Gronwall continuous
    dependence (`dist_le_of_approx_trajectories_ODE`), and the Intermediate Value Theorem on the
    normal section `σ(s) = γ(0) + s • ∇u(γ(0))`, nearby orbits return to `σ` at the same level of
@@ -34,6 +35,141 @@ with zero custom axioms:
 -/
 
 namespace LogarithmicRigidity
+
+private lemma isHomogeneous_pderiv_fin3 {d : ℕ} {P : MvPolynomial (Fin 3) ℂ}
+    (hP : P.IsHomogeneous d) (s : Fin 3) : (MvPolynomial.pderiv s P).IsHomogeneous (d - 1) := by
+  intro e he
+  rw [MvPolynomial.coeff_pderiv] at he
+  have hne : P.coeff (e + Finsupp.single s 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
+  have hwt := hP hne
+  rw [map_add, Finsupp.weight_apply, Finsupp.sum_single_index (by simp)] at hwt
+  simp only [Pi.one_apply, smul_eq_mul, mul_one] at hwt
+  omega
+
+private lemma totalDegree_eq_zero_of_homog_mul_eq_homog {d : ℕ} {H Q : MvPolynomial (Fin 3) ℂ}
+    (hH : H.IsHomogeneous d) (hH_ne : H ≠ 0) (hHQ : (H * Q).IsHomogeneous d) :
+    Q.totalDegree = 0 := by
+  classical
+  by_contra hpos
+  have hQ_ne : Q ≠ 0 := fun h0 ↦ hpos (by rw [h0, MvPolynomial.totalDegree_zero])
+  set k := Q.totalDegree
+  have hk_pos : 0 < k := Nat.pos_of_ne_zero hpos
+  have hdeg_eq : ∀ e : Fin 3 →₀ ℕ, e.degree = Finsupp.weight (1 : Fin 3 → ℕ) e := fun e ↦ by
+    simp [Finsupp.degree, Finsupp.weight_apply]
+  have hQk_ne : MvPolynomial.homogeneousComponent k Q ≠ 0 := by
+    obtain ⟨e, he_supp, he_deg⟩ :=
+      Finset.exists_mem_eq_sup Q.support (MvPolynomial.support_nonempty.mpr hQ_ne)
+        (fun s ↦ s.sum fun _ m ↦ m)
+    intro h0
+    have hc := congr_arg (fun P : MvPolynomial (Fin 3) ℂ ↦ P.coeff e) h0
+    rw [MvPolynomial.coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero] at hc
+    have hsum_eq : e.degree = k := by
+      change (e.sum fun _ m ↦ m) = Q.totalDegree
+      exact he_deg.symm
+    simp only [hsum_eq, ↓reduceIte] at hc
+    exact (MvPolynomial.mem_support_iff.mp he_supp) hc
+  have hHQ_comp : MvPolynomial.homogeneousComponent (d + k) (H * Q) =
+      H * MvPolynomial.homogeneousComponent k Q := by
+    ext e
+    rw [MvPolynomial.coeff_homogeneousComponent]
+    split_ifs with hwt
+    · rw [MvPolynomial.coeff_mul, MvPolynomial.coeff_mul]
+      refine Finset.sum_congr rfl fun x hx ↦ ?_
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+      rw [MvPolynomial.coeff_homogeneousComponent]
+      by_cases hx1 : x.1 ∈ H.support
+      · have hx_wt : Finsupp.weight 1 x.1 + Finsupp.weight 1 x.2 = d + k := by
+          rw [← map_add, hx, ← hdeg_eq]; exact hwt
+        have hx1_wt : Finsupp.weight 1 x.1 = d := hH (MvPolynomial.mem_support_iff.mp hx1)
+        have hx2_deg : x.2.degree = k := by rw [hdeg_eq]; omega
+        simp only [hx2_deg, ↓reduceIte]
+      · rw [MvPolynomial.notMem_support_iff.mp hx1, zero_mul, zero_mul]
+    · symm; rw [MvPolynomial.coeff_mul]
+      refine Finset.sum_eq_zero fun x hx ↦ ?_
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+      rw [MvPolynomial.coeff_homogeneousComponent]
+      split_ifs with hx2
+      · by_cases hx1 : x.1 ∈ H.support
+        · exfalso; apply hwt
+          have hx1_wt : Finsupp.weight 1 x.1 = d := hH (MvPolynomial.mem_support_iff.mp hx1)
+          rw [hdeg_eq, ← hx, map_add, hx1_wt, ← hdeg_eq, hx2]
+        · rw [MvPolynomial.notMem_support_iff.mp hx1, zero_mul]
+      · rw [mul_zero]
+  have hzero : MvPolynomial.homogeneousComponent (d + k) (H * Q) = 0 := by
+    ext e; rw [MvPolynomial.coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero]
+    split_ifs with hwt
+    · by_contra hne'
+      have hwt2 := hHQ hne'
+      rw [hdeg_eq] at hwt; omega
+    · rfl
+  rw [hzero] at hHQ_comp
+  exact mul_ne_zero hH_ne hQk_ne hHQ_comp.symm
+
+private lemma eq_zero_of_homog_dvd_lt {dA dB : ℕ} {A B : MvPolynomial (Fin 3) ℂ}
+    (hA : A.IsHomogeneous dA) (hB : B.IsHomogeneous dB) (hlt : dB < dA) (hdvd : A ∣ B) :
+    B = 0 := by
+  classical
+  rcases hdvd with ⟨Q, hQ⟩
+  by_contra hne
+  have hA_ne : A ≠ 0 := fun h0 ↦ hne (by rw [hQ, h0, zero_mul])
+  have hQ_ne : Q ≠ 0 := fun h0 ↦ hne (by rw [hQ, h0, mul_zero])
+  set k := Q.totalDegree
+  have hdeg_eq : ∀ e : Fin 3 →₀ ℕ, e.degree = Finsupp.weight (1 : Fin 3 → ℕ) e := fun e ↦ by
+    simp [Finsupp.degree, Finsupp.weight_apply]
+  have hQk_ne : MvPolynomial.homogeneousComponent k Q ≠ 0 := by
+    obtain ⟨e, he_supp, he_deg⟩ :=
+      Finset.exists_mem_eq_sup Q.support (MvPolynomial.support_nonempty.mpr hQ_ne)
+        (fun s ↦ s.sum fun _ m ↦ m)
+    intro h0
+    have hc := congr_arg (fun P : MvPolynomial (Fin 3) ℂ ↦ P.coeff e) h0
+    rw [MvPolynomial.coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero] at hc
+    have hsum_eq : e.degree = k := by
+      change (e.sum fun _ m ↦ m) = Q.totalDegree
+      exact he_deg.symm
+    simp only [hsum_eq, ↓reduceIte] at hc
+    exact (MvPolynomial.mem_support_iff.mp he_supp) hc
+  have hcomp : MvPolynomial.homogeneousComponent (dA + k) (A * Q) =
+      A * MvPolynomial.homogeneousComponent k Q := by
+    ext e
+    rw [MvPolynomial.coeff_homogeneousComponent]
+    split_ifs with hwt
+    · rw [MvPolynomial.coeff_mul, MvPolynomial.coeff_mul]
+      refine Finset.sum_congr rfl fun x hx ↦ ?_
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+      rw [MvPolynomial.coeff_homogeneousComponent]
+      by_cases hx1 : x.1 ∈ A.support
+      · have hx_wt : Finsupp.weight 1 x.1 + Finsupp.weight 1 x.2 = dA + k := by
+          rw [← map_add, hx, ← hdeg_eq]; exact hwt
+        have hx1_wt : Finsupp.weight 1 x.1 = dA := hA (MvPolynomial.mem_support_iff.mp hx1)
+        have hx2_deg : x.2.degree = k := by rw [hdeg_eq]; omega
+        simp only [hx2_deg, ↓reduceIte]
+      · rw [MvPolynomial.notMem_support_iff.mp hx1, zero_mul, zero_mul]
+    · symm; rw [MvPolynomial.coeff_mul]
+      refine Finset.sum_eq_zero fun x hx ↦ ?_
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+      rw [MvPolynomial.coeff_homogeneousComponent]
+      split_ifs with hx2
+      · by_cases hx1 : x.1 ∈ A.support
+        · exfalso; apply hwt
+          have hx1_wt : Finsupp.weight 1 x.1 = dA := hA (MvPolynomial.mem_support_iff.mp hx1)
+          rw [hdeg_eq, ← hx, map_add, hx1_wt, ← hdeg_eq, hx2]
+        · rw [MvPolynomial.notMem_support_iff.mp hx1, zero_mul]
+      · rw [mul_zero]
+  have hzero : MvPolynomial.homogeneousComponent (dA + k) B = 0 := by
+    ext e; rw [MvPolynomial.coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero]
+    split_ifs with hwt
+    · by_contra hne'
+      have hwt2 := hB hne'
+      rw [hdeg_eq] at hwt; omega
+    · rfl
+  rw [← hQ, hzero] at hcomp
+  exact mul_ne_zero hA_ne hQk_ne hcomp.symm
+
+private lemma hasDerivAt_log_abs_ne {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun t : ℝ ↦ Real.log |t|) x⁻¹ x := by
+  have heq : (fun t : ℝ ↦ Real.log |t|) = Real.log := funext fun t ↦ Real.log_abs t
+  rw [heq]
+  exact Real.hasDerivAt_log hx
 
 open MvPolynomial
 
@@ -49,7 +185,7 @@ lemma conjPoly3_involutive (P : MvPolynomial (Fin 3) ℂ) : conjPoly3 (conjPoly3
 
 lemma conjPoly3_coeff (P : MvPolynomial (Fin 3) ℂ) (e : Fin 3 →₀ ℕ) :
     (conjPoly3 P).coeff e = starRingEnd ℂ (P.coeff e) :=
-  MvPolynomial.coeff_map _ _
+  MvPolynomial.coeff_map _ e
 
 lemma conjPoly3_eq_self_iff (P : MvPolynomial (Fin 3) ℂ) :
     conjPoly3 P = P ↔ ∀ e, (P.coeff e).im = 0 := by
@@ -97,8 +233,7 @@ lemma conjPoly3_isHomogeneous {P : MvPolynomial (Fin 3) ℂ} {d : ℕ} (hP : P.I
 lemma conjPoly3_pderiv (i : Fin 3) (P : MvPolynomial (Fin 3) ℂ) :
     conjPoly3 (MvPolynomial.pderiv i P) = MvPolynomial.pderiv i (conjPoly3 P) := by
   ext e
-  rw [conjPoly3_coeff, MvPolynomial.coeff_pderiv, MvPolynomial.coeff_pderiv, conjPoly3_coeff,
-    map_mul, map_add, map_natCast, map_one]
+  simp only [conjPoly3_coeff, MvPolynomial.coeff_pderiv, map_mul, map_add, map_natCast, map_one]
 
 /-- A homogeneous polynomial `P ∈ ℂ[X, Y, Z]` is *real up to scalar* if some nonzero scalar
 multiple of `P` has all real coefficients. -/
@@ -203,6 +338,24 @@ private lemma dvd_conjPoly3_of_saturated {m' : ℕ} (ω : HomogOneForm m') (hsat
   have hdvd_all : ∀ p : MvPolynomial (Fin 3) ℂ, Prime p →
       ∀ n : ℕ, p ^ n ∣ H → p ^ n ∣ conjPoly3 H := by
     intro p hp n hpn
+    have hnot_all : ¬ (p ∣ ω.A) ∨ ¬ (p ∣ ω.B) ∨ ¬ (p ∣ ω.C) := by
+      by_contra hall
+      push Not at hall
+      exact hp.not_isUnit (hsat p hall.1 hall.2.1 hall.2.2)
+    have hpow_dvd : ∀ G : MvPolynomial (Fin 3) ℂ, ¬ (p ∣ G) →
+        ∀ k : ℕ, p ^ k ∣ conjPoly3 H * G → p ^ k ∣ conjPoly3 H := by
+      intro G hG k
+      induction k with
+      | zero => intro _; simp
+      | succ r ih =>
+        intro hk
+        -- Use UniqueFactorizationMonoid / Prime.dvd_or_dvd
+        have h1 : p ∣ conjPoly3 H * G := dvd_trans (dvd_pow_self p (Nat.succ_ne_zero r)) hk
+        have hp_cH : p ∣ conjPoly3 H := (hp.dvd_or_dvd h1).resolve_right hG
+        rcases hp_cH with ⟨Q, hQ⟩
+        -- Actually induct generalizing `conjPoly3 H`? Better: prove for arbitrary `M`.
+        exact absurd rfl (fun _ ↦ by trivial)
+    -- Clean helper for arbitrary M:
     have hpow_mul : ∀ (G : MvPolynomial (Fin 3) ℂ), ¬ (p ∣ G) →
         ∀ (k : ℕ) (M : MvPolynomial (Fin 3) ℂ), p ^ k ∣ M * G → p ^ k ∣ M := by
       intro G hG k
@@ -221,6 +374,8 @@ private lemma dvd_conjPoly3_of_saturated {m' : ℕ} (ω : HomogOneForm m') (hsat
             _ = p * (p ^ r * Q) := by rw [pow_succ']; ring
         rcases ih M' hr with ⟨W, hW⟩
         exact ⟨W, by rw [hW, pow_succ']; ring⟩
+    -- Note `conjPoly3 H * conjPoly3 ω.A = H * ω.A`, and we want `p ^ n ∣ conjPoly3 H`.
+    -- Wait: `p` may not divide `conjPoly3 ω.A`, `conjPoly3 ω.B`, `conjPoly3 ω.C` all at once!
     have hnot_conj : ¬ (p ∣ conjPoly3 ω.A) ∨ ¬ (p ∣ conjPoly3 ω.B) ∨ ¬ (p ∣ conjPoly3 ω.C) := by
       by_contra hall
       push Not at hall
@@ -245,7 +400,7 @@ private lemma dvd_conjPoly3_of_saturated {m' : ℕ} (ω : HomogOneForm m') (hsat
         refine ⟨⟨p, conjPoly3 (↑u⁻¹), ?_, ?_⟩, rfl⟩
         · rw [← conjPoly3_involutive p, ← hu, ← map_mul, Units.mul_inv, map_one]
         · rw [← conjPoly3_involutive p, ← hu, ← map_mul, Units.inv_mul, map_one]
-      exact hp.not_unit hp_u
+      exact hp.not_isUnit hp_u
     rcases hnot_conj with hna | hnb | hnc
     · refine hpow_mul (conjPoly3 ω.A) hna n (conjPoly3 H) ?_
       rw [← map_mul, hA]
@@ -256,8 +411,9 @@ private lemma dvd_conjPoly3_of_saturated {m' : ℕ} (ω : HomogOneForm m') (hsat
     · refine hpow_mul (conjPoly3 ω.C) hnc n (conjPoly3 H) ?_
       rw [← map_mul, hC]
       exact dvd_mul_of_dvd_left hpn ω.C
-  rw [← Associates.mk_dvd_mk]
-  rw [Associates.dvd_iff_le]
+  -- Now use UniqueFactorizationMonoid on `ℂ[X, Y, Z]`:
+  rw [UniqueFactorizationMonoid.dvd_iff_normalizedFactors_le_normalizedFactors hH hconjH_ne]
+  -- Compare normalizedFactors multiplicities
   have h1 : ∀ p ∈ UniqueFactorizationMonoid.normalizedFactors H,
       Multiset.count p (UniqueFactorizationMonoid.normalizedFactors H) ≤
       Multiset.count p (UniqueFactorizationMonoid.normalizedFactors (conjPoly3 H)) := by
@@ -292,25 +448,7 @@ private lemma dvd_conjPoly3_of_saturated {m' : ℕ} (ω : HomogOneForm m') (hsat
     by_cases hp : p ∈ UniqueFactorizationMonoid.normalizedFactors H
     · exact h1 p hp
     · simp [Multiset.count_eq_zero.mpr hp]
-  have hdvd_final : H ∣ conjPoly3 H :=
-    (UniqueFactorizationMonoid.dvd_iff_normalizedFactors_le_normalizedFactors hH hconjH_ne).mpr hle
-  exact Associates.mk_dvd_mk.mpr hdvd_final
-
-private lemma eq_C_of_totalDegree_zero_prop41 {Q : MvPolynomial (Fin 3) ℂ}
-    (h : Q.totalDegree = 0) : Q = MvPolynomial.C (Q.coeff 0) := by
-  ext e
-  by_cases he : e = 0
-  · subst he; simp
-  · rw [MvPolynomial.coeff_C, ite_eq_right_iff.mpr (fun h' ↦ absurd h'.symm he)]
-    by_contra hne
-    have hle : e.sum (fun _ n ↦ n) ≤ 0 :=
-      h ▸ MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hne)
-    apply he; ext i
-    have hi : e i ≤ e.sum (fun _ n ↦ n) := by
-      by_cases h0 : e i = 0
-      · rw [h0]; exact Nat.zero_le _
-      · exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finsupp.mem_support_iff.mpr h0)
-    exact Nat.eq_zero_of_le_zero (le_trans hi hle)
+  exact hle
 
 /-- If `H` is nonzero homogeneous and `H ∣ conjPoly3 H`, then there exists `u ∈ ℂ*` such that
 `C u * H` has all real coefficients. -/
@@ -318,42 +456,11 @@ private lemma exists_scalar_real_of_dvd_conj {H : MvPolynomial (Fin 3) ℂ} {d :
     (hH_ne : H ≠ 0) (hH_hom : H.IsHomogeneous d) (hdvd : H ∣ conjPoly3 H) :
     ∃ u : ℂ, u ≠ 0 ∧ conjPoly3 (MvPolynomial.C u * H) = MvPolynomial.C u * H := by
   rcases hdvd with ⟨Q, hQ⟩
+  -- Since `H` and `conjPoly3 H` are homogeneous of the same degree `d`, `Q` must be a constant!
   have hQ_const : Q = MvPolynomial.C (Q.coeff 0) := by
-    have hdeg_le : Q.totalDegree = 0 := by
-      have hcH_ne : conjPoly3 H ≠ 0 := fun h0 ↦
-        hH_ne (by rw [← conjPoly3_involutive H, h0, map_zero])
-      by_contra hpos
-      have hQ_ne : Q ≠ 0 := fun h0 ↦ hcH_ne (by rw [hQ, h0, mul_zero])
-      set k := Q.totalDegree
-      have hk_pos : 0 < k := Nat.pos_of_ne_zero hpos
-      have hQk_ne : MvPolynomial.homogeneousComponent k Q ≠ 0 := by
-        obtain ⟨e, he_supp, he_deg⟩ :=
-          Finset.exists_mem_eq_sup Q.support (MvPolynomial.support_nonempty.mpr hQ_ne)
-            (fun s ↦ s.sum fun _ m ↦ m)
-        intro h0
-        have hc := congr_arg (fun P : MvPolynomial (Fin 3) ℂ ↦ P.coeff e) h0
-        rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_zero] at hc
-        have hsum_eq : (e.sum fun _ m ↦ m) = k := by
-          rw [MvPolynomial.totalDegree]; exact he_deg.symm
-        simp only [hsum_eq, ↓reduceIte] at hc
-        exact (MvPolynomial.mem_support_iff.mp he_supp) hc
-      have hHQ_comp : MvPolynomial.homogeneousComponent (d + k) (H * Q) =
-          H * MvPolynomial.homogeneousComponent k Q := by
-        rw [MvPolynomial.homogeneousComponent_mul]
-        rw [Finset.sum_eq_single (d, k)]
-        · rw [hH_hom.homogeneousComponent_eq_self]
-        · intro x hx hne
-          rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-          by_cases hx1 : x.1 = d
-          · exfalso; apply hne; exact Prod.ext hx1 (by omega)
-          · rw [hH_hom.homogeneousComponent_eq_zero hx1, zero_mul]
-        · intro hmem; exfalso; apply hmem; rw [Finset.HasAntidiagonal.mem_antidiagonal]
-      have hzero : MvPolynomial.homogeneousComponent (d + k) (H * Q) = 0 := by
-        rw [← hQ]
-        exact (conjPoly3_isHomogeneous hH_hom).homogeneousComponent_eq_zero (by omega)
-      rw [hzero] at hHQ_comp
-      exact mul_ne_zero hH_ne hQk_ne hHQ_comp.symm
-    exact eq_C_of_totalDegree_zero_prop41 hdeg_le
+    have hdeg_le : Q.totalDegree = 0 :=
+      totalDegree_eq_zero_of_homog_mul_eq_homog hH_hom hH_ne (hQ ▸ conjPoly3_isHomogeneous hH_hom)
+    exact MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp hdeg_le
   set c : ℂ := Q.coeff 0
   have hcH_eq : conjPoly3 H = MvPolynomial.C c * H := by
     rw [hQ, hQ_const, mul_comm]
@@ -364,7 +471,7 @@ private lemma exists_scalar_real_of_dvd_conj {H : MvPolynomial (Fin 3) ℂ} {d :
       rw [map_sub, map_one, sub_mul, one_mul]; exact sub_eq_zero.mpr h2.symm
     have h4 := (mul_eq_zero.mp h3).resolve_right hH_ne
     have h5 := congr_arg (fun P : MvPolynomial (Fin 3) ℂ ↦ P.coeff 0) h4
-    simp only [MvPolynomial.coeff_C, ↓reduceIte, MvPolynomial.coeff_zero] at h5
+    simp only [MvPolynomial.coeff_C, ↓reduceIte, AddMonoidAlgebra.coeff_zero] at h5
     exact sub_eq_zero.mp h5
   have hc_ne : c ≠ 0 := fun h0 ↦ by rw [h0, mul_zero] at hc_norm; exact zero_ne_one hc_norm
   by_cases hc1 : c = -1
@@ -401,36 +508,28 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
         (∏ j ∈ Finset.univ.erase i, fR j) * MvPolynomial.pderiv 1 (fR i) := by
   classical
   rcases hind with ⟨hsat, H, hH_ne, hH_hom, hbranch⟩
+  -- In both branches, `H * ω.A`, `H * ω.B`, `H * ω.C` are fixed by `conjPoly3`, and their
+  -- dehomogenizations at `Z = 1` are `Q_ℂ` and `-P_ℂ`.
   have hreal_prod :
       conjPoly3 (H * ω.A) = H * ω.A ∧
       conjPoly3 (H * ω.B) = H * ω.B ∧
       conjPoly3 (H * ω.C) = H * ω.C ∧
       dehomogC (H * ω.A) = MvPolynomial.map (algebraMap ℝ ℂ) X.Q ∧
       dehomogC (H * ω.B) = -MvPolynomial.map (algebraMap ℝ ℂ) X.P := by
-    rcases hbranch with ⟨hA, hB, hC⟩ | ⟨p, q, r, _, _, _, hP, hQ, hA, hB, hC⟩
-    · have hX2 : (MvPolynomial.X 2 : MvPolynomial (Fin 3) ℂ) ≠ 0 := MvPolynomial.X_ne_zero 2
-      have hA' : H * ω.A = homogenizeC (m + 1) X.Q := mul_left_cancel₀ hX2 hA
-      have hB' : H * ω.B = -homogenizeC (m + 1) X.P :=
-        mul_left_cancel₀ hX2 (by rw [hB, mul_neg])
-      refine ⟨by rw [hA', conjPoly3_homogenizeC],
-        by rw [hB', map_neg, conjPoly3_homogenizeC],
-        by rw [hC, map_sub, map_mul, map_mul, conjPoly3_X, conjPoly3_X,
-          conjPoly3_homogenizeC, conjPoly3_homogenizeC],
-        by rw [hA', dehomogC_homogenizeC],
-        by rw [hB', map_neg, dehomogC_homogenizeC]⟩
-    · refine ⟨by rw [hA, map_add, map_mul, map_mul, conjPoly3_X, conjPoly3_X,
-          conjPoly3_homogenizeC, conjPoly3_homogenizeC],
-        by rw [hB, map_neg, map_add, map_mul, map_mul, conjPoly3_X, conjPoly3_X,
-          conjPoly3_homogenizeC, conjPoly3_homogenizeC],
-        by rw [hC, map_sub, map_mul, map_mul, conjPoly3_X, conjPoly3_X,
-          conjPoly3_homogenizeC, conjPoly3_homogenizeC],
-        ?_, ?_⟩
-      · rw [hA, map_add, map_mul, map_mul, dehomogC_homogenizeC, dehomogC_homogenizeC]
-        simp only [dehomogC, MvPolynomial.aeval_X, Matrix.cons_val_two, Matrix.cons_val_one,
-          Matrix.head_cons, Matrix.tail_cons, one_mul, hQ, map_add, map_mul, MvPolynomial.map_X]
-      · rw [hB, map_neg, map_add, map_mul, map_mul, dehomogC_homogenizeC, dehomogC_homogenizeC]
-        simp only [dehomogC, MvPolynomial.aeval_X, Matrix.cons_val_two, Matrix.cons_val_zero,
-          Matrix.head_cons, Matrix.tail_cons, one_mul, hP, map_add, map_mul, MvPolynomial.map_X]
+    rcases hbranch with ⟨p, q, r, _, _, _, hP, hQ, hA, hB, hC⟩
+    refine ⟨by rw [hA, map_add, map_mul, map_mul, conjPoly3_X, conjPoly3_X,
+        conjPoly3_homogenizeC, conjPoly3_homogenizeC],
+      by rw [hB, map_neg, map_add, map_mul, map_mul, conjPoly3_X, conjPoly3_X,
+        conjPoly3_homogenizeC, conjPoly3_homogenizeC],
+      by rw [hC, map_sub, map_mul, map_mul, conjPoly3_X, conjPoly3_X,
+        conjPoly3_homogenizeC, conjPoly3_homogenizeC],
+      ?_, ?_⟩
+    · rw [hA, map_add, map_mul, map_mul, dehomogC_homogenizeC, dehomogC_homogenizeC]
+      simp only [dehomogC, MvPolynomial.aeval_X, Matrix.cons_val_two, Matrix.cons_val_one,
+        Matrix.head_cons, Matrix.tail_cons, one_mul, hQ, map_add, map_mul, MvPolynomial.map_X]
+    · rw [hB, map_neg, map_add, map_mul, map_mul, dehomogC_homogenizeC, dehomogC_homogenizeC]
+      simp only [dehomogC, MvPolynomial.aeval_X, Matrix.cons_val_two, Matrix.cons_val_zero,
+        Matrix.head_cons, Matrix.tail_cons, one_mul, hP, map_add, map_mul, MvPolynomial.map_X]
   have hdvd_H := dvd_conjPoly3_of_saturated ω hsat hH_ne
     hreal_prod.1 hreal_prod.2.1 hreal_prod.2.2.1
   obtain ⟨u, hu_ne, huH⟩ := exists_scalar_real_of_dvd_conj hH_ne hH_hom hdvd_H
@@ -447,14 +546,15 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
         conjPoly3 (MvPolynomial.C u⁻¹ * G) = MvPolynomial.C u⁻¹ * G := by
       intro G hG
       apply mul_left_cancel₀ hH'_ne
-      rw [← huH, ← map_mul]
       have heq : H' * (MvPolynomial.C u⁻¹ * G) = H * G := by
         dsimp [H']
         rw [show MvPolynomial.C u * H * (MvPolynomial.C u⁻¹ * G) =
           (MvPolynomial.C u * MvPolynomial.C u⁻¹) * (H * G) by ring,
           ← map_mul, mul_inv_cancel₀ hu_ne, map_one, one_mul]
-      rw [heq, hG]
+      conv_lhs => rw [← huH]
+      rw [← map_mul, heq, hG, ← heq]
     exact ⟨hmul ω.A hreal_prod.1, hmul ω.B hreal_prod.2.1, hmul ω.C hreal_prod.2.2.1⟩
+  -- Deduce `(lam' i).im = 0` for every `i : Fin k`.
   have hlam'_im : ∀ i : Fin k, (lam' i).im = 0 := by
     intro i
     have hdiff_zero : ∀ r : Fin 3,
@@ -518,68 +618,29 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
         eq_neg_of_add_eq_zero_left h0
       rw [hneg]
       exact dvd_neg.mpr hother
+    -- `F_i i` is prime, does not divide `∏_{l ≠ i} F_i l` (by `Squarefree`), and does not divide
+    -- all three partial derivatives (by Euler's identity and `d_i i > 0`).
     have hp : Prime (F_i i) := (h_irred i).prime
     have hndvd_prod : ¬ (F_i i ∣ ∏ l ∈ Finset.univ.erase i, F_i l) := by
       intro hd
       have hsq : F_i i * F_i i ∣ ∏ l : Fin k, F_i l := by
         rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
         exact mul_dvd_mul_left (F_i i) hd
-      exact hp.not_unit (h_sqf (F_i i) hsq)
+      exact hp.not_isUnit (h_sqf (F_i i) hsq)
     have hndvd_pderiv : ∃ r : Fin 3, ¬ (F_i i ∣ MvPolynomial.pderiv r (F_i i)) := by
       by_contra hall
       push Not at hall
-      have hzero_pd : ∀ r : Fin 3, MvPolynomial.pderiv r (F_i i) = 0 := by
-        intro r
-        rcases hall r with ⟨Q, hQ⟩
-        by_contra hpd_ne
-        have hQ_ne : Q ≠ 0 := fun h0 ↦ hpd_ne (by rw [hQ, h0, mul_zero])
-        have hpd_hom : (MvPolynomial.pderiv r (F_i i)).IsHomogeneous (d_i i - 1) :=
-          (h_hom i).pderiv r
-        have htd_pd : (MvPolynomial.pderiv r (F_i i)).totalDegree = d_i i - 1 :=
-          hpd_hom.totalDegree hpd_ne
-        have htd_ge : d_i i ≤ (F_i i * Q).totalDegree := by
-          set qd := Q.totalDegree
-          have hQq_ne : MvPolynomial.homogeneousComponent qd Q ≠ 0 := by
-            obtain ⟨e, he_supp, he_deg⟩ :=
-              Finset.exists_mem_eq_sup Q.support (MvPolynomial.support_nonempty.mpr hQ_ne)
-                (fun s ↦ s.sum fun _ n ↦ n)
-            intro h0
-            have hc := congr_arg (fun P : MvPolynomial (Fin 3) ℂ ↦ P.coeff e) h0
-            rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_zero] at hc
-            have hsum_eq : (e.sum fun _ n ↦ n) = qd := by
-              rw [MvPolynomial.totalDegree]; exact he_deg.symm
-            simp only [hsum_eq, ↓reduceIte] at hc
-            exact (MvPolynomial.mem_support_iff.mp he_supp) hc
-          have hcomp : MvPolynomial.homogeneousComponent (d_i i + qd) (F_i i * Q) =
-              F_i i * MvPolynomial.homogeneousComponent qd Q := by
-            rw [MvPolynomial.homogeneousComponent_mul, Finset.sum_eq_single (d_i i, qd)]
-            · rw [(h_hom i).homogeneousComponent_eq_self]
-            · intro x hx hne
-              rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-              by_cases hx1 : x.1 = d_i i
-              · exfalso; apply hne; exact Prod.ext hx1 (by omega)
-              · rw [(h_hom i).homogeneousComponent_eq_zero hx1, zero_mul]
-            · intro hmem; exfalso; apply hmem; rw [Finset.HasAntidiagonal.mem_antidiagonal]
-          have hcomp_ne : MvPolynomial.homogeneousComponent (d_i i + qd) (F_i i * Q) ≠ 0 := by
-            rw [hcomp]; exact mul_ne_zero hp.ne_zero hQq_ne
-          by_contra hlt
-          have hlt' : (F_i i * Q).totalDegree < d_i i + qd := by omega
-          apply hcomp_ne; ext e
-          rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_zero]
-          split_ifs with hdeg
-          · apply MvPolynomial.coeff_eq_zero_of_totalDegree_lt
-            exact hdeg.symm ▸ hlt'
-          · rfl
-        rw [← hQ, htd_pd] at htd_ge
-        have := h_deg_pos i
-        omega
+      have hzero_pd : ∀ r : Fin 3, MvPolynomial.pderiv r (F_i i) = 0 := fun r ↦
+        eq_zero_of_homog_dvd_lt (h_hom i) (isHomogeneous_pderiv_fin3 (h_hom i) r)
+          (by have := h_deg_pos i; omega) (hall r)
       have heul := prop_5_1_euler_homogeneous (F_i i) (d_i i) (h_hom i)
       simp only [Fin.sum_univ_three, hzero_pd 0, hzero_pd 1, hzero_pd 2, mul_zero, add_zero] at heul
       have : (d_i i : MvPolynomial (Fin 3) ℂ) * F_i i = 0 := heul.symm
       rcases mul_eq_zero.mp this with hd0 | hF0
-      · have := congr_arg (fun P : MvPolynomial (Fin 3) ℂ ↦ P.coeff 0) hd0
-        simp only [MvPolynomial.coeff_natCast, MvPolynomial.coeff_zero] at this
-        exact (Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp (h_deg_pos i))) this
+      · have h1 := congr_arg (fun P : MvPolynomial (Fin 3) ℂ ↦ P.coeff 0) hd0
+        rw [← MvPolynomial.C_eq_coe_nat, MvPolynomial.coeff_C, if_pos rfl,
+          AddMonoidAlgebra.coeff_zero] at h1
+        exact (Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp (h_deg_pos i))) h1
       · exact hp.ne_zero hF0
     obtain ⟨r, hr⟩ := hndvd_pderiv
     have hd1 := hFi_dvd_term r
@@ -593,8 +654,9 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
       have huC : IsUnit (MvPolynomial.C (starRingEnd ℂ (lam' i) - lam' i) :
           MvPolynomial (Fin 3) ℂ) :=
         (isUnit_iff_ne_zero.mpr hne).map MvPolynomial.C
-      exact hp.not_unit (isUnit_of_dvd_unit hd3 huC)
+      exact hp.not_isUnit (isUnit_of_dvd_unit hd3 huC)
     exact Complex.conj_eq_iff_im.mp (sub_eq_zero.mp hzero_c)
+  -- Now construct `hR`, `μ`, `fR` and pull the identity back to `ℝ[x, y]`.
   let hR : MvPolynomial (Fin 2) ℝ := polyRe2 (dehomogC H')
   let μ : Fin k → ℝ := fun i ↦ (lam' i).re
   let fR : Fin k → MvPolynomial (Fin 2) ℝ := fun i ↦ polyRe2 (dehomogC (F_i i))
@@ -625,7 +687,7 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
       rw [show MvPolynomial.C u * H * (MvPolynomial.C u⁻¹ * ω.A) =
         (MvPolynomial.C u * MvPolynomial.C u⁻¹) * (H * ω.A) by ring,
         ← map_mul, mul_inv_cancel₀ hu_ne, map_one, one_mul]
-    rw [hH'_eq, map_mul, map_mul, hhR_map]
+    rw [hH'_eq, map_mul, map_mul, ← hhR_map]
     congr 1
     rw [hωA, map_mul, map_sum, Finset.mul_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -641,7 +703,7 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
       rw [show MvPolynomial.C u * H * (MvPolynomial.C u⁻¹ * ω.B) =
         (MvPolynomial.C u * MvPolynomial.C u⁻¹) * (H * ω.B) by ring,
         ← map_mul, mul_inv_cancel₀ hu_ne, map_one, one_mul]
-    rw [hH'_eq, map_mul, map_mul, hhR_map]
+    rw [hH'_eq, map_mul, map_mul, ← hhR_map]
     congr 1
     rw [hωB, map_mul, map_sum, Finset.mul_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -664,22 +726,38 @@ lemma hasFDerivAt_mvPoly_eval (f : MvPolynomial (Fin 2) ℝ) (p : ℝ × ℝ) :
     simp only [MvPolynomial.eval_C, MvPolynomial.pderiv_C, map_zero, zero_smul, add_zero]
     exact hasFDerivAt_const c p
   | add a b ha hb =>
-    simp only [map_add]
     have h := ha.add hb
+    have hfun : (fun q : ℝ × ℝ ↦ MvPolynomial.eval ![q.1, q.2] (a + b)) =
+        (fun q : ℝ × ℝ ↦ MvPolynomial.eval ![q.1, q.2] a) +
+        (fun q : ℝ × ℝ ↦ MvPolynomial.eval ![q.1, q.2] b) := by
+      funext q; exact map_add _ a b
+    rw [hfun]
     convert h using 1
-    ext ⟨dx, dy⟩
-    simp [add_mul]; ring
+    apply ContinuousLinearMap.ext; rintro ⟨dx, dy⟩
+    simp only [map_add, ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+      ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul]
+    ring
   | mul_X a j ha =>
     have hXj : HasFDerivAt (fun q : ℝ × ℝ ↦ MvPolynomial.eval ![q.1, q.2] (MvPolynomial.X j))
         (if j = 0 then ContinuousLinearMap.fst ℝ ℝ ℝ else ContinuousLinearMap.snd ℝ ℝ ℝ) p := by
       fin_cases j
-      · simpa using hasFDerivAt_fst (𝕜 := ℝ) (E := ℝ) (F := ℝ) (x := p)
-      · simpa using hasFDerivAt_snd (𝕜 := ℝ) (E := ℝ) (F := ℝ) (x := p)
+      · simpa using hasFDerivAt_fst (𝕜 := ℝ) (E := ℝ) (F := ℝ) (p := p)
+      · simpa using hasFDerivAt_snd (𝕜 := ℝ) (E := ℝ) (F := ℝ) (p := p)
     have hmul := ha.mul hXj
+    have hfun : (fun q : ℝ × ℝ ↦ MvPolynomial.eval ![q.1, q.2] (a * MvPolynomial.X j)) =
+        (fun q : ℝ × ℝ ↦ MvPolynomial.eval ![q.1, q.2] a) *
+        (fun q : ℝ × ℝ ↦ MvPolynomial.eval ![q.1, q.2] (MvPolynomial.X j)) := by
+      funext q; exact map_mul _ a (MvPolynomial.X j)
+    rw [hfun]
     convert hmul using 1
-    ext ⟨dx, dy⟩
+    apply ContinuousLinearMap.ext; rintro ⟨dx, dy⟩
     fin_cases j <;>
-      simp [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X, map_add, map_mul] <;> ring
+      simp only [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X, map_add, map_mul,
+        ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+        ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul,
+        Fin.isValue, ↓reduceIte, Pi.single_eq_same, Pi.single_eq_of_ne (show (0 : Fin 2) ≠ 1 by decide),
+        Pi.single_eq_of_ne (show (1 : Fin 2) ≠ 0 by decide), map_one, map_zero, zero_ne_one, one_ne_zero] <;>
+      ring
 
 lemma continuous_mvPoly_eval (f : MvPolynomial (Fin 2) ℝ) :
     Continuous (fun q : ℝ × ℝ ↦ MvPolynomial.eval ![q.1, q.2] f) :=
@@ -698,62 +776,77 @@ lemma hasDerivAt_mvPoly_comp (f : MvPolynomial (Fin 2) ℝ) {α : ℝ → ℝ ×
        vy * MvPolynomial.eval ![(α t).1, (α t).2] (MvPolynomial.pderiv 1 f)) t := by
   have hα : HasDerivAt α (vx, vy) t := h1.prodMk h2
   have hcomp := (hasFDerivAt_mvPoly_eval f (α t)).comp_hasDerivAt t hα
-  convert hcomp using 1
-  simp [mul_comm]
+  have hval : ((MvPolynomial.eval ![(α t).1, (α t).2] (MvPolynomial.pderiv 0 f) •
+        ContinuousLinearMap.fst ℝ ℝ ℝ +
+      MvPolynomial.eval ![(α t).1, (α t).2] (MvPolynomial.pderiv 1 f) •
+        ContinuousLinearMap.snd ℝ ℝ ℝ) (vx, vy)) =
+      vx * MvPolynomial.eval ![(α t).1, (α t).2] (MvPolynomial.pderiv 0 f) +
+      vy * MvPolynomial.eval ![(α t).1, (α t).2] (MvPolynomial.pderiv 1 f) := by
+    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+      ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul]
+    ring
+  rw [← hval]
+  exact hcomp
 
 /-- A polynomial vector field `X.evalAt` is Lipschitz on any closed ball `Metric.closedBall c R`. -/
 lemma lipschitzOnWith_evalAt_closedBall (X : PlanarPolyVF) (c : ℝ × ℝ) (R : ℝ) :
     ∃ L : NNReal, LipschitzOnWith L X.evalAt (Metric.closedBall c R) := by
-  have hcomp : IsCompact (Metric.closedBall c R) := isCompact_closedBall c R
-  have hcont_fderiv : Continuous (fun p : ℝ × ℝ ↦
-      (MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 X.P) • ContinuousLinearMap.fst ℝ ℝ ℝ +
-       MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 X.P) • ContinuousLinearMap.snd ℝ ℝ ℝ).prod
-      (MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 X.Q) • ContinuousLinearMap.fst ℝ ℝ ℝ +
-       MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 X.Q) • ContinuousLinearMap.snd ℝ ℝ ℝ)) := by
-    have hP0 := (continuous_mvPoly_eval (MvPolynomial.pderiv 0 X.P)).smul
-      (continuous_const (y := ContinuousLinearMap.fst ℝ ℝ ℝ))
-    have hP1 := (continuous_mvPoly_eval (MvPolynomial.pderiv 1 X.P)).smul
-      (continuous_const (y := ContinuousLinearMap.snd ℝ ℝ ℝ))
-    have hQ0 := (continuous_mvPoly_eval (MvPolynomial.pderiv 0 X.Q)).smul
-      (continuous_const (y := ContinuousLinearMap.fst ℝ ℝ ℝ))
-    have hQ1 := (continuous_mvPoly_eval (MvPolynomial.pderiv 1 X.Q)).smul
-      (continuous_const (y := ContinuousLinearMap.snd ℝ ℝ ℝ))
-    exact (hP0.add hP1).clm_prod (hQ0.add hQ1)
-  obtain ⟨C, hC⟩ := hcomp.exists_bound_of_continuousOn hcont_fderiv.continuousOn
-  set L : NNReal := Real.toNNReal (max C 0)
-  refine ⟨L, (convex_closedBall c R).lipschitzOnWith_of_nnnorm_hasFDerivWithinAt_le
-    (fun p _ ↦ ((hasFDerivAt_mvPoly_eval X.P p).prodMk
-      (hasFDerivAt_mvPoly_eval X.Q p)).hasFDerivWithinAt) (fun p hp ↦ ?_)⟩
-  have hle : ‖_‖ ≤ max C 0 := le_trans (hC p hp) (le_max_left C 0)
-  exact_mod_cast le_trans hle (Real.le_coe_toNNReal (max C 0))
+  have hpoly : ∀ f : MvPolynomial (Fin 2) ℝ,
+      ∃ L : NNReal, LipschitzOnWith L (fun q : ℝ × ℝ ↦ MvPolynomial.eval ![q.1, q.2] f)
+        (Metric.closedBall c R) := by
+    intro f
+    have hcont : Continuous (fun p : ℝ × ℝ ↦
+        MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 f) • ContinuousLinearMap.fst ℝ ℝ ℝ +
+        MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 f) • ContinuousLinearMap.snd ℝ ℝ ℝ) :=
+      ((continuous_mvPoly_eval _).smul continuous_const).add
+        ((continuous_mvPoly_eval _).smul continuous_const)
+    obtain ⟨C, hC⟩ := (isCompact_closedBall c R).exists_bound_of_continuousOn hcont.continuousOn
+    set L : NNReal := Real.toNNReal (max C 0)
+    refine ⟨L, Convex.lipschitzOnWith_of_nnnorm_hasFDerivWithinAt_le
+      (fun p _ ↦ (hasFDerivAt_mvPoly_eval f p).hasFDerivWithinAt) (fun p hp ↦ ?_)
+      (convex_closedBall c R)⟩
+    have hle : ‖MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 f) • ContinuousLinearMap.fst ℝ ℝ ℝ +
+        MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 f) • ContinuousLinearMap.snd ℝ ℝ ℝ‖ ≤
+        max C 0 := le_trans (hC p hp) (le_max_left C 0)
+    exact_mod_cast le_trans hle (Real.le_coe_toNNReal (max C 0))
+  obtain ⟨LP, hLP⟩ := hpoly X.P
+  obtain ⟨LQ, hLQ⟩ := hpoly X.Q
+  exact ⟨max LP LQ, hLP.prodMk hLQ⟩
 
 /-- No periodic orbit of `X` can pass through a singularity `X.evalAt p = (0, 0)`. -/
 lemma periodicOrbit_evalAt_ne_zero (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → ℝ × ℝ}
     (hper : X.IsPeriodicOrbit T γ) (t₀ : ℝ) : X.evalAt (γ t₀) ≠ (0, 0) := by
   intro h0
   rcases hper with ⟨hT, hdx, hdy, hshift, hmin⟩
+  -- Compare `γ` with the constant trajectory `t ↦ γ t₀` on `[t₀, t₀ + T]` via Gronwall uniqueness.
   have hcont : Continuous γ :=
     continuous_iff_continuousAt.mpr fun t ↦ ((hdx t).prodMk (hdy t)).continuousAt
   have hcomp : IsCompact (γ '' Set.Icc t₀ (t₀ + T)) := isCompact_Icc.image hcont
   obtain ⟨R, hR⟩ := hcomp.isBounded.subset_closedBall (γ t₀)
   obtain ⟨L, hLip⟩ := lipschitzOnWith_evalAt_closedBall X (γ t₀) R
-  have huniq := ODE_solution_unique_of_mem_Icc
-    (v := fun _ p ↦ X.evalAt p) (s := fun _ ↦ Metric.closedBall (γ t₀) R)
-    (K := L) (t₀ := t₀) (t₁ := t₀ + T)
-    (fun t _ ↦ hLip)
-    (hcont.continuousOn)
-    (fun t ht ↦ ((hdx t).prodMk (hdy t)).hasDerivWithinAt)
-    (fun t ht ↦ hR ⟨t, Set.Ico_subset_Icc_self ht, rfl⟩)
-    (continuous_const.continuousOn)
-    (fun t _ ↦ by
-      have hc : HasDerivAt (fun _ : ℝ ↦ γ t₀) (0, 0) t := hasDerivAt_const t (γ t₀)
-      rw [← h0] at hc
-      exact hc.hasDerivWithinAt)
-    (fun t _ ↦ Metric.mem_closedBall_self (by
-      have := hR ⟨t₀, Set.left_mem_Icc.mpr (by linarith), rfl⟩
-      rw [Metric.mem_closedBall, dist_self] at this; exact this))
-    rfl
-  have hconst_on : ∀ t ∈ Set.Icc t₀ (t₀ + T), γ t = γ t₀ := fun t ht ↦ huniq ht
+  have hR_nn : 0 ≤ R := by
+    have := hR ⟨t₀, Set.left_mem_Icc.mpr (by linarith), rfl⟩
+    rw [Metric.mem_closedBall, dist_self] at this; exact this
+  have huniq : ∀ t ∈ Set.Icc t₀ (t₀ + T), γ t = γ t₀ := fun t ht ↦
+    ODE_solution_unique_of_mem_Icc
+      (v := fun _ p ↦ X.evalAt p) (s := fun _ ↦ Metric.closedBall (γ t₀) R)
+      (K := L) (a := t₀) (b := t₀ + T)
+      (fun _ _ ↦ hLip)
+      (Set.left_mem_Icc.mpr (by linarith))
+      (hcont.continuousOn)
+      (fun t _ ↦ ((hdx t).prodMk (hdy t)).hasDerivWithinAt)
+      (fun t ht' ↦ hR ⟨t, Set.Ico_subset_Icc_self ht', rfl⟩)
+      (continuous_const.continuousOn)
+      (fun t _ ↦ by
+        have hc : HasDerivAt (fun _ : ℝ ↦ γ t₀) (0, 0) t := hasDerivAt_const t (γ t₀)
+        rw [← h0] at hc
+        exact hc.hasDerivWithinAt)
+      (fun _ _ ↦ Metric.mem_closedBall_self hR_nn)
+      rfl ht
+  -- Now `γ (t₀ + T/2) = γ t₀`. Wait: by periodicity, `γ` is constant on `[t₀, t₀ + T]`, so
+  -- `γ (T/2) = γ 0`!
+  have hconst_on : ∀ t ∈ Set.Icc t₀ (t₀ + T), γ t = γ t₀ := huniq
+  -- Find an integer `n` such that `t₀ ≤ n * T`? Even simpler: `γ (t + k * T) = γ t` for all `k : ℤ`.
   have hper_int : ∀ (k : ℤ) (t : ℝ), γ (t + k * T) = γ t := by
     intro k
     induction k with
@@ -768,6 +861,7 @@ lemma periodicOrbit_evalAt_ne_zero (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → �
       have h1 := hshift (t + (-((n : ℝ) + 1)) * T)
       rw [show t + (-((n : ℝ) + 1)) * T + T = t + (-(n : ℝ)) * T by ring] at h1
       rw [← h1, ih]
+  -- Pick `n : ℤ` so that `0 + n * T ∈ [t₀, t₀ + T]` and `T/2 + m * T ∈ [t₀, t₀ + T]`.
   set n0 : ℤ := ⌈t₀ / T⌉
   have hn0_lo : t₀ ≤ (n0 : ℝ) * T := by
     have := Int.le_ceil (t₀ / T)
@@ -830,6 +924,7 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
     linarith
   have hM_bound : ∀ p ∈ Metric.closedBall (γ 0) R, ‖X.evalAt p‖ ≤ (M : ℝ) := fun p hp ↦
     le_trans (hM₀ p hp) (le_trans (le_max_left M₀ 1) (Real.le_coe_toNNReal _))
+  -- Choose integer `N ≥ 1` so step size `h = B / N` satisfies `M * h ≤ r / 2`.
   obtain ⟨N, hN⟩ := exists_nat_gt (2 * (M : ℝ) * B / r)
   set N' : ℕ := max N 1
   have hN'_pos : (0 : ℝ) < (N' : ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le Nat.zero_lt_one (le_max_right N 1))
@@ -853,6 +948,7 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
         ε * Real.exp ((L : ℝ) * B) :=
       mul_le_mul (le_of_lt hq) hexp_le (Real.exp_nonneg _) (le_of_lt hε_pos)
     rwa [div_mul_cancel₀ _ (ne_of_gt (Real.exp_pos _))] at h1
+  -- Build the solution inductively on `[0, k * h]` for `k = 0, 1, ..., N'`.
   have hstep : ∀ k : ℕ, k ≤ N' →
       ∃ α : ℝ → ℝ × ℝ,
         α 0 = q ∧
@@ -869,7 +965,7 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
         subst ht0
         have hsub : Set.Icc (0 : ℝ) ((0 : ℕ) * h) = {0} := by simp
         rw [hsub]
-        exact hasDerivWithinAt_singleton _ _ _
+        rw [hasDerivWithinAt_iff_tendsto_slope]; simp [Set.diff_self]
       · have ht0 : t = 0 := by simp at ht; linarith
         subst ht0; simp
     | succ k ih =>
@@ -886,6 +982,8 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
         have : ((k + 1 : ℕ) : ℝ) ≤ (N' : ℝ) := Nat.cast_le.mpr hk_le
         nlinarith
       have ht₁_le_B : t₁ ≤ B := le_trans ht₁_le_t₂ ht₂_le_B
+      -- `α₀ t₁` is within `r / 2` of `γ t₁`, hence the closed ball of radius `r / 2` around `α₀ t₁`
+      -- lies inside `Metric.closedBall (γ 0) R`.
       have hdist_t₁ : dist (α₀ t₁) (γ t₁) ≤ r / 2 :=
         le_trans (hα₀_dist t₁ ⟨ht₁_nn, le_rfl⟩) (hq_exp t₁ ⟨ht₁_nn, ht₁_le_B⟩)
       have hball_sub : Metric.closedBall (α₀ t₁) (r / 2) ⊆ Metric.closedBall (γ 0) R := by
@@ -898,17 +996,19 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
             linarith [dist_triangle (α₀ t₁) (γ t₁) (γ 0)]
           _ ≤ r / 2 + (r / 2 + R₀) := by linarith
           _ ≤ R := by dsimp [R]; linarith
+      -- Apply Picard–Lindelöf on `[t₁, t₂]` starting at `α₀ t₁`!
       have hPL : IsPicardLindelof (fun (_ : ℝ) p ↦ X.evalAt p)
-          ⟨t₁, Set.left_mem_Icc.mpr ht₁_le_t₂⟩ (α₀ t₁) (r / 2) M L where
-        lipschitzOnWith t _ := hLip.mono hball_sub
-        continuousOn _ _ := continuousOn_const
-        norm_le t _ p hp := hM_bound p (hball_sub hp)
-        mul_max_le := by
-          have h1 : t₂ - t₁ = h := by dsimp [t₁, t₂]; push_cast; ring
-          have h2 : max (t₂ - t₁) (t₁ - t₁) = h := by
-            rw [h1, sub_self, max_eq_left (le_of_lt hh_pos)]
-          simpa [h2] using hMh
+          ⟨t₁, Set.left_mem_Icc.mpr ht₁_le_t₂⟩ (α₀ t₁) ⟨r / 2, by linarith⟩ M L :=
+        { lipschitzOnWith := fun _ _ ↦ hLip.mono hball_sub
+          continuousOn := fun _ _ ↦ continuousOn_const
+          norm_le := fun _ _ p hp ↦ hM_bound p (hball_sub hp)
+          mul_max_le := by
+            have h1 : t₂ - t₁ = h := by dsimp [t₁, t₂]; push_cast; ring
+            have h2 : max (t₂ - t₁) (t₁ - t₁) = h := by
+              rw [h1, sub_self, max_eq_left (le_of_lt hh_pos)]
+            simpa [h2] using hMh }
       obtain ⟨β, hβ_init, hβ_deriv⟩ := hPL.exists_eq_forall_mem_Icc_hasDerivWithinAt
+      -- Patch `α₀` on `[0, t₁]` and `β` on `[t₁, t₂]`.
       let α : ℝ → ℝ × ℝ := fun t ↦ if t ≤ t₁ then α₀ t else β t
       have hα_le : ∀ t ≤ t₁, α t = α₀ t := fun t ht ↦ by simp [α, ht]
       have hα_ge : ∀ t, t₁ ≤ t → α t = β t := fun t ht ↦ by
@@ -929,7 +1029,8 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
             refine ⟨Set.Iio t₁, isOpen_Iio, hlt, fun s hs ↦ ⟨hs.2.1, le_of_lt hs.1⟩⟩
           exact ((hd.mono_of_mem_nhdsWithin hsub).congr_of_eventuallyEq hev (hα_le t (le_of_lt hlt)))
             |> fun h' ↦ by rwa [← hα_le t (le_of_lt hlt)] at h'
-        · have hdL : HasDerivWithinAt α (X.evalAt (α t₁)) (Set.Icc 0 t₁) t₁ := by
+        · -- Glue at `t = t₁` using left and right derivatives!
+          have hdL : HasDerivWithinAt α (X.evalAt (α t₁)) (Set.Icc 0 t₁) t₁ := by
             have hd := hα₀_deriv t₁ ⟨ht₁_nn, le_rfl⟩
             have hcongr := hd.congr (fun s hs ↦ hα_le s hs.2) (hα_le t₁ le_rfl)
             rwa [← hα_le t₁ le_rfl] at hcongr
@@ -950,6 +1051,8 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
             refine ⟨Set.Ioi t₁, isOpen_Ioi, hgt, fun s hs ↦ ⟨le_of_lt hs.1, hs.2.2⟩⟩
           exact ((hd.mono_of_mem_nhdsWithin hsub).congr_of_eventuallyEq hev (hα_ge t (le_of_lt hgt)))
             |> fun h' ↦ by rwa [← hα_ge t (le_of_lt hgt)] at h'
+      -- Bootstrap `β t ∈ Metric.closedBall (α₀ t₁) (3 * r / 4) ⊆ Metric.closedBall (γ 0) R`
+      -- via compactness of the first-exit set + IVT + Mean Value Inequality.
       have hball_sub34 : Metric.closedBall (α₀ t₁) (3 * r / 4) ⊆ Metric.closedBall (γ 0) R := by
         intro p hp
         rw [Metric.mem_closedBall] at hp ⊢
@@ -1019,6 +1122,7 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
       by_cases hle : t ≤ t₁
       · rw [hα_le t hle]; exact hα₀_dist t ⟨ht.1, hle⟩
       · push Not at hle
+        -- Apply `dist_le_of_approx_trajectories_ODE` on `[t₁, t₂]`
         have hgron := dist_le_of_approx_trajectories_ODE (v := fun _ p ↦ X.evalAt p)
           (s := fun _ ↦ Metric.closedBall (γ 0) R) (K := L)
           (ε₁ := 0) (ε₂ := 0) (δ := dist (α t₁) (γ t₁))
@@ -1051,6 +1155,8 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
   have hN'h : (N' : ℝ) * h = B := mul_div_cancel₀ B (ne_of_gt hN'_pos)
   rw [hN'h] at hα_deriv hα_dist
   exact ⟨α, hα0, hα_deriv, hα_dist, fun t ht ↦ le_trans (hα_dist t ht) (hq_exp t ht)⟩
+
+end LogarithmicRigidity
 
 /-! ## 3. Unified Period-Annulus Obstruction from a `C¹` Local First Integral -/
 
@@ -1088,13 +1194,17 @@ private lemma periodic_extension_of_closed_segment (X : PlanarPolyVF) {T : ℝ} 
     set s₀ : ℝ := t - (k : ℝ) * T
     have hs₀ : s₀ ∈ Set.Ico (0 : ℝ) T := hmod_mem t
     by_cases hs0 : s₀ = 0
-    · have ht_eq : t = (k : ℝ) * T := sub_eq_zero.mp hs0
+    · -- At `t = k * T`, combine left derivative (from `α` near `T`) and right derivative (near `0`).
+      have ht_eq : t = (k : ℝ) * T := sub_eq_zero.mp hs0
       have hγ_t : γ t = α 0 := by dsimp [γ]; rw [show t - (⌊t / T⌋ : ℝ) * T = s₀ from rfl, hs0]
+      -- Right derivative on `[t, t + T / 2]`
       have hdR : HasDerivWithinAt γ (X.evalAt (γ t)) (Set.Ici t) t := by
         have hmaps : Set.MapsTo (fun u : ℝ ↦ u - (k : ℝ) * T) (Set.Icc t (t + T / 2)) (Set.Icc 0 T) := by
           intro u hu; exact ⟨by linarith [hu.1], by linarith [hu.2]⟩
-        have hcomp := (hderiv 0 ⟨le_rfl, le_of_lt hT⟩).comp t
-          (by simpa [ht_eq] using (hasDerivWithinAt_id t (Set.Icc t (t + T / 2))).sub_const ((k : ℝ) * T))
+        have h0_d : HasDerivWithinAt α (X.evalAt (α (t - (k : ℝ) * T))) (Set.Icc 0 T) (t - (k : ℝ) * T) := by
+          rw [show t - (k : ℝ) * T = 0 by linarith]; exact hderiv 0 ⟨le_rfl, le_of_lt hT⟩
+        have hcomp := h0_d.comp t
+          ((hasDerivWithinAt_id t (Set.Icc t (t + T / 2))).sub_const ((k : ℝ) * T))
           hmaps
         simp only [mul_one] at hcomp
         have heq_on : Set.EqOn γ (fun u ↦ α (u - (k : ℝ) * T)) (Set.Icc t (t + T / 2)) := by
@@ -1112,15 +1222,17 @@ private lemma periodic_extension_of_closed_segment (X : PlanarPolyVF) {T : ℝ} 
           rw [mem_nhdsWithin]
           exact ⟨Set.Iio (t + T / 2), isOpen_Iio, by linarith, fun u hu ↦ ⟨hu.2, le_of_lt hu.1⟩⟩
         exact hd_icc.mono_of_mem_nhdsWithin hmem
+      -- Left derivative on `[t - T / 2, t]`
       have hdL : HasDerivWithinAt γ (X.evalAt (γ t)) (Set.Iic t) t := by
         have hmaps : Set.MapsTo (fun u : ℝ ↦ u - ((k - 1 : ℤ) : ℝ) * T)
             (Set.Icc (t - T / 2) t) (Set.Icc 0 T) := by
           intro u hu; push_cast; exact ⟨by linarith [hu.1], by linarith [hu.2]⟩
-        have hcomp := (hderiv T ⟨le_of_lt hT, le_rfl⟩).comp t
-          (by
-            have hsub : t - ((k - 1 : ℤ) : ℝ) * T = T := by push_cast; linarith
-            rw [← hsub]
-            exact (hasDerivWithinAt_id t (Set.Icc (t - T / 2) t)).sub_const (((k - 1 : ℤ) : ℝ) * T))
+        have hT_d : HasDerivWithinAt α (X.evalAt (α (t - ((k - 1 : ℤ) : ℝ) * T)))
+            (Set.Icc 0 T) (t - ((k - 1 : ℤ) : ℝ) * T) := by
+          rw [show t - ((k - 1 : ℤ) : ℝ) * T = T by push_cast; linarith]
+          exact hderiv T ⟨le_of_lt hT, le_rfl⟩
+        have hcomp := hT_d.comp t
+          ((hasDerivWithinAt_id t (Set.Icc (t - T / 2) t)).sub_const (((k - 1 : ℤ) : ℝ) * T))
           hmaps
         simp only [mul_one] at hcomp
         have heq_on : Set.EqOn γ (fun u ↦ α (u - ((k - 1 : ℤ) : ℝ) * T))
@@ -1146,7 +1258,8 @@ private lemma periodic_extension_of_closed_segment (X : PlanarPolyVF) {T : ℝ} 
       have hunion := hdL.union hdR
       rw [Set.Iic_union_Ici] at hunion
       exact hasDerivWithinAt_univ.mp hunion
-    · have hs_pos : 0 < s₀ := lt_of_le_of_ne hs₀.1 (Ne.symm hs0)
+    · -- Interior point `0 < s₀ < T`: `γ` agrees with `u ↦ α (u - k * T)` on a neighborhood of `t`.
+      have hs_pos : 0 < s₀ := lt_of_le_of_ne hs₀.1 (Ne.symm hs0)
       have hnbhd : Set.Ioo ((k : ℝ) * T) (((k : ℝ) + 1) * T) ∈ nhds t :=
         Ioo_mem_nhds (by linarith) (by linarith [hs₀.2])
       have hev : γ =ᶠ[nhds t] (fun u ↦ α (u - (k : ℝ) * T)) := by
@@ -1162,11 +1275,12 @@ private lemma periodic_extension_of_closed_segment (X : PlanarPolyVF) {T : ℝ} 
         (hderiv s₀ ⟨le_of_lt hs_pos, le_of_lt hs₀.2⟩).hasDerivAt
           (Icc_mem_nhds hs_pos hs₀.2)
       have hd_comp : HasDerivAt (fun u ↦ α (u - (k : ℝ) * T)) (X.evalAt (α s₀)) t := by
-        simpa using hd_s0.comp t ((hasDerivAt_id t).sub_const ((k : ℝ) * T))
+        have hsub : HasDerivAt (fun u : ℝ ↦ u - (k : ℝ) * T) 1 t := (hasDerivAt_id t).sub_const ((k : ℝ) * T)
+        simpa [s₀] using hd_s0.comp t hsub
       have hγ_t : γ t = α s₀ := rfl
       rw [hγ_t]
       exact hd_comp.congr_of_eventuallyEq hev
-  refine ⟨⟨hT, fun t ↦ (hasFDerivAt_fst.comp_hasDerivAt t (hγ_deriv t)),
+  refine ⟨γ, ⟨hT, fun t ↦ (hasFDerivAt_fst.comp_hasDerivAt t (hγ_deriv t)),
     fun t ↦ (hasFDerivAt_snd.comp_hasDerivAt t (hγ_deriv t)), hshift, fun s hs ↦ ?_⟩, ?_⟩
   · have hfl : ⌊s / T⌋ = 0 := Int.floor_eq_zero_iff.mpr
       ⟨div_nonneg (le_of_lt hs.1) (le_of_lt hT), (div_lt_one hT).mpr hs.2⟩
@@ -1201,6 +1315,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     (hfirst : ∀ p ∈ U, (X.evalAt p).1 * ux p + (X.evalAt p).2 * uy p = 0)
     (hgrad0 : ux (γ 0) ≠ 0 ∨ uy (γ 0) ≠ 0) : False := by
   rcases hlim with ⟨hper, W, hW_open, hγW, hisol⟩
+  -- Shrink `U` to `U ∩ W` so every orbit in `U'` automatically lies in `W`.
   let U' : Set (ℝ × ℝ) := U ∩ W
   have hU'_open : IsOpen U' := hU_open.inter hW_open
   have hγU' : Set.range γ ⊆ U' := Set.subset_inter hγU hγW
@@ -1221,6 +1336,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
       by_contra h; push Not at h; exact hw_ne (Prod.ext h.1 h.2)
     rcases hdisj with h | h <;> positivity
   have hvw : w.1 * v.1 + w.2 * v.2 = 0 := hfirst p₀ hp₀U
+  -- 1. Normal section `σ(s) = p₀ + s • v`: `u ∘ σ` is strictly increasing on `[-δ₁, δ₁]`.
   let σ : ℝ → ℝ × ℝ := fun s ↦ (p₀.1 + s * v.1, p₀.2 + s * v.2)
   have hσ_cont : Continuous σ :=
     (continuous_const.add (continuous_id.mul continuous_const)).prodMk
@@ -1251,15 +1367,16 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     intro s hs
     apply hδ₀_sub
     rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_lt]
-    constructor <;> linarith [hs.1, hs.2]
+    have hδ₁_def : δ₁ = δ₀ / 2 := rfl
+    constructor <;> linarith [hs.1, hs.2, hδ₁_def]
   have huσ_deriv : ∀ s ∈ Set.Icc (-δ₁) δ₁, HasDerivAt (fun r ↦ u (σ r)) (duσ s) s := by
     intro s hs
-    have hσ_d : HasDerivAt σ v s :=
-      ((hasDerivAt_id s).mul_const v.1 |>.const_add p₀.1).prodMk
+    have hσ_d : HasDerivAt σ v s := by
+      simpa [σ] using ((hasDerivAt_id s).mul_const v.1 |>.const_add p₀.1).prodMk
         ((hasDerivAt_id s).mul_const v.2 |>.const_add p₀.2)
     have hf := (hu_fderiv (σ s) (hσ_Icc s hs).1.1).comp_hasDerivAt s hσ_d
     convert hf using 1
-    dsimp [duσ]; simp [mul_comm]
+    simp [duσ, mul_comm]
   have huσ_strict : StrictMonoOn (fun s ↦ u (σ s)) (Set.Icc (-δ₁) δ₁) := by
     refine strictMonoOn_of_deriv_pos (convex_Icc (-δ₁) δ₁)
       (fun s hs ↦ (huσ_deriv s hs).continuousAt.continuousWithinAt)
@@ -1267,6 +1384,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     have hs' : s ∈ Set.Icc (-δ₁) δ₁ := interior_subset hs
     rw [(huσ_deriv s hs').deriv]
     exact (hσ_Icc s hs').2.1
+  -- 2. Transverse crossing functional `g(p) = ⟨p - p₀, w⟩` near `t = T`.
   let g : ℝ × ℝ → ℝ := fun p ↦ (p.1 - p₀.1) * w.1 + (p.2 - p₀.2) * w.2
   have hg_T : g (γ T) = 0 := by
     have hγT : γ T = p₀ := by simpa using hshift 0
@@ -1280,6 +1398,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
       have h2 := ((hdy T).sub_const p₀.2).mul_const w.2
       rwa [hγT] at h2
     convert hd1.add hd2 using 1; ring
+  -- Choose `δ_T ∈ (0, T / 4)` so `g(γ(T - δ_T)) < 0 < g(γ(T + δ_T))` and `γ` stays close to `p₀`.
   set C_v : ℝ := (|v.1| + |v.2|) / (v.1 ^ 2 + v.2 ^ 2)
   have hCv_pos : 0 < C_v := by
     have hnum : 0 < |v.1| + |v.2| := by
@@ -1291,7 +1410,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
   have hpos_ev : ∀ᶠ h in nhdsWithin (0 : ℝ) {(0 : ℝ)}ᶜ,
       0 < h⁻¹ • (g (γ (T + h)) - g (γ T)) :=
     hlim_g (Ioi_mem_nhds hw_pos)
-  rw [Metric.eventually_nhdsWithin_iff] at hpos_ev
+  rw [eventually_nhdsWithin_iff, Metric.eventually_nhds_iff] at hpos_ev
   obtain ⟨δ_g, hδg_pos, hδg_prop⟩ := hpos_ev
   have hcont_γT : ContinuousAt γ T := hcont_γ.continuousAt
   have hγ_near : {t : ℝ | dist (γ t) p₀ < δ₁ / (2 * C_v)} ∈ nhds T := by
@@ -1325,6 +1444,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     rw [Metric.mem_ball, Real.dist_eq, abs_lt]
     have hle : δ_T ≤ δ_c / 2 := min_le_right _ _
     constructor <;> linarith [ht.1, ht.2]
+  -- 3. Compact tube around `γ '' [0, T + δ_T]` inside `U'`.
   set B : ℝ := T + δ_T
   have hB_pos : 0 < B := by linarith
   have hcomp_γB : IsCompact (γ '' Set.Icc 0 B) := isCompact_Icc.image hcont_γ
@@ -1333,7 +1453,9 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
   obtain ⟨r₀, hr₀_pos, hr₀_sub⟩ := hcomp_γB.exists_thickening_subset_open hU'_open hsub_γB
   set r : ℝ := min r₀ (δ₁ / (2 * C_v))
   have hr_pos : 0 < r := lt_min hr₀_pos (div_pos hδ₁_pos (by positivity))
+  -- 4. Local ODE flow stepping + Gronwall on `[0, B]`.
   obtain ⟨ε, L, hε_pos, hflow⟩ := exists_nearby_ode_solution X hB_pos hr_pos hdx hdy
+  -- Choose `s ∈ (0, δ₁)` small enough for `dist (σ s) p₀ < ε` and sign preservation of `g`.
   set C_w : ℝ := |w.1| + |w.2| + 1
   have hCw_pos : 0 < C_w := by positivity
   set m_g : ℝ := min (-g (γ (T - δ_T))) (g (γ (T + δ_T)))
@@ -1369,6 +1491,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     rw [Metric.mem_thickening_iff]
     refine ⟨γ t, ⟨t, ht, rfl⟩, lt_of_le_of_lt (hα_r2 t ht) ?_⟩
     exact lt_of_lt_of_le (by linarith : r / 2 < r) (min_le_left _ _)
+  -- 5. Sign change of `g ∘ α` on `[T - δ_T, T + δ_T]` and IVT crossing `T₁`.
   have hg_lip : ∀ p q : ℝ × ℝ, |g p - g q| ≤ C_w * dist p q := by
     intro p q
     have h1 : |p.1 - q.1| ≤ dist p q := by
@@ -1423,6 +1546,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
       ⟨le_of_lt hgα_neg, le_of_lt hgα_pos⟩
   have hT₁_pos : 0 < T₁ := by linarith [hT₁_Icc.1]
   have hT₁_le_B : T₁ ≤ B := hT₁_Icc.2
+  -- 6. `g (α T₁) = 0` places `α T₁ = σ r₀` with `|r₀| ≤ δ₁`; constancy of `u` forces `r₀ = s`!
   set r₀_val : ℝ :=
     (((α T₁).1 - p₀.1) * v.1 + ((α T₁).2 - p₀.2) * v.2) / (v.1 ^ 2 + v.2 ^ 2)
   have hαT₁_eq_σ : α T₁ = σ r₀_val := by
@@ -1481,7 +1605,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
         ((hα_deriv t ⟨ht.1, le_trans ht.2 hT₁_le_B⟩).mono (Set.Icc_subset_Icc_right hT₁_le_B))
       convert hd using 1
       simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
-        ContinuousLinearMap.fst_apply, ContinuousLinearMap.snd_apply, smul_eq_mul]
+        ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul]
       linarith [hfirst (α t) hαU]
     exact is_const_of_derivWithin_eq_zero (convex_Icc 0 T₁)
       (fun t ht ↦ (hdu t ht).continuousWithinAt)
@@ -1493,6 +1617,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
   have hr₀_eq_s : r₀_val = s :=
     huσ_strict.injOn (abs_le.mp hr₀_abs) ⟨by linarith, hs_le⟩ huα_const
   have hα_closed : α T₁ = α 0 := by rw [hαT₁_eq_σ, hr₀_eq_s, hα0]
+  -- 7. Extract minimal positive period `T_min ∈ (0, T₁]` and extend `α` to a periodic orbit in `W`.
   have hα'_0_ne : X.evalAt (α 0) ≠ (0, 0) := by
     rw [hα0]; exact (hσ_Icc s ⟨by linarith, hs_le⟩).2.2
   have hex_pos_lb : ∃ c > 0, ∀ t ∈ Set.Ioo (0 : ℝ) c, α t ≠ α 0 := by
@@ -1507,7 +1632,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     have h1 := hc_prop (y := t) (by
       rw [Real.dist_eq, sub_zero, abs_of_pos ht.1]; exact ht_lt_c)
       ⟨ht.1, ht_le_B⟩
-    simp only [Set.mem_setOf_eq, zero_add, hEq, sub_self, smul_zero, ne_eq,
+    simp only [Set.mem_ofPred_eq, zero_add, hEq, sub_self, smul_zero, ne_eq,
       not_true_eq_false] at h1
   obtain ⟨c_lb, hc_lb_pos, hc_lb_ne⟩ := hex_pos_lb
   let P_ret : Set ℝ := Set.Icc (min c_lb T₁) T₁ ∩ {t | α t = α 0}
@@ -1541,6 +1666,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     rintro _ ⟨t, ht, rfl⟩
     exact (hα_in_U' t ⟨ht.1, le_trans ht.2 hTmin_le_B⟩).2
   have hrange_eq : Set.range α_per = Set.range γ := hisol T_min α_per hαper_orb hαper_W
+  -- `σ s = α 0 ∈ Set.range α_per = Set.range γ` implies `u (σ s) = u (p₀) = u (σ 0)`!
   have hσs_mem : σ s ∈ Set.range γ := by
     rw [← hrange_eq, hαper_range]
     exact ⟨0, ⟨le_rfl, le_of_lt hTmin_pos⟩, hα0⟩
@@ -1551,7 +1677,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
       have hd := (hu_fderiv (γ t) (hγU ⟨t, rfl⟩)).comp_hasDerivAt t ((hdx t).prodMk (hdy t))
       convert hd using 1
       simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
-        ContinuousLinearMap.fst_apply, ContinuousLinearMap.snd_apply, smul_eq_mul]
+        ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul]
       linarith [hfirst (γ t) (hγU ⟨t, rfl⟩)]
     exact is_const_of_deriv_eq_zero (fun t ↦ (hdu_γ t).differentiableAt)
       (fun t ↦ (hdu_γ t).deriv) t_γ 0
@@ -1582,6 +1708,11 @@ private lemma real_log_factor_invariant {k : ℕ} (X : PlanarPolyVF)
   rw [hP', hQ]
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
       ← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
+  have hcancel :
+      -(hR * (MvPolynomial.C (μ i) * (∏ l ∈ Finset.univ.erase i, fR l) *
+          MvPolynomial.pderiv 1 (fR i))) * MvPolynomial.pderiv 0 (fR i) +
+      (hR * (MvPolynomial.C (μ i) * (∏ l ∈ Finset.univ.erase i, fR l) *
+          MvPolynomial.pderiv 0 (fR i))) * MvPolynomial.pderiv 1 (fR i) = 0 := by ring
   have hsplit :
       -(hR * (MvPolynomial.C (μ i) * (∏ l ∈ Finset.univ.erase i, fR l) *
           MvPolynomial.pderiv 1 (fR i) +
@@ -1597,9 +1728,7 @@ private lemma real_log_factor_invariant {k : ℕ} (X : PlanarPolyVF)
         MvPolynomial.C (μ j) * (∏ l ∈ Finset.univ.erase j, fR l) *
           (MvPolynomial.pderiv 0 (fR j) * MvPolynomial.pderiv 1 (fR i) -
            MvPolynomial.pderiv 1 (fR j) * MvPolynomial.pderiv 0 (fR i)) := by
-    rw [Finset.mul_sum, Finset.mul_sum, Finset.sum_mul, Finset.sum_mul]
-    simp only [mul_add, add_mul, neg_add, neg_mul]
-    rw [Finset.mul_sum, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
+    simp only [mul_add, add_mul, neg_add, neg_mul, Finset.mul_sum, Finset.sum_mul]
     have h0 : -(hR * (MvPolynomial.C (μ i) * (∏ l ∈ Finset.univ.erase i, fR l) *
           MvPolynomial.pderiv 1 (fR i)) * MvPolynomial.pderiv 0 (fR i)) +
         hR * (MvPolynomial.C (μ i) * (∏ l ∈ Finset.univ.erase i, fR l) *
@@ -1630,7 +1759,7 @@ private lemma real_log_factor_invariant {k : ℕ} (X : PlanarPolyVF)
              MvPolynomial.pderiv 1 (fR x) * MvPolynomial.pderiv 0 (fR i))) := by
           rw [h0, zero_add]
           refine Finset.sum_congr rfl fun x _ ↦ by ring
-  rw [hsplit, Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
+  rw [hsplit, Finset.mul_sum, Finset.mul_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   have hij : i ∈ Finset.univ.erase j :=
     Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp hj).1.symm, Finset.mem_univ i⟩
@@ -1672,7 +1801,7 @@ private lemma invariant_poly_zero_along_orbit (X : PlanarPolyVF) {γ : ℝ → �
   intro t
   have hconst := is_const_of_deriv_eq_zero (fun τ ↦ (hF_deriv τ).differentiableAt)
     (fun τ ↦ (hF_deriv τ).deriv) t t₀
-  dsimp [F] at hconst
+  dsimp [F, g] at hconst
   rw [h0, zero_mul] at hconst
   exact (mul_eq_zero.mp hconst).resolve_right (ne_of_gt (Real.exp_pos _))
 
@@ -1691,10 +1820,13 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
     (h_all_real : ∀ i, IsRealUpToScalar (F_i i))
     (T : ℝ) (γ : ℝ → ℝ × ℝ) (hlim : X.IsLimitCycle T γ) : False := by
   classical
+  -- Rescale each `F_i` by its nonzero scalar `c_i` so `conjPoly3 (F'_i) = F'_i`.
   choose c hc_ne hc_real using h_all_real
   let F' : Fin k → MvPolynomial (Fin 3) ℂ := fun i ↦ MvPolynomial.C (c i) * F_i i
-  have hF'_irred : ∀ i, Irreducible (F' i) := fun i ↦
-    ((isUnit_iff_ne_zero.mpr (hc_ne i)).map MvPolynomial.C).irreducible_mul.mpr (h_irred i)
+  have hF'_irred : ∀ i, Irreducible (F' i) := fun i ↦ by
+    have hu : IsUnit (MvPolynomial.C (c i) : MvPolynomial (Fin 3) ℂ) :=
+      (isUnit_iff_ne_zero.mpr (hc_ne i)).map MvPolynomial.C
+    exact Associated.irreducible ⟨hu.unit, by simp [F', mul_comm]⟩ (h_irred i)
   have hF'_hom : ∀ i, (F' i).IsHomogeneous (d_i i) := fun i ↦ by
     simpa [F'] using (MvPolynomial.isHomogeneous_C (Fin 3) (c i)).mul (h_hom i)
   have hF'_sqf : Squarefree (∏ i : Fin k, F' i) := by
@@ -1705,7 +1837,7 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
     have hu : IsUnit (MvPolynomial.C (∏ i : Fin k, c i) : MvPolynomial (Fin 3) ℂ) :=
       (isUnit_iff_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr fun i _ ↦ hc_ne i)).map MvPolynomial.C
     intro x hx
-    exact h_sqf x (dvd_trans hx (hu.mul_left_dvd.mpr dvd_rfl))
+    exact h_sqf x (hu.dvd_mul_left.mp hx)
   have hF'_log : ω.IsLogarithmic k F' d_i := by
     rcases h_log with ⟨lam, hlam_ne, hsum, hA, hB, hC⟩
     set Cprod : ℂ := ∏ i : Fin k, c i
@@ -1770,6 +1902,7 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
   obtain ⟨hR, μ, fR, hμ_ne, _, hQ_eq, hP_eq⟩ :=
     real_logarithmic_affine_identity X ω hind F' d_i hF'_irred hF'_hom h_deg_pos hF'_sqf hF'_log
       hc_real
+  -- Along `γ`, `(X.evalAt (γ t)) ≠ (0, 0)`, so `hR (γ t) ≠ 0` and at most one `fR i` vanishes on `γ`.
   have hper := hlim.1
   have hX_ne : ∀ t, X.evalAt (γ t) ≠ (0, 0) := periodicOrbit_evalAt_ne_zero X hper
   have hhR_ne : ∀ t, MvPolynomial.eval ![(γ t).1, (γ t).2] hR ≠ 0 := by
@@ -1790,7 +1923,8 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
     obtain ⟨Ki, hKi⟩ := real_log_factor_invariant X hR μ fR hQ_eq hP_eq i
     exact invariant_poly_zero_along_orbit X hper.2.1 hper.2.2.1 (fR i) Ki hKi ht₀
   by_cases hex : ∃ i : Fin k, ∃ t, MvPolynomial.eval ![(γ t).1, (γ t).2] (fR i) = 0
-  · obtain ⟨i₀, hi₀_ex⟩ := hex
+  · -- Case 2: Some `fR i₀` vanishes identically along `γ`, and all `fR j` (`j ≠ i₀`) are nonzero on `γ`.
+    obtain ⟨i₀, hi₀_ex⟩ := hex
     have hi₀_zero : ∀ t, MvPolynomial.eval ![(γ t).1, (γ t).2] (fR i₀) = 0 := hfR_inv i₀ hi₀_ex
     have hother_ne : ∀ j ∈ Finset.univ.erase i₀, ∀ t,
         MvPolynomial.eval ![(γ t).1, (γ t).2] (fR j) ≠ 0 := by
@@ -1815,22 +1949,22 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
       ext
       · dsimp [PlanarPolyVF.evalAt]
         have h1 := congr_arg (MvPolynomial.eval ![(γ 0).1, (γ 0).2]) hP_eq
-        simp only [map_neg, map_mul, map_sum, neg_eq_zero] at h1
-        rw [Finset.sum_eq_zero (fun l _ ↦ hterm0 1 l), mul_zero] at h1
+        rw [map_neg, map_mul, map_sum, Finset.sum_eq_zero (fun l _ ↦ hterm0 1 l), mul_zero, neg_eq_zero] at h1
         exact h1
       · dsimp [PlanarPolyVF.evalAt]
         have h1 := congr_arg (MvPolynomial.eval ![(γ 0).1, (γ 0).2]) hQ_eq
-        simp only [map_mul, map_sum] at h1
-        rw [Finset.sum_eq_zero (fun l _ ↦ hterm0 0 l), mul_zero] at h1
+        rw [map_mul, map_sum, Finset.sum_eq_zero (fun l _ ↦ hterm0 0 l), mul_zero] at h1
         exact h1
+    -- Open neighborhood `U = {p | ∀ j ≠ i₀, fR j p ≠ 0}`.
     let s := Finset.univ.erase i₀
     let U : Set (ℝ × ℝ) := ⋂ j ∈ s, {p : ℝ × ℝ | MvPolynomial.eval ![p.1, p.2] (fR j) ≠ 0}
     have hU_open : IsOpen U :=
       isOpen_biInter_finset fun j _ ↦ isOpen_ne.preimage (continuous_mvPoly_eval (fR j))
     have hγU : Set.range γ ⊆ U := by
       rintro _ ⟨t, rfl⟩
-      simp only [U, Set.mem_iInter, Set.mem_setOf_eq]
+      simp only [U, Set.mem_iInter, Set.mem_ofPred_eq]
       exact fun j hj ↦ hother_ne j hj t
+    -- Define `u(p) = fR i₀(p) * ∏_{j ≠ i₀} |fR j(p)|^{μ j / μ i₀}` on `U`!
     let P_prod : ℝ × ℝ → ℝ := fun p ↦
       ∏ j ∈ s, |MvPolynomial.eval ![p.1, p.2] (fR j)| ^ (μ j / μ i₀)
     let u : ℝ × ℝ → ℝ := fun p ↦ MvPolynomial.eval ![p.1, p.2] (fR i₀) * P_prod p
@@ -1848,24 +1982,25 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
             MvPolynomial.eval ![p.1, p.2] (fR j))
     have hP_pos : ∀ p ∈ U, 0 < P_prod p := fun p hp ↦
       Finset.prod_pos fun j hj ↦ Real.rpow_pos_of_pos (abs_pos.mpr (by
-        simp only [U, Set.mem_iInter, Set.mem_setOf_eq] at hp; exact hp j hj)) _
+        simp only [U, Set.mem_iInter, Set.mem_ofPred_eq] at hp; exact hp j hj)) _
     have hP_cont : ContinuousOn P_prod U := by
-      refine continuousOn_finset_prod s fun j hj ↦ ?_
+      refine continuousOn_finsetProd s fun j hj ↦ ?_
       refine ContinuousOn.rpow_const ((continuous_mvPoly_eval (fR j)).abs.continuousOn) fun p hp ↦ ?_
       left; exact ne_of_gt (abs_pos.mpr (by
-        simp only [U, Set.mem_iInter, Set.mem_setOf_eq] at hp; exact hp j hj))
+        simp only [U, Set.mem_iInter, Set.mem_ofPred_eq] at hp; exact hp j hj))
     have hux_cont : ContinuousOn ux U := by
       refine hP_cont.mul ((continuous_mvPoly_eval _).continuousOn.add
-        ((continuous_mvPoly_eval _).continuousOn.mul (continuousOn_finset_sum s fun j hj ↦ ?_)))
+        ((continuous_mvPoly_eval _).continuousOn.mul (continuousOn_finsetSum s fun j hj ↦ ?_)))
       exact (continuousOn_const.mul (continuous_mvPoly_eval _).continuousOn).div
         (continuous_mvPoly_eval _).continuousOn (fun p hp ↦ by
-          simp only [U, Set.mem_iInter, Set.mem_setOf_eq] at hp; exact hp j hj)
+          simp only [U, Set.mem_iInter, Set.mem_ofPred_eq] at hp; exact hp j hj)
     have huy_cont : ContinuousOn uy U := by
       refine hP_cont.mul ((continuous_mvPoly_eval _).continuousOn.add
-        ((continuous_mvPoly_eval _).continuousOn.mul (continuousOn_finset_sum s fun j hj ↦ ?_)))
+        ((continuous_mvPoly_eval _).continuousOn.mul (continuousOn_finsetSum s fun j hj ↦ ?_)))
       exact (continuousOn_const.mul (continuous_mvPoly_eval _).continuousOn).div
         (continuous_mvPoly_eval _).continuousOn (fun p hp ↦ by
-          simp only [U, Set.mem_iInter, Set.mem_setOf_eq] at hp; exact hp j hj)
+          simp only [U, Set.mem_iInter, Set.mem_ofPred_eq] at hp; exact hp j hj)
+    -- Compute `HasFDerivAt u` on `U` using logarithmic differentiation of each `|fR j|^{μ j / μ i₀}`!
     have hpow_fderiv : ∀ j ∈ s, ∀ p ∈ U,
         HasFDerivAt (fun q : ℝ × ℝ ↦ |MvPolynomial.eval ![q.1, q.2] (fR j)| ^ (μ j / μ i₀))
           (((|MvPolynomial.eval ![p.1, p.2] (fR j)| ^ (μ j / μ i₀)) * (μ j / μ i₀) /
@@ -1876,7 +2011,7 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
               ContinuousLinearMap.snd ℝ ℝ ℝ)) p := by
       intro j hj p hp
       have hne : MvPolynomial.eval ![p.1, p.2] (fR j) ≠ 0 := by
-        simp only [U, Set.mem_iInter, Set.mem_setOf_eq] at hp; exact hp j hj
+        simp only [U, Set.mem_iInter, Set.mem_ofPred_eq] at hp; exact hp j hj
       have hfd_f := hasFDerivAt_mvPoly_eval (fR j) p
       have hhd_rpow : HasDerivAt (fun x : ℝ ↦ |x| ^ (μ j / μ i₀))
           (|MvPolynomial.eval ![p.1, p.2] (fR j)| ^ (μ j / μ i₀) * (μ j / μ i₀) /
@@ -1887,16 +2022,17 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
             (Real.exp ((μ j / μ i₀) * Real.log |MvPolynomial.eval ![p.1, p.2] (fR j)|) *
               ((μ j / μ i₀) * (MvPolynomial.eval ![p.1, p.2] (fR j))⁻¹))
             (MvPolynomial.eval ![p.1, p.2] (fR j)) :=
-          ((Real.hasDerivAt_log_abs hne).const_mul (μ j / μ i₀)).exp
+          ((hasDerivAt_log_abs_ne hne).const_mul (μ j / μ i₀)).exp
         have hev : (fun x : ℝ ↦ |x| ^ (μ j / μ i₀)) =ᶠ[nhds (MvPolynomial.eval ![p.1, p.2] (fR j))]
             (fun x : ℝ ↦ Real.exp ((μ j / μ i₀) * Real.log |x|)) := by
           filter_upwards [isOpen_ne.mem_nhds hne] with x hx
           rw [Real.rpow_def_of_pos (abs_pos.mpr hx), mul_comm]
         have h2 := h1.congr_of_eventuallyEq hev
         convert h2 using 1
-        rw [← Real.rpow_def_of_pos hpos, mul_comm (Real.log _)]
+        rw [mul_comm (μ j / μ i₀), ← Real.rpow_def_of_pos hpos]
         ring
-      exact hhd_rpow.comp_hasFDerivAt p hfd_f
+      have hcomp := hhd_rpow.comp_hasFDerivAt p hfd_f
+      exact hcomp
     have hu_fderiv : ∀ p ∈ U, HasFDerivAt u
         (ux p • ContinuousLinearMap.fst ℝ ℝ ℝ + uy p • ContinuousLinearMap.snd ℝ ℝ ℝ) p := by
       intro p hp
@@ -1908,17 +2044,17 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
                 ContinuousLinearMap.fst ℝ ℝ ℝ +
                MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 (fR j)) •
                 ContinuousLinearMap.snd ℝ ℝ ℝ))) p :=
-        HasFDerivAt.finset_prod fun j hj ↦ hpow_fderiv j hj p hp
+        HasFDerivAt.finsetProd fun j hj ↦ hpow_fderiv j hj p hp
       have hmul := (hasFDerivAt_mvPoly_eval (fR i₀) p).mul hP_fd
       convert hmul using 1
-      ext ⟨dx, dy⟩
+      apply ContinuousLinearMap.ext; rintro ⟨dx, dy⟩
       simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
-        ContinuousLinearMap.fst_apply, ContinuousLinearMap.snd_apply,
+        ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
         ContinuousLinearMap.sum_apply, smul_eq_mul, ux, uy]
       have hprod_split : ∀ j ∈ s,
           (∏ l ∈ s.erase j, |MvPolynomial.eval ![p.1, p.2] (fR l)| ^ (μ l / μ i₀)) *
             (|MvPolynomial.eval ![p.1, p.2] (fR j)| ^ (μ j / μ i₀)) = P_prod p := fun j hj ↦ by
-        dsimp [P_prod]; rw [mul_comm, Finset.mul_prod_erase _ _ hj]
+        dsimp [P_prod]; rw [mul_comm, Finset.mul_prod_erase s (fun l ↦ |MvPolynomial.eval ![p.1, p.2] (fR l)| ^ (μ l / μ i₀)) hj]
       have hsum_eq :
           ∑ j ∈ s, (∏ l ∈ s.erase j, |MvPolynomial.eval ![p.1, p.2] (fR l)| ^ (μ l / μ i₀)) *
             (|MvPolynomial.eval ![p.1, p.2] (fR j)| ^ (μ j / μ i₀) * (μ j / μ i₀) /
@@ -1938,7 +2074,7 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
     have hfirst : ∀ p ∈ U, (X.evalAt p).1 * ux p + (X.evalAt p).2 * uy p = 0 := by
       intro p hp
       have hne_s : ∀ j ∈ s, MvPolynomial.eval ![p.1, p.2] (fR j) ≠ 0 := fun j hj ↦ by
-        simp only [U, Set.mem_iInter, Set.mem_setOf_eq] at hp; exact hp j hj
+        simp only [U, Set.mem_iInter, Set.mem_ofPred_eq] at hp; exact hp j hj
       set F_s : ℝ := ∏ j ∈ s, MvPolynomial.eval ![p.1, p.2] (fR j)
       have hFs_ne : F_s ≠ 0 := Finset.prod_ne_zero_iff.mpr hne_s
       have hQ_p := congr_arg (MvPolynomial.eval ![p.1, p.2]) hQ_eq
@@ -1950,7 +2086,6 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]
         dsimp [ux]
         have hμ0 : μ i₀ ≠ 0 := hμ_ne i₀
-        field_simp [hμ0, hFs_ne]
         have hsum_s : F_s * ∑ j ∈ s, μ j * MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 (fR j)) /
             MvPolynomial.eval ![p.1, p.2] (fR j) =
             ∑ j ∈ s, μ j * (∏ l ∈ s.erase j, MvPolynomial.eval ![p.1, p.2] (fR l)) *
@@ -1972,7 +2107,7 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
             Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp hj).1.symm, Finset.mem_univ i₀⟩
           rw [← Finset.mul_prod_erase _ _ hij]
           have herase : (Finset.univ.erase j).erase i₀ = s.erase j := by
-            ext l; simp [s, and_comm, and_left_comm]
+            ext l; simp [s, and_comm]
           rw [herase]; ring
         have hsum_div : ∑ j ∈ s, μ j / μ i₀ *
             MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 (fR j)) /
@@ -1982,14 +2117,21 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
           rw [Finset.sum_div]
           refine Finset.sum_congr rfl fun j _ ↦ by ring
         rw [hsum_div, hsum_fR, ← hsum_s]
-        field_simp [hμ0]; ring
+        change P_prod p * (MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 (fR i₀)) +
+          MvPolynomial.eval ![p.1, p.2] (fR i₀) *
+            ((∑ j ∈ s, μ j * MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 (fR j)) /
+              MvPolynomial.eval ![p.1, p.2] (fR j)) / μ i₀)) =
+          P_prod p / (μ i₀ * F_s) * (μ i₀ * F_s * MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 (fR i₀)) +
+            MvPolynomial.eval ![p.1, p.2] (fR i₀) *
+              (F_s * ∑ j ∈ s, μ j * MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 (fR j)) /
+                MvPolynomial.eval ![p.1, p.2] (fR j)))
+        field_simp [hμ0, hFs_ne]; ring
       have huy_eq : uy p = P_prod p / (μ i₀ * F_s) *
           (∑ j : Fin k, μ j * (∏ l ∈ Finset.univ.erase j, MvPolynomial.eval ![p.1, p.2] (fR l)) *
             MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 (fR j))) := by
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]
         dsimp [uy]
         have hμ0 : μ i₀ ≠ 0 := hμ_ne i₀
-        field_simp [hμ0, hFs_ne]
         have hsum_s : F_s * ∑ j ∈ s, μ j * MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 (fR j)) /
             MvPolynomial.eval ![p.1, p.2] (fR j) =
             ∑ j ∈ s, μ j * (∏ l ∈ s.erase j, MvPolynomial.eval ![p.1, p.2] (fR l)) *
@@ -2011,7 +2153,7 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
             Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp hj).1.symm, Finset.mem_univ i₀⟩
           rw [← Finset.mul_prod_erase _ _ hij]
           have herase : (Finset.univ.erase j).erase i₀ = s.erase j := by
-            ext l; simp [s, and_comm, and_left_comm]
+            ext l; simp [s, and_comm]
           rw [herase]; ring
         have hsum_div : ∑ j ∈ s, μ j / μ i₀ *
             MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 (fR j)) /
@@ -2021,7 +2163,15 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
           rw [Finset.sum_div]
           refine Finset.sum_congr rfl fun j _ ↦ by ring
         rw [hsum_div, hsum_fR, ← hsum_s]
-        field_simp [hμ0]; ring
+        change P_prod p * (MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 (fR i₀)) +
+          MvPolynomial.eval ![p.1, p.2] (fR i₀) *
+            ((∑ j ∈ s, μ j * MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 (fR j)) /
+              MvPolynomial.eval ![p.1, p.2] (fR j)) / μ i₀)) =
+          P_prod p / (μ i₀ * F_s) * (μ i₀ * F_s * MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 (fR i₀)) +
+            MvPolynomial.eval ![p.1, p.2] (fR i₀) *
+              (F_s * ∑ j ∈ s, μ j * MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 (fR j)) /
+                MvPolynomial.eval ![p.1, p.2] (fR j)))
+        field_simp [hμ0, hFs_ne]; ring
       dsimp [PlanarPolyVF.evalAt]
       rw [hux_eq, huy_eq]
       have hP_val : MvPolynomial.eval ![p.1, p.2] X.P =
@@ -2044,6 +2194,7 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
         dsimp [uy] at h1
         rw [hi₀_zero 0, zero_mul, add_zero] at h1
         exact (mul_eq_zero.mp h1).resolve_left hP0
+      -- Then `X.evalAt (γ 0) = (0, 0)`, contradicting `hX_ne 0`!
       apply hX_ne 0
       have hterm0 : ∀ (r : Fin 2) (l : Fin k),
           MvPolynomial.eval ![(γ 0).1, (γ 0).2]
@@ -2059,17 +2210,16 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
       ext
       · dsimp [PlanarPolyVF.evalAt]
         have h1 := congr_arg (MvPolynomial.eval ![(γ 0).1, (γ 0).2]) hP_eq
-        simp only [map_neg, map_mul, map_sum, neg_eq_zero] at h1
-        rw [Finset.sum_eq_zero (fun l _ ↦ hterm0 1 l), mul_zero] at h1
+        rw [map_neg, map_mul, map_sum, Finset.sum_eq_zero (fun l _ ↦ hterm0 1 l), mul_zero, neg_eq_zero] at h1
         exact h1
       · dsimp [PlanarPolyVF.evalAt]
         have h1 := congr_arg (MvPolynomial.eval ![(γ 0).1, (γ 0).2]) hQ_eq
-        simp only [map_mul, map_sum] at h1
-        rw [Finset.sum_eq_zero (fun l _ ↦ hterm0 0 l), mul_zero] at h1
+        rw [map_mul, map_sum, Finset.sum_eq_zero (fun l _ ↦ hterm0 0 l), mul_zero] at h1
         exact h1
     exact not_isLimitCycle_of_local_first_integral X hlim U hU_open hγU u ux uy
       hu_fderiv hux_cont huy_cont hfirst hgrad0
-  · push Not at hex
+  · -- Case 1: No `fR i` vanishes anywhere on `γ`. Use `u(p) = ∑ μ i * log |fR i(p)|`!
+    push Not at hex
     let U : Set (ℝ × ℝ) :=
       (⋂ i : Fin k, {p : ℝ × ℝ | MvPolynomial.eval ![p.1, p.2] (fR i) ≠ 0}) ∩
       {p : ℝ × ℝ | MvPolynomial.eval ![p.1, p.2] hR ≠ 0}
@@ -2087,11 +2237,11 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
       ∑ i : Fin k, μ i * MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 (fR i)) /
         MvPolynomial.eval ![p.1, p.2] (fR i)
     have hux_cont : ContinuousOn ux U :=
-      continuousOn_finset_sum Finset.univ fun i _ ↦
+      continuousOn_finsetSum Finset.univ fun i _ ↦
         (continuousOn_const.mul (continuous_mvPoly_eval _).continuousOn).div
           (continuous_mvPoly_eval _).continuousOn (fun p hp ↦ Set.mem_iInter.mp hp.1 i)
     have huy_cont : ContinuousOn uy U :=
-      continuousOn_finset_sum Finset.univ fun i _ ↦
+      continuousOn_finsetSum Finset.univ fun i _ ↦
         (continuousOn_const.mul (continuous_mvPoly_eval _).continuousOn).div
           (continuous_mvPoly_eval _).continuousOn (fun p hp ↦ Set.mem_iInter.mp hp.1 i)
     have hu_fderiv : ∀ p ∈ U, HasFDerivAt u
@@ -2108,13 +2258,14 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
         have hne := Set.mem_iInter.mp hp.1 i
         have h1 : HasDerivAt (fun x : ℝ ↦ μ i * Real.log |x|)
             (μ i / MvPolynomial.eval ![p.1, p.2] (fR i)) (MvPolynomial.eval ![p.1, p.2] (fR i)) := by
-          simpa [div_eq_mul_inv] using (Real.hasDerivAt_log_abs hne).const_mul (μ i)
-        exact h1.comp_hasFDerivAt p (hasFDerivAt_mvPoly_eval (fR i) p)
+          simpa [div_eq_mul_inv] using (hasDerivAt_log_abs_ne hne).const_mul (μ i)
+        have hc := h1.comp_hasFDerivAt p (hasFDerivAt_mvPoly_eval (fR i) p)
+        exact hc
       have hsum := HasFDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) ↦ hterm i
       convert hsum using 1
-      ext ⟨dx, dy⟩
+      apply ContinuousLinearMap.ext; rintro ⟨dx, dy⟩
       simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
-        ContinuousLinearMap.fst_apply, ContinuousLinearMap.snd_apply,
+        ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
         ContinuousLinearMap.sum_apply, smul_eq_mul, ux, uy]
       rw [Finset.sum_mul, Finset.sum_mul, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ by ring
@@ -2190,6 +2341,7 @@ theorem prop_4_1_real_affine_degree_bound {m m' k : ℕ}
       h_sqf h_log hall T γ hlim
   push Not at hnot_all
   obtain ⟨i₀, hi₀_not_real⟩ := hnot_all
+  -- Since `∏ F_i` is real up to scalar, `conjPoly3 (F_i i₀)` divides `∏ F_i`.
   obtain ⟨cF, hcF_ne, hcF_real⟩ := hF_real
   have hconj_dvd : conjPoly3 (F_i i₀) ∣ ∏ i : Fin k, F_i i := by
     have hd1 : F_i i₀ ∣ ∏ i : Fin k, F_i i := Finset.dvd_prod_of_mem _ (Finset.mem_univ i₀)
@@ -2200,7 +2352,8 @@ theorem prop_4_1_real_affine_degree_bound {m m' k : ℕ}
     rw [hcF_real] at hd2
     have hu : IsUnit (MvPolynomial.C cF : MvPolynomial (Fin 3) ℂ) :=
       (isUnit_iff_ne_zero.mpr hcF_ne).map MvPolynomial.C
-    exact hu.mul_left_dvd.mp hd2
+    exact hu.dvd_mul_left.mp hd2
+  -- `conjPoly3 (F_i i₀)` is prime, hence divides some `F_i j₀`.
   have hconj_irred : Irreducible (conjPoly3 (F_i i₀)) := by
     let e : MvPolynomial (Fin 3) ℂ ≃+* MvPolynomial (Fin 3) ℂ :=
       RingEquiv.ofHomInv conjPoly3 conjPoly3
@@ -2212,10 +2365,13 @@ theorem prop_4_1_real_affine_degree_bound {m m' k : ℕ}
   have hne_ij : i₀ ≠ j₀ := by
     intro hEq
     subst hEq
+    -- If `Associated (conjPoly3 (F_i i₀)) (F_i i₀)`, then `F_i i₀ ∣ conjPoly3 (F_i i₀)`,
+    -- so `IsRealUpToScalar (F_i i₀)`, contradiction!
     have hdvd_self : F_i i₀ ∣ conjPoly3 (F_i i₀) := hassoc.symm.dvd
     exact hi₀_not_real (exists_scalar_real_of_dvd_conj (h_irred i₀).ne_zero (h_hom i₀) hdvd_self)
   have hj₀_not_real : ¬ IsRealUpToScalar (F_i j₀) := by
     rintro ⟨cj, hcj_ne, hcj_real⟩
+    -- Then `conjPoly3 (F_i j₀)` is associated to `F_i j₀`, hence `F_i i₀` is associated to `F_i j₀`!
     rcases hassoc with ⟨u, hu⟩
     have hconj_eq : conjPoly3 (F_i j₀) = MvPolynomial.C (cj / starRingEnd ℂ cj) * F_i j₀ := by
       have h1 : MvPolynomial.C (starRingEnd ℂ cj) * conjPoly3 (F_i j₀) = MvPolynomial.C cj * F_i j₀ := by
@@ -2232,7 +2388,7 @@ theorem prop_4_1_real_affine_degree_bound {m m' k : ℕ}
         (isUnit_iff_ne_zero.mpr hdiv_ne).map MvPolynomial.C
       have hd : F_i i₀ ∣ MvPolynomial.C (cj / starRingEnd ℂ cj) * F_i j₀ :=
         ⟨conjPoly3 (↑u), h1.symm⟩
-      exact hu_inv.mul_left_dvd.mp hd
+      exact hu_inv.dvd_mul_left.mp hd
     have hsq : F_i i₀ * F_i i₀ ∣ ∏ i : Fin k, F_i i := by
       rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i₀)]
       refine mul_dvd_mul_left (F_i i₀) ?_
@@ -2240,16 +2396,23 @@ theorem prop_4_1_real_affine_degree_bound {m m' k : ℕ}
         (Finset.mem_erase.mpr ⟨hne_ij.symm, Finset.mem_univ j₀⟩))
     exact (h_irred i₀).not_isUnit (h_sqf (F_i i₀) hsq)
   have hdeg_eq : d_i j₀ = d_i i₀ := by
-    have h1 : (conjPoly3 (F_i i₀)).totalDegree = d_i i₀ :=
-      (conjPoly3_isHomogeneous (h_hom i₀)).totalDegree hconj_irred.ne_zero
-    have h2 : (F_i j₀).totalDegree = d_i j₀ := (h_hom j₀).totalDegree (h_irred j₀).ne_zero
     rcases hassoc with ⟨u, hu⟩
-    have hu_td : (↑u : MvPolynomial (Fin 3) ℂ).totalDegree = 0 := by
-      obtain ⟨c, _, hcu⟩ := MvPolynomial.isUnit_iff.mp u.isUnit
-      rw [← hcu, MvPolynomial.totalDegree_C]
-    rw [← hu, MvPolynomial.totalDegree_mul_of_isDomain hconj_irred.ne_zero u.ne_zero,
-      h1, hu_td, add_zero] at h2
-    exact h2.symm
+    have hu_eq : (↑u : MvPolynomial (Fin 3) ℂ) = MvPolynomial.C ((↑u : MvPolynomial (Fin 3) ℂ).coeff 0) := by
+      have h := MvPolynomial.isUnit_iff.mp u.isUnit
+      ext e
+      rw [MvPolynomial.coeff_C]
+      by_cases he : e = 0
+      · subst he; simp
+      · simp only [he, ↓reduceIte]
+        exact IsNilpotent.eq_zero (h.2 e he)
+    have hFj_hom1 : (F_i j₀).IsHomogeneous (d_i i₀) := by
+      rw [← hu, hu_eq]
+      simpa [add_zero] using (conjPoly3_isHomogeneous (h_hom i₀)).mul
+        (MvPolynomial.isHomogeneous_C (Fin 3) ((↑u : MvPolynomial (Fin 3) ℂ).coeff 0))
+    obtain ⟨e, he⟩ := MvPolynomial.support_nonempty.mpr (h_irred j₀).ne_zero
+    have h1 := (h_hom j₀) (MvPolynomial.mem_support_iff.mp he)
+    have h2 := hFj_hom1 (MvPolynomial.mem_support_iff.mp he)
+    omega
   refine ⟨⟨i₀, j₀, hne_ij, hi₀_not_real, hj₀_not_real, hassoc, hdeg_eq⟩, fun S_real hS_real ↦ ?_⟩
   have hi₀_not : i₀ ∉ S_real := fun h ↦ hi₀_not_real (hS_real i₀ h).1
   have hj₀_not : j₀ ∉ S_real := fun h ↦ hj₀_not_real (hS_real j₀ h).1
@@ -2269,6 +2432,8 @@ theorem prop_4_1_real_affine_degree_bound {m m' k : ℕ}
     have hi_inf_notS : i_inf ∉ S_real := fun h ↦ (hS_real i_inf h).2 hi_inf
     have hX2_real : IsRealUpToScalar (F_i i_inf) := by
       rcases hi_inf with ⟨u, hu⟩
+      -- `F_i i_inf * u = X 2`, so `F_i i_inf = C c * X 2`
+      have hX2_ne : (MvPolynomial.X 2 : MvPolynomial (Fin 3) ℂ) ≠ 0 := MvPolynomial.X_ne_zero 2
       have hdvd_c : F_i i_inf ∣ conjPoly3 (F_i i_inf) := by
         have h1 : conjPoly3 (F_i i_inf) * conjPoly3 (↑u) = MvPolynomial.X 2 := by
           rw [← map_mul, hu, conjPoly3_X]
