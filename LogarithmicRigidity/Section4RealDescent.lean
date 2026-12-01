@@ -697,10 +697,9 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
     congr 1
     rw [hωA, map_mul, map_sum, Finset.mul_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_mul, map_mul, MvPolynomial.map_C, Complex.coe_algebraMap, hμ_cast i,
-      map_prod, hmap_pderiv, hfR_map i, ← dehomogC_pderiv_zero]
-    simp_rw [hfR_map]
-    simp only [map_mul, map_prod, dehomogC, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
+    simp only [map_mul, map_prod, MvPolynomial.map_C, Complex.coe_algebraMap, hμ_cast i,
+      hmap_pderiv, hfR_map, ← dehomogC_pderiv_zero]
+    simp only [dehomogC, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
     dsimp [lam']; rw [map_mul]; ring
   · apply hinj
     rw [map_neg, ← hreal_prod.2.2.2.2]
@@ -713,10 +712,9 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
     congr 1
     rw [hωB, map_mul, map_sum, Finset.mul_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_mul, map_mul, MvPolynomial.map_C, Complex.coe_algebraMap, hμ_cast i,
-      map_prod, hmap_pderiv, hfR_map i, ← dehomogC_pderiv_one]
-    simp_rw [hfR_map]
-    simp only [map_mul, map_prod, dehomogC, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
+    simp only [map_mul, map_prod, MvPolynomial.map_C, Complex.coe_algebraMap, hμ_cast i,
+      hmap_pderiv, hfR_map, ← dehomogC_pderiv_one]
+    simp only [dehomogC, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
     dsimp [lam']; rw [map_mul]; ring
 
 
