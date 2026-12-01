@@ -220,8 +220,7 @@ lemma pderiv_linAlgHom3 (M : Matrix (Fin 3) (Fin 3) ℂ) (P : MvPolynomial (Fin 
   | add a b ha hb =>
     simp only [map_add, ha, hb, mul_add, Finset.sum_add_distrib]
   | mul_X a k ha =>
-    simp only [map_mul, MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X, ha,
-      Finset.mul_sum, Finset.sum_mul]
+    simp only [map_mul, MvPolynomial.pderiv_mul, ha, Finset.sum_mul]
     have hlin : MvPolynomial.pderiv j (linAlgHom3 M (MvPolynomial.X k)) =
         MvPolynomial.C (M k j) := by
       simp only [linAlgHom3, MvPolynomial.aeval_X, linSubst3, map_add, MvPolynomial.pderiv_C_mul,
@@ -229,11 +228,11 @@ lemma pderiv_linAlgHom3 (M : Matrix (Fin 3) (Fin 3) ℂ) (P : MvPolynomial (Fin 
       fin_cases j <;> simp
     rw [hlin]
     have hsingle : ∑ i : Fin 3,
-        MvPolynomial.C (M i j) * (linAlgHom3 M a * linAlgHom3 M (Pi.single k (1 : MvPolynomial (Fin 3) ℂ) i)) =
+        MvPolynomial.C (M i j) * (linAlgHom3 M a * linAlgHom3 M (MvPolynomial.pderiv i (MvPolynomial.X k))) =
         linAlgHom3 M a * MvPolynomial.C (M k j) := by
       rw [Finset.sum_eq_single k]
-      · simp [Pi.single_eq_same]; ring
-      · intro i _ hik; simp [Pi.single_eq_of_ne hik]
+      · simp [MvPolynomial.pderiv_X_self]; ring
+      · intro i _ hik; simp [MvPolynomial.pderiv_X_of_ne hik]
       · intro hnot; exact absurd (Finset.mem_univ k) hnot
     rw [← hsingle, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -289,7 +288,7 @@ lemma isHomogeneous_of_dvd_homogeneous {n d : ℕ} {a g : MvPolynomial (Fin n) �
         · have hle1 : deg x.1 ≤ dgMax := Finset.le_max' _ _ (Finset.mem_image.mpr ⟨x.1, hx1, rfl⟩)
           have hle2 : deg x.2 ≤ dhMax := Finset.le_max' _ _ (Finset.mem_image.mpr ⟨x.2, hx2, rfl⟩)
           have hsum : deg x.1 + deg x.2 = dgMax + dhMax := by
-            rw [hdeg_wt, hdeg_wt, ← map_add, hx, ← hdeg_wt]; exact hwt
+            dsimp only [deg]; rw [hdeg_wt, hdeg_wt, ← map_add, hx, ← hdeg_wt]; exact hwt
           have heq1 : x.1.degree = dgMax := by change deg x.1 = dgMax; omega
           have heq2 : x.2.degree = dhMax := by change deg x.2 = dhMax; omega
           simp only [heq1, heq2, ↓reduceIte]
@@ -319,7 +318,7 @@ lemma isHomogeneous_of_dvd_homogeneous {n d : ℕ} {a g : MvPolynomial (Fin n) �
         · have hge1 : dgMin ≤ deg x.1 := Finset.min'_le _ _ (Finset.mem_image.mpr ⟨x.1, hx1, rfl⟩)
           have hge2 : dhMin ≤ deg x.2 := Finset.min'_le _ _ (Finset.mem_image.mpr ⟨x.2, hx2, rfl⟩)
           have hsum : deg x.1 + deg x.2 = dgMin + dhMin := by
-            rw [hdeg_wt, hdeg_wt, ← map_add, hx, ← hdeg_wt]; exact hwt
+            dsimp only [deg]; rw [hdeg_wt, hdeg_wt, ← map_add, hx, ← hdeg_wt]; exact hwt
           have heq1 : x.1.degree = dgMin := by change deg x.1 = dgMin; omega
           have heq2 : x.2.degree = dhMin := by change deg x.2 = dhMin; omega
           simp only [heq1, heq2, ↓reduceIte]
@@ -462,26 +461,47 @@ lemma sylvester_kernel_gives_relation {K : Type*} [Field K] {dA dB : ℕ}
           (Equiv.sum_comp (finCongr (Nat.add_comm dB dA))
             (fun i : Fin (dA + dB) ↦ sylvesterMat dA dB a b i j * v i)).symm
         rw [h1, Fin.sum_univ_add] at hrow
-        rw [← hrow]
-        congr 1
-        · refine Finset.sum_congr rfl fun i _ ↦ ?_
-          have hi : i.1 < dB := i.2
-          simp [sylvesterMat, hi]
-        · refine Finset.sum_congr rfl fun k _ ↦ ?_
-          have hk : ¬ (dB + k.1 < dB) := by omega
-          simp [sylvesterMat, hk]
+        have hLHS :
+            (∑ i : Fin dB,
+              (if i.1 ≤ j.1 ∧ j.1 ≤ i.1 + dA then a.coeff (i.1 + dA - j.1) else 0) *
+                v ⟨i.1, by omega⟩ +
+            ∑ k : Fin dA,
+              (if k.1 ≤ j.1 ∧ j.1 ≤ k.1 + dB then b.coeff (k.1 + dB - j.1) else 0) *
+                v ⟨dB + k.1, by omega⟩) =
+            (∑ i : Fin dB,
+              sylvesterMat dA dB a b ((finCongr (Nat.add_comm dB dA)) (Fin.castAdd dA i)) j *
+                v ((finCongr (Nat.add_comm dB dA)) (Fin.castAdd dA i)) +
+            ∑ k : Fin dA,
+              sylvesterMat dA dB a b ((finCongr (Nat.add_comm dB dA)) (Fin.natAdd dB k)) j *
+                v ((finCongr (Nat.add_comm dB dA)) (Fin.natAdd dB k))) := by
+          congr 1
+          · refine Finset.sum_congr rfl fun i _ ↦ ?_
+            have hi : i.1 < dB := i.2
+            have hv : (⟨i.1, by omega⟩ : Fin (dA + dB)) = (finCongr (Nat.add_comm dB dA)) (Fin.castAdd dA i) :=
+              Fin.ext rfl
+            rw [← hv]; simp only [sylvesterMat, hi, ↓reduceIte]
+          · refine Finset.sum_congr rfl fun k _ ↦ ?_
+            have hk : ¬ (dB + k.1 < dB) := by omega
+            have hv : (⟨dB + k.1, by omega⟩ : Fin (dA + dB)) = (finCongr (Nat.add_comm dB dA)) (Fin.natAdd dB k) :=
+              Fin.ext rfl
+            rw [← hv]; simp only [sylvesterMat, hk, ↓reduceIte, Nat.add_sub_cancel_left]
+        rw [hLHS, hrow]
       have hUa : ∑ x ∈ Finset.HasAntidiagonal.antidiagonal n, U.coeff x.1 * a.coeff x.2 =
           ∑ i : Fin dB,
             (if i.1 ≤ j.1 ∧ j.1 ≤ i.1 + dA then a.coeff (i.1 + dA - j.1) else 0) *
               v ⟨i.1, by omega⟩ := by
         rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun p q ↦ U.coeff p * a.coeff q)]
+        let v' : ℕ → K := fun m ↦ if hm : m < dA + dB then v ⟨m, hm⟩ else 0
+        have hv'_eq : ∀ (m : ℕ) (hm : m < dA + dB), v' m = v ⟨m, hm⟩ := fun m hm ↦ by simp [v', hm]
         have h1 : ∑ p ∈ Finset.range (n + 1), U.coeff p * a.coeff (n - p) =
             ∑ i : Fin dB,
               if dB - 1 - i.1 ≤ n then v ⟨i.1, by omega⟩ * a.coeff (n - (dB - 1 - i.1)) else 0 := by
           have hsub : ∀ p ∈ Finset.range (n + 1),
               U.coeff p * a.coeff (n - p) =
-              if hp : p < dB then v ⟨dB - 1 - p, by omega⟩ * a.coeff (n - p) else 0 := fun p _ ↦ by
-            rw [hU_coeff]; split_ifs <;> simp
+              if p < dB then v' (dB - 1 - p) * a.coeff (n - p) else 0 := fun p _ ↦ by
+            rw [hU_coeff]; split_ifs with hp
+            · rw [hv'_eq _ (by omega)]
+            · simp
           rw [Finset.sum_congr rfl hsub, ← Finset.sum_filter, ← Finset.sum_filter]
           refine Finset.sum_bij (fun p hp ↦ ⟨dB - 1 - p, by
             simp only [Finset.mem_filter, Finset.mem_range] at hp; omega⟩) ?_ ?_ ?_ ?_
@@ -496,7 +516,7 @@ lemma sylvester_kernel_gives_relation {K : Type*} [Field K] {dA dB : ℕ}
             simp only [Finset.mem_filter, Finset.mem_range]; omega
           · intro p hp
             simp only [Finset.mem_filter, Finset.mem_range] at hp
-            simp only [hp.2, ↓reduceDIte, show dB - 1 - (dB - 1 - p) = p by omega]
+            rw [hv'_eq _ (by omega), show dB - 1 - (dB - 1 - p) = p by omega]
         rw [h1]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         have hi := i.2
@@ -514,13 +534,18 @@ lemma sylvester_kernel_gives_relation {K : Type*} [Field K] {dA dB : ℕ}
             (if k.1 ≤ j.1 ∧ j.1 ≤ k.1 + dB then b.coeff (k.1 + dB - j.1) else 0) *
               v ⟨dB + k.1, by omega⟩ := by
         rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun p q ↦ V.coeff p * b.coeff q)]
+        let v' : ℕ → K := fun m ↦ if hm : m < dA + dB then v ⟨m, hm⟩ else 0
+        have hv'_eq : ∀ (m : ℕ) (hm : m < dA + dB), v' m = v ⟨m, hm⟩ := fun m hm ↦ by simp [v', hm]
         have h1 : ∑ p ∈ Finset.range (n + 1), V.coeff p * b.coeff (n - p) =
             ∑ k : Fin dA,
               if dA - 1 - k.1 ≤ n then v ⟨dB + k.1, by omega⟩ * b.coeff (n - (dA - 1 - k.1)) else 0 := by
           have hsub : ∀ p ∈ Finset.range (n + 1),
               V.coeff p * b.coeff (n - p) =
-              if hp : p < dA then v ⟨dB + (dA - 1 - p), by omega⟩ * b.coeff (n - p) else 0 :=
-            fun p _ ↦ by rw [hV_coeff]; split_ifs <;> simp
+              if p < dA then v' (dB + (dA - 1 - p)) * b.coeff (n - p) else 0 :=
+            fun p _ ↦ by
+              rw [hV_coeff]; split_ifs with hp
+              · rw [hv'_eq _ (by omega)]
+              · simp
           rw [Finset.sum_congr rfl hsub, ← Finset.sum_filter, ← Finset.sum_filter]
           refine Finset.sum_bij (fun p hp ↦ ⟨dA - 1 - p, by
             simp only [Finset.mem_filter, Finset.mem_range] at hp; omega⟩) ?_ ?_ ?_ ?_
@@ -535,7 +560,7 @@ lemma sylvester_kernel_gives_relation {K : Type*} [Field K] {dA dB : ℕ}
             simp only [Finset.mem_filter, Finset.mem_range]; omega
           · intro p hp
             simp only [Finset.mem_filter, Finset.mem_range] at hp
-            simp only [hp.2, ↓reduceDIte, show dA - 1 - (dA - 1 - p) = p by omega]
+            rw [hv'_eq _ (by omega), show dA - 1 - (dA - 1 - p) = p by omega]
         rw [h1]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         have hk := k.2
@@ -598,7 +623,6 @@ lemma sylvester_det_eq_zero_of_common_root {K : Type*} [Field K] {dA dB : ℕ}
           simp only [Finset.mem_filter, Finset.mem_range]; omega
         · intro j hj
           simp only [Finset.mem_filter, Finset.mem_range] at hj
-          simp only [hj.2, and_self, ↓reduceIte]
           have hexp : dA + dB - 1 - j = (dB - 1 - i.1) + (i.1 + dA - j) := by omega
           rw [hexp, pow_add]; ring
       rw [hsum, har, mul_zero]
@@ -622,7 +646,6 @@ lemma sylvester_det_eq_zero_of_common_root {K : Type*} [Field K] {dA dB : ℕ}
           simp only [Finset.mem_filter, Finset.mem_range]; omega
         · intro j hj
           simp only [Finset.mem_filter, Finset.mem_range] at hj
-          simp only [hj.2, and_self, ↓reduceIte]
           have hexp : dA + dB - 1 - j = (dA - 1 - (i.1 - dB)) + (i.1 - dB + dB - j) := by omega
           rw [hexp, pow_add]; ring
       rw [hsum, hbr, mul_zero]
@@ -797,9 +820,9 @@ lemma sylvester_det_isHomogeneous {dA dB : ℕ} {A B : MvPolynomial (Fin 3) ℂ}
         rw [hpow]; ring
       · simp
     have hdet_eq : MvPolynomial.eval (t • u) R = (S.map (MvPolynomial.eval (t • u))).det := by
-      simp only [R, S]; exact (RingHom.map_det (MvPolynomial.eval (t • u)) S).symm
+      simp only [R, S]; exact RingHom.map_det (MvPolynomial.eval (t • u)) S
     have hdet_u : MvPolynomial.eval u R = (S.map (MvPolynomial.eval u)).det := by
-      simp only [R, S]; exact (RingHom.map_det (MvPolynomial.eval u) S).symm
+      simp only [R, S]; exact RingHom.map_det (MvPolynomial.eval u) S
     rw [hdet_eq, hmat, Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_diagonal,
       hdet_u]
     have hprod_inv : ∏ i : Fin (dA + dB), (t ^ wt i)⁻¹ = (t ^ ∑ i : Fin (dA + dB), wt i)⁻¹ := by
@@ -851,7 +874,8 @@ lemma sylvester_det_isHomogeneous {dA dB : ℕ} {A B : MvPolynomial (Fin 3) ℂ}
     have hc := congr_arg (fun q : MvPolynomial (Fin 2) ℂ ↦ q.coeff e) h0
     rw [AddMonoidAlgebra.coeff_zero, MvPolynomial.coeff_homogeneousComponent] at hc
     have hw : e.degree = ∑ i : Fin 2, e i := by
-      rw [Finsupp.degree_apply, Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
+      rw [Finsupp.degree_apply]
+      exact Finsupp.sum_fintype e (fun _ n ↦ n) (fun _ ↦ rfl)
     simp only [hw, ↓reduceIte] at hc
     exact he hc
   have ⟨u, hu⟩ : ∃ u : Fin 2 → ℂ,
@@ -889,7 +913,7 @@ lemma sylvester_det_isHomogeneous {dA dB : ℕ} {A B : MvPolynomial (Fin 3) ℂ}
     have h := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr he)
     simpa [Finsupp.sum_fintype] using h
   simp only [P, Q, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] at hc
-  rw [Finset.sum_eq_single (∑ i : Fin 2, e i) (fun k _ hk ↦ by rw [ite_eq_right_iff.mpr (fun h ↦ hk h.symm), mul_zero])
+  rw [Finset.sum_eq_single (∑ i : Fin 2, e i) (fun k _ hk ↦ by rw [ite_eq_right_iff.mpr (fun h ↦ absurd h.symm hk), mul_zero])
     (fun hnot ↦ by rw [Finset.mem_range] at hnot; omega)] at hc
   simp only [↓reduceIte, mul_one, hdeg, mul_zero] at hc
   exact hu hc
