@@ -30,8 +30,8 @@ lemma mvEval_aeval_eq {ι κ : Type*} (g : ι → MvPolynomial κ ℂ)
       MvPolynomial.eval (fun i ↦ MvPolynomial.eval u (g i)) P := by
   induction P using MvPolynomial.induction_on with
   | C c => simp
-  | add a b ha hb => simp [ha, hb]
-  | mul_X a i ha => simp [ha]
+  | add a b ha hb => rw [map_add, map_add, map_add, ha, hb]
+  | mul_X a i ha => rw [map_mul, map_mul, map_mul, ha, MvPolynomial.aeval_X, MvPolynomial.eval_X]
 
 lemma polyEval_mvEval₂_eq {ι : Type*} (g : ι → Polynomial ℂ)
     (P : MvPolynomial ι ℂ) (x : ℂ) :
@@ -39,8 +39,8 @@ lemma polyEval_mvEval₂_eq {ι : Type*} (g : ι → Polynomial ℂ)
       MvPolynomial.eval (fun i ↦ (g i).eval x) P := by
   induction P using MvPolynomial.induction_on with
   | C c => simp
-  | add a b ha hb => simp [ha, hb]
-  | mul_X a i ha => simp [ha]
+  | add a b ha hb => rw [map_add, map_add, map_add, ha, hb]
+  | mul_X a i ha => rw [map_mul, map_mul, map_mul, ha, MvPolynomial.aeval_X, MvPolynomial.eval_X]
 
 
 /-! ## 1. Homogeneous Evaluation Scaling, Linear Changes in `GL₃(ℂ)`, and Homogeneous Factors -/
@@ -70,7 +70,8 @@ lemma exists_nonzero_root_homog2 {d : ℕ} (hd : 1 ≤ d) (P : MvPolynomial (Fin
     have hQ_eval : ∀ y : ℂ, Q.eval y = MvPolynomial.eval ![1, y] P := by
       intro y
       simp only [Q]
-      rw [polyEval_mvEval₂_eq]; congr 1; funext i; fin_cases i <;> simp
+      rw [polyEval_mvEval₂_eq]; have harg : (fun i ↦ Polynomial.eval y (![Polynomial.C (1 : ℂ), Polynomial.X] i)) = ![1, y] := by funext i; fin_cases i <;> simp
+      rw [harg]
     have hQ_coeff : Q.coeff d = MvPolynomial.eval ![0, 1] P := by
       have h1 : MvPolynomial.eval ![0, 1] P = P.coeff (Finsupp.single 1 d) := by
         rw [MvPolynomial.eval_eq']
@@ -99,17 +100,15 @@ lemma exists_nonzero_root_homog2 {d : ℕ} (hd : 1 ≤ d) (P : MvPolynomial (Fin
       rw [h1]
       simp only [Q, MvPolynomial.eval₂_eq', Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul]
       have hterm : ∀ e ∈ P.support,
-          (∏ i ∈ e.support, (![Polynomial.C (1 : ℂ), Polynomial.X] i) ^ e i).coeff d =
+          (∏ i : Fin 2, (![Polynomial.C (1 : ℂ), Polynomial.X] i) ^ e i).coeff d =
           if e = Finsupp.single 1 d then 1 else 0 := by
         intro e he
         have hdeg : e 0 + e 1 = d := by
           have h := hP (MvPolynomial.mem_support_iff.mp he)
           simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_two] using h
-        have hprod : ∏ i ∈ e.support, (![Polynomial.C (1 : ℂ), Polynomial.X] i) ^ e i =
+        have hprod : ∏ i : Fin 2, (![Polynomial.C (1 : ℂ), Polynomial.X] i) ^ e i =
             Polynomial.X ^ e 1 := by
-          rw [Finsupp.prod_of_support_subset e (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _),
-            Fin.prod_univ_two]
-          simp
+          rw [Fin.prod_univ_two]; simp
         rw [hprod, Polynomial.coeff_X_pow]
         split_ifs with h1 h2 h2
         · rfl
@@ -149,8 +148,9 @@ lemma eval_linAlgHom3 (M : Matrix (Fin 3) (Fin 3) ℂ) (P : MvPolynomial (Fin 3)
     (p : Fin 3 → ℂ) :
     MvPolynomial.eval p (linAlgHom3 M P) = MvPolynomial.eval (M.mulVec p) P := by
   rw [linAlgHom3, mvEval_aeval_eq]
-  congr 1; funext i
-  simp [linSubst3, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  have harg : (fun i ↦ MvPolynomial.eval p (linSubst3 M i)) = M.mulVec p := by
+    funext i; simp [linSubst3, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  rw [harg]
 
 lemma linAlgHom3_comp (M N : Matrix (Fin 3) (Fin 3) ℂ) :
     (linAlgHom3 N).comp (linAlgHom3 M) = linAlgHom3 (M * N) := by
@@ -172,10 +172,9 @@ lemma isHomogeneous_linAlgHom3 (M : Matrix (Fin 3) (Fin 3) ℂ) {d : ℕ}
     (linAlgHom3 M P).IsHomogeneous d := by
   have hsub : ∀ i : Fin 3, (linSubst3 M i).IsHomogeneous 1 := by
     intro i
-    unfold linSubst3
-    refine ((MvPolynomial.isHomogeneous_C _ _).mul (MvPolynomial.isHomogeneous_X _ _)).add ?_
-    · refine ((MvPolynomial.isHomogeneous_C _ _).mul (MvPolynomial.isHomogeneous_X _ _)).add ?_
-      · exact (MvPolynomial.isHomogeneous_C _ _).mul (MvPolynomial.isHomogeneous_X _ _)
+    have hterm1 : ∀ (c : ℂ) (j : Fin 3), (MvPolynomial.C c * MvPolynomial.X j).IsHomogeneous 1 :=
+      fun c j ↦ by simpa [zero_add] using (MvPolynomial.isHomogeneous_C _ c).mul (MvPolynomial.isHomogeneous_X _ j)
+    exact ((hterm1 _ 0).add (hterm1 _ 1)).add (hterm1 _ 2)
   rw [P.as_sum]
   simp only [map_sum]
   refine MvPolynomial.IsHomogeneous.sum _ _ _ fun e he ↦ ?_
@@ -199,14 +198,14 @@ lemma isHomogeneous_linAlgHom3 (M : Matrix (Fin 3) (Fin 3) ℂ) {d : ℕ}
 lemma exists_gl3_col2 (p : Fin 3 → ℂ) (hp : p ≠ 0) :
     ∃ M : Matrix (Fin 3) (Fin 3) ℂ, IsUnit M.det ∧ ∀ i : Fin 3, M i 2 = p i := by
   by_cases h2 : p 2 ≠ 0
-  · refine ⟨![![1, 0, p 0], ![0, 1, p 1], ![0, 0, p 2]], ?_, fun i ↦ by fin_cases i <;> rfl⟩
+  · refine ⟨(![![1, 0, p 0], ![0, 1, p 1], ![0, 0, p 2]] : Matrix (Fin 3) (Fin 3) ℂ), ?_, fun i ↦ by fin_cases i <;> rfl⟩
     rw [Matrix.det_fin_three]; simp [h2]
   · by_cases h1 : p 1 ≠ 0
-    · refine ⟨![![1, 0, p 0], ![0, 0, p 1], ![0, 1, p 2]], ?_, fun i ↦ by fin_cases i <;> rfl⟩
+    · refine ⟨(![![1, 0, p 0], ![0, 0, p 1], ![0, 1, p 2]] : Matrix (Fin 3) (Fin 3) ℂ), ?_, fun i ↦ by fin_cases i <;> rfl⟩
       rw [Matrix.det_fin_three]; simp [h1]
     · have h0 : p 0 ≠ 0 := by
         intro h0; apply hp; funext i; fin_cases i <;> simp_all
-      refine ⟨![![0, 0, p 0], ![1, 0, p 1], ![0, 1, p 2]], ?_, fun i ↦ by fin_cases i <;> rfl⟩
+      refine ⟨(![![0, 0, p 0], ![1, 0, p 1], ![0, 1, p 2]] : Matrix (Fin 3) (Fin 3) ℂ), ?_, fun i ↦ by fin_cases i <;> rfl⟩
       rw [Matrix.det_fin_three]; simp [h0]
 
 /-- Chain rule for `pderiv` composed with `linAlgHom3 M`. -/
@@ -225,7 +224,7 @@ lemma pderiv_linAlgHom3 (M : Matrix (Fin 3) (Fin 3) ℂ) (P : MvPolynomial (Fin 
       simp only [linAlgHom3, MvPolynomial.aeval_X, linSubst3, map_add, MvPolynomial.pderiv_C_mul,
         MvPolynomial.pderiv_X]
       fin_cases j <;> simp
-    rw [hlin, ← Finset.sum_add_distrib]
+    rw [hlin]
     have hsingle : ∑ i : Fin 3,
         MvPolynomial.C (M i j) * (linAlgHom3 M a * linAlgHom3 M (Pi.single k 1 i)) =
         linAlgHom3 M a * MvPolynomial.C (M k j) := by
@@ -235,7 +234,7 @@ lemma pderiv_linAlgHom3 (M : Matrix (Fin 3) (Fin 3) ℂ) (P : MvPolynomial (Fin 
       · intro hnot; exact absurd (Finset.mem_univ k) hnot
     rw [← hsingle, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    ring
+    rw [map_add, map_mul, map_mul]; ring
 
 /-- Every factor of a nonzero homogeneous polynomial in `ℂ[X₀, ..., X_{n-1}]` is homogeneous. -/
 lemma isHomogeneous_of_dvd_homogeneous {n d : ℕ} {a g : MvPolynomial (Fin n) ℂ}
@@ -247,7 +246,9 @@ lemma isHomogeneous_of_dvd_homogeneous {n d : ℕ} {a g : MvPolynomial (Fin n) �
   have hh0 : h ≠ 0 := right_ne_zero_of_mul ha0
   have hg_sup : g.support.Nonempty := MvPolynomial.support_nonempty.mpr hg0
   have hh_sup : h.support.Nonempty := MvPolynomial.support_nonempty.mpr hh0
-  let deg : (Fin n →₀ ℕ) → ℕ := fun e ↦ ∑ i : Fin n, e i
+  let deg : (Fin n →₀ ℕ) → ℕ := Finsupp.degree
+  have hdeg_wt : ∀ e : Fin n →₀ ℕ, deg e = Finsupp.weight (1 : Fin n → ℕ) e := fun e ↦ by
+    simp [deg, Finsupp.degree, Finsupp.weight_apply]
   let dgMax := (g.support.image deg).max' (hg_sup.image deg)
   let dgMin := (g.support.image deg).min' (hg_sup.image deg)
   let dhMax := (h.support.image deg).max' (hh_sup.image deg)
@@ -256,10 +257,8 @@ lemma isHomogeneous_of_dvd_homogeneous {n d : ℕ} {a g : MvPolynomial (Fin n) �
       (∃ e ∈ p.support, deg e = k) → MvPolynomial.homogeneousComponent k p ≠ 0 := by
     intro p k ⟨e, he, hde⟩ h0
     have hc := congr_arg (fun q : MvPolynomial (Fin n) ℂ ↦ q.coeff e) h0
-    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_homogeneousComponent] at hc
-    have hw : Finsupp.weight (1 : Fin n → ℕ) e = k := by
-      simpa [Finsupp.weight_apply, Finsupp.sum_fintype, deg] using hde
-    simp only [hw, ↓reduceIte] at hc
+    rw [AddMonoidAlgebra.coeff_zero, MvPolynomial.coeff_homogeneousComponent] at hc
+    simp only [hde, ↓reduceIte] at hc
     exact (MvPolynomial.mem_support_iff.mp he) hc
   have hg_max_mem : ∃ e ∈ g.support, deg e = dgMax := by
     have := Finset.max'_mem (g.support.image deg) (hg_sup.image deg)
@@ -273,82 +272,78 @@ lemma isHomogeneous_of_dvd_homogeneous {n d : ℕ} {a g : MvPolynomial (Fin n) �
   have hh_min_mem : ∃ e ∈ h.support, deg e = dhMin := by
     have := Finset.min'_mem (h.support.image deg) (hh_sup.image deg)
     rwa [Finset.mem_image] at this
-  have hg_hi : ∀ k, dgMax < k → MvPolynomial.homogeneousComponent k g = 0 := by
-    intro k hk; ext e
-    rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_zero]
-    split_ifs with hw
-    · by_contra hne
-      have hle : deg e ≤ dgMax :=
-        Finset.le_max' _ _ (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr hne, rfl⟩)
-      have heq : deg e = k := by
-        simpa [Finsupp.weight_apply, Finsupp.sum_fintype, deg] using hw
-      omega
-    · rfl
-  have hh_hi : ∀ k, dhMax < k → MvPolynomial.homogeneousComponent k h = 0 := by
-    intro k hk; ext e
-    rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_zero]
-    split_ifs with hw
-    · by_contra hne
-      have hle : deg e ≤ dhMax :=
-        Finset.le_max' _ _ (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr hne, rfl⟩)
-      have heq : deg e = k := by
-        simpa [Finsupp.weight_apply, Finsupp.sum_fintype, deg] using hw
-      omega
-    · rfl
-  have hg_lo : ∀ k, k < dgMin → MvPolynomial.homogeneousComponent k g = 0 := by
-    intro k hk; ext e
-    rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_zero]
-    split_ifs with hw
-    · by_contra hne
-      have hge : dgMin ≤ deg e :=
-        Finset.min'_le _ _ (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr hne, rfl⟩)
-      have heq : deg e = k := by
-        simpa [Finsupp.weight_apply, Finsupp.sum_fintype, deg] using hw
-      omega
-    · rfl
-  have hh_lo : ∀ k, k < dhMin → MvPolynomial.homogeneousComponent k h = 0 := by
-    intro k hk; ext e
-    rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_zero]
-    split_ifs with hw
-    · by_contra hne
-      have hge : dhMin ≤ deg e :=
-        Finset.min'_le _ _ (Finset.mem_image.mpr ⟨e, MvPolynomial.mem_support_iff.mpr hne, rfl⟩)
-      have heq : deg e = k := by
-        simpa [Finsupp.weight_apply, Finsupp.sum_fintype, deg] using hw
-      omega
-    · rfl
   have hmax_mul : MvPolynomial.homogeneousComponent (dgMax + dhMax) (g * h) =
       MvPolynomial.homogeneousComponent dgMax g * MvPolynomial.homogeneousComponent dhMax h := by
-    rw [MvPolynomial.homogeneousComponent_mul, Finset.sum_eq_single (dgMax, dhMax)]
-    · intro x hx hne
+    ext e
+    rw [MvPolynomial.coeff_homogeneousComponent]
+    split_ifs with hwt
+    · rw [MvPolynomial.coeff_mul, MvPolynomial.coeff_mul]
+      refine Finset.sum_congr rfl fun x hx ↦ ?_
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-      by_cases h1 : dgMax < x.1
-      · rw [hg_hi x.1 h1, zero_mul]
-      · have h2 : dhMax < x.2 := by
-          by_contra h2; apply hne; exact Prod.ext (by omega) (by omega)
-        rw [hh_hi x.2 h2, mul_zero]
-    · intro hnot; exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl) hnot
+      rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_homogeneousComponent]
+      by_cases hx1 : x.1 ∈ g.support
+      · by_cases hx2 : x.2 ∈ h.support
+        · have hle1 : deg x.1 ≤ dgMax := Finset.le_max' _ _ (Finset.mem_image.mpr ⟨x.1, hx1, rfl⟩)
+          have hle2 : deg x.2 ≤ dhMax := Finset.le_max' _ _ (Finset.mem_image.mpr ⟨x.2, hx2, rfl⟩)
+          have hsum : deg x.1 + deg x.2 = dgMax + dhMax := by
+            rw [hdeg_wt, hdeg_wt, ← map_add, hx, ← hdeg_wt]; exact hwt
+          have heq1 : x.1.degree = dgMax := by change deg x.1 = dgMax; omega
+          have heq2 : x.2.degree = dhMax := by change deg x.2 = dhMax; omega
+          simp only [heq1, heq2, ↓reduceIte]
+        · rw [MvPolynomial.notMem_support_iff.mp hx2]; simp
+      · rw [MvPolynomial.notMem_support_iff.mp hx1]; simp
+    · symm; rw [MvPolynomial.coeff_mul]
+      refine Finset.sum_eq_zero fun x hx ↦ ?_
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+      rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_homogeneousComponent]
+      split_ifs with h1 h2
+      · exfalso; apply hwt
+        rw [hdeg_wt, ← hx, map_add, ← hdeg_wt, ← hdeg_wt]; exact congr_arg₂ (· + ·) h1 h2
+      · ring
+      · ring
+      · ring
   have hmin_mul : MvPolynomial.homogeneousComponent (dgMin + dhMin) (g * h) =
       MvPolynomial.homogeneousComponent dgMin g * MvPolynomial.homogeneousComponent dhMin h := by
-    rw [MvPolynomial.homogeneousComponent_mul, Finset.sum_eq_single (dgMin, dhMin)]
-    · intro x hx hne
+    ext e
+    rw [MvPolynomial.coeff_homogeneousComponent]
+    split_ifs with hwt
+    · rw [MvPolynomial.coeff_mul, MvPolynomial.coeff_mul]
+      refine Finset.sum_congr rfl fun x hx ↦ ?_
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-      by_cases h1 : x.1 < dgMin
-      · rw [hg_lo x.1 h1, zero_mul]
-      · have h2 : x.2 < dhMin := by
-          by_contra h2; apply hne; exact Prod.ext (by omega) (by omega)
-        rw [hh_lo x.2 h2, mul_zero]
-    · intro hnot; exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl) hnot
+      rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_homogeneousComponent]
+      by_cases hx1 : x.1 ∈ g.support
+      · by_cases hx2 : x.2 ∈ h.support
+        · have hge1 : dgMin ≤ deg x.1 := Finset.min'_le _ _ (Finset.mem_image.mpr ⟨x.1, hx1, rfl⟩)
+          have hge2 : dhMin ≤ deg x.2 := Finset.min'_le _ _ (Finset.mem_image.mpr ⟨x.2, hx2, rfl⟩)
+          have hsum : deg x.1 + deg x.2 = dgMin + dhMin := by
+            rw [hdeg_wt, hdeg_wt, ← map_add, hx, ← hdeg_wt]; exact hwt
+          have heq1 : x.1.degree = dgMin := by change deg x.1 = dgMin; omega
+          have heq2 : x.2.degree = dhMin := by change deg x.2 = dhMin; omega
+          simp only [heq1, heq2, ↓reduceIte]
+        · rw [MvPolynomial.notMem_support_iff.mp hx2]; simp
+      · rw [MvPolynomial.notMem_support_iff.mp hx1]; simp
+    · symm; rw [MvPolynomial.coeff_mul]
+      refine Finset.sum_eq_zero fun x hx ↦ ?_
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+      rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_homogeneousComponent]
+      split_ifs with h1 h2
+      · exfalso; apply hwt
+        rw [hdeg_wt, ← hx, map_add, ← hdeg_wt, ← hdeg_wt]; exact congr_arg₂ (· + ·) h1 h2
+      · ring
+      · ring
+      · ring
   have hmax_ne : MvPolynomial.homogeneousComponent (dgMax + dhMax) (g * h) ≠ 0 := by
     rw [hmax_mul]; exact mul_ne_zero (hcomp_ne g dgMax hg_max_mem) (hcomp_ne h dhMax hh_max_mem)
   have hmin_ne : MvPolynomial.homogeneousComponent (dgMin + dhMin) (g * h) ≠ 0 := by
     rw [hmin_mul]; exact mul_ne_zero (hcomp_ne g dgMin hg_min_mem) (hcomp_ne h dhMin hh_min_mem)
-  have hmax_eq : dgMax + dhMax = d := by
-    by_contra hne
-    exact hmax_ne (ha.homogeneousComponent_eq_zero (Ne.symm hne))
-  have hmin_eq : dgMin + dhMin = d := by
-    by_contra hne
-    exact hmin_ne (ha.homogeneousComponent_eq_zero (Ne.symm hne))
+  have hzero_ne : ∀ k ≠ d, MvPolynomial.homogeneousComponent k (g * h) = 0 := by
+    intro k hk; ext e
+    rw [MvPolynomial.coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero]
+    split_ifs with hw
+    · by_contra hne; have hd := ha hne; rw [← hdeg_wt] at hd; exact hk (hw.symm.trans hd)
+    · rfl
+  have hmax_eq : dgMax + dhMax = d := by by_contra hne; exact hmax_ne (hzero_ne _ hne)
+  have hmin_eq : dgMin + dhMin = d := by by_contra hne; exact hmin_ne (hzero_ne _ hne)
   have hg_le : dgMin ≤ dgMax :=
     Finset.min'_le _ _ (Finset.max'_mem (g.support.image deg) (hg_sup.image deg))
   have hh_le : dhMin ≤ dhMax :=
@@ -392,7 +387,7 @@ lemma sylvester_kernel_gives_relation {K : Type*} [Field K] {dA dB : ℕ}
       (∀ k, dB ≤ k → U.coeff k = 0) ∧
       (∀ k, dA ≤ k → V.coeff k = 0) ∧
       U * a + V * b = 0 := by
-  have hdetT : (sylvesterMat dA dB a b)ᵀ.det = 0 := by rw [Matrix.det_transpose]; exact hdet
+  have hdetT : (sylvesterMat dA dB a b).transpose.det = 0 := by rw [Matrix.det_transpose]; exact hdet
   obtain ⟨v, hv0, hmv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdetT
   let U : Polynomial K :=
     ∑ i : Fin dB, Polynomial.C (v ⟨i.1, by omega⟩) * Polynomial.X ^ (dB - 1 - i.1)
@@ -570,7 +565,7 @@ lemma sylvester_det_eq_zero_of_common_root {K : Type*} [Field K] {dA dB : ℕ}
     (sylvesterMat dA dB a b).det = 0 := by
   have hcol : ∃ w : Fin (dA + dB) → K, w ≠ 0 ∧ (sylvesterMat dA dB a b).mulVec w = 0 := by
     let w : Fin (dA + dB) → K := fun j ↦ r ^ (dA + dB - 1 - j.1)
-    refine ⟨w, fun h0 ↦ one_ne_zero (by
+    refine ⟨w, fun h0 ↦ (one_ne_zero : (1 : K) ≠ 0) (by
       have := congr_fun h0 ⟨dA + dB - 1, by omega⟩
       simp [w] at this), ?_⟩
     funext i
@@ -627,9 +622,9 @@ lemma sylvester_det_eq_zero_of_common_root {K : Type*} [Field K] {dA dB : ℕ}
   exact Matrix.exists_mulVec_eq_zero_iff.mp hcol
 
 /-- Convert `P ∈ ℂ[X, Y, Z]` to a univariate polynomial in `Z` over `ℂ[X, Y]`. -/
-noncomputable def toPolyZ (P : MvPolynomial (Fin 3) ℂ) : Polynomial (MvPolynomial (Fin 2) ℂ) :=
-  MvPolynomial.eval₂ (Polynomial.C.comp MvPolynomial.C)
-    ![Polynomial.C (MvPolynomial.X 0), Polynomial.C (MvPolynomial.X 1), Polynomial.X] P
+noncomputable def toPolyZ : MvPolynomial (Fin 3) ℂ →+* Polynomial (MvPolynomial (Fin 2) ℂ) :=
+  MvPolynomial.eval₂Hom (Polynomial.C.comp MvPolynomial.C)
+    ![Polynomial.C (MvPolynomial.X 0), Polynomial.C (MvPolynomial.X 1), Polynomial.X]
 
 /-- Inverse conversion `Polynomial (MvPolynomial (Fin 2) ℂ) →+* MvPolynomial (Fin 3) ℂ`. -/
 noncomputable def fromPolyZ : Polynomial (MvPolynomial (Fin 2) ℂ) →+* MvPolynomial (Fin 3) ℂ :=
@@ -640,10 +635,9 @@ noncomputable def fromPolyZ : Polynomial (MvPolynomial (Fin 2) ℂ) →+* MvPoly
 lemma fromPolyZ_toPolyZ (P : MvPolynomial (Fin 3) ℂ) : fromPolyZ (toPolyZ P) = P := by
   induction P using MvPolynomial.induction_on with
   | C c => simp [fromPolyZ, toPolyZ]
-  | add p q hp hq => simp only [toPolyZ, map_add] at hp hq ⊢; rw [hp, hq]
+  | add p q hp hq => rw [map_add, map_add, hp, hq]
   | mul_X p j hp =>
-    simp only [toPolyZ, map_mul] at hp ⊢
-    rw [hp]; fin_cases j <;> simp [fromPolyZ]
+    rw [map_mul, map_mul, hp]; fin_cases j <;> simp [fromPolyZ, toPolyZ]
 
 lemma toPolyZ_fromPolyZ (P : Polynomial (MvPolynomial (Fin 2) ℂ)) : toPolyZ (fromPolyZ P) = P := by
   have hemb : ∀ p : MvPolynomial (Fin 2) ℂ,
@@ -652,16 +646,16 @@ lemma toPolyZ_fromPolyZ (P : Polynomial (MvPolynomial (Fin 2) ℂ)) : toPolyZ (f
     intro p
     induction p using MvPolynomial.induction_on with
     | C c => simp [toPolyZ]
-    | add x y hx hy => simp only [map_add, toPolyZ] at hx hy ⊢; rw [hx, hy]
+    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
     | mul_X x j hx =>
-      simp only [map_mul, toPolyZ] at hx ⊢
-      rw [hx]; fin_cases j <;> simp [toPolyZ]
+      rw [map_mul, map_mul, map_mul, hx]; fin_cases j <;> simp [toPolyZ]
   induction P using Polynomial.induction_on' with
-  | add p q hp hq => simp only [map_add, toPolyZ] at hp hq ⊢; rw [hp, hq]
+  | add p q hp hq => rw [map_add, map_add, hp, hq]
   | monomial n p =>
-    simp only [fromPolyZ, Polynomial.eval₂RingHom_monomial, toPolyZ, map_mul, map_pow]
-    change toPolyZ (MvPolynomial.eval₂Hom MvPolynomial.C ![MvPolynomial.X 0, MvPolynomial.X 1] p) *
-      (toPolyZ (MvPolynomial.X 2)) ^ n = Polynomial.monomial n p
+    have hmon : fromPolyZ (Polynomial.monomial n p) =
+        MvPolynomial.eval₂Hom MvPolynomial.C ![MvPolynomial.X 0, MvPolynomial.X 1] p *
+          (MvPolynomial.X 2) ^ n := Polynomial.eval₂_monomial _ _
+    rw [hmon, map_mul, map_pow]
     rw [hemb p]
     simp [toPolyZ, Polynomial.C_mul_X_pow_eq_monomial]
 
@@ -669,11 +663,10 @@ lemma toPolyZ_eval (P : MvPolynomial (Fin 3) ℂ) (x y z : ℂ) :
     ((toPolyZ P).map (MvPolynomial.eval ![x, y])).eval z = MvPolynomial.eval ![x, y, z] P := by
   induction P using MvPolynomial.induction_on with
   | C c => simp [toPolyZ]
-  | add a b ha hb => simp only [toPolyZ, map_add, Polynomial.map_add, Polynomial.eval_add] at ha hb ⊢; rw [ha, hb]
+  | add a b ha hb => rw [map_add, Polynomial.map_add, Polynomial.eval_add, map_add, ha, hb]
   | mul_X a j ha =>
-    simp only [toPolyZ, map_mul, Polynomial.map_mul, Polynomial.eval_mul] at ha ⊢
-    rw [ha]
-    fin_cases j <;> simp
+    rw [map_mul, Polynomial.map_mul, Polynomial.eval_mul, map_mul, ha]
+    fin_cases j <;> simp [toPolyZ]
 
 lemma toPolyZ_coeff_isHomogeneous {d : ℕ} {P : MvPolynomial (Fin 3) ℂ}
     (hP : P.IsHomogeneous d) (k : ℕ) :
@@ -683,17 +676,17 @@ lemma toPolyZ_coeff_isHomogeneous {d : ℕ} {P : MvPolynomial (Fin 3) ℂ}
         Polynomial.C (MvPolynomial.C c * MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ e 1) *
           Polynomial.X ^ e 2 := by
     intro e c _
-    simp only [toPolyZ, MvPolynomial.eval₂_monomial, RingHom.comp_apply]
+    simp only [toPolyZ, MvPolynomial.coe_eval₂Hom, MvPolynomial.eval₂_monomial, RingHom.comp_apply]
     rw [Finsupp.prod_of_support_subset e (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _),
       Fin.prod_univ_three]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      Matrix.head_cons, Matrix.tail_cons, ← Polynomial.C_pow, ← Polynomial.C_mul]
+      Matrix.head_cons, Matrix.tail_cons, Polynomial.C_mul, Polynomial.C_pow]
     ring
   have hsum : toPolyZ P = ∑ e ∈ P.support,
       Polynomial.C (MvPolynomial.C (P.coeff e) * MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ e 1) *
         Polynomial.X ^ e 2 := by
     conv_lhs => rw [P.as_sum]
-    simp only [toPolyZ, map_sum]
+    rw [map_sum]
     refine Finset.sum_congr rfl fun e he ↦ ?_
     have hdeg : e 0 + e 1 + e 2 = d := by
       have h := hP (MvPolynomial.mem_support_iff.mp he)
@@ -747,14 +740,14 @@ lemma toPolyZ_coeff_top {d : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hP : P.IsHomog
         have hhom := (toPolyZ_coeff_isHomogeneous hP k).1
         have hz : MvPolynomial.eval ![0, 0] ((toPolyZ P).coeff k) = 0 := by
           have hsc := eval_smul_of_isHomogeneous hhom 0 ![0, 0]
-          simpa [zero_pow (by omega : d - k ≠ 0)] using hsc
+          have h00 : (0 : ℂ) • (![0, 0] : Fin 2 → ℂ) = ![0, 0] := by funext i; fin_cases i <;> simp
+          rw [h00, zero_pow (by omega : d - k ≠ 0), zero_mul] at hsc; exact hsc
         simp [Polynomial.coeff_map, hz]
       · intro hnot; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self d)) hnot
-    · refine lt_of_le_of_lt (Polynomial.natDegree_map_le _ _) (lt_of_le_of_lt ?_ (Nat.lt_succ_self d))
+    · refine lt_of_le_of_lt (Polynomial.natDegree_map_le) (lt_of_le_of_lt ?_ (Nat.lt_succ_self d))
       rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
       exact fun k hk ↦ (toPolyZ_coeff_isHomogeneous hP k).2 hk
-  rw [hconst, MvPolynomial.eval_C] at hev0 ⊢
-  exact hev0
+  rw [hconst, MvPolynomial.eval_C]; exact hev0
 
 /-- The Sylvester resultant `det(sylvesterMat dA dB (toPolyZ A) (toPolyZ B))` in `ℂ[X, Y]`
 is homogeneous of degree `dA * dB`. -/
@@ -797,9 +790,9 @@ lemma sylvester_det_isHomogeneous {dA dB : ℕ} {A B : MvPolynomial (Fin 3) ℂ}
         rw [hpow]; ring
       · simp
     have hdet_eq : MvPolynomial.eval (t • u) R = (S.map (MvPolynomial.eval (t • u))).det := by
-      simp only [R, S]; exact (RingHom.map_det (MvPolynomial.eval (t • u)) S).symm
+      simp only [R, S]; erw [RingHom.map_det]
     have hdet_u : MvPolynomial.eval u R = (S.map (MvPolynomial.eval u)).det := by
-      simp only [R, S]; exact (RingHom.map_det (MvPolynomial.eval u) S).symm
+      simp only [R, S]; erw [RingHom.map_det]
     rw [hdet_eq, hmat, Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_diagonal,
       hdet_u]
     have hprod_inv : ∏ i : Fin (dA + dB), (t ^ wt i)⁻¹ = (t ^ ∑ i : Fin (dA + dB), wt i)⁻¹ := by
@@ -849,15 +842,15 @@ lemma sylvester_det_isHomogeneous {dA dB : ℕ} {A B : MvPolynomial (Fin 3) ℂ}
   have hcomp_ne : MvPolynomial.homogeneousComponent (∑ i : Fin 2, e i) R ≠ 0 := by
     intro h0
     have hc := congr_arg (fun q : MvPolynomial (Fin 2) ℂ ↦ q.coeff e) h0
-    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_homogeneousComponent] at hc
-    have hw : Finsupp.weight (1 : Fin 2 → ℕ) e = ∑ i : Fin 2, e i := by
-      simp [Finsupp.weight_apply, Finsupp.sum_fintype]
+    rw [AddMonoidAlgebra.coeff_zero, MvPolynomial.coeff_homogeneousComponent] at hc
+    have hw : e.degree = ∑ i : Fin 2, e i := by
+      simp [Finsupp.degree, Finsupp.sum_fintype]
     simp only [hw, ↓reduceIte] at hc
     exact he hc
   have ⟨u, hu⟩ : ∃ u : Fin 2 → ℂ,
       MvPolynomial.eval u (MvPolynomial.homogeneousComponent (∑ i : Fin 2, e i) R) ≠ 0 := by
     by_contra h0; push Not at h0
-    exact hcomp_ne (MvPolynomial.funext fun u ↦ by rw [h0 u, MvPolynomial.eval_zero])
+    exact hcomp_ne (MvPolynomial.funext fun u ↦ by rw [h0 u, map_zero])
   let P : Polynomial ℂ :=
     ∑ k ∈ Finset.range (R.totalDegree + 1),
       Polynomial.C (MvPolynomial.eval u (MvPolynomial.homogeneousComponent k R)) * Polynomial.X ^ k
@@ -865,7 +858,7 @@ lemma sylvester_det_isHomogeneous {dA dB : ℕ} {A B : MvPolynomial (Fin 3) ℂ}
   have hPQ : ∀ t : ℂ, t ≠ 0 → P.eval t = Q.eval t := by
     intro t ht
     have hP_eval : P.eval t = MvPolynomial.eval (t • u) R := by
-      simp only [P, Polynomial.eval_finset_sum, Polynomial.eval_mul, Polynomial.eval_C,
+      simp only [P, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
         Polynomial.eval_pow, Polynomial.eval_X]
       conv_rhs => rw [← MvPolynomial.sum_homogeneousComponent R]
       rw [map_sum]
@@ -877,8 +870,8 @@ lemma sylvester_det_isHomogeneous {dA dB : ℕ} {A B : MvPolynomial (Fin 3) ℂ}
     ring
   have hPQ_eq : P = Q := by
     by_contra hne'
-    have hfin : (P - Q).roots.toFinset.Finite := Finset.finite_toSet _
-    obtain ⟨t, ht_not⟩ := Set.Infinite.exists_notMem_finite (Set.infinite_univ_of_infinite (α := ℂ))
+    have hfin : ((P - Q).roots.toFinset : Set ℂ).Finite := Finset.finite_toSet _
+    obtain ⟨t, -, ht_not⟩ := Set.Infinite.exists_notMem_finite (Set.infinite_univ (α := ℂ))
       (hfin.union (Set.finite_singleton (0 : ℂ)))
     have ht0 : t ≠ 0 := fun h ↦ ht_not (Or.inr h)
     have hroot : (P - Q).IsRoot t := by simp [Polynomial.IsRoot, hPQ t ht0]
@@ -889,8 +882,8 @@ lemma sylvester_det_isHomogeneous {dA dB : ℕ} {A B : MvPolynomial (Fin 3) ℂ}
     have h := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr he)
     simpa [Finsupp.sum_fintype] using h
   simp only [P, Q, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] at hc
-  rw [Finset.sum_eq_single (∑ i : Fin 2, e i) (fun k _ hk ↦ by simp [hk.symm])
-    (fun hnot ↦ by simp at hnot; omega)] at hc
+  rw [Finset.sum_eq_single (∑ i : Fin 2, e i) (fun k _ hk ↦ by rw [ite_eq_right.mpr (fun h ↦ hk h.symm), mul_zero])
+    (fun hnot ↦ by rw [Finset.mem_range] at hnot; omega)] at hc
   simp only [↓reduceIte, mul_one, hdeg, mul_zero] at hc
   exact hu hc
 
@@ -904,14 +897,14 @@ theorem exists_common_projective_root {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
   have hAB : A * B ≠ 0 := mul_ne_zero hA0 hB0
   have ⟨q, hq⟩ : ∃ q : Fin 3 → ℂ, MvPolynomial.eval q (A * B) ≠ 0 := by
     by_contra h0; push Not at h0
-    exact hAB (MvPolynomial.funext fun q ↦ by rw [h0 q, MvPolynomial.eval_zero])
+    exact hAB (MvPolynomial.funext fun q ↦ by rw [h0 q, map_zero])
   rw [map_mul] at hq
   have hAq : MvPolynomial.eval q A ≠ 0 := left_ne_zero_of_mul hq
   have hBq : MvPolynomial.eval q B ≠ 0 := right_ne_zero_of_mul hq
   have hq0 : q ≠ 0 := by
     intro h0; subst h0
     have hsc := eval_smul_of_isHomogeneous hA 0 0
-    simp [zero_pow (by omega : dA ≠ 0)] at hsc
+    rw [zero_smul, zero_pow (by omega : dA ≠ 0), zero_mul] at hsc
     exact hAq hsc
   obtain ⟨M, hMdet, hMcol⟩ := exists_gl3_col2 q hq0
   let A' := linAlgHom3 M A
@@ -945,8 +938,7 @@ theorem exists_common_projective_root {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
   have hbZ_deg : bZ.natDegree = dB :=
     le_antisymm hbZ_deg_le (Polynomial.le_natDegree_of_ne_zero (by rw [hbZ_top]; exact hB'001))
   have hdet0 : (sylvesterMat dA dB aZ bZ).det = 0 := by
-    rw [← sylvesterMat_map, ← RingHom.map_det]
-    exact hRes0
+    rw [← sylvesterMat_map]; erw [← RingHom.map_det]; exact hRes0
   obtain ⟨U, V, hUV, hU_deg, hV_deg, hrel⟩ :=
     sylvester_kernel_gives_relation hdA hdB haZ_deg_le hbZ_deg_le hdet0
   have haZ_ne : aZ ≠ 0 := fun h ↦ hA'001 (by rw [← haZ_top, h, Polynomial.coeff_zero])
@@ -964,8 +956,9 @@ theorem exists_common_projective_root {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
       exact (isUnit_iff_ne_zero.mpr (fun hc ↦ hg0 (by
         rw [Polynomial.eq_C_of_natDegree_eq_zero hnd, hc, map_zero]))).map Polynomial.C
     have hcop : IsCoprime aZ bZ := by
-      obtain ⟨r, s, hrs⟩ := ⟨EuclideanDomain.gcdA aZ bZ,
-        EuclideanDomain.gcdB aZ bZ, (EuclideanDomain.gcd_eq_gcd_ab aZ bZ).symm⟩
+      let r := EuclideanDomain.gcdA aZ bZ
+      let s := EuclideanDomain.gcdB aZ bZ
+      have hrs : aZ * r + bZ * s = g := (EuclideanDomain.gcd_eq_gcd_ab aZ bZ).symm
       obtain ⟨u, hu⟩ := hgu
       refine ⟨u⁻¹.val * r, u⁻¹.val * s, ?_⟩
       calc u⁻¹.val * r * aZ + u⁻¹.val * s * bZ = u⁻¹.val * (aZ * r + bZ * s) := by ring
@@ -1054,8 +1047,8 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
           intro e he; rw [MvPolynomial.coeff_pderiv] at he
           have hne : G.coeff (e + Finsupp.single 2 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
           have hd := hG_hom hne
-          simp only [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three,
-            Finsupp.add_apply, Finsupp.single_apply] at hd ⊢
+          rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at hd ⊢
+          simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte, Pi.one_apply, smul_eq_mul, mul_one] at hd ⊢
           omega
         by_cases hmem : Finsupp.single (2 : Fin 3) 1 ∈ (MvPolynomial.pderiv 2 G).support
         · rw [Finset.sum_eq_single (Finsupp.single 2 1)]
@@ -1070,7 +1063,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
             have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
               by_contra h0; push Not at h0; apply hne
               ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
-            rw [Fin.prod_univ_three]; rcases hex with h0 | h1 <;> simp [zero_pow h0]
+            rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
           · intro hnot; exact absurd hmem hnot
         · have hc0 := MvPolynomial.notMem_support_iff.mp hmem
           rw [MvPolynomial.coeff_pderiv] at hc0
@@ -1091,7 +1084,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
             have heq : e = Finsupp.single 2 1 := by
               ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
             rwa [← heq]
-          rw [Fin.prod_univ_three]; rcases hex with h0 | h1 <;> simp [zero_pow h0]
+          rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
       rw [hev] at h; exact (mul_eq_zero.mp h).resolve_left (by norm_num)
     have hXZ0 : G.coeff (Finsupp.single 0 1 + Finsupp.single 2 1) = 0 := by
       have h := hG_sing 0
@@ -1099,8 +1092,8 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
         intro e he; rw [MvPolynomial.coeff_pderiv] at he
         have hne : G.coeff (e + Finsupp.single 0 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
         have hd := hG_hom hne
-        simp only [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three,
-          Finsupp.add_apply, Finsupp.single_apply] at hd ⊢; omega
+        rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at hd ⊢
+        simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte, Pi.one_apply, smul_eq_mul, mul_one] at hd ⊢; omega
       have hev : MvPolynomial.eval ![0, 0, 1] (MvPolynomial.pderiv 0 G) =
           (MvPolynomial.pderiv 0 G).coeff (Finsupp.single 2 1) := by
         rw [MvPolynomial.eval_eq']
@@ -1114,7 +1107,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
             have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
               by_contra h0; push Not at h0; apply hne
               ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
-            rw [Fin.prod_univ_three]; rcases hex with h0 | h1 <;> simp [zero_pow h0]
+            rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
           · intro hnot; exact absurd hmem hnot
         · rw [MvPolynomial.notMem_support_iff.mp hmem]
           refine Finset.sum_eq_zero fun e he ↦ ?_
@@ -1126,7 +1119,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
             have heq : e = Finsupp.single 2 1 := by
               ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
             rwa [← heq]
-          rw [Fin.prod_univ_three]; rcases hex with h0 | h1 <;> simp [zero_pow h0]
+          rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
       rw [hev, MvPolynomial.coeff_pderiv] at h
       simpa [add_comm] using h
     have hYZ0 : G.coeff (Finsupp.single 1 1 + Finsupp.single 2 1) = 0 := by
@@ -1135,8 +1128,8 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
         intro e he; rw [MvPolynomial.coeff_pderiv] at he
         have hne : G.coeff (e + Finsupp.single 1 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
         have hd := hG_hom hne
-        simp only [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three,
-          Finsupp.add_apply, Finsupp.single_apply] at hd ⊢; omega
+        rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at hd ⊢
+        simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte, Pi.one_apply, smul_eq_mul, mul_one] at hd ⊢; omega
       have hev : MvPolynomial.eval ![0, 0, 1] (MvPolynomial.pderiv 1 G) =
           (MvPolynomial.pderiv 1 G).coeff (Finsupp.single 2 1) := by
         rw [MvPolynomial.eval_eq']
@@ -1150,7 +1143,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
             have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
               by_contra h0; push Not at h0; apply hne
               ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
-            rw [Fin.prod_univ_three]; rcases hex with h0 | h1 <;> simp [zero_pow h0]
+            rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
           · intro hnot; exact absurd hmem hnot
         · rw [MvPolynomial.notMem_support_iff.mp hmem]
           refine Finset.sum_eq_zero fun e he ↦ ?_
@@ -1162,7 +1155,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
             have heq : e = Finsupp.single 2 1 := by
               ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
             rwa [← heq]
-          rw [Fin.prod_univ_three]; rcases hex with h0 | h1 <;> simp [zero_pow h0]
+          rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
       rw [hev, MvPolynomial.coeff_pderiv] at h
       simpa [add_comm] using h
     apply MvPolynomial.funext; intro u
@@ -1231,7 +1224,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
     have hQ_deg : Q.degree ≠ 0 := by
       intro h0
       have hnd := Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr (le_of_eq h0)
-      have hc2 := Polynomial.coeff_eq_zero_of_natDegree_lt (show hnd ▸ (0 : ℕ) < 2 by omega)
+      have hc2 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega : Q.natDegree < 2)
       simp [Q] at hc2; exact ha hc2
     obtain ⟨r₁, hr₁⟩ := IsAlgClosed.exists_root Q hQ_deg
     have hr₁_eq : a * r₁ ^ 2 + b * r₁ + c = 0 := by simpa [Q, Polynomial.IsRoot] using hr₁
@@ -1244,7 +1237,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
       rw [hG_eq]
       apply MvPolynomial.funext; intro u
       simp only [map_add, map_mul, map_pow, MvPolynomial.eval_C, MvPolynomial.eval_X]
-      linear_combination (u 0 * u 1) * (-hsum) + u 1 ^ 2 * (-hprod)
+      linear_combination (u 0 * u 1) * hsum + u 1 ^ 2 * (-hprod)
     rcases hG_irr.isUnit_or_isUnit hfac with h1 | h2
     · exact hnot_unit_lin a (-a * r₁) (Or.inl ha) h1
     · exact hnot_unit_lin 1 (-r₂) (Or.inl one_ne_zero) h2
@@ -1259,8 +1252,8 @@ lemma ufd_dvd_of_dvd_mul_right {R : Type*} [CommRing R] [IsDomain R] [UniqueFact
     (hdvd : a ∣ x * b) : a ∣ x := by
   induction a using WfDvdMonoid.induction_on_irreducible generalizing x with
   | zero => exact absurd rfl ha
-  | of_isUnit u hu => exact hu.dvd
-  | of_mul p q hq0 hp ih =>
+  | unit u hu => exact hu.dvd
+  | mul p q hq0 hp ih =>
     have hp_prime : Prime p := UniqueFactorizationMonoid.irreducible_iff_prime.mp hp
     have hp_dvd : p ∣ x * b := dvd_trans (dvd_mul_right p q) hdvd
     have hnp : ¬ p ∣ b := hcop p hp (dvd_mul_right p q)
@@ -1293,9 +1286,9 @@ lemma homogX0_isHomogeneous {k : ℕ} {f : MvPolynomial (Fin 2) ℂ} (hf : f.tot
     have h := MvPolynomial.le_totalDegree he
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at h
     omega
-  refine MvPolynomial.isHomogeneous_monomial _ _ ?_
-  simp only [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three,
-    Finsupp.add_apply, Finsupp.single_apply]
+  refine MvPolynomial.isHomogeneous_monomial (R := ℂ) _ _ ?_
+  rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three]
+  simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte, Pi.one_apply, smul_eq_mul, mul_one]
   omega
 
 lemma evalX0One_homogX0 {k : ℕ} {f : MvPolynomial (Fin 2) ℂ} :
@@ -1317,16 +1310,16 @@ lemma evalX0One_homogX0 {k : ℕ} {f : MvPolynomial (Fin 2) ℂ} :
   simp only [hne02, hne12, hne20, hne21, ↓reduceIte, add_zero, zero_add, one_pow, one_mul]
   rw [← MvPolynomial.monomial_zero', MvPolynomial.X, MvPolynomial.X, MvPolynomial.monomial_pow,
     MvPolynomial.monomial_pow, MvPolynomial.monomial_mul_monomial, MvPolynomial.monomial_mul_monomial]
-  congr 1
-  · ext i; fin_cases i <;> simp
-  · ring
+  have heq : (0 : Fin 2 →₀ ℕ) + e 0 • Finsupp.single (0 : Fin 2) 1 + e 1 • Finsupp.single 1 1 = e := by
+    ext i; fin_cases i <;> simp
+  rw [heq]; congr 1; ring
 
 /-- Two homogeneous polynomials of the same degree in `ℂ[X, Y, Z]` that agree at `X 0 = 1`
 are equal. -/
 lemma eq_of_isHomogeneous_evalX0One_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) ℂ}
     (hP : P.IsHomogeneous d) (hQ : Q.IsHomogeneous d)
-    (heq : MvPolynomial.aeval ![1, MvPolynomial.X 0, MvPolynomial.X 1] P =
-           MvPolynomial.aeval ![1, MvPolynomial.X 0, MvPolynomial.X 1] Q) :
+    (heq : MvPolynomial.aeval ![(1 : MvPolynomial (Fin 2) ℂ), MvPolynomial.X 0, MvPolynomial.X 1] P =
+           MvPolynomial.aeval ![(1 : MvPolynomial (Fin 2) ℂ), MvPolynomial.X 0, MvPolynomial.X 1] Q) :
     P = Q := by
   have hev_nz : ∀ x y z : ℂ, x ≠ 0 → MvPolynomial.eval ![x, y, z] (P - Q) = 0 := by
     intro x y z hx
@@ -1343,7 +1336,7 @@ lemma eq_of_isHomogeneous_evalX0One_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) ℂ
     rw [h1, sub_self]
   apply sub_eq_zero.mp
   apply MvPolynomial.funext; intro u
-  rw [MvPolynomial.eval_zero]
+  rw [map_zero]
   by_cases hu0 : u 0 ≠ 0
   · have hu : ![u 0, u 1, u 2] = u := by funext i; fin_cases i <;> rfl
     rw [← hu]; exact hev_nz (u 0) (u 1) (u 2) hu0
@@ -1355,7 +1348,7 @@ lemma eq_of_isHomogeneous_evalX0One_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) ℂ
     have hR0 : R = 0 := by
       by_contra hne
       obtain ⟨x, hx⟩ := Set.Infinite.exists_notMem_finite
-        (Set.infinite_univ_of_infinite (α := ℂ))
+        (Set.infinite_univ (α := ℂ))
         ((Finset.finite_toSet R.roots.toFinset).union (Set.finite_singleton (0 : ℂ)))
       have hx0 : x ≠ 0 := fun h ↦ hx (Or.inr h)
       have hroot : R.IsRoot x := by rw [Polynomial.IsRoot, hR_eval]; exact hev_nz x (u 1) (u 2) hx0
@@ -1376,8 +1369,8 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
     rw [MvPolynomial.coeff_pderiv] at he
     have hne : F.coeff (e + Finsupp.single i 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
     have hw := hF hne
-    simp only [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three,
-      Finsupp.add_apply, Finsupp.single_apply] at hw ⊢
+    rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at hw ⊢
+    simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, Pi.one_apply, smul_eq_mul, mul_one] at hw ⊢
     fin_cases i <;> simp at hw ⊢ <;> omega
   have ha_hom : a.IsHomogeneous (d - 1) := hpd_hom 0
   have hb_hom : b.IsHomogeneous (d - 1) := hpd_hom 1
@@ -1408,8 +1401,8 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
                   ((MvPolynomial.isHomogeneous_X _ (0 : Fin 2)).pow (e 0))).mul
                   ((MvPolynomial.isHomogeneous_X _ (1 : Fin 2)).pow (e 1))
                 have hsum : 0 + 1 * e 0 + 1 * e 1 = d - 1 := by omega
-                rwa [hsum] at h2
-              · simp [zero_pow he2]
+                rw [← mul_assoc]; rwa [hsum] at h2
+              · simp [zero_pow he2, MvPolynomial.isHomogeneous_zero]
             exact h1 c hc_hom)
         have hp0 : (![x, y, 0] : Fin 3 → ℂ) ≠ 0 := by
           intro h; rcases hxy with hx | hy
@@ -1417,7 +1410,8 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
           · exact hy (by simpa using congr_fun h 1)
         have hcp : MvPolynomial.eval ![x, y, 0] c = 0 := by
           rw [← hcy, mvEval_aeval_eq]
-          congr 1; funext i; fin_cases i <;> simp
+          have harg : (fun i ↦ MvPolynomial.eval ![x, y] (![MvPolynomial.X 0, MvPolynomial.X 1, (0 : MvPolynomial (Fin 2) ℂ)] i)) = ![x, y, 0] := by funext i; fin_cases i <;> simp
+          rw [harg]
         rcases hsm ![x, y, 0] hp0 with h | h | h
         · simp [a, h0] at h
         · simp [b, hb0] at h
@@ -1495,14 +1489,14 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
     have hAB : a * b ≠ 0 := mul_ne_zero ha0 hb0
     have ⟨q, hq⟩ : ∃ q : Fin 3 → ℂ, MvPolynomial.eval q (a * b) ≠ 0 := by
       by_contra h0; push Not at h0
-      exact hAB (MvPolynomial.funext fun q ↦ by rw [h0 q, MvPolynomial.eval_zero])
+      exact hAB (MvPolynomial.funext fun q ↦ by rw [h0 q, map_zero])
     rw [map_mul] at hq
     have haq : MvPolynomial.eval q a ≠ 0 := left_ne_zero_of_mul hq
     have hbq : MvPolynomial.eval q b ≠ 0 := right_ne_zero_of_mul hq
     have hq0 : q ≠ 0 := by
       intro h0; subst h0
       have hsc := eval_smul_of_isHomogeneous ha_hom 0 0
-      simp [zero_pow (by omega : d - 1 ≠ 0)] at hsc
+      rw [zero_smul, zero_pow (by omega : d - 1 ≠ 0), zero_mul] at hsc
       exact haq hsc
     obtain ⟨M₁, hM₁det, hM₁col⟩ := exists_gl3_col2 q hq0
     let a₁ := linAlgHom3 M₁ a
@@ -1515,7 +1509,7 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
       rw [eval_linAlgHom3, hM₁e2]; exact haq
     have hb₁_001 : MvPolynomial.eval ![0, 0, 1] b₁ ≠ 0 := by
       rw [eval_linAlgHom3, hM₁e2]; exact hbq
-    have hb₁_ne : b₁ ≠ 0 := fun h ↦ hb₁_001 (by rw [h, MvPolynomial.eval_zero])
+    have hb₁_ne : b₁ ≠ 0 := fun h ↦ hb₁_001 (by rw [h, map_zero])
     have hab₁_cop : ∀ g : MvPolynomial (Fin 3) ℂ, Irreducible g → g ∣ b₁ → ¬ g ∣ a₁ := by
       intro g hgirr hgb hga
       let g' := linAlgHom3 M₁⁻¹ g
@@ -1563,7 +1557,7 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
       let aK := (toPolyZ a₁).map ι
       let bK := (toPolyZ b₁).map ι
       have hdetK : (sylvesterMat (d - 1) (d - 1) aK bK).det = 0 := by
-        rw [← sylvesterMat_map, ← RingHom.map_det, hRes0, map_zero]
+        rw [← sylvesterMat_map]; erw [← RingHom.map_det]; rw [hRes0, map_zero]
       have haK_le : aK.natDegree ≤ d - 1 := by
         rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
         intro k hk; simp [aK, Polynomial.coeff_map, (toPolyZ_coeff_isHomogeneous ha₁_hom k).2 hk]
@@ -1599,7 +1593,7 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
           simp only [P', Polynomial.finsetSum_coeff]
           by_cases hk : k ∈ Finset.range (P.natDegree + 1)
           · rw [Finset.sum_eq_single k]
-            · simp only [hk, ↓reduceDIte, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
+            · simp only [hk, ↓reduceDIte, ← Polynomial.C_mul, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
                 ↓reduceIte, mul_one, map_mul]
               have hD_split : D = den k hk * ∏ j ∈ (Finset.range (P.natDegree + 1)).erase k,
                   if hj : j ∈ Finset.range (P.natDegree + 1) then den j hj else 1 := by
@@ -1656,7 +1650,8 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
           have hbK0 : bK ≠ 0 := fun hb0' ↦ by
             have hc := congr_arg (fun p : Polynomial K ↦ p.coeff (d - 1)) hb0'
             simp only [bK, Polynomial.coeff_map, Polynomial.coeff_zero, toPolyZ_coeff_top hb₁_hom] at hc
-            have h0' := IsFractionRing.injective (MvPolynomial (Fin 2) ℂ) K (by rw [hc, map_zero])
+            have h0' : MvPolynomial.C (MvPolynomial.eval ![0, 0, 1] b₁) = 0 :=
+              IsFractionRing.injective (MvPolynomial (Fin 2) ℂ) K (by rw [map_zero]; exact hc)
             exact hb₁_001 (MvPolynomial.C_eq_zero.mp h0')
           exact hUV.elim (· h0) (fun hV ↦ (mul_ne_zero hV hbK0) hrelK)
         intro h0
@@ -1685,15 +1680,16 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
         rw [hUW]; exact Polynomial.natDegree_mul htb_ne hW_ne
       have hU''_lt : U''.natDegree < d - 1 := by
         by_contra hge
+        have hle' : d - 1 ≤ U''.natDegree := by omega
         have hc : U''.coeff U''.natDegree = 0 := by
-          simp only [U'', Polynomial.coeff_C_mul]
-          rw [hU'_zero _ (hU_deg _ (by omega)), mul_zero]
+          have h1 : U''.coeff U''.natDegree = D₂ * U'.coeff U''.natDegree := Polynomial.coeff_C_mul _
+          rw [h1, hU'_zero _ (hU_deg _ hle'), mul_zero]
         exact (Polynomial.leadingCoeff_ne_zero.mpr hU''_ne) hc
       omega
     -- Pick `u ∈ ℂ²` with `eval u Res ≠ 0`, rotate `u` to `(0, 1)`.
     have ⟨u, hu⟩ : ∃ u : Fin 2 → ℂ, MvPolynomial.eval u Res ≠ 0 := by
       by_contra h0; push Not at h0
-      exact hRes_ne (MvPolynomial.funext fun u ↦ by rw [h0 u, MvPolynomial.eval_zero])
+      exact hRes_ne (MvPolynomial.funext fun u ↦ by rw [h0 u, map_zero])
     have hu_nz : u 0 ≠ 0 ∨ u 1 ≠ 0 := by
       by_contra h0; push Not at h0
       have hRes_hom : Res.IsHomogeneous ((d - 1) * (d - 1)) :=
@@ -1701,17 +1697,17 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
       have hu0 : u = 0 := by funext i; fin_cases i <;> simp [h0.1, h0.2]
       rw [hu0] at hu
       have hsc := eval_smul_of_isHomogeneous hRes_hom 0 0
-      simp [zero_pow (Nat.mul_ne_zero (by omega) (by omega) : (d - 1) * (d - 1) ≠ 0)] at hsc
+      rw [zero_smul, zero_pow (Nat.mul_ne_zero (by omega) (by omega) : (d - 1) * (d - 1) ≠ 0), zero_mul] at hsc
       exact hu hsc
     have hM₂_ex : ∃ M₂ : Matrix (Fin 3) (Fin 3) ℂ,
         IsUnit M₂.det ∧
         (∀ y z : ℂ, M₂.mulVec ![0, y, z] = ![y * u 0, y * u 1, z]) := by
       by_cases hu1 : u 1 ≠ 0
-      · refine ⟨![![1, u 0, 0], ![0, u 1, 0], ![0, 0, 1]], ?_, fun y z ↦ ?_⟩
+      · refine ⟨(![![1, u 0, 0], ![0, u 1, 0], ![0, 0, 1]] : Matrix (Fin 3) (Fin 3) ℂ), ?_, fun y z ↦ ?_⟩
         · rw [Matrix.det_fin_three]; simp [hu1]
         · funext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, mul_comm]
       · have hu0 : u 0 ≠ 0 := hu_nz.resolve_right hu1
-        refine ⟨![![0, u 0, 0], ![1, u 1, 0], ![0, 0, 1]], ?_, fun y z ↦ ?_⟩
+        refine ⟨(![![0, u 0, 0], ![1, u 1, 0], ![0, 0, 1]] : Matrix (Fin 3) (Fin 3) ℂ), ?_, fun y z ↦ ?_⟩
         · rw [Matrix.det_fin_three]; simp [hu0]
         · funext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, mul_comm]
     obtain ⟨M₂, hM₂det, hM₂vec⟩ := hM₂_ex
@@ -1769,7 +1765,7 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
           rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
           intro k hk; simp [Polynomial.coeff_map, (toPolyZ_coeff_isHomogeneous hb₁_hom k).2 hk]
         have hdet0 := sylvester_det_eq_zero_of_common_root (by omega) (by omega) haZ_le hbZ_le r har hbr
-        rw [← sylvesterMat_map, ← RingHom.map_det] at hdet0
+        rw [← sylvesterMat_map] at hdet0; erw [← RingHom.map_det] at hdet0
         exact hu hdet0
     -- Step B: `X 0` is a non-zerodivisor mod `(a₂, b₂)`.
     let ev0 : MvPolynomial (Fin 3) ℂ →ₐ[ℂ] MvPolynomial (Fin 2) ℂ :=
@@ -1798,7 +1794,7 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
         have he0' : e 0 = 0 := by omega
         have hc := congr_arg (fun q : MvPolynomial (Fin 2) ℂ ↦
           q.coeff (Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2))) hP0
-        rw [MvPolynomial.coeff_zero] at hc
+        rw [AddMonoidAlgebra.coeff_zero] at hc
         have hev_c : (ev0 P).coeff (Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2)) = P.coeff e := by
           conv_lhs => rw [P.as_sum, map_sum]
           rw [MvPolynomial.coeff_sum, Finset.sum_eq_single e]
@@ -1858,7 +1854,7 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
     have ha0_ne : ev0 a₂ ≠ 0 := by
       intro h0
       have h1 := hev0_eval a₂ 0 1
-      rw [h0, MvPolynomial.eval_zero] at h1
+      rw [h0, map_zero] at h1
       have h2 : MvPolynomial.eval ![0, 0, 1] a₂ = MvPolynomial.eval ![0, 0, 1] a₁ := by
         rw [show (![0, 0, 1] : Fin 3 → ℂ) = M₂.mulVec ![0, 0, 1] from by
           rw [hM₂vec 0 1]; simp, ← eval_linAlgHom3, ← AlgHom.comp_apply, linAlgHom3_comp]
