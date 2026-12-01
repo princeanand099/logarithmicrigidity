@@ -224,11 +224,8 @@ lemma psDeriv0_subst_blowXC (c : ℂ) (H : MvPowerSeries (Fin 2) ℂ) :
       rw [psDeriv_mul, psDeriv_mul, psDeriv_C, psDeriv_pow, psDeriv_X_of_ne (by decide : (1 : Fin 2) ≠ 0),
         psDeriv_pow, psDeriv_X_self]
       ring
-    rw [hpd_lhs, hpd0_rhs, hpd1_rhs, subst_blowXC_mul, subst_blowXC_mul, subst_blowXC_mul,
-      subst_blowXC_mul, subst_blowXC_mul, subst_blowXC_mul,
-      subst_blowXC_C, subst_blowXC_C, subst_blowXC_C, subst_blowXC_C,
-      subst_blowXC_pow, subst_blowXC_pow, subst_blowXC_pow, subst_blowXC_pow,
-      subst_blowXC_X0, subst_blowXC_X1]
+    rw [hpd_lhs, hpd0_rhs, hpd1_rhs]
+    simp only [subst_blowXC_mul, subst_blowXC_C, subst_blowXC_pow, subst_blowXC_X0, subst_blowXC_X1]
     ring
   have hhi_lhs : coeff e (psDeriv 0 (subst (blowXC c) H_hi)) = 0 := by
     obtain ⟨h₁, hh₁, _⟩ := blowXC_factor c hH_hi
@@ -445,7 +442,7 @@ theorem subst_blowXC_blowDownWeierstrass (c : ℂ) {k : ℕ} {W : Polynomial (Po
   rw [subst_blowXC_mul, subst_blowXC_mul, subst_blowXC_pow, subst_blowXC_X0,
     subst_blowXC_embedX0, subst_blowXC_pow, subst_blowXC_sub, subst_blowXC_X1,
     subst_blowXC_mul, subst_blowXC_C, subst_blowXC_X0]
-  have hsub : X 0 * (C c + X 1) - C c * X 0 = X 0 * X 1 := by ring
+  have hsub : (X 0 * (C c + X 1) - C c * X 0 : MvPowerSeries (Fin 2) ℂ) = X 0 * X 1 := by ring
   rw [hsub, mul_pow]
   have hpow : (X 0 : MvPowerSeries (Fin 2) ℂ) ^ (k - j) * X 0 ^ j = X 0 ^ k := by
     rw [← pow_add, Nat.sub_add_cancel (by omega)]
@@ -1013,7 +1010,7 @@ theorem isNonDicriticalGerm_blowXC {A B A₁ B₁ : MvPowerSeries (Fin 2) ℂ} {
             (C c + X 1) * X 0 ^ (k - 1) * psDeriv 1 (polyToMvPS W) := by
         have h1 := psDeriv0_subst_blowXC c H
         rw [hsubH, psDeriv_mul, psDeriv_pow, psDeriv_X_self, hpd1] at h1
-        linear_combination h1
+        linear_combination -h1
       have hsubD : subst (blowXC c) (A * psDeriv 1 H - B * psDeriv 0 H) =
           X 0 ^ (ν + (k - 1)) *
             ((A' * psDeriv 1 (polyToMvPS W) - B' * psDeriv 0 (polyToMvPS W)) -
@@ -1077,8 +1074,8 @@ theorem isNonDicriticalGerm_blowXC {A B A₁ B₁ : MvPowerSeries (Fin 2) ℂ} {
             rw [hprod m, coeff_X0_pow_mul_C_add_X1_pow] at hm
             have hdeg : m 0 + m 1 = d := by
               by_contra hne'
-              have : ((Finsupp.single (0 : Fin 2) d + Finsupp.single (1 : Fin 2) j : Fin 2 →₀ ℕ) 0) ≠ m 0 + m 1 := by simp; omega
-              simp [this] at hm
+              simp at hm
+              exact hne' hm.1.symm
             change m ∈ S; rw [Finset.mem_image]
             refine ⟨m 0, Finset.mem_range.mpr (by omega), ?_⟩
             ext i; fin_cases i <;> simp <;> omega)] at hc0
@@ -1116,19 +1113,19 @@ theorem isNonDicriticalGerm_blowXC {A B A₁ B₁ : MvPowerSeries (Fin 2) ℂ} {
             | succ n ih =>
               intro k
               rw [pow_succ, pow_succ, mul_add, mul_add, Polynomial.coeff_add, map_add,
-                Polynomial.coeff_mul_C, coeff_mul_C, Polynomial.coeff_mul_X', coeff_mul_X_eq]
-              rw [ih k]
+                Polynomial.coeff_mul_C, coeff_mul_C, coeff_mul_X_eq, ih k]
               congr 1
-              by_cases hk0 : k = 0
-              · subst hk0
+              rcases k with _ | k
+              · rw [Polynomial.coeff_mul_X_zero]
                 have hnot : ¬ (Finsupp.single (1 : Fin 2) 1 ≤ Finsupp.single 1 0) := by
                   intro h; have := h 1; simp at this
                 simp [hnot]
-              · have hle : Finsupp.single (1 : Fin 2) 1 ≤ Finsupp.single 1 k := by
-                  intro s; fin_cases s <;> simp; omega
-                have hsub : Finsupp.single (1 : Fin 2) k - Finsupp.single 1 1 = Finsupp.single 1 (k - 1) := by
-                  ext s; fin_cases s <;> simp
-                rw [if_pos hle, hsub, if_neg hk0, ih (k - 1)]
+              · rw [Polynomial.coeff_mul_X]
+                have hle : Finsupp.single (1 : Fin 2) 1 ≤ Finsupp.single 1 (k + 1) := by
+                  intro s; fin_cases s <;> simp
+                have hsub : Finsupp.single (1 : Fin 2) (k + 1) - Finsupp.single 1 1 =
+                    Finsupp.single 1 k := by ext s; fin_cases s <;> simp
+                rw [if_pos hle, hsub, ih k]
           exact hmatch (d - i) j
         have hpoly0 : MvPolynomial.eval₂ Polynomial.C ![1, Polynomial.C c + Polynomial.X]
             (homogPart d R) = 0 := Polynomial.ext hpd_zero
