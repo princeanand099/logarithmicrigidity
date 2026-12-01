@@ -50,9 +50,10 @@ lemma homogC3_isHomogeneous (d : ℕ) (f : MvPolynomial (Fin 2) ℂ) (hdeg : f.t
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
     omega
   refine isHomogeneous_monomial _ ?_
-  rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)]
-  simp only [Fin.sum_univ_three, Pi.one_apply, smul_eq_mul, mul_one,
-    Finsupp.add_apply, Finsupp.single_apply]
+  change (Finsupp.single (0 : Fin 3) (e 0) + Finsupp.single 1 (e 1) +
+    Finsupp.single 2 (d - (e 0 + e 1))).sum (fun _ n ↦ n) = d
+  rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three]
+  simp only [Finsupp.add_apply, Finsupp.single_apply]
   omega
 
 lemma dehomogZ_homogC3 (d : ℕ) (f : MvPolynomial (Fin 2) ℂ) :
@@ -150,7 +151,7 @@ lemma homogC3_dehomogZ {d : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hP : P.IsHomoge
   by_cases hsum : e 0 + e 1 + e 2 = d
   · set e2 : Fin 2 →₀ ℕ := Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)
     have hcoeff : (dehomogZ P).coeff e2 = P.coeff e := by
-      rw [coeff_dehomogZ_of_homog hP (e 0) (e 1), ite_eq_left_iff.mpr (fun h ↦ absurd (by omega) h)]
+      rw [coeff_dehomogZ_of_homog hP (e 0) (e 1), if_pos (by omega)]
       congr 1; ext i; fin_cases i <;> simp [Fin.ext_iff] <;> omega
     by_cases hmem : e2 ∈ (dehomogZ P).support
     · rw [Finset.sum_eq_single e2]
@@ -237,7 +238,7 @@ lemma dehomogZ_totalDegree_eq_of_not_dvd_X2 {d : ℕ} {P : MvPolynomial (Fin 3) 
       simpa using hwt
     have he01 : e 0 + e 1 = d := by omega
     have hc : (dehomogZ P).coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)) ≠ 0 := by
-      rw [coeff_dehomogZ_of_homog hP (e 0) (e 1), ite_eq_left_iff.mpr (fun h ↦ absurd (by omega) h)]
+      rw [coeff_dehomogZ_of_homog hP (e 0) (e 1), if_pos (by omega)]
       have heq : Finsupp.single (0 : Fin 3) (e 0) + Finsupp.single 1 (e 1) +
           Finsupp.single 2 (d - (e 0 + e 1)) = e := by
         ext i; fin_cases i <;> simp <;> omega
@@ -257,7 +258,9 @@ lemma dehomogZ_totalDegree_eq_of_not_dvd_X2 {d : ℕ} {P : MvPolynomial (Fin 3) 
   refine Finset.sum_congr rfl fun e he ↦ ?_
   have h1 := hX2 e he
   rw [X, monomial_mul_monomial, one_mul]
-  congr 1; apply Finsupp.ext; intro i; fin_cases i <;> simp <;> omega
+  have hsub : e = Finsupp.single (2 : Fin 3) 1 + (e - Finsupp.single 2 1) := by
+    apply Finsupp.ext; intro i; fin_cases i <;> simp <;> omega
+  rw [← hsub]
 
 lemma dehomogZ_dvd_iff_of_homog {dF dG : ℕ} {F G : MvPolynomial (Fin 3) ℂ}
     (hF : F.IsHomogeneous dF) (hG : G.IsHomogeneous dG)
@@ -358,7 +361,7 @@ lemma dehomogZ_dvd_iff_of_homog {dF dG : ℕ} {F G : MvPolynomial (Fin 3) ℂ}
                   · ext i; fin_cases i <;> assumption
                 · rw [notMem_support_iff.mp hx2, mul_zero]
               · rw [notMem_support_iff.mp hx1, zero_mul]
-            · intro hnot; exact absurd (Finset.mem_antidiagonal.mpr rfl) hnot
+            · intro hnot; exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl) hnot
           have hne_c : (dehomogZ F * h).coeff (eF + eH) ≠ 0 := by
             rw [hcoeff_prod]
             exact mul_ne_zero (mem_support_iff.mp heF_mem) (mem_support_iff.mp heH_mem)
@@ -446,8 +449,7 @@ lemma dehomogZ_irreducible {d : ℕ} {F : MvPolynomial (Fin 3) ℂ}
           · simp
         have hL : U.coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)) = u.coeff e := by
           have := coeff_dehomogZ_of_homog hU_hom (e 0) (e 1)
-          rw [dehomogZ_homogC3, ite_eq_left_iff.mpr (fun h ↦ absurd (by omega) h),
-            show u.totalDegree - (e 0 + e 1) = 0 by omega,
+          rw [dehomogZ_homogC3, if_pos (by omega), show u.totalDegree - (e 0 + e 1) = 0 by omega,
             Finsupp.single_zero, add_zero] at this
           have he_fmt : Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single 1 (e 1) = e := by
             ext i; fin_cases i <;> simp
@@ -483,8 +485,7 @@ lemma dehomogZ_irreducible {d : ℕ} {F : MvPolynomial (Fin 3) ℂ}
         · simp
       have hL : V.coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)) = v.coeff e := by
         have := coeff_dehomogZ_of_homog hV_hom (e 0) (e 1)
-        rw [dehomogZ_homogC3, ite_eq_left_iff.mpr (fun h ↦ absurd (by omega) h),
-          show v.totalDegree - (e 0 + e 1) = 0 by omega,
+        rw [dehomogZ_homogC3, if_pos (by omega), show v.totalDegree - (e 0 + e 1) = 0 by omega,
           Finsupp.single_zero, add_zero] at this
         have he_fmt : Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single 1 (e 1) = e := by
           ext i; fin_cases i <;> simp
@@ -525,7 +526,7 @@ lemma swap02Mv3_pderiv (i : Fin 3) (P : MvPolynomial (Fin 3) ℂ) :
     · subst hij; simp [pderiv_X_self]
     · have hne : Equiv.swap (0 : Fin 3) 2 i ≠ Equiv.swap (0 : Fin 3) 2 j :=
         (Equiv.swap (0 : Fin 3) 2).injective.ne hij
-      simp [pderiv_X_of_ne hij, pderiv_X_of_ne hne]
+      rw [pderiv_X_of_ne hij, pderiv_X_of_ne hne]; simp
 
 lemma swap02Mv3_isHomogeneous {d : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hP : P.IsHomogeneous d) :
     (swap02Mv3 P).IsHomogeneous d := by
@@ -537,9 +538,9 @@ lemma swap02Mv3_isHomogeneous {d : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hP : P.I
     simpa using h
   simp only [swap02Mv3, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_monomial]
   refine isHomogeneous_monomial _ ?_
-  rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three]
-  simp only [Pi.one_apply, smul_eq_mul, mul_one,
-    Finsupp.mapDomain_equiv_apply (Equiv.swap (0 : Fin 3) 2), Equiv.swap_symm,
+  change (Finsupp.mapDomain (Equiv.swap (0 : Fin 3) 2) e).sum (fun _ n ↦ n) = d
+  rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three]
+  simp only [Finsupp.mapDomain_equiv_apply (Equiv.swap (0 : Fin 3) 2), Equiv.swap_symm,
     Equiv.swap_apply_left, Equiv.swap_apply_right,
     Equiv.swap_apply_of_ne_of_ne (show (1 : Fin 3) ≠ 0 by decide) (show (1 : Fin 3) ≠ 2 by decide)]
   omega
