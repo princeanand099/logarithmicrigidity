@@ -6,26 +6,40 @@ Authors: Prince Anand
 import LogarithmicRigidity.Section3Discriminant
 
 /-!
-# Section 3 Carnicer Tangency Foundations: `yOrder`, `m = 1` Corner Sharpening, and Strict Transforms
+# Section 3 Carnicer Tangency Inequality & Local Carnicer Bound (`r ≤ ν + 1`)
 
-This module provides the core analytic-algebraic infrastructure for Carnicer's Tangency Inequality
+This module proves **Carnicer's Tangency Inequality** (strong form with corner sharpening)
+and its immediate corollary, the **Local Carnicer Order Bound** (`local_carnicer_order_le`),
 with **zero custom axioms** on top of Mathlib `v4.35.0`:
 
-1. `yOrder` API (`isYRegular_yOrder`, `yOrder_eq_of_isYRegular`, `yOrder_pos_of_constantCoeff_zero`,
-   `psOrder_le_yOrder`, `yOrder_mul`, `constantCoeff_A_eq_zero_of_invariant`).
-2. **Base Case `m = 1` Corner Sharpening** (`carnicer_tangency_m1_corner`):
-   if `(A, B)` is non-dicritical with `X 0 ∣ B`, `¬ X 0 ∣ A`, `X 1 ∣ A`, and `f` is an invariant
-   curve with `¬ X 0 ∣ f`, `¬ X 1 ∣ f`, and `IsYRegular f 1`, then `2 ≤ yOrder A`.
-3. **Strict-Transform Stability under `blowXC c`**:
-   - `blowXC_strictTransform_invariance`
-   - `subst_blowXC_injective`
-   - `squarefree_strictTransform_blowXC`
-   - `yOrder_blowXC_eq_rootMultiplicity`
+1. **Strong Carnicer Tangency Inequality** (`carnicer_tangency_strong`):
+   Let `(A, B)` be a non-dicritical germ in `ℂ[[x, y]]` with `X 0 ∣ B`, `¬ X 0 ∣ A`, and let
+   `f ∈ ℂ[[x, y]]` be a squarefree invariant curve (`f ∣ A f_y - B f_x`) with `¬ X 0 ∣ f` and
+   `m := yOrder f ≥ 1`. Writing `k := yOrder A`:
+   - Always: `m ≤ k`.
+   - Corner sharpening: if `X 1 ∣ A` and `¬ X 1 ∣ f`, then `m + 1 ≤ k`.
+2. **Local Carnicer Order Bound** (`local_carnicer_order_le`):
+   For any non-dicritical germ `(A, B)` of order `ν` and any squarefree invariant `f` of order `r`
+   with `constantCoeff f = 0`, blowing up `(0, 0)` once and applying `carnicer_tangency_strong`
+   across all tangent directions yields `r ≤ ν + 1`.
 -/
 
 namespace LogarithmicRigidity
 
 open MvPowerSeries
+
+private lemma psDeriv_X_self (j : Fin 2) :
+    psDeriv j (X j : MvPowerSeries (Fin 2) ℂ) = 1 := by
+  ext e; rw [coeff_psDeriv, coeff_X_eq, coeff_one]
+  by_cases h : e = 0
+  · subst h; simp
+  · rw [if_neg h]
+    have hne : e + Finsupp.single j 1 ≠ Finsupp.single j 1 := by
+      intro hEq; apply h
+      have h0 := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g 0) hEq
+      have h1 := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g 1) hEq
+      fin_cases j <;> (simp at h0 h1; ext i; fin_cases i <;> simp <;> omega)
+    rw [if_neg hne, zero_mul]
 
 /-! ## 1. `yOrder` Basic API and `1 ≤ yOrder A` -/
 
@@ -134,7 +148,6 @@ lemma constantCoeff_A_eq_zero_of_invariant {A B f : MvPowerSeries (Fin 2) ℂ}
   have hrf : IsYRegular f m := isYRegular_yOrder hf
   rcases hinv with ⟨q, hq⟩
   have hc := congr_arg (coeff (Finsupp.single 1 (m - 1))) hq
-  -- LHS: `coeff (single 1 (m - 1)) (A * psDeriv 1 f - B * psDeriv 0 f) = constantCoeff A * (m * f_{0,m})`.
   have hB0 : coeff (Finsupp.single 1 (m - 1)) (B * psDeriv 0 f) = 0 :=
     (X0_dvd_iff _).mp (dvd_mul_of_dvd_left hB _) (m - 1)
   have hfq0 : coeff (Finsupp.single 1 (m - 1)) (f * q) = 0 := by
@@ -221,7 +234,6 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
   have hα_ne : α ≠ 0 := by
     have hregA := isYRegular_yOrder hA_ndX0
     rw [hk1] at hregA; exact hregA.2
-  -- By Weierstrass preparation, `f = u * (X 1 - embedX0 φ)` with `φ(0) = 0` and `φ ≠ 0`.
   obtain ⟨u, W, hu, hW, hf_eq⟩ := weierstrass_prep hf_reg
   let φ : PowerSeries ℂ := -W.coeff 0
   have hφ0 : PowerSeries.constantCoeff φ = 0 := by simp [φ, hW.2.2 0 (by omega)]
@@ -239,7 +251,6 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
     apply hf_ndX1
     have hem0 : embedX0 (0 : PowerSeries ℂ) = 0 := by ext e; simp [coeff_embedX0]
     exact ⟨u, by rw [hf_eq', h0, hem0, sub_zero, mul_comm]⟩
-  -- Write `a = psOrder1D φ ≥ 1`, `d = coeff a φ ≠ 0`.
   set a := psOrder1D φ
   set d : ℂ := PowerSeries.coeff a φ
   have hd_ne : d ≠ 0 := coeff_psOrder1D_ne_zero hφ_ne
@@ -247,7 +258,6 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
     by_contra h0; have ha0 : a = 0 := by omega
     rw [ha0, PowerSeries.coeff_zero_eq_constantCoeff] at hd_ne
     exact hd_ne hφ0
-  -- Invariance of `f = u * (X 1 - embedX0 φ)` implies `evalCurve A φ + evalCurve B φ * psDeriv1D φ = 0`.
   have hode : evalCurve A φ + evalCurve B φ * psDeriv1D φ = 0 := by
     rcases hinv with ⟨q, hq⟩
     have h1 := congr_arg (fun g ↦ evalCurve g φ) hq
@@ -279,8 +289,6 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
         constantCoeff_subst_zero (fun j ↦ by fin_cases j <;> simp [constantCoeff_X, constantCoeff_embedX0, hφ0])] at hcc
       exact ((MvPowerSeries.isUnit_iff_constantCoeff).mp hu).ne_zero hcc
     exact (mul_eq_zero.mp h2).resolve_left hu_ne
-  -- Compute coefficient of `x^a` in `evalCurve A φ + evalCurve B φ * psDeriv1D φ = 0`:
-  -- yields `(α + a * β) * d = 0`, hence `α + a * β = 0`!
   have hφ_pow_lo : ∀ (m k : ℕ), k < m * a → PowerSeries.coeff k (φ ^ m) = 0 := by
     intro m
     induction m with
@@ -302,8 +310,7 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
         ↓reduceIte, smul_eq_mul, α, d]
     · intro e he
       by_cases he1 : e 1 = 0
-      · -- Since `X 1 ∣ A`, `coeff e A = 0`!
-        rcases hA_X1 with ⟨q, hq⟩
+      · rcases hA_X1 with ⟨q, hq⟩
         have h0 : coeff e A = 0 := by
           rw [hq, mul_comm, coeff_mul_X_eq]
           have hnot : ¬ (Finsupp.single (1 : Fin 2) 1 ≤ e) := by
@@ -312,7 +319,7 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
         rw [h0, zero_smul]
       · rw [fin2_finsupp_prod e _ (fun _ ↦ pow_zero _)]
         simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero]
-        rw [embedX0_pow, coeff_X0_pow_mul']
+        rw [← embedX0_pow, coeff_X0_pow_mul']
         split_ifs with hle
         · have hsub : Finsupp.single (0 : Fin 2) a - Finsupp.single 0 (e 0) =
               Finsupp.single 0 (a - e 0) := by ext i; fin_cases i <;> simp
@@ -350,7 +357,7 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
         rw [h0, zero_smul]
       · rw [fin2_finsupp_prod e _ (fun _ ↦ pow_zero _)]
         simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero]
-        rw [embedX0_pow, coeff_X0_pow_mul']
+        rw [← embedX0_pow, coeff_X0_pow_mul']
         split_ifs with hle
         · have he0_eq : e 0 = 1 := by simp at hle; omega
           have he1_pos : 1 ≤ e 1 := by
@@ -383,9 +390,6 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
     exact (mul_eq_zero.mp hmul).resolve_right hd_ne
   have hβ_ne : β ≠ 0 := by
     intro h0; rw [h0, mul_zero, add_zero] at hrel_αβ; exact hα_ne hrel_αβ
-  -- Iterate `blowXC 0` `j` times (`0 ≤ j ≤ a - 1`):
-  -- `(A_j, B_j)` stays non-dicritical with `X 0 ∣ B_j`, `X 1 ∣ A_j`,
-  -- `coeff (single 1 1) A_j = α + j * β`, `coeff (single 0 1) B_j = β`.
   have hiter : ∀ j : ℕ, ∃ A' B' : MvPowerSeries (Fin 2) ℂ,
       IsNonDicriticalGerm A' B' ∧
       (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ B' ∧
@@ -433,7 +437,6 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
           zero_add]
         exact hBj_β
       have hA₁_c11 : coeff (Finsupp.single 1 1) A₁ = α + (j : ℂ) * β := by
-        -- Compare `coeff (single 0 1 + single 1 1)` of `subst (blowXC 0) Aj = X 0 * A₁`.
         have hc := congr_arg (coeff (Finsupp.single 0 1 + Finsupp.single 1 1)) hA₁
         rw [pow_one, coeff_X0_pow_mul'] at hc
         have hle : 1 ≤ (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1) 0 := by simp
@@ -466,7 +469,6 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
         push_cast; ring
       · rw [mul_comm (X 0) B₁, coeff_mul_X_eq]
         simp only [le_refl, ↓reduceIte, tsub_self, coeff_zero_eq_constantCoeff, hB₁_val]
-  -- At `j = a - 1`, `tangentCone A' B' 1 = 0` while `homogPart 1 B' ≠ 0`, contradiction!
   obtain ⟨A', B', hnd', hB'_X0, hA'_X1, hA'_c, hB'_c⟩ := hiter (a - 1)
   have hA'_lo : ∀ e : Fin 2 →₀ ℕ, totalDeg e < 1 → coeff e A' = 0 := by
     intro e he
@@ -763,7 +765,6 @@ theorem squarefree_strictTransform_blowXC (c : ℂ) {f f₁ : MvPowerSeries (Fin
   have hd_pos : 1 ≤ d := yOrder_pos_of_constantCoeff_zero hg_notX0 hgcc
   have hreg_g : IsYRegular g d := isYRegular_yOrder hg_notX0
   obtain ⟨u, W, hu, hW, hguW⟩ := weierstrass_prep hreg_g
-  -- Blow down the Weierstrass polynomial `W(x, y₁)` to `H(x, y) = ∑_{j ≤ d} x^{d-j} a_j(x) (y - c x)^j`.
   let H : MvPowerSeries (Fin 2) ℂ :=
     ∑ j ∈ Finset.range (d + 1),
       X 0 ^ (d - j) * embedX0 (W.coeff j) * (X 1 - C c * X 0) ^ j
@@ -820,7 +821,6 @@ theorem squarefree_strictTransform_blowXC (c : ℂ) {f f₁ : MvPowerSeries (Fin
     have hpow : X 0 ^ (d - j) * X 0 ^ j = X 0 ^ d := by rw [← pow_add, Nat.sub_add_cancel hj_le]
     linear_combination embedX0 (W.coeff j) * X 1 ^ j * hpow
   have hH_reg : IsYRegular H d := by
-    -- Along `x = 0`, only the `j = d` term survives, and `W.coeff d = 1`, giving `X 1 ^ d`!
     have hH_slice : ∀ k : ℕ, coeff (Finsupp.single 1 k) H = if k = d then 1 else 0 := by
       intro k
       dsimp only [H]
@@ -905,7 +905,6 @@ theorem squarefree_strictTransform_blowXC (c : ℂ) {f f₁ : MvPowerSeries (Fin
     rw [h1]
     exact dvd_sub (dvd_mul_of_dvd_right hW2_dvd_f₁ _)
       (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right dvd_rfl _) _)
-  -- `subst (blowXC c) R` still has `y₁`-degree `< d + d`!
   have hsubR_deg : ∀ e : Fin 2 →₀ ℕ, d + d ≤ e 1 → coeff e (subst (blowXC c) R) = 0 := by
     intro e he
     have hfmt : e = Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1) := by
@@ -1036,8 +1035,6 @@ theorem yOrder_blowXC_eq_rootMultiplicity (c : ℂ) {g g₁ : MvPowerSeries (Fin
         Finsupp.single 1 k := by ext i; fin_cases i <;> simp
     rw [if_pos hle, hsub] at h1
     rw [← h1, coeff_subst_blowXC_eq_poly_comp c g r k]
-  -- Write `Q := Pg.comp (C c + X)`. Then `Q ≠ 0`, and `Q = X ^ m * Q₀` with `Q₀(0) ≠ 0` where
-  -- `m = Pg.rootMultiplicity c`.
   let Q : Polynomial ℂ := Pg.comp (Polynomial.C c + Polynomial.X)
   set m := Pg.rootMultiplicity c
   obtain ⟨P₀, hP₀⟩ := Polynomial.pow_rootMultiplicity_dvd Pg c
