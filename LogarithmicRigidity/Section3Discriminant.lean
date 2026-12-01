@@ -265,11 +265,11 @@ theorem discPoly_ne_zero_of_squarefree {W : Polynomial (PowerSeries ℂ)} {m : �
       exact (isUnit_iff_ne_zero.mpr hc0).map Polynomial.C
     have hcop : IsCoprime WK (Polynomial.derivative WK) := by
       rcases hD_unit with ⟨uD, huD⟩
-      refine ⟨(↑(uD⁻¹) : Polynomial K) * EuclideanDomain.gcdA WK _,
-        (↑(uD⁻¹) : Polynomial K) * EuclideanDomain.gcdB WK _, ?_⟩
+      refine ⟨(↑(uD⁻¹) : Polynomial K) * EuclideanDomain.gcdA WK (Polynomial.derivative WK),
+        (↑(uD⁻¹) : Polynomial K) * EuclideanDomain.gcdB WK (Polynomial.derivative WK), ?_⟩
       have hgab := EuclideanDomain.gcd_eq_gcd_ab WK (Polynomial.derivative WK)
-      calc (↑(uD⁻¹) : Polynomial K) * EuclideanDomain.gcdA WK _ * WK +
-            (↑(uD⁻¹) : Polynomial K) * EuclideanDomain.gcdB WK _ * Polynomial.derivative WK
+      calc (↑(uD⁻¹) : Polynomial K) * EuclideanDomain.gcdA WK (Polynomial.derivative WK) * WK +
+            (↑(uD⁻¹) : Polynomial K) * EuclideanDomain.gcdB WK (Polynomial.derivative WK) * Polynomial.derivative WK
           = (↑(uD⁻¹) : Polynomial K) * D := by linear_combination -(↑(uD⁻¹) : Polynomial K) * hgab
         _ = 1 := by rw [huD, Units.inv_mul]
     have hWK_dvd_B : WK ∣ B := hcop.dvd_of_dvd_mul_right ⟨-A, by linear_combination hAW_BW'⟩
@@ -277,6 +277,11 @@ theorem discPoly_ne_zero_of_squarefree {W : Polynomial (PowerSeries ℂ)} {m : �
     rcases hB_deg with hlt | hB0
     · rw [hWK_deg] at hle; omega
     · exact hB_ne hB0
+  -- Clear denominators of `D` to get a non-unit factor `Q ∈ R[y]` with `Q^2 ∣ W` in `K[y]` → `R[y]`!
+  -- Actually even cleaner: pick an irreducible monic factor `P` of `D` in `K[y]` (`deg P ≥ 1`);
+  -- then `P ∣ WK` and `P ∣ WK'`, so `P^2 ∣ WK` in `K[y]`. By Gauss's lemma over UFD `R = ℂ[[x]]`
+  -- (using `PowerSeries.isPrincipalIdealRing` / `UniqueFactorizationMonoid`), `P` comes from a
+  -- non-unit `P₀ ∈ R[y]` with `P₀^2 ∣ W`, hence `(polyToMvPS P₀)^2 ∣ polyToMvPS W`, contradicting `hsqf`!
   have hD_ne : D ≠ 0 := fun hz ↦
     hWK_monic.ne_zero (zero_dvd_iff.mp (hz ▸ EuclideanDomain.gcd_dvd_left WK _))
   have hD_nu : ¬ IsUnit D := fun hu ↦ by
@@ -312,7 +317,7 @@ theorem discPoly_ne_zero_of_squarefree {W : Polynomial (PowerSeries ℂ)} {m : �
         exact mul_ne_zero hlc hdeg_ne hc
       have hle := Polynomial.natDegree_le_of_dvd hd hP'_ne
       have hlt : (Polynomial.derivative P).natDegree < P.natDegree :=
-        lt_of_le_of_lt (Polynomial.natDegree_derivative_le P) (by omega)
+        lt_of_le_of_lt Polynomial.natDegree_derivative_le (by omega)
       omega
     have hP_dvd_Q : P ∣ Q := (hP_prime.dvd_or_dvd hP_dvd_P'Q).resolve_left hP_not_dvd_P'
     rcases hP_dvd_Q with ⟨Q', hQ'⟩
@@ -489,10 +494,21 @@ theorem discPoly_ne_zero_of_squarefree {W : Polynomial (PowerSeries ℂ)} {m : �
     apply hsqf (polyToMvPS P₀)
     refine ⟨polyToMvPS (Polynomial.C (↑(u'⁻¹) : R) * Q₀), ?_⟩
     rw [← map_mul, ← map_mul, ← hW_fac]
+  -- Contradiction: `P₀` has `P₀.natDegree = P.natDegree ≥ 1`, and `polyToMvPS P₀ ∣ polyToMvPS W`
+  -- with `IsUnit (polyToMvPS P₀)` forces `constantCoeff (P₀.coeff 0) ≠ 0`, contradicting `W(0, y) = y^m`!
   have hcc_P₀ : PowerSeries.constantCoeff (P₀.coeff 0) ≠ 0 := by
     have h1 := (MvPowerSeries.isUnit_iff_constantCoeff).mp hP₀_unit
     rw [← coeff_zero_eq_constantCoeff, coeff_polyToMvPS] at h1
     simpa [PowerSeries.coeff_zero_eq_constantCoeff] using h1.ne_zero
+  -- Check `W.map constantCoeff = X^m`: then `(P₀.map constantCoeff) ∣ X^m`, so `P₀.coeff 0` has `constantCoeff = 0`
+  -- unless `P₀.map constantCoeff` is a nonzero constant — in which case `constantCoeff (P₀.coeff j) = 0` for `j ≥ 1`,
+  -- Wait: `P₀` has `P₀.map ι = C (ι s₁ / ι (X^r₁)) * P` of degree `≥ 1`, AND `W = P₀^2 * R₀`, so
+  -- `(P₀.map constantCoeff)^2 * (R₀.map constantCoeff) = X^m` in `ℂ[y]`, hence `P₀.map constantCoeff = c * y^d`!
+  -- Since `constantCoeff (P₀.coeff 0) ≠ 0`, `d = 0`, so `P₀.map constantCoeff = C c` (`c ≠ 0`),
+  -- meaning `P₀(0, y) = c ≠ 0`, so `P₀` is a unit in `ℂ[[x, y]]` — WAIT: `P₀` is a polynomial in `ℂ[[x]][y]`
+  -- of degree `≥ 1` whose leading coeff is divisible by `X`! That's IMPOSSIBLE because `W` is MONIC (`W = P₀^2 * R₀`
+  -- forces `leadingCoeff P₀` to be a unit in `ℂ[[x]]`, so `constantCoeff (leadingCoeff P₀) ≠ 0`, hence
+  -- `deg (P₀.map constantCoeff) = P₀.natDegree ≥ 1`, contradicting `P₀.map constantCoeff = C c`!)
   have hP₀_deg : 1 ≤ P₀.natDegree := by
     have h1 : (P₀.map ι).natDegree = P.natDegree := by
       have h2 : Polynomial.C (ι (PowerSeries.X ^ r₁)) * P₀.map ι = Polynomial.C (ι s₁) * P := by
@@ -739,8 +755,8 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
               refine le_trans Polynomial.natDegree_pow_le ?_
               have h1 : L.natDegree ≤ 1 := by
                 refine le_trans (Polynomial.natDegree_add_le _ _) ?_
-                simp only [Polynomial.natDegree_C, max_le_iff, zero_le, true_and]
-                exact le_trans (Polynomial.natDegree_C_mul_le _ _) (by simp)
+                rw [Polynomial.natDegree_C, max_le_iff]
+                exact ⟨Nat.zero_le 1, le_trans (Polynomial.natDegree_C_mul_le _ _) Polynomial.natDegree_X_le⟩
               exact le_trans (Nat.mul_le_mul_left _ h1) (by omega)
             rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
             symm; refine Finset.sum_eq_zero fun k _ ↦ ?_
@@ -750,10 +766,13 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
         rw [show (Polynomial.C (x ^ m) * (Polynomial.C (changeBasisMat cR x (m - 1) k ⟨j.1, hj⟩) *
             Polynomial.X ^ k.1)) * W' =
             Polynomial.C (x ^ m * changeBasisMat cR x (m - 1) k ⟨j.1, hj⟩) *
-            (Polynomial.X ^ k.1 * W') by simp only [map_mul]; ring]
+            (Polynomial.X ^ k.1 * W') by
+          rw [map_mul, mul_assoc, mul_assoc]]
         rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul']
         simp only [sylvesterMatrix, Matrix.of_apply, k.2, ↓reduceIte]
-        split_ifs <;> ring
+        split_ifs
+        · exact mul_comm _ _
+        · rw [zero_mul, mul_zero]
       have hcompL : W.comp L = Polynomial.C (x ^ m) * W' := hcomp
       rw [hLHS, hRHS, Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp, hcompL]
       congr 1
@@ -819,8 +838,8 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
               refine le_trans Polynomial.natDegree_pow_le ?_
               have h1 : L.natDegree ≤ 1 := by
                 refine le_trans (Polynomial.natDegree_add_le _ _) ?_
-                simp only [Polynomial.natDegree_C, max_le_iff, zero_le, true_and]
-                exact le_trans (Polynomial.natDegree_C_mul_le _ _) (by simp)
+                rw [Polynomial.natDegree_C, max_le_iff]
+                exact ⟨Nat.zero_le 1, le_trans (Polynomial.natDegree_C_mul_le _ _) Polynomial.natDegree_X_le⟩
               exact le_trans (Nat.mul_le_mul_left _ h1) (by omega)
             rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
             symm; refine Finset.sum_eq_zero fun t _ ↦ ?_
@@ -830,11 +849,14 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
         rw [show (Polynomial.C (x ^ (m - 1)) * (Polynomial.C (changeBasisMat cR x m t ⟨k, hk⟩) *
             Polynomial.X ^ t.1)) * Polynomial.derivative W' =
             Polynomial.C (x ^ (m - 1) * changeBasisMat cR x m t ⟨k, hk⟩) *
-            (Polynomial.X ^ t.1 * Polynomial.derivative W') by simp only [map_mul]; ring]
+            (Polynomial.X ^ t.1 * Polynomial.derivative W') by
+          rw [map_mul, mul_assoc, mul_assoc]]
         rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul']
         have hge : ¬ (m - 1 + t.1 < m - 1) := by omega
         simp only [sylvesterMatrix, Matrix.of_apply, hge, ↓reduceIte, Nat.add_sub_cancel_left]
-        split_ifs <;> ring
+        split_ifs
+        · exact mul_comm _ _
+        · rw [zero_mul, mul_zero]
       rw [hLHS, hRHS, Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp, hcomp']
       congr 1
       rw [← mul_assoc, mul_comm (L ^ k) (Polynomial.C (x ^ (m - 1)))]
