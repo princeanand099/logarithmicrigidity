@@ -90,7 +90,9 @@ lemma sliceX_mul (f g : MvPowerSeries (Fin 2) ℂ) (i : ℕ) :
       Finset.HasAntidiagonal.mem_antidiagonal]
     have h0 := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 0) hx
     have h1 := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 1) hx
-    simp only [Finsupp.add_apply] at h0 h1; exact ⟨h0, h1⟩
+    simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
+      zero_ne_one, one_ne_zero, add_zero, zero_add] at h0 h1
+    exact ⟨h0, h1⟩
   · intro x _ y _ hxy
     have h1 := (Sigma.mk.inj hxy).1
     have h2 := eq_of_heq (Sigma.mk.inj hxy).2
@@ -109,7 +111,7 @@ lemma sliceX_mul (f g : MvPowerSeries (Fin 2) ℂ) (i : ℕ) :
     · rw [Finset.HasAntidiagonal.mem_antidiagonal]
       ext s; fin_cases s <;> simp [hab.1, hab.2]
     · simp
-  · intro x _; simp only [← fin2_finsupp_eq]
+  · intro x _; simp only [coeff_sliceX, ← fin2_finsupp_eq]
 
 lemma sliceX_X1_pow (d i : ℕ) :
     sliceX ((X 1 : MvPowerSeries (Fin 2) ℂ) ^ d) i =
@@ -216,7 +218,7 @@ noncomputable def weierstrassQSlices (g h : MvPowerSeries (Fin 2) ℂ) (d : ℕ)
     (u₀Inv : PowerSeries ℂ) (i : ℕ) : PowerSeries ℂ :=
   let rhs := sliceX h i -
     ∑ k ∈ Finset.range i,
-      (if _ : k < i then weierstrassQSlices g h d u₀Inv k else 0) * sliceX g (i - k)
+      (if hk : k < i then weierstrassQSlices g h d u₀Inv k else 0) * sliceX g (i - k)
   psTail d rhs * u₀Inv
 termination_by i
 
@@ -227,10 +229,9 @@ lemma weierstrassQSlices_eq (g h : MvPowerSeries (Fin 2) ℂ) (d : ℕ)
         weierstrassQSlices g h d u₀Inv k * sliceX g (i - k)) * u₀Inv := by
   conv_lhs => rw [weierstrassQSlices]
   have hsum : ∑ k ∈ Finset.range i,
-      (if _ : k < i then weierstrassQSlices g h d u₀Inv k else 0) * sliceX g (i - k) =
+      (if hk : k < i then weierstrassQSlices g h d u₀Inv k else 0) * sliceX g (i - k) =
       ∑ k ∈ Finset.range i, weierstrassQSlices g h d u₀Inv k * sliceX g (i - k) :=
     Finset.sum_congr rfl fun k hk ↦ by rw [Finset.mem_range] at hk; simp only [hk, ↓reduceDIte]
-  dsimp only
   rw [hsum]
 
 /-- **Formal Weierstrass Division Theorem** in `ℂ[[x, y]]`: if `g` is `y`-regular of order `d`,
@@ -387,7 +388,7 @@ noncomputable def polyToMvPS : Polynomial (PowerSeries ℂ) →ₐ[ℂ] MvPowerS
   map_mul' P Q := by
     classical
     ext e
-    change PowerSeries.coeff (e 0) ((P * Q).coeff (e 1)) = coeff e (polyToMvPS P * polyToMvPS Q)
+    show PowerSeries.coeff (e 0) ((P * Q).coeff (e 1)) = _
     rw [coeff_mul, Polynomial.coeff_mul, map_sum]
     simp_rw [PowerSeries.coeff_mul]
     have hsig :
@@ -410,7 +411,7 @@ noncomputable def polyToMvPS : Polynomial (PowerSeries ℂ) →ₐ[ℂ] MvPowerS
         Finset.HasAntidiagonal.mem_antidiagonal]
       have h0 := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 0) hx
       have h1 := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 1) hx
-      simp only [Finsupp.add_apply] at h0 h1; exact ⟨h1, h0⟩
+      simp at h0 h1; exact ⟨h1, h0⟩
     · intro x _ y _ hxy
       have h1 := (Sigma.mk.inj hxy).1
       have h2 := eq_of_heq (Sigma.mk.inj hxy).2
@@ -506,7 +507,7 @@ lemma exists_poly_of_yDeg_lt {r : MvPowerSeries (Fin 2) ℂ} {d : ℕ}
   · ext e
     rw [coeff_polyToMvPS, hR_coeff]
     by_cases h1 : e 1 < d
-    · simp only [h1, ↓reduceIte, coeff_sliceX, ← fin2_finsupp_eq e]
+    · simp only [h1, ↓reduceIte, PowerSeries.coeff_mk, ← fin2_finsupp_eq e]
     · simp only [h1, ↓reduceIte, map_zero]
       exact (hr e (by omega)).symm
 
@@ -567,7 +568,7 @@ theorem weierstrass_preparation {g : MvPowerSeries (Fin 2) ℂ} {d : ℕ}
     · subst hj; simpa using hcj.symm
     · simp only [hj, ↓reduceIte]
       have hne : j + d ≠ d := by omega
-      rw [ite_eq_right_iff.mpr (fun h ↦ hne h)] at hcj
+      rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hne)] at hcj
       exact hcj.symm
   have hq_unit : IsUnit q := by
     rw [MvPowerSeries.isUnit_iff_constantCoeff]
@@ -595,7 +596,7 @@ theorem weierstrass_preparation {g : MvPowerSeries (Fin 2) ℂ} {d : ℕ}
     rw [hW_coeff, ite_eq_right_iff.mpr (fun h ↦ by omega), zero_sub, map_neg, neg_eq_zero]
     have h1 := congr_arg (PowerSeries.coeff j) hr0
     rw [coeff_sliceX, ← hR_eq, coeff_polyToMvPS] at h1
-    rw [map_zero] at h1
+    rw [PowerSeries.coeff_zero] at h1
     simpa [PowerSeries.coeff_zero_eq_constantCoeff] using h1
   refine ⟨uq⁻¹, W, ⟨hW_monic, hW_deg, hW_low⟩, ?_⟩
   have hWg : polyToMvPS W = q * g := by
@@ -641,8 +642,7 @@ theorem prime_polyToMvPS_of_isWeierstrassPoly {W : Polynomial (PowerSeries ℂ)}
       · simp [hRem0]
       · have hlt : Rem.natDegree < W.natDegree := by
           have h1 := Polynomial.degree_modByMonic_lt (Ra * Rb) hW.1
-          rw [Polynomial.degree_eq_natDegree hRem0,
-            Polynomial.degree_eq_natDegree hW.1.ne_zero] at h1
+          rw [Polynomial.degree_eq_natDegree hRem0, Polynomial.degree_eq_natDegree hW.1.ne_zero] at h1
           exact_mod_cast h1
         rw [hW.2.1] at hlt
         rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), map_zero]
@@ -775,8 +775,7 @@ private lemma exists_weierstrass_prime_dvd {W : Polynomial (PowerSeries ℂ)} {d
     · simp only [show j ≠ d by omega, ↓reduceIte]
       exact hW.2.2 j hj
     · by_cases hjd : j = d
-      · subst hjd; simp only [↓reduceIte]
-        rw [← hW.2.1, ← Polynomial.leadingCoeff, hW.1.leadingCoeff, map_one]
+      · subst hjd; simp only [↓reduceIte]; rw [← hW.2.1, ← Polynomial.leadingCoeff, hW.1.leadingCoeff, map_one]
       · simp only [hjd, ↓reduceIte]
         have hWdeg := hW.2.1; rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), map_zero]
   have hPQ0 : φ P * φ Q = Polynomial.X ^ d := by
@@ -954,7 +953,7 @@ theorem exists_prime_dvd_of_nonunit (f : MvPowerSeries (Fin 2) ℂ)
       · have hne : (Finsupp.single (1 : Fin 2) j) ≠ Finsupp.single 1 (e 0 + e 1) := by
           intro h; apply h1
           have := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 1) h; simpa using this
-        simp only [h1, hne, hne.symm, ↓reduceIte, mul_zero]
+        rw [if_neg h1, if_neg hne, mul_zero]
     · intro r _ hr
       rw [mul_assoc, coeff_C_mul, mul_assoc (X 0 ^ r), ← pow_add, coeff_X0_pow_mul_X1_pow]
       have hne : Finsupp.single (1 : Fin 2) j ≠
@@ -962,7 +961,7 @@ theorem exists_prime_dvd_of_nonunit (f : MvPowerSeries (Fin 2) ℂ)
         intro h; apply hr
         have := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 0) h
         simpa using this.symm
-      simp only [hne, hne.symm, ↓reduceIte, mul_zero]
+      rw [if_neg hne, mul_zero]
     · intro h0; simp at h0
   have hg_reg : IsYRegular g d := by
     refine ⟨?_, ?_⟩
