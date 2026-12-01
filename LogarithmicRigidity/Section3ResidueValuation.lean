@@ -1477,7 +1477,7 @@ private lemma chart1_blowup_step {K : Type*} [Field K] [Algebra ℂ K]
             MvPolynomial.aeval ![x, y] (eDivPoly eX0 eX1 * MvPolynomial.pderiv 1 f) := by
       rw [pderiv0_polyBlowXC, map_add (MvPolynomial.aeval ![x, y₁]), hev_comp,
         map_mul (MvPolynomial.aeval ![x, y₁]), map_add (MvPolynomial.aeval ![x, y₁]),
-        MvPolynomial.aeval_C, MvPolynomial.aeval_X, Matrix.cons_val_one, hev_comp]
+        MvPolynomial.aeval_C, MvPolynomial.aeval_X, Matrix.cons_val_one, Matrix.cons_val_zero, hev_comp]
       simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, hfev, zero_mul, add_zero]
     have hR : MvPolynomial.aeval ![x, y₁]
         (MvPolynomial.pderiv 0 (MvPolynomial.X 0 ^ (eDivDeg eX0 eX1 + r) * uE *

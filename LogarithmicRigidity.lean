@@ -43,3 +43,4 @@ import LogarithmicRigidity.Section3Discriminant
 import LogarithmicRigidity.Section3CarnicerTangency
 import LogarithmicRigidity.Section3CarnicerMain
 import LogarithmicRigidity.Section3ResidueValuation
+import LogarithmicRigidity.Section6SingularSyzygy
