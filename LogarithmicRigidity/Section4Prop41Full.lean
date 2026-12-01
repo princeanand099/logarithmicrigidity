@@ -449,7 +449,7 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
             MvPolynomial.eval ![p.1, p.2] (fR i₀) *
               (F_s * ∑ j ∈ s, μ j * MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 (fR j)) /
                 MvPolynomial.eval ![p.1, p.2] (fR j)))
-        field_simp [hμ0, hFs_ne]; ring
+        field_simp [hμ0, hFs_ne]
       have huy_eq : uy p = P_prod p / (μ i₀ * F_s) *
           (∑ j : Fin k, μ j * (∏ l ∈ Finset.univ.erase j, MvPolynomial.eval ![p.1, p.2] (fR l)) *
             MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 (fR j))) := by
@@ -495,7 +495,7 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
             MvPolynomial.eval ![p.1, p.2] (fR i₀) *
               (F_s * ∑ j ∈ s, μ j * MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 (fR j)) /
                 MvPolynomial.eval ![p.1, p.2] (fR j)))
-        field_simp [hμ0, hFs_ne]; ring
+        field_simp [hμ0, hFs_ne]
       dsimp [PlanarPolyVF.evalAt]
       rw [hux_eq, huy_eq]
       have hP_val : MvPolynomial.eval ![p.1, p.2] X.P =
@@ -680,12 +680,18 @@ theorem prop_4_1_real_affine_degree_bound {m m' k : ℕ}
   -- `conjPoly3 (F_i i₀)` is prime, hence divides some `F_i j₀`.
   have hconj_irred : Irreducible (conjPoly3 (F_i i₀)) := by
     let e : MvPolynomial (Fin 3) ℂ ≃+* MvPolynomial (Fin 3) ℂ :=
-      RingEquiv.ofHomInv conjPoly3 conjPoly3
-        (RingHom.ext conjPoly3_involutive) (RingHom.ext conjPoly3_involutive)
+      { toFun := conjPoly3
+        invFun := conjPoly3
+        left_inv := conjPoly3_involutive
+        right_inv := conjPoly3_involutive
+        map_mul' := map_mul conjPoly3
+        map_add' := map_add conjPoly3 }
     exact (MulEquiv.irreducible_iff e.toMulEquiv).mpr (h_irred i₀)
-  obtain ⟨j₀, _, hj₀_dvd⟩ := hconj_irred.prime.dvd_finset_prod_iff.mp hconj_dvd
-  have hassoc : Associated (conjPoly3 (F_i i₀)) (F_i j₀) :=
-    (hconj_irred.dvd_iff_associated (h_irred j₀)).mp hj₀_dvd
+  obtain ⟨j₀, _, hj₀_dvd⟩ := (hconj_irred.prime.dvd_finsetProd_iff F_i).mp hconj_dvd
+  have hassoc : Associated (conjPoly3 (F_i i₀)) (F_i j₀) := by
+    rcases hj₀_dvd with ⟨u, hu⟩
+    have hu' : IsUnit u := ((h_irred j₀).isUnit_or_isUnit hu).resolve_left hconj_irred.not_isUnit
+    exact ⟨hu'.unit, hu.symm⟩
   have hne_ij : i₀ ≠ j₀ := by
     intro hEq
     subst hEq
