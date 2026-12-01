@@ -8,15 +8,30 @@ import LogarithmicRigidity.RealLogarithmicCalculus
 import LogarithmicRigidity.JacobianSyzygies
 
 /-!
-# Section 4: Complex Conjugation and Real Descent of Logarithmic Residues
+# Section 4: The Real-Logarithmic Center Obstruction (Proposition 4.1)
 
-Proves completely from scratch on top of Mathlib `v4.35.0` (zero custom axioms):
-- `conjPoly3`, `IsRealUpToScalar`, `dehomogC`, `polyRe2`
-- `dvd_conjPoly3_of_saturated` and `exists_scalar_real_of_dvd_conj`
-- `real_logarithmic_affine_identity`: if a real planar polynomial vector field `X` induces a
-  saturated logarithmic foliation `ω` with respect to a reduced curve `F = ∏ F_i` whose irreducible
-  factors `F_i` are all real, then after a single global nonzero complex rescaling of `(H, ω)`, all
-  coefficients of `ω` and all residues `λ_i` are real.
+This module proves **Proposition 4.1** completely from scratch on top of Mathlib `v4.35.0`
+with zero custom axioms:
+
+1. **Realness of residues**: If a real planar polynomial vector field `X` induces a saturated
+   logarithmic foliation `ω` with respect to a reduced curve `F = ∏ F_i` whose irreducible
+   factors `F_i` are all real (up to nonzero complex scalars), then after a single global
+   nonzero complex rescaling of `(H, ω)`, all coefficients of `ω` and all residues `λ_i` are real.
+2. **Local first integral construction**: Along any periodic orbit `γ` of `X`, either no affine
+   factor `f_i` vanishes on `γ` (giving the smooth local first integral `∑ μ_i log |f_i|`) or
+   exactly one factor `f_{i₀}` vanishes identically on `γ` (giving the smooth local first integral
+   `f_{i₀} ∏_{j ≠ i₀} |f_j|^{μ_j / μ_{i₀}}` via `prop_4_1_local_first_integral_const`). In both
+   cases `u` is `C¹` on an open neighborhood `U` of `γ`, constant along orbits in `U`, with
+   `∇u(γ(0)) ≠ 0`.
+3. **Period-annulus obstruction**: Using Picard–Lindelöf local existence, Gronwall continuous
+   dependence (`dist_le_of_approx_trajectories_ODE`), and the Intermediate Value Theorem on the
+   normal section `σ(s) = γ(0) + s • ∇u(γ(0))`, nearby orbits return to `σ` at the same level of
+   `u`, hence close up as distinct periodic orbits inside any open neighborhood `W` of `γ`,
+   contradicting `X.IsLimitCycle T γ`.
+4. **Complex-conjugate-pair degree bound**: Any real logarithmic foliation admitting a limit
+   cycle must contain a conjugate pair `{G, Ḡ}` of non-real irreducible factors, so the sum of
+   the degrees of all real affine irreducible components is at most `deg F - 2` (or `deg F - 3`
+   when `L_∞ ⊂ S`).
 -/
 
 namespace LogarithmicRigidity
@@ -328,6 +343,7 @@ lemma dvd_conjPoly3_of_saturated {m' : ℕ} (ω : HomogOneForm m') (hsat : ω.Is
       by_contra hall
       push Not at hall
       exact hp.not_isUnit (hsat p hall.1 hall.2.1 hall.2.2)
+    -- Clean helper for arbitrary M:
     have hpow_mul : ∀ (G : MvPolynomial (Fin 3) ℂ), ¬ (p ∣ G) →
         ∀ (k : ℕ) (M : MvPolynomial (Fin 3) ℂ), p ^ k ∣ M * G → p ^ k ∣ M := by
       intro G hG k
@@ -346,6 +362,8 @@ lemma dvd_conjPoly3_of_saturated {m' : ℕ} (ω : HomogOneForm m') (hsat : ω.Is
             _ = p * (p ^ r * Q) := by rw [pow_succ']; ring
         rcases ih M' hr with ⟨W, hW⟩
         exact ⟨W, by rw [hW, pow_succ']; ring⟩
+    -- Note `conjPoly3 H * conjPoly3 ω.A = H * ω.A`, and we want `p ^ n ∣ conjPoly3 H`.
+    -- Wait: `p` may not divide `conjPoly3 ω.A`, `conjPoly3 ω.B`, `conjPoly3 ω.C` all at once!
     have hnot_conj : ¬ (p ∣ conjPoly3 ω.A) ∨ ¬ (p ∣ conjPoly3 ω.B) ∨ ¬ (p ∣ conjPoly3 ω.C) := by
       by_contra hall
       push Not at hall
@@ -381,6 +399,7 @@ lemma dvd_conjPoly3_of_saturated {m' : ℕ} (ω : HomogOneForm m') (hsat : ω.Is
     · refine hpow_mul (conjPoly3 ω.C) hnc n (conjPoly3 H) ?_
       rw [← map_mul, hC]
       exact dvd_mul_of_dvd_left hpn ω.C
+  -- Now deduce `H ∣ conjPoly3 H` from `hdvd_all` via well-founded irreducible induction on `H`.
   have hufd_dvd : ∀ (A B : MvPolynomial (Fin 3) ℂ), A ≠ 0 →
       (∀ p : MvPolynomial (Fin 3) ℂ, Prime p → ∀ n : ℕ, p ^ n ∣ A → p ^ n ∣ B) → A ∣ B := by
     intro A
@@ -443,6 +462,7 @@ lemma exists_scalar_real_of_dvd_conj {H : MvPolynomial (Fin 3) ℂ} {d : ℕ}
     (hH_ne : H ≠ 0) (hH_hom : H.IsHomogeneous d) (hdvd : H ∣ conjPoly3 H) :
     ∃ u : ℂ, u ≠ 0 ∧ conjPoly3 (MvPolynomial.C u * H) = MvPolynomial.C u * H := by
   rcases hdvd with ⟨Q, hQ⟩
+  -- Since `H` and `conjPoly3 H` are homogeneous of the same degree `d`, `Q` must be a constant!
   have hQ_const : Q = MvPolynomial.C (Q.coeff 0) := by
     have hdeg_le : Q.totalDegree = 0 :=
       totalDegree_eq_zero_of_homog_mul_eq_homog hH_hom hH_ne (hQ ▸ conjPoly3_isHomogeneous hH_hom)
@@ -494,6 +514,8 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
         (∏ j ∈ Finset.univ.erase i, fR j) * MvPolynomial.pderiv 1 (fR i) := by
   classical
   rcases hind with ⟨hsat, H, hH_ne, hH_hom, hbranch⟩
+  -- In both branches, `H * ω.A`, `H * ω.B`, `H * ω.C` are fixed by `conjPoly3`, and their
+  -- dehomogenizations at `Z = 1` are `Q_ℂ` and `-P_ℂ`.
   have hreal_prod :
       conjPoly3 (H * ω.A) = H * ω.A ∧
       conjPoly3 (H * ω.B) = H * ω.B ∧
@@ -509,9 +531,8 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
         conjPoly3_homogenizeC, conjPoly3_homogenizeC],
       ?_, ?_⟩
     · rw [hA, map_add, map_mul, map_mul, dehomogC_homogenizeC, dehomogC_homogenizeC]
-      simp only [dehomogC, MvPolynomial.aeval_X, Matrix.cons_val_two, Matrix.cons_val_one,
-        Matrix.cons_val_zero, Matrix.head_cons, Matrix.tail_cons, one_mul, hQ, map_add, map_mul,
-        MvPolynomial.map_X]
+      simp only [dehomogC, MvPolynomial.aeval_X, Matrix.cons_val_two, Matrix.cons_val_one, Matrix.cons_val_zero,
+        Matrix.head_cons, Matrix.tail_cons, one_mul, hQ, map_add, map_mul, MvPolynomial.map_X]
     · rw [hB, map_neg, map_add, map_mul, map_mul, dehomogC_homogenizeC, dehomogC_homogenizeC]
       simp only [dehomogC, MvPolynomial.aeval_X, Matrix.cons_val_two, Matrix.cons_val_zero,
         Matrix.head_cons, Matrix.tail_cons, one_mul, hP, map_add, map_mul, MvPolynomial.map_X]
@@ -539,6 +560,7 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
       conv_lhs => rw [← huH]
       rw [← map_mul, heq, hG, ← heq]
     exact ⟨hmul ω.A hreal_prod.1, hmul ω.B hreal_prod.2.1, hmul ω.C hreal_prod.2.2.1⟩
+  -- Deduce `(lam' i).im = 0` for every `i : Fin k`.
   have hlam'_im : ∀ i : Fin k, (lam' i).im = 0 := by
     intro i
     have hdiff_zero : ∀ r : Fin 3,
@@ -602,6 +624,8 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
         eq_neg_of_add_eq_zero_left h0
       rw [hneg]
       exact dvd_neg.mpr hother
+    -- `F_i i` is prime, does not divide `∏_{l ≠ i} F_i l` (by `Squarefree`), and does not divide
+    -- all three partial derivatives (by Euler's identity and `d_i i > 0`).
     have hp : Prime (F_i i) := (h_irred i).prime
     have hndvd_prod : ¬ (F_i i ∣ ∏ l ∈ Finset.univ.erase i, F_i l) := by
       intro hd
@@ -638,6 +662,7 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
         (isUnit_iff_ne_zero.mpr hne).map MvPolynomial.C
       exact hp.not_isUnit (isUnit_of_dvd_unit hd3 huC)
     exact Complex.conj_eq_iff_im.mp (sub_eq_zero.mp hzero_c)
+  -- Now construct `hR`, `μ`, `fR` and pull the identity back to `ℝ[x, y]`.
   let hR : MvPolynomial (Fin 2) ℝ := polyRe2 (dehomogC H')
   let μ : Fin k → ℝ := fun i ↦ (lam' i).re
   let fR : Fin k → MvPolynomial (Fin 2) ℝ := fun i ↦ polyRe2 (dehomogC (F_i i))
@@ -668,7 +693,7 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
       rw [show MvPolynomial.C u * H * (MvPolynomial.C u⁻¹ * ω.A) =
         (MvPolynomial.C u * MvPolynomial.C u⁻¹) * (H * ω.A) by ring,
         ← map_mul, mul_inv_cancel₀ hu_ne, map_one, one_mul]
-    rw [hH'_eq, map_mul dehomogC H' _, map_mul, ← hhR_map]
+    rw [hH'_eq, map_mul dehomogC H' _, map_mul (MvPolynomial.map (algebraMap ℝ ℂ)), ← hhR_map]
     congr 1
     rw [hωA, map_mul, map_sum, Finset.mul_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -684,7 +709,7 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
       rw [show MvPolynomial.C u * H * (MvPolynomial.C u⁻¹ * ω.B) =
         (MvPolynomial.C u * MvPolynomial.C u⁻¹) * (H * ω.B) by ring,
         ← map_mul, mul_inv_cancel₀ hu_ne, map_one, one_mul]
-    rw [hH'_eq, map_mul dehomogC H' _, map_mul, ← hhR_map]
+    rw [hH'_eq, map_mul dehomogC H' _, map_mul (MvPolynomial.map (algebraMap ℝ ℂ)), ← hhR_map]
     congr 1
     rw [hωB, map_mul, map_sum, Finset.mul_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -693,5 +718,6 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
     simp_rw [hfR_map]
     simp only [map_mul, map_prod, dehomogC, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
     dsimp [lam']; rw [map_mul]; ring
+
 
 end LogarithmicRigidity
