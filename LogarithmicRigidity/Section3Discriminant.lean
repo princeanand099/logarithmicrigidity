@@ -885,9 +885,7 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
       have hterm : ∀ t : Fin (m - 1), M_in (e (Sum.inl t)) (e (Sum.inl t)) = x ^ (m + t.1) := by
         intro t
         have he1 : (e (Sum.inl t)).1 = t.1 := by simp [e]
-        have hlt : (e (Sum.inl t)).1 < m - 1 := by rw [he1]; exact t.2
-        simp only [M_in, Matrix.of_apply, hlt, ↓reduceDIte, changeBasisMat, le_refl, ↓reduceIte,
-          he1, pow_add]
+        simp [M_in, changeBasisMat, he1, t.2, pow_add]
       simp_rw [hterm]
       rw [Finset.prod_pow_eq_pow_sum]
       congr 1
@@ -899,14 +897,13 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
       have hterm : ∀ t : Fin m, M_in (e (Sum.inr t)) (e (Sum.inr t)) = x ^ ((m - 1) + t.1) := by
         intro t
         have he2 : (e (Sum.inr t)).1 = m - 1 + t.1 := by simp [e]
-        have hge : ¬ ((e (Sum.inr t)).1 < m - 1) := by rw [he2]; omega
-        simp only [M_in, Matrix.of_apply, hge, ↓reduceDIte, changeBasisMat, le_refl, ↓reduceIte,
-          he2, Nat.add_sub_cancel_left, pow_add]
+        have hge' : ¬ (m - 1 + t.1 < m - 1) := by omega
+        simp [M_in, changeBasisMat, he2, hge', pow_add]
       simp_rw [hterm]
       rw [Finset.prod_pow_eq_pow_sum]
       congr 1
       rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_fin, smul_eq_mul, mul_comm m (m - 1),
-        Fin.sum_univ_eq_sum_range (fun k ↦ k) m, Finset.sum_range_id]
+        Fin.sum_univ_eq_sum_range (fun k ↦ k) m, Finset.sum_range_id, mul_comm m (m - 1)]
     rw [h1, h2, ← pow_add]
     congr 1
     -- Exact arithmetic identity:
