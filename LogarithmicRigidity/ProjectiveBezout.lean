@@ -303,8 +303,8 @@ lemma homogX0_isHomogeneous {k : ℕ} {f : MvPolynomial (Fin 2) ℂ} (hf : f.tot
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at h
     omega
   refine MvPolynomial.isHomogeneous_monomial _ ?_
-  rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three]
-  simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte, Pi.one_apply, smul_eq_mul, mul_one]
+  rw [Finsupp.degree_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three]
+  simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte]
   omega
 
 lemma evalX0One_homogX0 {k : ℕ} {f : MvPolynomial (Fin 2) ℂ} :
@@ -609,8 +609,8 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
           simp only [P', Polynomial.finsetSum_coeff]
           by_cases hk : k ∈ Finset.range (P.natDegree + 1)
           · rw [Finset.sum_eq_single k]
-            · simp only [hk, ↓reduceDIte, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
-                ↓reduceIte, mul_one, map_mul]
+            · simp only [hk, ↓reduceDIte, ← Polynomial.C_mul, Polynomial.coeff_C_mul,
+                Polynomial.coeff_X_pow, ↓reduceIte, mul_one, map_mul]
               have hD_split : D = den k hk * ∏ j ∈ (Finset.range (P.natDegree + 1)).erase k,
                   if hj : j ∈ Finset.range (P.natDegree + 1) then den j hj else 1 := by
                 dsimp only [D]
@@ -620,8 +620,8 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
               linear_combination (ι (∏ j ∈ (Finset.range (P.natDegree + 1)).erase k,
                 if hj : j ∈ Finset.range (P.natDegree + 1) then den j hj else 1)) * (hden_eq k hk).symm
             · intro j hj hjk
-              simp only [hj, ↓reduceDIte, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
-                show k ≠ j by exact Ne.symm hjk, ↓reduceIte, mul_zero]
+              simp only [hj, ↓reduceDIte, ← Polynomial.C_mul, Polynomial.coeff_C_mul,
+                Polynomial.coeff_X_pow, show k ≠ j by exact Ne.symm hjk, ↓reduceIte, mul_zero]
             · intro hnot; exact absurd hk hnot
           · have hgt : P.natDegree < k := by rw [Finset.mem_range] at hk; omega
             rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt, mul_zero]
@@ -851,7 +851,7 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
         rw [hev_c] at hc
         exact (MvPolynomial.mem_support_iff.mp he) hc
       rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
-      congr 1; apply Finsupp.ext; intro i; fin_cases i <;> simp <;> omega
+      congr 2; apply Finsupp.ext; intro i; fin_cases i <;> simp <;> omega
     have ha0_hom : (ev0 a₂).IsHomogeneous (d - 1) := by
       rw [a₂.as_sum, map_sum]
       refine MvPolynomial.IsHomogeneous.sum _ _ _ fun e he ↦ ?_
@@ -945,21 +945,21 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
       intro hv
       change ∀ f ∈ I, MvPolynomial.eval v f = 0 at hv
       have ha1 : MvPolynomial.eval ![1, v 0, v 1] a₂ = 0 := by
-        have h := hv (Ideal.subset_span (by simp : ev1 a₂ ∈ ({ev1 a₂, ev1 b₂, ev1 c₂} : Set _)))
+        have h := hv (ev1 a₂) (Ideal.subset_span (by simp : ev1 a₂ ∈ ({ev1 a₂, ev1 b₂, ev1 c₂} : Set _)))
         dsimp only [ev1] at h; rw [mvEval_aeval_eq] at h
         have harg : (fun i ↦ MvPolynomial.eval v
             (![1, MvPolynomial.X 0, MvPolynomial.X 1] i : MvPolynomial (Fin 2) ℂ)) =
             ![1, v 0, v 1] := by funext i; fin_cases i <;> simp
         simpa [harg] using h
       have hb1 : MvPolynomial.eval ![1, v 0, v 1] b₂ = 0 := by
-        have h := hv (Ideal.subset_span (by simp : ev1 b₂ ∈ ({ev1 a₂, ev1 b₂, ev1 c₂} : Set _)))
+        have h := hv (ev1 b₂) (Ideal.subset_span (by simp : ev1 b₂ ∈ ({ev1 a₂, ev1 b₂, ev1 c₂} : Set _)))
         dsimp only [ev1] at h; rw [mvEval_aeval_eq] at h
         have harg : (fun i ↦ MvPolynomial.eval v
             (![1, MvPolynomial.X 0, MvPolynomial.X 1] i : MvPolynomial (Fin 2) ℂ)) =
             ![1, v 0, v 1] := by funext i; fin_cases i <;> simp
         simpa [harg] using h
       have hc1 : MvPolynomial.eval ![1, v 0, v 1] c₂ = 0 := by
-        have h := hv (Ideal.subset_span (by simp : ev1 c₂ ∈ ({ev1 a₂, ev1 b₂, ev1 c₂} : Set _)))
+        have h := hv (ev1 c₂) (Ideal.subset_span (by simp : ev1 c₂ ∈ ({ev1 a₂, ev1 b₂, ev1 c₂} : Set _)))
         dsimp only [ev1] at h; rw [mvEval_aeval_eq] at h
         have harg : (fun i ↦ MvPolynomial.eval v
             (![1, MvPolynomial.X 0, MvPolynomial.X 1] i : MvPolynomial (Fin 2) ℂ)) =
@@ -978,7 +978,8 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
       · exact h hc1
     have h1_mem : (1 : MvPolynomial (Fin 2) ℂ) ∈ I := by
       have hrad : (1 : MvPolynomial (Fin 2) ℂ) ∈ I.radical := by
-        rw [← MvPolynomial.vanishingIdeal_zeroLocus_eq_radical, hzero_empty]
+        have hrad_eq := MvPolynomial.vanishingIdeal_zeroLocus_eq_radical (k := ℂ) (I := I)
+        rw [← hrad_eq, hzero_empty]
         intro v hv; exact False.elim hv
       rcases hrad with ⟨n, hn⟩
       simpa using hn
