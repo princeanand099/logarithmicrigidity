@@ -733,7 +733,7 @@ theorem prop_4_1_real_affine_degree_bound {m m' k : ℕ}
       rw [MvPolynomial.coeff_C]
       by_cases he : e = 0
       · subst he; simp
-      · simp only [he, ↓reduceIte]
+      · simp only [Ne.symm he, ↓reduceIte]
         exact IsNilpotent.eq_zero (h.2 e he)
     have hFj_hom1 : (F_i j₀).IsHomogeneous (d_i i₀) := by
       rw [← hu, hu_eq]
