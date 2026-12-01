@@ -136,9 +136,12 @@ theorem isLogarithmic_of_constant_residues {m : ℕ} (ω : HomogOneForm m) (hsat
         rw [coeff_pderiv] at hne
         have hne' : (F_i i).coeff (e + Finsupp.single s 1) ≠ 0 := left_ne_zero_of_mul hne
         have hwt := h_hom i hne'
-        rw [map_add, Finsupp.weight_apply, Finsupp.sum_single_index (by simp)] at hwt
+        rw [map_add] at hwt
+        have h1 : Finsupp.weight (1 : Fin 3 → ℕ) (Finsupp.single s 1) = 1 := by
+          rw [Finsupp.weight_apply, Finsupp.sum_single_index (by simp)]
+          simp
+        rw [h1] at hwt
         have hpos := h_deg_pos i
-        simp only [Pi.one_apply, smul_eq_mul, mul_one] at hwt
         omega
       have hmul := ((isHomogeneous_C _ (lam i)).mul (hFhat_hom i)).mul hpd_hom
       have hdeg_eq : 0 + (m + 2 - d_i i) + (d_i i - 1) = m + 1 := by
@@ -167,7 +170,9 @@ theorem isLogarithmic_of_constant_residues {m : ℕ} (ω : HomogOneForm m) (hsat
         split_ifs with he
         · by_contra hne
           have hwt := hR_hom hne
-          rw [← Finsupp.degree_eq_weight_one] at hwt
+          have hdeg : Finsupp.degree e = m + 1 := by
+            rw [Finsupp.degree_eq_weight_one]
+            exact hwt
           omega
         · rfl
       have hR' : homogeneousComponent (m + 2 + n₀) (F * w) = F * homogeneousComponent n₀ w := by
@@ -286,7 +291,9 @@ lemma mem_complex_of_mem_poly_and_inv {K : Type*} [Field K] [Algebra ℂ K]
     have hp_deg0 : p.natDegree = 0 := by rw [heq_poly] at hdeg_mul; omega
     refine ⟨p.coeff 0, ?_⟩
     have hpC : p = Polynomial.C (p.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hp_deg0
-    rw [← hp, hpC, Polynomial.aeval_C]
+    rw [← hp]
+    conv_rhs => rw [hpC]
+    rw [Polynomial.aeval_C]
 
 /-- If `x : K` is transcendental over `ℂ` in a field extension `K / ℂ`, and `r : K` is
 integral over both `ℂ[x]` and `ℂ[x⁻¹]` (in particular, if `r` lies in every valuation subring
@@ -341,6 +348,7 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
   let E : IntermediateField ℂ K := IntermediateField.adjoin ℂ {x}
   have hxE : x ∈ E := IntermediateField.subset_adjoin ℂ {x} (Set.mem_singleton x)
   have hxinvE : x⁻¹ ∈ E := inv_mem hxE
+  -- Both `ℂ[x]` and `ℂ[x⁻¹]` sit inside `E` as integrally closed subrings with fraction field `E`.
   let φpos : Polynomial ℂ →+* E :=
     (Polynomial.aeval (⟨x, hxE⟩ : E) : Polynomial ℂ →ₐ[ℂ] E).toRingHom
   let φneg : Polynomial ℂ →+* E :=
@@ -363,101 +371,82 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
     hx (by rw [← hφpos_comp, ← hφpos_comp, hab])
   have hφneg_inj : Function.Injective φneg := fun a b hab ↦
     hxinv_inj (by rw [← hφneg_comp, ← hφneg_comp, hab])
+  -- Show `r` is integral over `E`, so `μ = minpoly E r` is monic and irreducible over `E`.
   rcases hpos with ⟨P, hP_monic, hP_eval⟩
   rcases hneg with ⟨Q, hQ_monic, hQ_eval⟩
   have hr_int_E : IsIntegral E r := by
     refine ⟨P.map φpos, hP_monic.map φpos, ?_⟩
     rw [Polynomial.eval₂_map]
     convert hP_eval using 1
-    congr 1; ext p
-    exact hφpos_comp p
+    congr 1
+    exact RingHom.ext fun p ↦ hφpos_comp p
   set μ : Polynomial E := minpoly E r
   have hμ_monic : μ.Monic := minpoly.monic hr_int_E
   have hμ_eval : Polynomial.aeval r μ = 0 := minpoly.aeval E r
+  -- `μ` divides `P.map φpos` in `Polynomial E`, and `μ` divides `Q.map φneg` in `Polynomial E`.
   have hμ_dvd_P : μ ∣ P.map φpos := by
     refine minpoly.dvd E r ?_
     rw [Polynomial.aeval_def, Polynomial.eval₂_map]
     convert hP_eval using 1
-    congr 1; ext p
-    exact hφpos_comp p
+    congr 1
+    exact RingHom.ext fun p ↦ hφpos_comp p
   have hμ_dvd_Q : μ ∣ Q.map φneg := by
     refine minpoly.dvd E r ?_
     rw [Polynomial.aeval_def, Polynomial.eval₂_map]
     convert hQ_eval using 1
-    congr 1; ext q
-    exact hφneg_comp q
+    congr 1
+    exact RingHom.ext fun q ↦ hφneg_comp q
+  -- Every coefficient of `μ` lies in `φpos.range` and `φneg.range` (Gauss's lemma over UFD `ℂ[T]`).
   have hμ_in_pos : ∀ n : ℕ, ∃ p : Polynomial ℂ, φpos p = μ.coeff n := by
-    let Apos : Subring E := φpos.range
+    let Spos : IntermediateField ℂ K :=
+      { carrier := {y : K | ∃ a b : Polynomial ℂ, b ≠ 0 ∧ y * Polynomial.aeval x b = Polynomial.aeval x a}
+        algebraMap_mem' := fun c ↦ ⟨Polynomial.C c, 1, one_ne_zero, by simp⟩
+        zero_mem' := ⟨0, 1, one_ne_zero, by simp⟩
+        one_mem' := ⟨1, 1, one_ne_zero, by simp⟩
+        add_mem' := by
+          rintro y₁ y₂ ⟨a₁, b₁, hb₁, h₁⟩ ⟨a₂, b₂, hb₂, h₂⟩
+          refine ⟨a₁ * b₂ + a₂ * b₁, b₁ * b₂, mul_ne_zero hb₁ hb₂, ?_⟩
+          simp only [map_add, map_mul]
+          linear_combination Polynomial.aeval x b₂ * h₁ + Polynomial.aeval x b₁ * h₂
+        neg_mem' := by
+          rintro y ⟨a, b, hb, h⟩
+          exact ⟨-a, b, hb, by rw [map_neg]; linear_combination -h⟩
+        mul_mem' := by
+          rintro y₁ y₂ ⟨a₁, b₁, hb₁, h₁⟩ ⟨a₂, b₂, hb₂, h₂⟩
+          refine ⟨a₁ * a₂, b₁ * b₂, mul_ne_zero hb₁ hb₂, ?_⟩
+          simp only [map_mul]
+          calc y₁ * y₂ * (Polynomial.aeval x b₁ * Polynomial.aeval x b₂)
+              = (y₁ * Polynomial.aeval x b₁) * (y₂ * Polynomial.aeval x b₂) := by ring
+            _ = Polynomial.aeval x a₁ * Polynomial.aeval x a₂ := by rw [h₁, h₂]
+        inv_mem' := by
+          rintro y ⟨a, b, hb, h⟩
+          by_cases ha : a = 0
+          · subst ha
+            have hb0 : Polynomial.aeval x b ≠ 0 := fun h0 ↦ hb (hx (by rw [h0, map_zero]))
+            have hy0 : y = 0 := (mul_eq_zero.mp (by simpa using h)).resolve_right hb0
+            exact ⟨0, 1, one_ne_zero, by simp [hy0]⟩
+          · have ha0 : Polynomial.aeval x a ≠ 0 := fun h0 ↦ ha (hx (by rw [h0, map_zero]))
+            have hy0 : y ≠ 0 := fun h0 ↦ ha0 (by rw [← h, h0, zero_mul])
+            refine ⟨b, a, ha, ?_⟩
+            field_simp [hy0]
+            linear_combination h.symm }
+    have hE_le : E ≤ Spos := IntermediateField.adjoin_le_iff.mpr
+      (Set.singleton_subset_iff.mpr ⟨Polynomial.X, 1, one_ne_zero, by simp⟩)
     have hE_frac : ∀ z : E, ∃ a b : Polynomial ℂ, b ≠ 0 ∧ z * φpos b = φpos a := by
       intro z
-      have hz := z.2
-      change z.1 ∈ IntermediateField.adjoin ℂ ({x} : Set K) at hz
-      have hmem : z.1 ∈ (Subfield.closure (Set.range (algebraMap ℂ K) ∪ {x})) := by
-        simpa [IntermediateField.adjoin_eq_closure_union] using hz
-      induction hmem using Subfield.closure_induction with
-      | mem y hy =>
-        rcases hy with ⟨c, rfl⟩ | rfl
-        · refine ⟨Polynomial.C c, 1, one_ne_zero, ?_⟩
-          apply Subtype.ext; simp [hφpos_comp]
-        · refine ⟨Polynomial.X, 1, one_ne_zero, ?_⟩
-          apply Subtype.ext; simp [hφpos_comp]
-      | zero => exact ⟨0, 1, one_ne_zero, by apply Subtype.ext; simp [hφpos_comp]⟩
-      | one => exact ⟨1, 1, one_ne_zero, by apply Subtype.ext; simp [hφpos_comp]⟩
-      | add y₁ y₂ _ _ ih₁ ih₂ =>
-        rcases ih₁ with ⟨a₁, b₁, hb₁, h₁⟩
-        rcases ih₂ with ⟨a₂, b₂, hb₂, h₂⟩
-        refine ⟨a₁ * b₂ + a₂ * b₁, b₁ * b₂, mul_ne_zero hb₁ hb₂, ?_⟩
-        apply Subtype.ext
-        have h₁' := congr_arg Subtype.val h₁
-        have h₂' := congr_arg Subtype.val h₂
-        simp only [IntermediateField.coe_mul, map_mul, map_add, hφpos_comp] at h₁' h₂' ⊢
-        linear_combination Polynomial.aeval x b₂ * h₁' + Polynomial.aeval x b₁ * h₂'
-      | neg y _ ih =>
-        rcases ih with ⟨a, b, hb, h⟩
-        refine ⟨-a, b, hb, ?_⟩
-        apply Subtype.ext
-        have h' := congr_arg Subtype.val h
-        simp only [IntermediateField.coe_mul, map_neg, hφpos_comp] at h' ⊢
-        linear_combination -h'
-      | mul y₁ y₂ _ _ ih₁ ih₂ =>
-        rcases ih₁ with ⟨a₁, b₁, hb₁, h₁⟩
-        rcases ih₂ with ⟨a₂, b₂, hb₂, h₂⟩
-        refine ⟨a₁ * a₂, b₁ * b₂, mul_ne_zero hb₁ hb₂, ?_⟩
-        apply Subtype.ext
-        have h₁' := congr_arg Subtype.val h₁
-        have h₂' := congr_arg Subtype.val h₂
-        simp only [IntermediateField.coe_mul, map_mul, hφpos_comp] at h₁' h₂' ⊢
-        calc y₁ * y₂ * (Polynomial.aeval x b₁ * Polynomial.aeval x b₂)
-            = (y₁ * Polynomial.aeval x b₁) * (y₂ * Polynomial.aeval x b₂) := by ring
-          _ = Polynomial.aeval x a₁ * Polynomial.aeval x a₂ := by rw [h₁', h₂']
-      | inv y _ ih =>
-        rcases ih with ⟨a, b, hb, h⟩
-        by_cases ha : a = 0
-        · subst ha
-          have hy0 : y = 0 := by
-            have h' := congr_arg Subtype.val h
-            simp only [IntermediateField.coe_mul, map_zero, hφpos_comp] at h'
-            exact (mul_eq_zero.mp h').resolve_right (fun hb0 ↦ hb (hx (by rw [hb0, map_zero])))
-          refine ⟨0, 1, one_ne_zero, ?_⟩
-          apply Subtype.ext; simp [hy0, hφpos_comp]
-        · refine ⟨b, a, ha, ?_⟩
-          apply Subtype.ext
-          have h' := congr_arg Subtype.val h
-          simp only [IntermediateField.coe_mul, hφpos_comp] at h' ⊢
-          have hy0 : y ≠ 0 := fun h0 ↦ ha (hx (by rw [← h', h0, zero_mul, map_zero]))
-          have ha0 : Polynomial.aeval x a ≠ 0 := fun h0 ↦ ha (hx (by rw [h0, map_zero]))
-          field_simp [hy0]
-          linear_combination h'.symm
+      obtain ⟨a, b, hb, hab⟩ := hE_le z.2
+      exact ⟨a, b, hb, Subtype.ext (by simpa [hφpos_comp] using hab)⟩
     letI : Algebra (Polynomial ℂ) E := φpos.toAlgebra
-    haveI : IsFractionRing (Polynomial ℂ) E := by
-      refine IsFractionRing.of_field (R := Polynomial ℂ) (K := E) ?_ ?_
-      · exact hφpos_inj
-      · intro z
-        rcases hE_frac z with ⟨a, b, hb, hab⟩
-        exact ⟨a, ⟨b, mem_nonZeroDivisors_iff_ne_zero.mpr hb⟩, by
-          change z * φpos b = φpos a; exact hab⟩
+    haveI : IsFractionRing (Polynomial ℂ) E :=
+      { map_units' := fun ⟨b, hb⟩ ↦ isUnit_iff_ne_zero.mpr fun h0 ↦
+          (mem_nonZeroDivisors_iff_ne_zero.mp hb) (hφpos_inj (by rwa [map_zero]))
+        surj' := fun z ↦ by
+          rcases hE_frac z with ⟨a, b, hb, hab⟩
+          exact ⟨⟨a, ⟨b, mem_nonZeroDivisors_iff_ne_zero.mpr hb⟩⟩, hab⟩
+        exists_of_eq := fun {a b} hab ↦ ⟨1, by
+          rw [OneMemClass.coe_one, one_mul, one_mul, hφpos_inj hab]⟩ }
     have hμ_int : ∃ μ₀ : Polynomial (Polynomial ℂ), μ₀.Monic ∧ μ₀.map φpos = μ := by
-      haveI : Algebra (Polynomial ℂ) K := (Polynomial.aeval x : Polynomial ℂ →ₐ[ℂ] K).toRingHom.toAlgebra
+      letI : Algebra (Polynomial ℂ) K := (Polynomial.aeval x : Polynomial ℂ →ₐ[ℂ] K).toRingHom.toAlgebra
       haveI : IsScalarTower (Polynomial ℂ) E K :=
         IsScalarTower.of_algebraMap_eq fun p ↦ (hφpos_comp p).symm
       have hr_int_pos : IsIntegral (Polynomial ℂ) r := ⟨P, hP_monic, hP_eval⟩
@@ -467,77 +456,56 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
     intro n
     exact ⟨μ₀.coeff n, by rw [← hμ₀, Polynomial.coeff_map]⟩
   have hμ_in_neg : ∀ n : ℕ, ∃ q : Polynomial ℂ, φneg q = μ.coeff n := by
+    let Sneg : IntermediateField ℂ K :=
+      { carrier := {y : K | ∃ a b : Polynomial ℂ, b ≠ 0 ∧ y * Polynomial.aeval x⁻¹ b = Polynomial.aeval x⁻¹ a}
+        algebraMap_mem' := fun c ↦ ⟨Polynomial.C c, 1, one_ne_zero, by simp⟩
+        zero_mem' := ⟨0, 1, one_ne_zero, by simp⟩
+        one_mem' := ⟨1, 1, one_ne_zero, by simp⟩
+        add_mem' := by
+          rintro y₁ y₂ ⟨a₁, b₁, hb₁, h₁⟩ ⟨a₂, b₂, hb₂, h₂⟩
+          refine ⟨a₁ * b₂ + a₂ * b₁, b₁ * b₂, mul_ne_zero hb₁ hb₂, ?_⟩
+          simp only [map_add, map_mul]
+          linear_combination Polynomial.aeval x⁻¹ b₂ * h₁ + Polynomial.aeval x⁻¹ b₁ * h₂
+        neg_mem' := by
+          rintro y ⟨a, b, hb, h⟩
+          exact ⟨-a, b, hb, by rw [map_neg]; linear_combination -h⟩
+        mul_mem' := by
+          rintro y₁ y₂ ⟨a₁, b₁, hb₁, h₁⟩ ⟨a₂, b₂, hb₂, h₂⟩
+          refine ⟨a₁ * a₂, b₁ * b₂, mul_ne_zero hb₁ hb₂, ?_⟩
+          simp only [map_mul]
+          calc y₁ * y₂ * (Polynomial.aeval x⁻¹ b₁ * Polynomial.aeval x⁻¹ b₂)
+              = (y₁ * Polynomial.aeval x⁻¹ b₁) * (y₂ * Polynomial.aeval x⁻¹ b₂) := by ring
+            _ = Polynomial.aeval x⁻¹ a₁ * Polynomial.aeval x⁻¹ a₂ := by rw [h₁, h₂]
+        inv_mem' := by
+          rintro y ⟨a, b, hb, h⟩
+          by_cases ha : a = 0
+          · subst ha
+            have hb0 : Polynomial.aeval x⁻¹ b ≠ 0 := fun h0 ↦ hb (hxinv_inj (by rw [h0, map_zero]))
+            have hy0 : y = 0 := (mul_eq_zero.mp (by simpa using h)).resolve_right hb0
+            exact ⟨0, 1, one_ne_zero, by simp [hy0]⟩
+          · have ha0 : Polynomial.aeval x⁻¹ a ≠ 0 := fun h0 ↦ ha (hxinv_inj (by rw [h0, map_zero]))
+            have hy0 : y ≠ 0 := fun h0 ↦ ha0 (by rw [← h, h0, zero_mul])
+            refine ⟨b, a, ha, ?_⟩
+            field_simp [hy0]
+            linear_combination h.symm }
+    have hE_le : E ≤ Sneg := IntermediateField.adjoin_le_iff.mpr
+      (Set.singleton_subset_iff.mpr ⟨1, Polynomial.X, Polynomial.X_ne_zero, by
+        simp [mul_inv_cancel₀ hx0]⟩)
     have hE_frac : ∀ z : E, ∃ a b : Polynomial ℂ, b ≠ 0 ∧ z * φneg b = φneg a := by
       intro z
-      have hz := z.2
-      change z.1 ∈ IntermediateField.adjoin ℂ ({x} : Set K) at hz
-      have hmem : z.1 ∈ (Subfield.closure (Set.range (algebraMap ℂ K) ∪ {x})) := by
-        simpa [IntermediateField.adjoin_eq_closure_union] using hz
-      induction hmem using Subfield.closure_induction with
-      | mem y hy =>
-        rcases hy with ⟨c, rfl⟩ | rfl
-        · refine ⟨Polynomial.C c, 1, one_ne_zero, ?_⟩
-          apply Subtype.ext; simp [hφneg_comp]
-        · refine ⟨1, Polynomial.X, Polynomial.X_ne_zero, ?_⟩
-          apply Subtype.ext
-          simp only [IntermediateField.coe_mul, hφneg_comp, map_one, Polynomial.aeval_X]
-          exact mul_inv_cancel₀ hx0
-      | zero => exact ⟨0, 1, one_ne_zero, by apply Subtype.ext; simp [hφneg_comp]⟩
-      | one => exact ⟨1, 1, one_ne_zero, by apply Subtype.ext; simp [hφneg_comp]⟩
-      | add y₁ y₂ _ _ ih₁ ih₂ =>
-        rcases ih₁ with ⟨a₁, b₁, hb₁, h₁⟩
-        rcases ih₂ with ⟨a₂, b₂, hb₂, h₂⟩
-        refine ⟨a₁ * b₂ + a₂ * b₁, b₁ * b₂, mul_ne_zero hb₁ hb₂, ?_⟩
-        apply Subtype.ext
-        have h₁' := congr_arg Subtype.val h₁
-        have h₂' := congr_arg Subtype.val h₂
-        simp only [IntermediateField.coe_mul, map_mul, map_add, hφneg_comp] at h₁' h₂' ⊢
-        linear_combination Polynomial.aeval x⁻¹ b₂ * h₁' + Polynomial.aeval x⁻¹ b₁ * h₂'
-      | neg y _ ih =>
-        rcases ih with ⟨a, b, hb, h⟩
-        refine ⟨-a, b, hb, ?_⟩
-        apply Subtype.ext
-        have h' := congr_arg Subtype.val h
-        simp only [IntermediateField.coe_mul, map_neg, hφneg_comp] at h' ⊢
-        linear_combination -h'
-      | mul y₁ y₂ _ _ ih₁ ih₂ =>
-        rcases ih₁ with ⟨a₁, b₁, hb₁, h₁⟩
-        rcases ih₂ with ⟨a₂, b₂, hb₂, h₂⟩
-        refine ⟨a₁ * a₂, b₁ * b₂, mul_ne_zero hb₁ hb₂, ?_⟩
-        apply Subtype.ext
-        have h₁' := congr_arg Subtype.val h₁
-        have h₂' := congr_arg Subtype.val h₂
-        simp only [IntermediateField.coe_mul, map_mul, hφneg_comp] at h₁' h₂' ⊢
-        calc y₁ * y₂ * (Polynomial.aeval x⁻¹ b₁ * Polynomial.aeval x⁻¹ b₂)
-            = (y₁ * Polynomial.aeval x⁻¹ b₁) * (y₂ * Polynomial.aeval x⁻¹ b₂) := by ring
-          _ = Polynomial.aeval x⁻¹ a₁ * Polynomial.aeval x⁻¹ a₂ := by rw [h₁', h₂']
-      | inv y _ ih =>
-        rcases ih with ⟨a, b, hb, h⟩
-        by_cases ha : a = 0
-        · subst ha
-          have hy0 : y = 0 := by
-            have h' := congr_arg Subtype.val h
-            simp only [IntermediateField.coe_mul, map_zero, hφneg_comp] at h'
-            exact (mul_eq_zero.mp h').resolve_right (fun hb0 ↦ hb (hxinv_inj (by rw [hb0, map_zero])))
-          refine ⟨0, 1, one_ne_zero, ?_⟩
-          apply Subtype.ext; simp [hy0, hφneg_comp]
-        · refine ⟨b, a, ha, ?_⟩
-          apply Subtype.ext
-          have h' := congr_arg Subtype.val h
-          simp only [IntermediateField.coe_mul, hφneg_comp] at h' ⊢
-          have hy0 : y ≠ 0 := fun h0 ↦ ha (hxinv_inj (by rw [← h', h0, zero_mul, map_zero]))
-          field_simp [hy0]
-          linear_combination h'.symm
+      obtain ⟨a, b, hb, hab⟩ := hE_le z.2
+      exact ⟨a, b, hb, Subtype.ext (by simpa [hφneg_comp] using hab)⟩
     letI : Algebra (Polynomial ℂ) E := φneg.toAlgebra
-    haveI : IsFractionRing (Polynomial ℂ) E := by
-      refine IsFractionRing.of_field (R := Polynomial ℂ) (K := E) ?_ ?_
-      · exact hφneg_inj
-      · intro z
-        rcases hE_frac z with ⟨a, b, hb, hab⟩
-        exact ⟨a, ⟨b, mem_nonZeroDivisors_iff_ne_zero.mpr hb⟩, by
-          change z * φneg b = φneg a; exact hab⟩
+    haveI : IsFractionRing (Polynomial ℂ) E :=
+      { map_units' := fun ⟨b, hb⟩ ↦ isUnit_iff_ne_zero.mpr fun h0 ↦
+          (mem_nonZeroDivisors_iff_ne_zero.mp hb) (hφneg_inj (by rwa [map_zero]))
+        surj' := fun z ↦ by
+          rcases hE_frac z with ⟨a, b, hb, hab⟩
+          exact ⟨⟨a, ⟨b, mem_nonZeroDivisors_iff_ne_zero.mpr hb⟩⟩, hab⟩
+        exists_of_eq := fun {a b} hab ↦ ⟨1, by
+          rw [OneMemClass.coe_one, one_mul, one_mul, hφneg_inj hab]⟩ }
     have hμ_int : ∃ μ₀ : Polynomial (Polynomial ℂ), μ₀.Monic ∧ μ₀.map φneg = μ := by
-      haveI : Algebra (Polynomial ℂ) K :=
+      letI : Algebra (Polynomial ℂ) K :=
         (Polynomial.aeval x⁻¹ : Polynomial ℂ →ₐ[ℂ] K).toRingHom.toAlgebra
       haveI : IsScalarTower (Polynomial ℂ) E K :=
         IsScalarTower.of_algebraMap_eq fun q ↦ (hφneg_comp q).symm
@@ -547,6 +515,7 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
     rcases hμ_int with ⟨μ₀, _, hμ₀⟩
     intro n
     exact ⟨μ₀.coeff n, by rw [← hμ₀, Polynomial.coeff_map]⟩
+  -- Every coefficient of `μ` lies in `ℂ`, so `μ = μℂ.map (algebraMap ℂ E)` for a monic `μℂ ∈ ℂ[T]`.
   have hμ_in_C : ∀ n : ℕ, ∃ c : ℂ, algebraMap ℂ E c = μ.coeff n := by
     intro n
     obtain ⟨p, hp⟩ := hμ_in_pos n
@@ -580,22 +549,34 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
       rw [Polynomial.aeval_map_algebraMap]
     rw [← h1, hμC_map]
     exact hμ_eval
-  have hsplits := IsAlgClosed.splits μC
-  have hμC_ne : μC ≠ 0 := by
-    intro h0; rw [h0, Polynomial.natDegree_zero] at hμC_deg; omega
-  have hfac := Polynomial.eq_prod_roots_of_splits hsplits
-  have hprod0 := congr_arg (Polynomial.aeval r) hfac
-  rw [hμC_eval, map_mul, Polynomial.aeval_C, map_multiset_prod] at hprod0
-  have hlc_ne : algebraMap ℂ K μC.leadingCoeff ≠ 0 :=
-    (map_ne_zero_iff (algebraMap ℂ K) (algebraMap ℂ K).injective).mpr
-      (Polynomial.leadingCoeff_ne_zero.mpr hμC_ne)
-  have hmp0 : (Multiset.map (Polynomial.aeval r)
-      (Multiset.map (fun a ↦ Polynomial.X - Polynomial.C a) μC.roots)).prod = 0 :=
-    (mul_eq_zero.mp hprod0.symm).resolve_left hlc_ne
-  obtain ⟨q, hq_mem, hq0⟩ := Multiset.prod_eq_zero_iff.mp hmp0
-  obtain ⟨f, hf_mem, rfl⟩ := Multiset.mem_map.mp hq_mem
-  obtain ⟨lam, _, rfl⟩ := Multiset.mem_map.mp hf_mem
-  simp only [map_sub, Polynomial.aeval_X, Polynomial.aeval_C, sub_eq_zero] at hq0
-  exact ⟨lam, hq0.symm⟩
+  -- Since `ℂ` is algebraically closed, any nonconstant `P ∈ ℂ[T]` with `P(r) = 0` forces `r ∈ ℂ`.
+  have hroot_mem_C : ∀ n : ℕ, ∀ P : Polynomial ℂ,
+      P.natDegree = n → 0 < n → Polynomial.aeval r P = 0 → ∃ lam : ℂ, algebraMap ℂ K lam = r := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro P hdeg hpos hev
+      have hP_ne : P ≠ 0 := Polynomial.ne_zero_of_natDegree_gt (by omega)
+      have hdeg_ne : P.degree ≠ 0 := by
+        rw [Polynomial.degree_eq_natDegree hP_ne]
+        exact_mod_cast (by omega : n ≠ 0)
+      obtain ⟨c, hc⟩ := IsAlgClosed.exists_root P hdeg_ne
+      obtain ⟨Q, hQ⟩ := Polynomial.dvd_iff_isRoot.mpr hc
+      have hQ_ne : Q ≠ 0 := fun h0 ↦ hP_ne (by rw [hQ, h0, mul_zero])
+      have hQ_deg : Q.natDegree + 1 = n := by
+        have h1 := Polynomial.natDegree_mul (Polynomial.X_sub_C_ne_zero c) hQ_ne
+        rw [Polynomial.natDegree_X_sub_C, ← hQ, hdeg] at h1
+        omega
+      rw [hQ, map_mul, map_sub, Polynomial.aeval_X, Polynomial.aeval_C, mul_eq_zero] at hev
+      rcases hev with hrc | hQev
+      · exact ⟨c, (sub_eq_zero.mp hrc).symm⟩
+      · by_cases hQ0 : Q.natDegree = 0
+        · exfalso
+          have hQC : Q = Polynomial.C (Q.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hQ0
+          have hc0 : Q.coeff 0 ≠ 0 := fun h0 ↦ hQ_ne (by rw [hQC, h0, map_zero])
+          rw [hQC, Polynomial.aeval_C] at hQev
+          exact hc0 ((algebraMap ℂ K).injective (by rwa [map_zero]))
+        · exact ih Q.natDegree (by omega) Q rfl (by omega) hQev
+  exact hroot_mem_C μC.natDegree μC rfl hμC_deg hμC_eval
 
 end LogarithmicRigidity
