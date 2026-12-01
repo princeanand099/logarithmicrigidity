@@ -388,7 +388,9 @@ noncomputable def polyToMvPS : Polynomial (PowerSeries ℂ) →ₐ[ℂ] MvPowerS
   map_mul' P Q := by
     classical
     ext e
-    show PowerSeries.coeff (e 0) ((P * Q).coeff (e 1)) = _
+    let fP : MvPowerSeries (Fin 2) ℂ := fun e ↦ PowerSeries.coeff (e 0) (P.coeff (e 1))
+    let fQ : MvPowerSeries (Fin 2) ℂ := fun e ↦ PowerSeries.coeff (e 0) (Q.coeff (e 1))
+    change PowerSeries.coeff (e 0) ((P * Q).coeff (e 1)) = coeff e (fP * fQ)
     rw [coeff_mul, Polynomial.coeff_mul, map_sum]
     simp_rw [PowerSeries.coeff_mul]
     have hsig :
@@ -596,7 +598,7 @@ theorem weierstrass_preparation {g : MvPowerSeries (Fin 2) ℂ} {d : ℕ}
     rw [hW_coeff, ite_eq_right_iff.mpr (fun h ↦ by omega), zero_sub, map_neg, neg_eq_zero]
     have h1 := congr_arg (PowerSeries.coeff j) hr0
     rw [coeff_sliceX, ← hR_eq, coeff_polyToMvPS] at h1
-    rw [PowerSeries.coeff_zero] at h1
+    rw [(PowerSeries.coeff j).map_zero] at h1
     simpa [PowerSeries.coeff_zero_eq_constantCoeff] using h1
   refine ⟨uq⁻¹, W, ⟨hW_monic, hW_deg, hW_low⟩, ?_⟩
   have hWg : polyToMvPS W = q * g := by
