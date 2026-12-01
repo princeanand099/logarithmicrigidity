@@ -350,7 +350,8 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
               rw [h1, sub_self, max_eq_left (le_of_lt hh_pos)]
             rw [show max (t₂ - (⟨t₁, Set.left_mem_Icc.mpr ht₁_le_t₂⟩ : Set.Icc t₁ t₂))
                 ((⟨t₁, Set.left_mem_Icc.mpr ht₁_le_t₂⟩ : Set.Icc t₁ t₂) - t₁) = h from h2]
-            simpa using hMh }
+            change (M : ℝ) * h ≤ r / 2
+            exact hMh }
       obtain ⟨β, hβ_init, hβ_deriv⟩ :=
         hPL.exists_eq_forall_mem_Icc_hasDerivWithinAt (Metric.mem_closedBall_self (le_refl (0 : ℝ)))
       -- Patch `α₀` on `[0, t₁]` and `β` on `[t₁, t₂]`.
