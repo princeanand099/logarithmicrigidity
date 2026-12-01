@@ -632,7 +632,9 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
               have hadd : (0 : Fin 2 →₀ ℕ) + (e 1 • Finsupp.single 0 1 + e 2 • Finsupp.single 1 1) =
                   Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2) := by
                 simp [Finsupp.smul_single]
-              rw [hadd]; simp
+              split_ifs with hEq
+              · simp
+              · exact absurd hadd hEq
             · intro e' _ hne
               simp only [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
               rw [Finsupp.prod_of_support_subset e' (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _),
