@@ -597,9 +597,6 @@ theorem blowXC_strictTransform_invariance (c : ℂ) {A B f A₁ B₁ f₁ : MvPo
   simp only [← substAlgHom_apply (hasSubst_blowXC c)] at hsub
   simp only [map_sub, map_mul, substAlgHom_apply] at hsub
   rw [hA₁, hB₁, hf₁] at hsub
-  have hd1 := psDeriv1_blowXC c f
-  have hd0 := psDeriv0_blowXC c f
-  rw [hf₁] at hd1 hd0
   have hd1_f : psDeriv 1 (X 0 ^ r * f₁) = X 0 ^ r * psDeriv 1 f₁ := by
     rw [psDeriv_mul, psDeriv_pow, psDeriv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)]
     simp
@@ -612,7 +609,15 @@ theorem blowXC_strictTransform_invariance (c : ℂ) {A B f A₁ B₁ f₁ : MvPo
       rw [Nat.add_sub_cancel]
       have hp : X 0 * X 0 ^ r' = X 0 ^ (r' + 1) := (pow_succ' _ _).symm
       linear_combination C ((r' + 1 : ℕ) : ℂ) * f₁ * hp
-  rw [hd1_f] at hd1 hd0
+  have hd1 : X 0 * subst (blowXC c) (psDeriv 1 f) = X 0 ^ r * psDeriv 1 f₁ := by
+    have h := psDeriv1_subst_blowXC c f
+    rw [hf₁, hd1_f] at h
+    exact h.symm
+  have hd0 : X 0 * subst (blowXC c) (psDeriv 0 f) =
+      X 0 * psDeriv 0 (X 0 ^ r * f₁) - (C c + X 1) * (X 0 ^ r * psDeriv 1 f₁) := by
+    have h := psDeriv0_subst_blowXC c f
+    rw [hf₁] at h
+    linear_combination -X 0 * h + (C c + X 1) * hd1
   have hmul_sub : X 0 ^ (ν + r) *
       ((A₁ + (C c + X 1) * B₁) * psDeriv 1 f₁ - (X 0 * B₁) * psDeriv 0 f₁) =
       f₁ * (X 0 * X 0 ^ r * subst (blowXC c) Q + X 0 ^ (ν + r) * (C (r : ℂ) * B₁)) := by
@@ -660,7 +665,7 @@ lemma coeff_C_add_X1_pow_eq_poly (c : ℂ) (m k : ℕ) :
     congr 1
     cases k with
     | zero =>
-      rw [Polynomial.mul_X_coeff_zero]
+      rw [Polynomial.coeff_mul_X_zero]
       have hnot : ¬ (Finsupp.single (1 : Fin 2) 1 ≤ Finsupp.single 1 0) := by
         intro h; have := h 1; simp at this
       simp [hnot]
@@ -730,7 +735,7 @@ lemma coeff_subst_blowXC_eq_poly_comp (c : ℂ) (g : MvPowerSeries (Fin 2) ℂ) 
     Polynomial.coeff_C_mul]
 
 /-- Injectivity of the shifted blow-up substitution `subst (blowXC c)` on `ℂ[[x, y]]`. -/
-theorem subst_blowXC_injective (c : ℂ) : Function.Injective (subst (blowXC c)) := by
+theorem subst_blowXC_injective (c : ℂ) : Function.Injective (subst (blowXC c) : MvPowerSeries (Fin 2) ℂ → MvPowerSeries (Fin 2) ℂ) := by
   intro f g hEq
   have hsub0 : subst (blowXC c) (f - g) = 0 := by
     rw [← substAlgHom_apply (hasSubst_blowXC c), map_sub, substAlgHom_apply, substAlgHom_apply,
@@ -806,7 +811,7 @@ theorem squarefree_strictTransform_blowXC (c : ℂ) {f f₁ : MvPowerSeries (Fin
     have hW_sum : polyToMvPS W =
         ∑ j ∈ Finset.range (d + 1), embedX0 (W.coeff j) * X 1 ^ j := by
       have hW_eq : W = ∑ j ∈ Finset.range (d + 1), Polynomial.C (W.coeff j) * Polynomial.X ^ j := by
-        rw [Polynomial.as_sum_range_C_mul_X_pow' W (by rw [hW.2.1]; omega)]
+        exact Polynomial.as_sum_range_C_mul_X_pow' (n := d + 1) W (by rw [hW.2.1]; omega)
       conv_lhs => rw [hW_eq]
       rw [map_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -848,7 +853,8 @@ theorem squarefree_strictTransform_blowXC (c : ℂ) {f f₁ : MvPowerSeries (Fin
     simp only [map_mul, map_pow, map_sub, substAlgHom_X, hem_sub,
       show C c = algebraMap ℂ (MvPowerSeries (Fin 2) ℂ) c from rfl, AlgHom.commutes]
     simp only [blowXC, Matrix.cons_val_zero, Matrix.cons_val_one]
-    have hdiff : X 0 * (C c + X 1) - C c * X 0 = X 0 * X 1 := by ring
+    have hdiff : X 0 * (C c + X 1) - (algebraMap ℂ (MvPowerSeries (Fin 2) ℂ)) c * X 0 = X 0 * X 1 := by
+      change X 0 * (C c + X 1) - C c * X 0 = X 0 * X 1; ring
     rw [hdiff, mul_pow]
     have hpow : X 0 ^ (d - j) * X 0 ^ j = X 0 ^ d := by rw [← pow_add, Nat.sub_add_cancel hj_le]
     linear_combination embedX0 (W.coeff j) * X 1 ^ j * hpow
@@ -926,8 +932,8 @@ theorem squarefree_strictTransform_blowXC (c : ℂ) {f f₁ : MvPowerSeries (Fin
       subst (blowXC c) q * (X 0 ^ (d + d) * polyToMvPS (W * W)) + subst (blowXC c) R := by
     have h1 := congr_arg (subst (blowXC c)) hdiv
     rw [hf₁, ← substAlgHom_apply (hasSubst_blowXC c), map_add, map_mul, map_mul,
-      substAlgHom_apply, substAlgHom_apply, substAlgHom_apply, hH_sub, map_mul] at h1
-    rw [h1]; congr 1; rw [pow_add]; ring
+      substAlgHom_apply, substAlgHom_apply, substAlgHom_apply, hH_sub] at h1
+    rw [h1, map_mul, pow_add]; ring
   have hW2_dvd_f₁ : polyToMvPS (W * W) ∣ f₁ := by
     rw [map_mul]
     have hW_dvd_g : polyToMvPS W ∣ g := ⟨u, by rw [hguW, mul_comm]⟩
@@ -962,7 +968,7 @@ theorem squarefree_strictTransform_blowXC (c : ℂ) {f f₁ : MvPowerSeries (Fin
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
       split_ifs with hEq
-      · rw [hR_deg _ (by simp; omega), mul_zero]
+      · rw [hR_deg _ (by simp; omega), zero_mul]
       · rw [mul_zero]
     have hcomp_zero : ∀ Q : Polynomial ℂ, (∀ j, d + d ≤ j → Q.coeff j = 0) →
         (Q.comp (Polynomial.C c + Polynomial.X)).coeff (e 1) = 0 := by
@@ -993,7 +999,7 @@ theorem squarefree_strictTransform_blowXC (c : ℂ) {f f₁ : MvPowerSeries (Fin
                 simp
               exact Nat.mul_le_mul_left j h1
           _ = j := mul_one j
-      rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), mul_zero]
+      rw [Polynomial.coeff_eq_zero_of_natDegree_lt (p := (Polynomial.C c + Polynomial.X) ^ j) (by omega), mul_zero]
     exact hcomp_zero PR hPR_deg
   have hW2_wp : IsWeierstrassPoly (W * W) (d + d) := by
     refine ⟨hW.1.mul hW.1, ?_, ?_⟩
@@ -1007,7 +1013,7 @@ theorem squarefree_strictTransform_blowXC (c : ℂ) {f f₁ : MvPowerSeries (Fin
       · rw [hW.2.2 p.1 hp1, zero_mul]
       · rw [hW.2.2 p.2 (by omega), mul_zero]
   have hsubR_zero : subst (blowXC c) R = 0 :=
-    eq_zero_of_weierstrass_dvd_of_yDeg_lt hW2_wp hW2_dvd_R hsubR_deg
+    eq_zero_of_weierstrass_dvd_of_yDeg_lt hW2_wp hsubR_deg hW2_dvd_R
   have hR_zero : R = 0 := subst_blowXC_injective c (by
     rw [hsubR_zero, ← substAlgHom_apply (hasSubst_blowXC c), map_zero])
   have hH2_dvd_f : H * H ∣ f := ⟨q, by rw [hdiv, hR_zero, add_zero, mul_comm]⟩
