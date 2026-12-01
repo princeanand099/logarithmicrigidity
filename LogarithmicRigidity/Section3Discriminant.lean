@@ -141,10 +141,7 @@ lemma sylvesterMatrix_mulVec_eq {R : Type*} [CommRing R] {W : Polynomial R} {m :
     let e : Fin (m - 1) ⊕ Fin m ≃ Fin (2 * m - 1) :=
       finSumFinEquiv.trans (finCongr heq.symm)
     rw [← Fintype.sum_equiv e (fun x ↦ f (e x)) f (fun _ ↦ rfl), Fintype.sum_sum_type]
-    congr 1
-    all_goals
-      refine Finset.sum_congr rfl fun _ _ ↦ ?_
-      congr 1; ext; simp [e]
+    rfl
   rw [hsplit]
   congr 1
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -253,7 +250,7 @@ theorem discPoly_ne_zero_of_squarefree {W : Polynomial (PowerSeries ℂ)} {m : �
       rw [← hWK_deg, ← Polynomial.leadingCoeff, hWK_monic.leadingCoeff]
     rw [hlc, one_mul, ← Nat.cast_add_one, hm1] at hc
     have hm0 : (m : ℂ) = 0 := by
-      have hC0 : PowerSeries.C (m : ℂ) = 0 := hι_inj (by simpa [ι] using hc.symm)
+      have hC0 : PowerSeries.C (m : ℂ) = 0 := hι_inj (by simpa [ι] using hc)
       simpa using congr_arg PowerSeries.constantCoeff hC0
     exact (Nat.cast_ne_zero.mpr (by omega : m ≠ 0)) hm0
   set D := EuclideanDomain.gcd WK (Polynomial.derivative WK)
@@ -312,7 +309,7 @@ theorem discPoly_ne_zero_of_squarefree {W : Polynomial (PowerSeries ℂ)} {m : �
           have hC0 : PowerSeries.C (P.natDegree : ℂ) = 0 := hι_inj (by simpa [ι] using hz)
           have : (P.natDegree : ℂ) = 0 := by simpa using congr_arg PowerSeries.constantCoeff hC0
           exact (Nat.cast_ne_zero.mpr (by omega : P.natDegree ≠ 0)) this
-        exact mul_ne_zero hlc hdeg_ne hc.symm
+        exact mul_ne_zero hlc hdeg_ne hc
       have hle := Polynomial.natDegree_le_of_dvd hd hP'_ne
       have hlt : (Polynomial.derivative P).natDegree < P.natDegree :=
         lt_of_le_of_lt (Polynomial.natDegree_derivative_le P) (by omega)
@@ -411,9 +408,8 @@ theorem discPoly_ne_zero_of_squarefree {W : Polynomial (PowerSeries ℂ)} {m : �
         (Polynomial.C (ι s₁) * P) * (Polynomial.C (ι s₁) * P) * (Polynomial.C (ι s₂) * QK) := by
       rw [hQK]; ring
     rw [show W.map ι = WK from rfl, h1, ← hP₁, ← hQ₁, hP₀_eq, hQ₀_eq]
-    simp only [Polynomial.map_mul, Polynomial.map_C, map_pow]
-    rw [show 2 * r₁ + r₂ = r₁ + r₁ + r₂ by omega, pow_add, pow_add, map_mul, map_mul,
-      Polynomial.C_mul, Polynomial.C_mul]
+    simp only [Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow, map_pow]
+    rw [show 2 * r₁ + r₂ = r₁ + r₁ + r₂ by omega, pow_add, pow_add]
     ring
   -- Factor `s₁ * s₁ * s₂ = X^a * u` with `u` a unit in `R = ℂ[[x]]`.
   have hs_ne : s₁ * s₁ * s₂ ≠ 0 := mul_ne_zero (mul_ne_zero hs₁ hs₁) hs₂
@@ -455,7 +451,7 @@ theorem discPoly_ne_zero_of_squarefree {W : Polynomial (PowerSeries ℂ)} {m : �
           _ = Polynomial.C (PowerSeries.X ^ (2 * r₁ + r₂)) * (P₀ * P₀ * Q₀) := by rw [← hs_fac, hring_eq]
           _ = Polynomial.C (PowerSeries.X ^ a) *
                 (Polynomial.C (PowerSeries.X ^ (2 * r₁ + r₂ - a)) * (P₀ * P₀ * Q₀)) := by
-              rw [show 2 * r₁ + r₂ = a + (2 * r₁ + r₂ - a) by omega, pow_add, Polynomial.C_mul, mul_assoc]
+              conv_lhs => rw [show 2 * r₁ + r₂ = a + (2 * r₁ + r₂ - a) by omega, pow_add, Polynomial.C_mul, mul_assoc]
       have hX_ne : (Polynomial.C (PowerSeries.X ^ a : R) : Polynomial R) ≠ 0 :=
         Polynomial.C_ne_zero.mpr (pow_ne_zero a PowerSeries.X_ne_zero)
       have h2 := mul_left_cancel₀ hX_ne h1
@@ -546,7 +542,7 @@ theorem discPoly_ne_zero_of_squarefree {W : Polynomial (PowerSeries ℂ)} {m : �
       have h1 := congr_arg (Polynomial.eval c) hT
       simp only [Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_mul] at h1
       rw [hc, zero_mul] at h1
-      exact (pow_eq_zero_iff (by omega : m ≠ 0)).mp h1.symm
+      exact (pow_eq_zero_iff (by omega : m ≠ 0)).mp h1
     subst hc0
     simpa using Polynomial.dvd_iff_isRoot.mpr hc
   rcases hX_dvd with ⟨T, hT⟩
@@ -644,12 +640,12 @@ lemma coeff_comp_affine_eq_changeBasisMat {R : Type*} [CommRing R] (c x : R) {n 
         simp only [map_mul, map_natCast]; ring]
     rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
 
+set_option maxHeartbeats 800000 in
+-- large block-matrix determinant calculation over `PowerSeries ℂ`
 /-- **Exact Blow-Up Discriminant Scaling**:
 If `W, W' ∈ R[y]` (e.g. `R = PowerSeries ℂ`) satisfy `W.comp (C (c * x) + C x * X) = C (x^m) * W'`
 with `x` a non-zero-divisor (e.g. `PowerSeries.X`), `W.natDegree ≤ m`, `W'.natDegree ≤ m`, and `m ≥ 2`,
 then `discPoly W m = x ^ (m * (m - 1)) * discPoly W' m`. -/
-set_option maxHeartbeats 800000 in
--- large block-matrix determinant calculation over `PowerSeries ℂ`
 theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (hm : 2 ≤ m) (c : ℂ)
     (hW_deg : W.natDegree ≤ m) (hW'_deg : W'.natDegree ≤ m)
     (hcomp : W.comp (Polynomial.C (PowerSeries.C c * PowerSeries.X) +
@@ -714,7 +710,7 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
             Fintype.sum_sum_type]
           have h2 : ∑ t : Fin m, sylvesterMatrix W' m i (e (Sum.inr t)) * M_in (e (Sum.inr t)) j = 0 := by
             refine Finset.sum_eq_zero fun t _ ↦ ?_
-            have hge : ¬ ((e (Sum.inr t)).1 < m - 1) := by simp [e]; omega
+            have hge : ¬ ((e (Sum.inr t)).1 < m - 1) := by simp [e]
             simp [M_in, hge, hj]
           rw [h2, add_zero]
           refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -758,9 +754,10 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
         rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul']
         simp only [sylvesterMatrix, Matrix.of_apply, k.2, ↓reduceIte]
         split_ifs <;> ring
-      rw [hLHS, hRHS, Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp, hcomp]
-      dsimp only [x]
-      congr 1; ring
+      have hcompL : W.comp L = Polynomial.C (x ^ m) * W' := hcomp
+      rw [hLHS, hRHS, Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp, hcompL]
+      congr 1
+      rw [← mul_assoc, mul_comm (L ^ j.1) (Polynomial.C (x ^ m))]
     · -- Second block (`m - 1 ≤ j`): `P_j = X^k * W'` (`k = j - (m - 1) < m`).
       set k := j.1 - (m - 1)
       have hk : k < m := by omega
@@ -777,6 +774,7 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
         refine Finset.sum_congr rfl fun r _ ↦ ?_
         congr 1
         simp only [sylvesterMatrix, Matrix.of_apply, hj, ↓reduceIte, Polynomial.coeff_X_pow_mul']
+        rfl
       have hRHS : (sylvesterMatrix W' m * M_in) i j =
           ((Polynomial.C (x ^ (m - 1)) * L ^ k) * Polynomial.derivative W').coeff i.1 := by
         rw [Matrix.mul_apply]
@@ -838,7 +836,8 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
         simp only [sylvesterMatrix, Matrix.of_apply, hge, ↓reduceIte, Nat.add_sub_cancel_left]
         split_ifs <;> ring
       rw [hLHS, hRHS, Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp, hcomp']
-      congr 1; ring
+      congr 1
+      rw [← mul_assoc, mul_comm (L ^ k) (Polynomial.C (x ^ (m - 1)))]
   -- Take determinants of `M_out * sylvesterMatrix W m = sylvesterMatrix W' m * M_in`!
   have hdet_eq := congr_arg Matrix.det hmat_eq
   rw [Matrix.det_mul, Matrix.det_mul] at hdet_eq
