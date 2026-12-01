@@ -662,7 +662,8 @@ theorem carnicer_tangency_strong :
                   · rw [coeff_embedX0, if_neg ha1, zero_smul]
               have hlin : polyToMvPS (Polynomial.C (PowerSeries.C c * PowerSeries.X) +
                   Polynomial.C PowerSeries.X * Polynomial.X) = X 0 * (C c + X 1) := by
-                rw [map_add, polyToMvPS_C, map_mul, polyToMvPS_C, polyToMvPS_X]
+                rw [map_add, polyToMvPS_C, map_mul, polyToMvPS_C,
+                  show polyToMvPS Polynomial.X = X 1 from by simpa using polyToMvPS_X_pow 1]
                 have hemX : embedX0 (PowerSeries.X : PowerSeries ℂ) = X 0 := by
                   ext e; rw [coeff_embedX0, coeff_X_eq]
                   by_cases he1 : e 1 = 0
@@ -821,7 +822,7 @@ theorem carnicer_tangency_strong :
               rw [← hc_eq, PowerSeries.coeff_X_pow, PowerSeries.coeff_one]
               by_cases hn : n = 0
               · subst hn; simp
-              · simp [hn, show n + m ≠ m by omega]
+              · simp [hn]
             have hW₁'_deg : W₁'.natDegree = m :=
               le_antisymm hW₁'_deg_le (Polynomial.le_natDegree_of_ne_zero (by rw [hW₁'_cm]; exact one_ne_zero))
             have hW₁' : IsWeierstrassPoly W₁' m := by
@@ -854,7 +855,7 @@ theorem carnicer_tangency_strong :
               rw [hscale, psOrder1D_X_pow_mul (m * (m - 1)) hd1_ne]
             have hdrop : psOrder1D (discPoly W₁' m) < δ := by
               rw [← hδ₀, hord_eq]
-              have hpos : 2 ≤ m * (m - 1) := by have : 1 ≤ m - 1 := by omega; nlinarith
+              have hpos : 2 ≤ m * (m - 1) := Nat.mul_le_mul hm2 (by omega)
               omega
             have hf₁W₁' : f₁ = (↑suU : MvPowerSeries (Fin 2) ℂ) * polyToMvPS W₁' := by
               rw [hW₁'_ps, ← mul_assoc, Units.mul_inv, one_mul]
