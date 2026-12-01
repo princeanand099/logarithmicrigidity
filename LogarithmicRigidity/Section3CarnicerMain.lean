@@ -165,7 +165,6 @@ lemma yOrder_swapXY_chart2 {g g₁ : MvPowerSeries (Fin 2) ℂ} {r : ℕ}
     ¬ ((X 1 : MvPowerSeries (Fin 2) ℂ) ∣ g₁) ∧ yOrder (swapXY g₁) = yOrder g - r := by
   set m := yOrder g
   have hreg : IsYRegular g m := isYRegular_yOrder hg_ndX0
-  -- For any `k`, `coeff (single 1 k) (swapXY g₁) = coeff (single 0 k) g₁ = coeff (single 0 (r + k)) (subst (blowXC 0) (swapXY g)) = coeff (single 1 (r + k)) g`!
   have hslice : ∀ k : ℕ, coeff (Finsupp.single 1 k) (swapXY g₁) = coeff (Finsupp.single 1 (r + k)) g := by
     intro k
     rw [coeff_swapXY]
@@ -235,7 +234,6 @@ lemma rootMultiplicity_zero_swapXY_homogPart {g : MvPowerSeries (Fin 2) ℂ} {r 
     exact (Polynomial.leadingCoeff_ne_zero.mpr hPg_ne) h1
   set s := Pg.natDegree
   have hs_le : s ≤ r := natDegree_eval₂_homogPart_le r g
-  -- Show `Qg.rootMultiplicity 0 = r - s` by checking `X ^ (r - s) ∣ Qg` and `¬ X ^ (r - s + 1) ∣ Qg`.
   have hge : r - s ≤ Qg.rootMultiplicity 0 := by
     rw [Polynomial.le_rootMultiplicity_iff hQg_ne, map_zero, sub_zero]
     refine ⟨∑ k ∈ Finset.range (s + 1),
@@ -302,7 +300,6 @@ theorem carnicer_tangency_strong :
     induction δ using Nat.strong_induction_on with
     | h δ ih_δ =>
       intro A B f hnd hB_X0 hA_ndX0 hf_sq hf_ndX0 hmf hW_ex hinv
-      -- Helper to package `hW_ex` automatically for any squarefree `g` with `¬ X 0 ∣ g`.
       have mk_weierstrass : ∀ (g : MvPowerSeries (Fin 2) ℂ),
           Squarefree g → ¬ ((X 0 : MvPowerSeries (Fin 2) ℂ) ∣ g) → 1 ≤ yOrder g →
           ∃ (u : MvPowerSeries (Fin 2) ℂ) (W : Polynomial (PowerSeries ℂ)),
@@ -323,7 +320,6 @@ theorem carnicer_tangency_strong :
       set k := yOrder A
       have hA_ne : A ≠ 0 := fun h0 ↦ hA_ndX0 (by rw [h0]; exact dvd_zero _)
       have hf_ne : f ≠ 0 := fun h0 ↦ hf_ndX0 (by rw [h0]; exact dvd_zero _)
-      -- Order `ν` of the foliation `(A, B)`: `ν = psOrder A` if `B = 0`, else `min (psOrder A) (psOrder B)`.
       classical
       let ν : ℕ := if B = 0 then psOrder A else min (psOrder A) (psOrder B)
       have hA_lo : ∀ e : Fin 2 →₀ ℕ, totalDeg e < ν → coeff e A = 0 := by
@@ -351,7 +347,6 @@ theorem carnicer_tangency_strong :
           · right; rw [h]; exact homogPart_ne_zero_of_hasOrder (hasOrder_psOrder hB0)
       have htc_ne : tangentCone A B ν ≠ 0 :=
         tangentCone_ne_zero_of_isNonDicriticalGerm hnd hA_lo hB_lo hAB_hom_ne
-      -- `G := X 0 * A + X 1 * B` has `HasOrder G (ν + 1)` and `homogPart (ν + 1) G = tangentCone A B ν`!
       let G : MvPowerSeries (Fin 2) ℂ := X 0 * A + X 1 * B
       have hG_hom : homogPart (ν + 1) G = tangentCone A B ν := by
         ext e
@@ -421,7 +416,6 @@ theorem carnicer_tangency_strong :
           · rw [if_pos hdeg] at he; exact ⟨e, hdeg, he⟩
           · rw [if_neg hdeg] at he; exact absurd rfl he
       let Pω : Polynomial ℂ := MvPolynomial.eval₂ Polynomial.C ![1, Polynomial.X] (homogPart (ν + 1) G)
-      -- Since `X 0 ∣ B`, `X 0 ∣ G`, so `coeff (single 1 (ν + 1)) G = 0`, hence `Pω.natDegree ≤ ν`!
       have hG_X0 : (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ G :=
         dvd_add (dvd_mul_right _ _) (dvd_mul_of_dvd_right hB_X0 _)
       have hPω_deg : Pω.natDegree ≤ ν := by
@@ -434,14 +428,12 @@ theorem carnicer_tangency_strong :
           rw [Nat.sub_self, Finsupp.single_zero, zero_add]
           exact (X0_dvd_iff G).mp hG_X0 (ν + 1)
         · rfl
-      -- Order `r = psOrder f ≤ m` and `Pf = eval₂ C ![1, X] (homogPart r f)` of degree `s ≤ r`.
       set r := psOrder f
       have hf_ord : HasOrder f r := hasOrder_psOrder hf_ne
       have hr_le_m : r ≤ m := by rw [← hmf]; exact psOrder_le_yOrder hf_ndX0
       let Pf : Polynomial ℂ := MvPolynomial.eval₂ Polynomial.C ![1, Polynomial.X] (homogPart r f)
       set s := Pf.natDegree
       have hs_le_r : s ≤ r := natDegree_eval₂_homogPart_le r f
-      -- For every `c : ℂ`, build the Chart 1 strict transforms `(A'_c, B'_c, f₁_c)`.
       have hchart1_step : ∀ c : ℂ, ∃ A' B' f₁ : MvPowerSeries (Fin 2) ℂ,
           IsNonDicriticalGerm A' B' ∧
           (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ B' ∧
@@ -480,10 +472,6 @@ theorem carnicer_tangency_strong :
           have hA₁_X1 : (X 1 : MvPowerSeries (Fin 2) ℂ) ∣ A₁ := by
             have h1 : X 0 ^ ν * A₁ = X 0 * X 1 * subst (blowXC 0) q := by
               rw [← hA₁, hq, subst_blowXC_mul, subst_blowXC_X1, map_zero, zero_add]
-            have hX1_dvd : X 1 ∣ X 0 ^ ν * A₁ := ⟨X 0 * subst (blowXC 0) q, by linear_combination h1⟩
-            -- `¬ X 1 ∣ X 0 ^ ν` is not needed; use `swapXY` + `dvd_of_dvd_X0_pow_mul`? Even simpler:
-            -- `subst (blowXC 0) q` is divisible by `X 0 ^ (ν - 1)` when `ν ≥ 1`, or directly:
-            -- `X 1 ∣ A₁` iff `∀ n, coeff (single 0 n) A₁ = 0`!
             rw [← X0_dvd_swapXY_iff, X0_dvd_iff]
             intro n
             dsimp only [evalU0]
@@ -507,7 +495,6 @@ theorem carnicer_tangency_strong :
           exact dvd_add hA₁_X1 (dvd_mul_right _ _)
         · rintro rfl hf_ndX1 ⟨q, hq⟩
           apply hf_ndX1
-          -- If `X 1 ∣ f₁`, then `coeff (single 0 n) f = 0` for all `n` (from `coeff_subst_blowXC_eq_poly_comp 0 f n 0`), so `X 1 ∣ f`!
           rw [← X0_dvd_swapXY_iff, X0_dvd_iff]
           intro n
           dsimp only [evalU0]
@@ -528,9 +515,7 @@ theorem carnicer_tangency_strong :
             rw [h2, coeff_eval₂_homogPart, if_pos (Nat.zero_le _), Nat.sub_zero,
               Finsupp.single_zero, add_zero] at h3
             exact h3.symm
-      -- Extract `hPω_ne` and `hPf_ne` from `c = 0`.
       obtain ⟨_, _, _, _, _, _, _, _, _, _, hPω_ne, hPf_ne, _, _, _, _⟩ := hchart1_step 0
-      -- Corner helper: if `X 1 ∣ A`, then `1 ≤ Pω.rootMultiplicity 0`.
       have hPω_root0 : ((X 1 : MvPowerSeries (Fin 2) ℂ) ∣ A) → 1 ≤ Pω.rootMultiplicity 0 := by
         intro hA_X1
         rw [Polynomial.le_rootMultiplicity_iff hPω_ne, pow_one,
@@ -545,13 +530,11 @@ theorem carnicer_tangency_strong :
         have hnot : ¬ (Finsupp.single (1 : Fin 2) 1 ≤ Finsupp.single 0 (ν + 1)) := by
           intro h; have := h 1; simp at this
         rw [if_neg hnot]
-      -- Chart 1 bound: `s ≤ Pω.natDegree`, and if `X 1 ∣ A ∧ ¬ X 1 ∣ f`, then `s + 1 ≤ Pω.natDegree`!
       have hchart1_bound :
           s ≤ Pω.natDegree ∧
           (((X 1 : MvPowerSeries (Fin 2) ℂ) ∣ A) →
            ¬ ((X 1 : MvPowerSeries (Fin 2) ℂ) ∣ f) →
            s + 1 ≤ Pω.natDegree) := by
-        -- For every root `c ∈ Pf.roots.toFinset`, apply IH (either outer `m_c < m` or inner `δ' < δ`).
         have hroot_le : ∀ c ∈ Pf.roots.toFinset,
             Pf.rootMultiplicity c ≤ Pω.rootMultiplicity c ∧
             (c = 0 → ((X 1 : MvPowerSeries (Fin 2) ℂ) ∣ A) →
@@ -585,9 +568,7 @@ theorem carnicer_tangency_strong :
                 dsimp only [s]; rw [← sum_rootMultiplicity_eq_natDegree hPf_ne]
                 exact Finset.single_le_sum (f := fun c ↦ Pf.rootMultiplicity c) (fun _ _ ↦ Nat.zero_le _) hc
               omega
-            -- Apply `discPoly_blowXC_scale` to get `psOrder1D (discPoly W₁' m) < δ`!
             obtain ⟨u₀, W₀, hu₀, hW₀, hfW₀, hδ₀⟩ := hW_ex
-            -- First express `subst (blowXC c) (polyToMvPS W₀) = X 0 ^ m * (u' * f₁)` with `u'` a unit.
             have hsu_unit : IsUnit (subst (blowXC c) u₀) := by
               rw [MvPowerSeries.isUnit_iff_constantCoeff]
               have hcc_eq : constantCoeff (subst (blowXC c) u₀) = constantCoeff u₀ := by
@@ -619,7 +600,6 @@ theorem carnicer_tangency_strong :
               have h2 := congr_arg ((↑(suU⁻¹) : MvPowerSeries (Fin 2) ℂ) * ·) h1
               rw [← mul_assoc, Units.inv_mul, one_mul] at h2
               rw [h2]; ring
-            -- Define `Wtilde = W₀.comp (C (C c * X) + C X * X)` and show `polyToMvPS Wtilde = subst (blowXC c) (polyToMvPS W₀)`.
             let Wtilde : Polynomial (PowerSeries ℂ) :=
               W₀.comp (Polynomial.C (PowerSeries.C c * PowerSeries.X) +
                 Polynomial.C PowerSeries.X * Polynomial.X)
@@ -662,8 +642,7 @@ theorem carnicer_tangency_strong :
                   · rw [coeff_embedX0, if_neg ha1, zero_smul]
               have hlin : polyToMvPS (Polynomial.C (PowerSeries.C c * PowerSeries.X) +
                   Polynomial.C PowerSeries.X * Polynomial.X) = X 0 * (C c + X 1) := by
-                rw [map_add, polyToMvPS_C, map_mul, polyToMvPS_C,
-                  show polyToMvPS Polynomial.X = X 1 from by simpa using polyToMvPS_X_pow 1]
+                rw [map_add, polyToMvPS_C, map_mul, polyToMvPS_C, show polyToMvPS Polynomial.X = X 1 from by simpa using polyToMvPS_X_pow 1]
                 have hemX : embedX0 (PowerSeries.X : PowerSeries ℂ) = X 0 := by
                   ext e; rw [coeff_embedX0, coeff_X_eq]
                   by_cases he1 : e 1 = 0
@@ -697,7 +676,6 @@ theorem carnicer_tangency_strong :
                 map_mul, map_pow, polyToMvPS_C, hlin, map_mul, map_mul, polyToMvPS_C,
                 polyToMvPS_X_pow, map_pow, substAlgHom_apply, substAlgHom_apply, hem_sub,
                 subst_blowXC_X1]
-            -- Every coefficient of `Wtilde` has `PowerSeries.coeff n = 0` for `n < m`, and `Wtilde.natDegree ≤ m`.
             have hWtilde_deg : Wtilde.natDegree ≤ m := by
               dsimp only [Wtilde]
               refine le_trans Polynomial.natDegree_comp_le ?_
@@ -764,8 +742,6 @@ theorem carnicer_tangency_strong :
               refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun j hj ↦ ?_
               rw [hW₁'_coeff, if_neg (by omega)]
             have hW₁'_cm : W₁'.coeff m = 1 := by
-              -- From `hcomp`, `Wtilde.coeff m = X ^ m * W₁'.coeff m`. And `W₀` is monic of degree `m`,
-              -- so `Wtilde.coeff m = X ^ m`!
               have hWt_m : Wtilde.coeff m = PowerSeries.X ^ m := by
                 dsimp only [Wtilde]
                 have hW₀_sum : W₀ = ∑ j ∈ Finset.range (m + 1),
@@ -776,7 +752,6 @@ theorem carnicer_tangency_strong :
                 · have hWm : W₀.coeff m = 1 := by rw [← hW₀.2.1]; exact hW₀.1.leadingCoeff
                   rw [Polynomial.mul_comp, Polynomial.C_comp, Polynomial.pow_comp,
                     Polynomial.X_comp, hWm, map_one, one_mul]
-                  -- Leading coefficient of `(C (C c * X) + C X * X) ^ m` at `X ^ m` is `X ^ m`.
                   set L : Polynomial (PowerSeries ℂ) :=
                     Polynomial.C (PowerSeries.C c * PowerSeries.X) +
                       Polynomial.C PowerSeries.X * Polynomial.X
@@ -844,7 +819,6 @@ theorem carnicer_tangency_strong :
               have hfmt : x.2 = Finsupp.single 1 (x.2 1) := by ext i; fin_cases i <;> simp [hx20]
               rw [hfmt, ← coeff_sliceX_zero_m, hreg_f₁.1 (x.2 1) hx21, mul_zero]
             have hscale := discPoly_blowXC_scale hm2 c (le_of_eq hW₀.2.1) (le_of_eq hW₁'.2.1) hcomp
-            -- `discPoly W₀ m ≠ 0` by `discPoly_ne_zero_of_squarefree`!
             have hW₀_sq : Squarefree (polyToMvPS W₀) := by
               intro g ⟨q, hq⟩
               exact hf_sq g ⟨u₀ * q, by rw [hfW₀, hq]; ring⟩
@@ -855,7 +829,7 @@ theorem carnicer_tangency_strong :
               rw [hscale, psOrder1D_X_pow_mul (m * (m - 1)) hd1_ne]
             have hdrop : psOrder1D (discPoly W₁' m) < δ := by
               rw [← hδ₀, hord_eq]
-              have hpos : 2 ≤ m * (m - 1) := Nat.mul_le_mul hm2 (by omega)
+              have hpos : 0 < m * (m - 1) := Nat.mul_pos (by omega) (by omega)
               omega
             have hf₁W₁' : f₁ = (↑suU : MvPowerSeries (Fin 2) ℂ) * polyToMvPS W₁' := by
               rw [hW₁'_ps, ← mul_assoc, Units.mul_inv, one_mul]
@@ -892,8 +866,7 @@ theorem carnicer_tangency_strong :
             omega
       -- Now split into Case 1 (`r = m`) vs Case 2 (`r < m`).
       by_cases hrm : r = m
-      · -- Case 1: `r = m`. Then `s = m` since `coeff (single 1 m) f ≠ 0`!
-        have hs_eq_m : s = m := by
+      · have hs_eq_m : s = m := by
           apply le_antisymm (by omega)
           have hcoeff_m : Pf.coeff m ≠ 0 := by
             dsimp only [Pf]
@@ -903,8 +876,7 @@ theorem carnicer_tangency_strong :
           exact Polynomial.le_natDegree_of_ne_zero hcoeff_m
         refine ⟨by omega, fun hA_X1 hf_ndX1 ↦ ?_⟩
         have := hchart1_bound.2 hA_X1 hf_ndX1; omega
-      · -- Case 2: `r < m`. Combine Chart 1 with Chart 2 (`swapXY ∘ blowXC 0 ∘ swapXY`)!
-        have hr_lt_m : r < m := by omega
+      · have hr_lt_m : r < m := by omega
         have hr_pos : 1 ≤ r := by
           by_contra h0; have hr0 : r = 0 := by omega
           have hcc_f : constantCoeff f = 0 := by
@@ -914,7 +886,6 @@ theorem carnicer_tangency_strong :
           rcases hf_ord.2 with ⟨e, he, hc⟩
           have he0 : e = 0 := by ext i; fin_cases i <;> unfold totalDeg at he <;> simp <;> omega
           subst he0; rw [coeff_zero_eq_constantCoeff] at hc; exact hc hcc_f
-        -- Swap `(x, y)` and blow up at `c = 0`: `(u, v) ↦ (u v, u)`.
         let As := swapXY B
         let Bs := swapXY A
         let fs := swapXY f
@@ -931,7 +902,6 @@ theorem carnicer_tangency_strong :
         let Bt := X 0 * Bs₁
         have hnd_t : IsNonDicriticalGerm At Bt := isNonDicriticalGerm_blowXC 0 hnd_s hAs₁ hBs₁
         have hBt_X0 : (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ Bt := dvd_mul_right _ _
-        -- `Gs := swapXY G = X 0 * As + X 1 * Bs` has `subst (blowXC 0) Gs = X 0 ^ (ν + 1) * At`.
         have hGs_eq : swapXY G = X 0 * As + X 1 * Bs := by
           dsimp only [G, As, Bs]
           rw [swapXY_add, swapXY_mul, swapXY_mul, swapXY_X0, swapXY_X1, add_comm]
@@ -948,7 +918,6 @@ theorem carnicer_tangency_strong :
           squarefree_strictTransform_blowXC 0 (squarefree_swapXY hf_sq) hfs₁ hfs₁_ndX0
         have hfs₁_inv : fs₁ ∣ (At * psDeriv 1 fs₁ - Bt * psDeriv 0 fs₁) :=
           blowXC_strictTransform_invariance 0 hAs₁ hBs₁ hfs₁ hfs₁_ndX0 (invariant_swapXY hinv)
-        -- `X 1 ∣ At` (since `X 1 ∣ As = swapXY B`!), `¬ X 1 ∣ fs₁`, and `yOrder (swapXY fs₁) = m - r`!
         have hAs_X1 : (X 1 : MvPowerSeries (Fin 2) ℂ) ∣ As := (X1_dvd_swapXY_iff B).mpr hB_X0
         have hAt_X1 : (X 1 : MvPowerSeries (Fin 2) ℂ) ∣ At := by
           rcases hAs_X1 with ⟨q, hq⟩
@@ -975,12 +944,10 @@ theorem carnicer_tangency_strong :
           exact dvd_add hAs₁_X1 (dvd_mul_right _ _)
         obtain ⟨hfs₁_ndX1, hfs₁_sw_yord⟩ := yOrder_swapXY_chart2 hf_ndX0 (by omega) hfs₁
         rw [hmf] at hfs₁_sw_yord
-        -- Compute `yOrder At = ν + 1 - Pω.natDegree` and `yOrder fs₁ = r - s`!
         have hAt_yord_eq : yOrder At = ν + 1 - Pω.natDegree := by
           rw [hAt_yord]; exact rootMultiplicity_zero_swapXY_homogPart hG_ord
         have hfs₁_yord_eq : yOrder fs₁ = r - s := by
           rw [hfs₁_yord]; exact rootMultiplicity_zero_swapXY_homogPart hf_ord
-        -- Compute `yOrder (swapXY Bt) = k - ν + 1`!
         obtain ⟨hBs₁_ndX1, hBs₁_sw_yord⟩ := yOrder_swapXY_chart2 hA_ndX0 hν_le_k hBs₁
         have hX1_ndX0 : ¬ ((X 0 : MvPowerSeries (Fin 2) ℂ) ∣ (X 1 : MvPowerSeries (Fin 2) ℂ)) := by
           intro h; have := (X0_dvd_iff _).mp h 1; dsimp only [evalU0] at this; simp at this
@@ -1004,7 +971,6 @@ theorem carnicer_tangency_strong :
               have := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g 1) h; simp at this
             simp [h01]
           rw [hX1_yord]; omega
-        -- Inequality (A) along `E'`: `r - s ≤ ν - Pω.natDegree`.
         have hineq_A : r - s ≤ ν - Pω.natDegree := by
           by_cases hrs : r - s = 0
           · omega
@@ -1017,7 +983,6 @@ theorem carnicer_tangency_strong :
             have hcorner := hih.2 hAt_X1 hfs₁_ndX1
             rw [hAt_yord_eq] at hcorner
             omega
-        -- Inequality (B) along `\tilde E` (via `swapXY` of Chart 2): `m - r ≤ k - ν`.
         have hineq_B : m - r ≤ k - ν := by
           have hpos : 1 ≤ m - r := by omega
           have hlt' : m - r < m := by omega
@@ -1040,7 +1005,6 @@ theorem carnicer_tangency_strong :
             (fun h ↦ hfs₁_ndX0 ((X1_dvd_swapXY_iff fs₁).mp h))
           rw [hBt_sw_yord] at hcorner
           omega
-        -- Sum the three inequalities!
         refine ⟨by have := hchart1_bound.1; omega, fun hA_X1 hf_ndX1 ↦ ?_⟩
         have := hchart1_bound.2 hA_X1 hf_ndX1
         omega
@@ -1144,7 +1108,6 @@ theorem local_carnicer_order_le {A B f : MvPowerSeries (Fin 2) ℂ} {ν r : ℕ}
       · rw [if_neg hdeg] at he; exact absurd rfl he
   let Pω : Polynomial ℂ := MvPolynomial.eval₂ Polynomial.C ![1, Polynomial.X] (homogPart (ν + 1) G)
   let Pf : Polynomial ℂ := MvPolynomial.eval₂ Polynomial.C ![1, Polynomial.X] (homogPart r f)
-  -- Chart 1: `Pf.natDegree ≤ Pω.natDegree`.
   have hPω_deg_le : Pω.natDegree ≤ ν + 1 := natDegree_eval₂_homogPart_le (ν + 1) G
   have hPf_deg_le : Pf.natDegree ≤ r := natDegree_eval₂_homogPart_le r f
   have hchart1_c : ∀ c : ℂ, Pω ≠ 0 ∧ Pf ≠ 0 ∧
@@ -1179,7 +1142,6 @@ theorem local_carnicer_order_le {A B f : MvPowerSeries (Fin 2) ℂ} {ν r : ℕ}
           exact (Polynomial.rootMultiplicity_pos hPf_ne).mpr
             ((Polynomial.mem_roots hPf_ne).mp (Multiset.mem_toFinset.mp hc))
       _ ≤ Pω.natDegree := sum_rootMultiplicity_le_natDegree hPω_ne _
-  -- Chart 2 at `c = 0`: `r - Pf.natDegree ≤ ν + 1 - Pω.natDegree`.
   have hChart2 : r - Pf.natDegree ≤ ν + 1 - Pω.natDegree := by
     by_cases h0 : r - Pf.natDegree = 0
     · omega
