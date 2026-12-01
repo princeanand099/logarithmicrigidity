@@ -582,8 +582,24 @@ theorem carnicer_tangency_strong :
                   subst (blowXC c) u₀ * subst (blowXC c) (polyToMvPS W₀) := by
                 rw [hfW₀, subst_blowXC_mul]
               have hsu_unit : IsUnit (subst (blowXC c) u₀) := by
-                rw [MvPowerSeries.isUnit_iff_constantCoeff,
-                  constantCoeff_subst_zero (fun j ↦ by fin_cases j <;> simp [blowXC, constantCoeff_X])]
+                rw [MvPowerSeries.isUnit_iff_constantCoeff]
+                have hcc_eq : constantCoeff (subst (blowXC c) u₀) = constantCoeff u₀ := by
+                  rw [← coeff_zero_eq_constantCoeff, coeff_subst (hasSubst_blowXC c),
+                    finsum_eq_single _ 0]
+                  · simp [coeff_zero_eq_constantCoeff]
+                  · intro e he
+                    have hzero : constantCoeff (e.prod fun i n ↦ (blowXC c i) ^ n) = 0 := by
+                      have hex : ∃ i : Fin 2, e i ≠ 0 := by
+                        by_contra hall; push_neg at hall; exact he (Finsupp.ext hall)
+                      rcases hex with ⟨i, hi⟩
+                      rw [fin2_finsupp_prod e _ (fun _ ↦ pow_zero _), map_mul, map_pow, map_pow]
+                      fin_cases i
+                      · simp only [blowXC, Matrix.cons_val_zero, constantCoeff_X, zero_pow hi,
+                          zero_mul]
+                      · simp only [blowXC, Matrix.cons_val_one, map_mul, constantCoeff_X, zero_mul,
+                          zero_pow hi, mul_zero]
+                    rw [coeff_zero_eq_constantCoeff, hzero, smul_zero]
+                rw [hcc_eq]
                 exact (MvPowerSeries.isUnit_iff_constantCoeff).mp ⟨u₀U, hu₀U⟩
               rcases hsu_unit with ⟨suU, hsuU⟩
               refine ⟨(↑(suU⁻¹) : MvPowerSeries (Fin 2) ℂ) * u₁,
@@ -660,7 +676,7 @@ theorem carnicer_tangency_strong :
               ← coeff_sliceX_zero_m]
             exact (isYRegular_yOrder hf_ndX0).1 0 (by omega)
           rcases hf_ord.2 with ⟨e, he, hc⟩
-          have he0 : e = 0 := by ext i; fin_cases i <;> unfold totalDeg at he <;> omega
+          have he0 : e = 0 := by ext i; fin_cases i <;> unfold totalDeg at he <;> simp <;> omega
           subst he0; rw [coeff_zero_eq_constantCoeff] at hc; exact hc hcc_f
         -- Swap `(x, y)` and blow up at `c = 0`: `(u, v) ↦ (u v, u)`.
         let As := swapXY B
