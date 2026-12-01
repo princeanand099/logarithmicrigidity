@@ -53,7 +53,10 @@ lemma homogC3_isHomogeneous (d : ℕ) (f : MvPolynomial (Fin 2) ℂ) (hdeg : f.t
   change (Finsupp.single (0 : Fin 3) (e 0) + Finsupp.single 1 (e 1) +
     Finsupp.single 2 (d - (e 0 + e 1))).sum (fun _ n ↦ n) = d
   rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three]
-  simp only [Finsupp.add_apply, Finsupp.single_apply]
+  simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
+    show (0 : Fin 3) ≠ 1 by decide, show (1 : Fin 3) ≠ 0 by decide,
+    show (0 : Fin 3) ≠ 2 by decide, show (2 : Fin 3) ≠ 0 by decide,
+    show (1 : Fin 3) ≠ 2 by decide, show (2 : Fin 3) ≠ 1 by decide]
   omega
 
 lemma dehomogZ_homogC3 (d : ℕ) (f : MvPolynomial (Fin 2) ℂ) :
@@ -361,7 +364,7 @@ lemma dehomogZ_dvd_iff_of_homog {dF dG : ℕ} {F G : MvPolynomial (Fin 3) ℂ}
                   · ext i; fin_cases i <;> assumption
                 · rw [notMem_support_iff.mp hx2, mul_zero]
               · rw [notMem_support_iff.mp hx1, zero_mul]
-            · intro hnot; exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl) hnot
+            · intro hnot; rw [Finset.HasAntidiagonal.mem_antidiagonal] at hnot; exact hnot rfl
           have hne_c : (dehomogZ F * h).coeff (eF + eH) ≠ 0 := by
             rw [hcoeff_prod]
             exact mul_ne_zero (mem_support_iff.mp heF_mem) (mem_support_iff.mp heH_mem)
@@ -526,7 +529,7 @@ lemma swap02Mv3_pderiv (i : Fin 3) (P : MvPolynomial (Fin 3) ℂ) :
     · subst hij; simp [pderiv_X_self]
     · have hne : Equiv.swap (0 : Fin 3) 2 i ≠ Equiv.swap (0 : Fin 3) 2 j :=
         (Equiv.swap (0 : Fin 3) 2).injective.ne hij
-      rw [pderiv_X_of_ne hij, pderiv_X_of_ne hne]; simp
+      rw [pderiv_X_of_ne (Ne.symm hij), pderiv_X_of_ne (Ne.symm hne)]; simp
 
 lemma swap02Mv3_isHomogeneous {d : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hP : P.IsHomogeneous d) :
     (swap02Mv3 P).IsHomogeneous d := by
@@ -539,11 +542,9 @@ lemma swap02Mv3_isHomogeneous {d : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hP : P.I
   simp only [swap02Mv3, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_monomial]
   refine isHomogeneous_monomial _ ?_
   change (Finsupp.mapDomain (Equiv.swap (0 : Fin 3) 2) e).sum (fun _ n ↦ n) = d
-  rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three]
-  simp only [Finsupp.mapDomain_equiv_apply (Equiv.swap (0 : Fin 3) 2), Equiv.swap_symm,
-    Equiv.swap_apply_left, Equiv.swap_apply_right,
-    Equiv.swap_apply_of_ne_of_ne (show (1 : Fin 3) ≠ 0 by decide) (show (1 : Fin 3) ≠ 2 by decide)]
-  omega
+  rw [Finsupp.sum_mapDomain_index (fun _ ↦ rfl) (fun _ _ _ ↦ rfl),
+    Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three]
+  exact hwt
 
 /-- Homogeneous 3-variable constant-residue theorem:
 if `Fi` is irreducible homogeneous of degree `di > 0`, `P, Q` are homogeneous of the same
