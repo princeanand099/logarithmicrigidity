@@ -551,6 +551,7 @@ theorem exists_formal_frobenius (A B : MvPowerSeries (Fin 2) ℂ)
     rw [hφ_coeff (k + 1), hseq_succ k]
     simp only [frobeniusStep, map_add, PowerSeries.coeff_monomial, ↓reduceIte,
       hseq_gt k (k + 1) (by omega), zero_add]
+    rfl
   rw [hφ_k1]
   have hden : b₀ * ((k + 1 : ℕ) : ℂ) ≠ 0 :=
     mul_ne_zero hB0 (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k))
