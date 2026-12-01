@@ -15,7 +15,6 @@ import LogarithmicRigidity.FormalBlowupShift
 import LogarithmicRigidity.CaseRNonZero
 import LogarithmicRigidity.CounterexampleCert
 import LogarithmicRigidity.Section6ElimCert
-import LogarithmicRigidity.Section6GeometryCert
 import LogarithmicRigidity.Section6RealSingFree
 import LogarithmicRigidity.Section6Q4Cert
 import LogarithmicRigidity.Section6Q6Cert
@@ -25,10 +24,17 @@ import LogarithmicRigidity.Section5ExistenceFull
 import LogarithmicRigidity.Section5SmoothNonDicritical
 import LogarithmicRigidity.Section5OriginNonDicritical
 import LogarithmicRigidity.Section4SharpnessLinear
+import LogarithmicRigidity.WeierstrassPrep
+import LogarithmicRigidity.ProjectiveBezout
+import LogarithmicRigidity.Section5Part1Full
+import LogarithmicRigidity.Section3ValuationCore
+import LogarithmicRigidity.Section3AlgebraicCore
+import LogarithmicRigidity.Section3Part2Full
+import LogarithmicRigidity.Section4Prop41Full
 import LogarithmicRigidity.SanityChecks
 
 /-!
 # Logarithmic Rigidity and Algebraic Limit Cycles of Non-Dicritical Foliations
 
-Root aggregator importing every unconditional Mathlib-only module (zero custom axioms).
+Root library entry point importing all unconditional modules of the formalization.
 -/
