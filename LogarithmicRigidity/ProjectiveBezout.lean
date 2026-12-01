@@ -988,7 +988,7 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
       · exact h hc1
     have h1_mem : (1 : MvPolynomial (Fin 2) ℂ) ∈ I := by
       have hrad : (1 : MvPolynomial (Fin 2) ℂ) ∈ I.radical := by
-        have hrad_eq : MvPolynomial.vanishingIdeal (MvPolynomial.zeroLocus ℂ I) = I.radical :=
+        have hrad_eq : MvPolynomial.vanishingIdeal ℂ (MvPolynomial.zeroLocus ℂ I) = I.radical :=
           MvPolynomial.vanishingIdeal_zeroLocus_eq_radical I
         rw [← hrad_eq, hzero_empty]
         intro v hv; exact False.elim hv
