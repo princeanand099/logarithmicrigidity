@@ -465,8 +465,10 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
         have h1 : X 0 * A₁ = X 0 * (X 1 * subst (blowXC 0) q) := by
           rw [← pow_one (X 0), ← hA₁, hq, subst_blowXC_mul, subst_blowXC_X1, map_zero, zero_add]
           ring
-        have hX0_ne : (X 0 : MvPowerSeries (Fin 2) ℂ) ≠ 0 := fun h0 ↦
-          one_ne_zero (by simpa using congr_arg (coeff (Finsupp.single (0 : Fin 2) 1)) h0)
+        have hX0_ne : (X 0 : MvPowerSeries (Fin 2) ℂ) ≠ 0 := fun h0 ↦ by
+          have hc0 := congr_arg (coeff (Finsupp.single (0 : Fin 2) 1)) h0
+          simp only [coeff_X, map_zero] at hc0
+          exact one_ne_zero hc0
         exact ⟨subst (blowXC 0) q, mul_left_cancel₀ hX0_ne h1⟩
       have hB₁_val : constantCoeff B₁ = β := by
         rw [hB₁_cc]
@@ -493,8 +495,13 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
         · rw [fin2_finsupp_prod _ _ (fun _ ↦ pow_zero _)]
           simp only [blowXC, map_zero, zero_add, Matrix.cons_val_zero, Matrix.cons_val_one,
             Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), Finsupp.single_eq_same,
-            pow_zero, pow_one, one_mul, coeff_X0_pow_mul_X1_pow (a := 1) (b := 1),
-            ↓reduceIte, smul_eq_mul, mul_one, hAj_α]
+            pow_zero, one_mul, smul_eq_mul, hAj_α]
+          have h11 : coeff (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1)
+              (X 0 ^ 1 * X 1 ^ 1 : MvPowerSeries (Fin 2) ℂ) = 1 := by
+            rw [coeff_X0_pow_mul_X1_pow]
+            simp
+          rw [pow_one, pow_one] at h11
+          rw [pow_one, h11, mul_one]
         · intro d hd
           rw [fin2_finsupp_prod d _ (fun _ ↦ pow_zero _)]
           simp only [blowXC, map_zero, zero_add, Matrix.cons_val_zero, Matrix.cons_val_one,
