@@ -271,7 +271,7 @@ theorem discPoly_ne_zero_of_squarefree {W : Polynomial (PowerSeries ℂ)} {m : �
       calc (↑(uD⁻¹) : Polynomial K) * EuclideanDomain.gcdA WK (Polynomial.derivative WK) * WK +
             (↑(uD⁻¹) : Polynomial K) * EuclideanDomain.gcdB WK (Polynomial.derivative WK) * Polynomial.derivative WK
           = (↑(uD⁻¹) : Polynomial K) * D := by linear_combination -(↑(uD⁻¹) : Polynomial K) * hgab
-        _ = 1 := by rw [huD, Units.inv_mul]
+        _ = 1 := by rw [← huD, Units.inv_mul]
     have hWK_dvd_B : WK ∣ B := hcop.dvd_of_dvd_mul_right ⟨-A, by linear_combination hAW_BW'⟩
     have hle : WK.natDegree ≤ B.natDegree := Polynomial.natDegree_le_of_dvd hWK_dvd_B hB_ne
     rcases hB_deg with hlt | hB0
@@ -317,7 +317,7 @@ theorem discPoly_ne_zero_of_squarefree {W : Polynomial (PowerSeries ℂ)} {m : �
         exact mul_ne_zero hlc hdeg_ne hc
       have hle := Polynomial.natDegree_le_of_dvd hd hP'_ne
       have hlt : (Polynomial.derivative P).natDegree < P.natDegree :=
-        lt_of_le_of_lt Polynomial.natDegree_derivative_le (by omega)
+        lt_of_le_of_lt (Polynomial.natDegree_derivative_le P) (by omega)
       omega
     have hP_dvd_Q : P ∣ Q := (hP_prime.dvd_or_dvd hP_dvd_P'Q).resolve_left hP_not_dvd_P'
     rcases hP_dvd_Q with ⟨Q', hQ'⟩
@@ -656,7 +656,7 @@ lemma coeff_comp_affine_eq_changeBasisMat {R : Type*} [CommRing R] (c x : R) {n 
         simp only [map_mul, map_natCast]; ring]
     rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 1600000 in
 -- large block-matrix determinant calculation over `PowerSeries ℂ`
 /-- **Exact Blow-Up Discriminant Scaling**:
 If `W, W' ∈ R[y]` (e.g. `R = PowerSeries ℂ`) satisfy `W.comp (C (c * x) + C x * X) = C (x^m) * W'`
@@ -767,7 +767,7 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
             Polynomial.X ^ k.1)) * W' =
             Polynomial.C (x ^ m * changeBasisMat cR x (m - 1) k ⟨j.1, hj⟩) *
             (Polynomial.X ^ k.1 * W') by
-          rw [map_mul, mul_assoc, mul_assoc]]
+          simp only [map_mul, mul_assoc]]
         rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul']
         simp only [sylvesterMatrix, Matrix.of_apply, k.2, ↓reduceIte]
         split_ifs
@@ -850,7 +850,7 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
             Polynomial.X ^ t.1)) * Polynomial.derivative W' =
             Polynomial.C (x ^ (m - 1) * changeBasisMat cR x m t ⟨k, hk⟩) *
             (Polynomial.X ^ t.1 * Polynomial.derivative W') by
-          rw [map_mul, mul_assoc, mul_assoc]]
+          simp only [map_mul, mul_assoc]]
         rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul']
         have hge : ¬ (m - 1 + t.1 < m - 1) := by omega
         simp only [sylvesterMatrix, Matrix.of_apply, hge, ↓reduceIte, Nat.add_sub_cancel_left]
