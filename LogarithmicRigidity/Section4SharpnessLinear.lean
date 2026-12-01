@@ -136,7 +136,7 @@ lemma linearFocusForm_isSaturated : linearFocusForm.IsSaturated := by
         have hpC := eq_C_of_totalDegree_zero' (Nat.lt_one_iff.mp h0)
         rw [hpC] at hp_irr
         exact hp_irr.not_isUnit ((isUnit_iff_ne_zero.mpr (by
-          intro hc; rw [hc, map_zero] at hpC; exact hp_irr.ne_zero hpC)).map C)
+          intro hc; exact hp_irr.ne_zero (by rw [hc, map_zero]))).map C)
       have hq0 : q.totalDegree = 0 := by omega
       rw [eq_C_of_totalDegree_zero' hq0]
       exact (isUnit_iff_ne_zero.mpr (by
@@ -156,7 +156,7 @@ lemma linearFocusForm_isSaturated : linearFocusForm.IsSaturated := by
         have hpC := eq_C_of_totalDegree_zero' (Nat.lt_one_iff.mp h0)
         rw [hpC] at hp_irr
         exact hp_irr.not_isUnit ((isUnit_iff_ne_zero.mpr (by
-          intro hc; rw [hc, map_zero] at hpC; exact hp_irr.ne_zero hpC)).map C)
+          intro hc; exact hp_irr.ne_zero (by rw [hc, map_zero]))).map C)
       have hq0 : q.totalDegree = 0 := by omega
       rw [eq_C_of_totalDegree_zero' hq0]
       exact (isUnit_iff_ne_zero.mpr (by
@@ -169,7 +169,8 @@ lemma linearFocusForm_isSaturated : linearFocusForm.IsSaturated := by
 
 lemma linearFocusVF_inducesSaturatedFoliation :
     linearFocusVF.InducesSaturatedFoliation 1 1 linearFocusForm := by
-  refine ⟨linearFocusForm_isSaturated, 1, one_ne_zero, by simpa using isHomogeneous_one (Fin 3) ℂ, ?_⟩
+  refine ⟨linearFocusForm_isSaturated, 1, one_ne_zero,
+    by simpa using isHomogeneous_one (Fin 3) ℂ, ?_⟩
   have hp_le : (X 0 - X 1 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 :=
     le_trans (totalDegree_sub _ _) (max_le (by simp) (by simp))
   have hq_le : (X 0 + X 1 : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 :=
@@ -198,7 +199,7 @@ lemma linearFocusVF_inducesSaturatedFoliation :
       Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
       Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1),
       add_zero, zero_add, Nat.sub_self, Finsupp.single_zero, map_sub, eval_X]
-    simp only [Finsupp.prod, Finsupp.support_single_ne_zero _ one_ne_zero,
+    simp only [Finsupp.prod, Finsupp.support_single _ one_ne_zero,
       Finset.prod_singleton, Finsupp.single_eq_same, pow_one]; push_cast; ring
   have hhom_q : homogenizeC 1 (X 0 + X 1 : MvPolynomial (Fin 2) ℝ) = X 0 + X 1 := by
     apply MvPolynomial.funext; intro u
@@ -215,8 +216,8 @@ lemma linearFocusVF_inducesSaturatedFoliation :
         · simp [h0, h1, Ne.symm h0, Ne.symm h1]
     rw [hsupp, Finset.sum_pair (by
       intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this)]
-    simp only [map_add, eval_monomial, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_X,
-      ↓reduceIte,
+    simp only [map_add, eval_monomial, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+      coeff_X, ↓reduceIte,
       show Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 by
         intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this,
       show Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 1 by
@@ -225,7 +226,7 @@ lemma linearFocusVF_inducesSaturatedFoliation :
       Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
       Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1),
       Nat.sub_self, Finsupp.single_zero, eval_X]
-    simp only [Finsupp.prod, Finsupp.support_single_ne_zero _ one_ne_zero,
+    simp only [Finsupp.prod, Finsupp.support_single _ one_ne_zero,
       Finset.prod_singleton, Finsupp.single_eq_same, pow_one]; push_cast; ring
   have hhom_0 : homogenizeC 1 (0 : MvPolynomial (Fin 2) ℝ) = 0 := by
     simp [homogenizeC]
@@ -290,9 +291,12 @@ theorem linearFocusForm_all_nondicritical (p : Fin 3 → ℂ)
     rw [ha_eq, hb_eq]
     have hax : MvPowerSeries.coeff (Finsupp.single 0 1)
         (mvPolyToPowerSeries (C (p 1 - p 0) * X 1 + X 0 * X 1)) = 0 := by
-      change (C (p 1 - p 0) * X 1 + X 0 * X 1 : MvPolynomial (Fin 2) ℂ).coeff (Finsupp.single 0 1) = 0
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_X, show X 0 * X 1 = monomial (Finsupp.single 0 1 + Finsupp.single 1 1) (1 : ℂ) by
-        simp [X, monomial_mul_monomial], coeff_monomial]
+      change (C (p 1 - p 0) * X 1 + X 0 * X 1 : MvPolynomial (Fin 2) ℂ).coeff
+        (Finsupp.single 0 1) = 0
+      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_X,
+        show (X 0 * X 1 : MvPolynomial (Fin 2) ℂ) =
+          monomial (Finsupp.single 0 1 + Finsupp.single 1 1) (1 : ℂ) by
+          simp [X, monomial_mul_monomial], coeff_monomial]
       have h1 : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 := by
         intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this
       have h2 : Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 ≠ Finsupp.single 0 1 := by
@@ -300,22 +304,27 @@ theorem linearFocusForm_all_nondicritical (p : Fin 3 → ℂ)
       simp [h1, h2]
     have hay : MvPowerSeries.coeff (Finsupp.single 1 1)
         (mvPolyToPowerSeries (C (p 1 - p 0) * X 1 + X 0 * X 1)) = p 1 - p 0 := by
-      change (C (p 1 - p 0) * X 1 + X 0 * X 1 : MvPolynomial (Fin 2) ℂ).coeff (Finsupp.single 1 1) = _
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_X, show X 0 * X 1 = monomial (Finsupp.single 0 1 + Finsupp.single 1 1) (1 : ℂ) by
-        simp [X, monomial_mul_monomial], coeff_monomial]
+      change (C (p 1 - p 0) * X 1 + X 0 * X 1 : MvPolynomial (Fin 2) ℂ).coeff
+        (Finsupp.single 1 1) = _
+      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_X,
+        show (X 0 * X 1 : MvPolynomial (Fin 2) ℂ) =
+          monomial (Finsupp.single 0 1 + Finsupp.single 1 1) (1 : ℂ) by
+          simp [X, monomial_mul_monomial], coeff_monomial]
       have h2 : Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 ≠ Finsupp.single 1 1 := by
         intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this
       simp [h2]
     have hbx : MvPowerSeries.coeff (Finsupp.single 0 1)
         (mvPolyToPowerSeries (C (-(2 * p 1)) * X 0 - X 0 ^ 2)) = -(2 * p 1) := by
-      change (C (-(2 * p 1)) * X 0 - X 0 ^ 2 : MvPolynomial (Fin 2) ℂ).coeff (Finsupp.single 0 1) = _
+      change (C (-(2 * p 1)) * X 0 - X 0 ^ 2 : MvPolynomial (Fin 2) ℂ).coeff
+        (Finsupp.single 0 1) = _
       rw [coeff_sub, coeff_C_mul, coeff_X, X, monomial_pow, coeff_monomial]
       have h2 : Finsupp.single (0 : Fin 2) 2 ≠ Finsupp.single 0 1 := by
         intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this
       simp [h2]
     have hby : MvPowerSeries.coeff (Finsupp.single 1 1)
         (mvPolyToPowerSeries (C (-(2 * p 1)) * X 0 - X 0 ^ 2)) = 0 := by
-      change (C (-(2 * p 1)) * X 0 - X 0 ^ 2 : MvPolynomial (Fin 2) ℂ).coeff (Finsupp.single 1 1) = 0
+      change (C (-(2 * p 1)) * X 0 - X 0 ^ 2 : MvPolynomial (Fin 2) ℂ).coeff
+        (Finsupp.single 1 1) = 0
       rw [coeff_sub, coeff_C_mul, coeff_X, X, monomial_pow, coeff_monomial]
       have h1 : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 1 := by
         intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this
@@ -344,7 +353,7 @@ theorem linearFocusForm_all_nondicritical (p : Fin 3 → ℂ)
           simp at hre
         convert hne using 1; ring
     · dsimp only; rw [hax, hay, hbx, hby]
-      intro ⟨hre, him⟩
+      intro ⟨_, him⟩
       rcases hpm with hp1 | hp1 <;> rw [hp1] at him
       · have hval : tauRatio (- -(2 * (Complex.I * p 0)) + (Complex.I * p 0 - p 0))
             (- -(2 * (Complex.I * p 0)) * (Complex.I * p 0 - p 0) - -0 * 0) =
@@ -407,25 +416,29 @@ theorem linearFocusForm_all_nondicritical (p : Fin 3 → ℂ)
     rw [hchartA, hchartB]
     have hax : MvPowerSeries.coeff (Finsupp.single 0 1)
         (mvPolyToPowerSeries (C (p 2) * X 0 + C (p 2) * X 1)) = p 2 := by
-      change (C (p 2) * X 0 + C (p 2) * X 1 : MvPolynomial (Fin 2) ℂ).coeff (Finsupp.single 0 1) = _
+      change (C (p 2) * X 0 + C (p 2) * X 1 : MvPolynomial (Fin 2) ℂ).coeff
+        (Finsupp.single 0 1) = _
       rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_C_mul, coeff_X, coeff_X]
       simp [show Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 by
         intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this]
     have hay : MvPowerSeries.coeff (Finsupp.single 1 1)
         (mvPolyToPowerSeries (C (p 2) * X 0 + C (p 2) * X 1)) = p 2 := by
-      change (C (p 2) * X 0 + C (p 2) * X 1 : MvPolynomial (Fin 2) ℂ).coeff (Finsupp.single 1 1) = _
+      change (C (p 2) * X 0 + C (p 2) * X 1 : MvPolynomial (Fin 2) ℂ).coeff
+        (Finsupp.single 1 1) = _
       rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_C_mul, coeff_X, coeff_X]
       simp [show Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 1 by
         intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this]
     have hbx : MvPowerSeries.coeff (Finsupp.single 0 1)
         (mvPolyToPowerSeries (C (-(p 2)) * X 0 + C (p 2) * X 1)) = -(p 2) := by
-      change (C (-(p 2)) * X 0 + C (p 2) * X 1 : MvPolynomial (Fin 2) ℂ).coeff (Finsupp.single 0 1) = _
+      change (C (-(p 2)) * X 0 + C (p 2) * X 1 : MvPolynomial (Fin 2) ℂ).coeff
+        (Finsupp.single 0 1) = _
       rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_C_mul, coeff_X, coeff_X]
       simp [show Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 by
         intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this]
     have hby : MvPowerSeries.coeff (Finsupp.single 1 1)
         (mvPolyToPowerSeries (C (-(p 2)) * X 0 + C (p 2) * X 1)) = p 2 := by
-      change (C (-(p 2)) * X 0 + C (p 2) * X 1 : MvPolynomial (Fin 2) ℂ).coeff (Finsupp.single 1 1) = _
+      change (C (-(p 2)) * X 0 + C (p 2) * X 1 : MvPolynomial (Fin 2) ℂ).coeff
+        (Finsupp.single 1 1) = _
       rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_C_mul, coeff_X, coeff_X]
       simp [show Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 1 by
         intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this]
