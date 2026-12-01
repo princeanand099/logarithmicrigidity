@@ -650,7 +650,7 @@ private lemma subst_blowXC_polyToMvPS (c : ℂ) (P : Polynomial (PowerSeries ℂ
           (Polynomial.C (PowerSeries.C c * PowerSeries.X) + Polynomial.C PowerSeries.X * Polynomial.X) *
         (Polynomial.C (PowerSeries.C c * PowerSeries.X) + Polynomial.C PowerSeries.X * Polynomial.X) := by
       rw [Polynomial.mul_comp, Polynomial.X_comp]
-    rw [hcomp_mul, map_mul]
+    rw [hcomp_mul, map_mul polyToMvPS]
     congr 1
     have hX : polyToMvPS (Polynomial.X : Polynomial (PowerSeries ℂ)) = X 1 := by
       simpa using polyToMvPS_X_pow 1
@@ -1205,8 +1205,8 @@ private lemma chart1_blowup_step {K : Type*} [Field K] [Algebra ℂ K]
     rw [hmul, mvPolyToPowerSeries_eDivPoly]
     have hprime_X0 : Prime (X 0 : MvPowerSeries (Fin 2) ℂ) := prime_X0_s3
     have hprime_X1 : Prime (X 1 : MvPowerSeries (Fin 2) ℂ) := by
-      refine ⟨fun h0 ↦ one_ne_zero (by simpa using congr_arg (coeff (Finsupp.single (1 : Fin 2) 1)) h0),
-        fun hu ↦ one_ne_zero (by
+      refine ⟨fun h0 ↦ (one_ne_zero (α := ℂ)) (by simpa using congr_arg (coeff (Finsupp.single (1 : Fin 2) 1)) h0),
+        fun hu ↦ (one_ne_zero (α := ℂ)) (by
           have := (isUnit_iff_ne_zero.mp (hu.map constantCoeff))
           simp at this),
         fun a b hdvd ↦ ?_⟩
@@ -1292,12 +1292,14 @@ private lemma chart1_blowup_step {K : Type*} [Field K] [Algebra ℂ K]
             have he1_pos : 1 ≤ e 1 := by
               by_contra hlt
               exact (MvPolynomial.mem_support_iff.mp he) (hzero_f e (by omega))
-            rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
-            congr 1; ext i; fin_cases i <;> simp <;> omega
+            rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
+            rw [show Finsupp.single (1 : Fin 2) 1 + (e - Finsupp.single 1 1) = e by
+              ext i; fin_cases i <;> simp <;> omega]
           rcases hX1_poly with ⟨g, hg⟩
           refine ⟨mvPolyToPowerSeries g, ?_⟩
           have h1 := congr_arg mvPolyToPSAlgHom hg
-          simpa [map_mul, mvPolyToPSAlgHom_X] using h1
+          rw [map_mul, mvPolyToPSAlgHom_X] at h1
+          exact h1
         have hX1_eDiv : (X 1 : MvPowerSeries (Fin 2) ℂ) ∣
             mvPolyToPowerSeries (eDivPoly eX0 true) := by
           rw [mvPolyToPowerSeries_eDivPoly]; cases eX0 <;> simp
@@ -1369,7 +1371,7 @@ private lemma chart1_blowup_step {K : Type*} [Field K] [Algebra ℂ K]
             map_mul mvPolyToPSAlgHom _ _]
           exact mul_dvd_mul hX1_eDiv h1
         have hX1_nu : ¬ IsUnit (X 1 : MvPowerSeries (Fin 2) ℂ) := fun hu ↦
-          one_ne_zero (by have := isUnit_iff_ne_zero.mp (hu.map constantCoeff); simp at this)
+          (one_ne_zero (α := ℂ)) (by have := isUnit_iff_ne_zero.mp (hu.map constantCoeff); simp at this)
         exact hX1_nu (hsq (X 1) (he1 ▸ hsq_X1))
       have hd_sw : swapXY (mvPolyToPowerSeries f) ∣ X 0 * swapXY g := by
         rcases hd with ⟨q, hq⟩
@@ -1473,8 +1475,9 @@ private lemma chart1_blowup_step {K : Type*} [Field K] [Algebra ℂ K]
         MvPolynomial.aeval ![x, y] (eDivPoly eX0 eX1 * MvPolynomial.pderiv 0 f) +
           (algebraMap ℂ K c + y₁) *
             MvPolynomial.aeval ![x, y] (eDivPoly eX0 eX1 * MvPolynomial.pderiv 1 f) := by
-      rw [pderiv0_polyBlowXC, map_add, hev_comp, map_mul, map_add, MvPolynomial.aeval_C,
-        MvPolynomial.aeval_X, Matrix.cons_val_one, hev_comp]
+      rw [pderiv0_polyBlowXC, MvPolynomial.aeval_add, hev_comp, MvPolynomial.aeval_mul,
+        MvPolynomial.aeval_add, MvPolynomial.aeval_C, MvPolynomial.aeval_X,
+        Matrix.cons_val_one, hev_comp]
       simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, hfev, zero_mul, add_zero]
     have hR : MvPolynomial.aeval ![x, y₁]
         (MvPolynomial.pderiv 0 (MvPolynomial.X 0 ^ (eDivDeg eX0 eX1 + r) * uE *
@@ -1531,9 +1534,11 @@ private lemma chart1_blowup_step {K : Type*} [Field K] [Algebra ℂ K]
               (algebraMap ℂ K c + y₁) * (x ^ ν * MvPolynomial.aeval ![x, y₁] B₁) := by ring
         _ = MvPolynomial.aeval ![x, y] A +
               (algebraMap ℂ K c + y₁) * MvPolynomial.aeval ![x, y] B := by rw [← hA_ev, ← hB_ev]
-        _ = ρ * (MvPolynomial.aeval ![x, y] (eDivPoly eX0 eX1 * MvPolynomial.pderiv 0 f) +
+        _ = ρ * (MvPolynomial.aeval ![x, y] (eDivPoly eX0 eX1) *
+                MvPolynomial.aeval ![x, y] (MvPolynomial.pderiv 0 f) +
               (algebraMap ℂ K c + y₁) *
-                MvPolynomial.aeval ![x, y] (eDivPoly eX0 eX1 * MvPolynomial.pderiv 1 f)) := by
+                (MvPolynomial.aeval ![x, y] (eDivPoly eX0 eX1) *
+                  MvPolynomial.aeval ![x, y] (MvPolynomial.pderiv 1 f))) := by
               rw [hρA, hρB]; simp only [map_mul]; ring
     dsimp only [eDivPoly, ρ₁]
     simp only [↓reduceIte, map_mul, MvPolynomial.aeval_X, Matrix.cons_val_zero]
@@ -1797,7 +1802,7 @@ theorem residue_mem_valuationSubring {K : Type*} [Field K] [Algebra ℂ K]
               rw [map_zero, sub_zero]; exact div_ne_zero hy0 hx0
             exact iha (a - 1) (by omega) x (y / x - algebraMap ℂ K 0) ρ₁ A_new B_new f₁ true
               (subst (blowXC 0) u) φ₁ hx hy1_max hx0 hy1_ne hnd_new (fun _ ↦ heX0_new)
-              (heX1_new rfl) hsq_new hf₁_ndX0 hm1_eq hf₁_ev hinv_new hρA_new hρB_new
+              (heX1_new trivial) hsq_new hf₁_ndX0 hm1_eq hf₁_ev hinv_new hρA_new hρB_new
               hu1_ne hφ1_0 hf₁_w hφ1_ne ha1
           · -- `c ≠ 0`: `eX1' = false`, immediately closed by `hbase_false`!
             have hf_flag : (true && decide (c = 0)) = false := by simp [hc]
@@ -1845,7 +1850,7 @@ theorem residue_mem_valuationSubring {K : Type*} [Field K] [Algebra ℂ K]
               map_mul mvPolyToPSAlgHom _ _]
             exact mul_dvd_mul hX1_eDiv hX1_f
           have hX1_nu : ¬ IsUnit (X 1 : MvPowerSeries (Fin 2) ℂ) := fun hu ↦
-            one_ne_zero (by have := isUnit_iff_ne_zero.mp (hu.map constantCoeff); simp at this)
+            (one_ne_zero (α := ℂ)) (by have := isUnit_iff_ne_zero.mp (hu.map constantCoeff); simp at this)
           exact hX1_nu (hsq (X 1) hsq_X1)
         exact hcase_true (psOrder1D φ) x y ρ A B f eX0 (u : MvPowerSeries (Fin 2) ℂ) φ
           hx hy hx0 (heX1_y rfl) hnd heX0 (heX1 rfl) hsq hf_ndX0 hm_eq hfev hinv hρA hρB
@@ -2076,7 +2081,7 @@ theorem residue_mem_valuationSubring {K : Type*} [Field K] [Algebra ℂ K]
                       map_mul mvPolyToPSAlgHom _ _]
                     exact mul_dvd_mul hX1_eDiv hX1_f
                   have hX1_nu : ¬ IsUnit (X 1 : MvPowerSeries (Fin 2) ℂ) := fun hu ↦
-                    one_ne_zero (by have := isUnit_iff_ne_zero.mp (hu.map constantCoeff); simp at this)
+                    (one_ne_zero (α := ℂ)) (by have := isUnit_iff_ne_zero.mp (hu.map constantCoeff); simp at this)
                   rw [h] at hsq
                   exact hX1_nu (hsq (X 1) hsq_X1)
               obtain ⟨f', hf'⟩ := X1_dvd_mvPoly_of_X1_dvd_ps hX1_f
@@ -2118,9 +2123,9 @@ theorem residue_mem_valuationSubring {K : Type*} [Field K] [Algebra ℂ K]
                   · exact ⟨mvPolyToPowerSeries f', by simp⟩
                   · exact ⟨X 0 * mvPolyToPowerSeries f', by simp; ring⟩
                 have hX1_prime : Prime (X 1 : MvPowerSeries (Fin 2) ℂ) := by
-                  refine ⟨fun h0 ↦ one_ne_zero (by
+                  refine ⟨fun h0 ↦ (one_ne_zero (α := ℂ)) (by
                       simpa using congr_arg (coeff (Finsupp.single (1 : Fin 2) 1)) h0),
-                    fun hu ↦ one_ne_zero (by
+                    fun hu ↦ (one_ne_zero (α := ℂ)) (by
                       have := isUnit_iff_ne_zero.mp (hu.map constantCoeff); simp at this),
                     fun a b hdvd ↦ ?_⟩
                   have hd' : (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ swapXY a * swapXY b := by
