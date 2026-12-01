@@ -282,8 +282,8 @@ private lemma irreducible_dehomogZ_of_eval_zero {d : ℕ} (hd : 1 ≤ d)
     have hr0 : d - (da + db) = 0 := by
       by_contra hr
       apply hX2_not_dvd
-      have h1 : MvPolynomial.X (2 : Fin 3) ∣ MvPolynomial.X 2 ^ (d - (da + db)) :=
-        dvd_pow_self (MvPolynomial.X (2 : Fin 3)) hr
+      have h1 : (MvPolynomial.X (2 : Fin 3) : MvPolynomial (Fin 3) ℂ) ∣ MvPolynomial.X 2 ^ (d - (da + db)) :=
+        dvd_pow_self (MvPolynomial.X (2 : Fin 3) : MvPolynomial (Fin 3) ℂ) hr
       exact dvd_trans h1 ⟨A * B, hG_eq⟩
     rw [hr0, pow_zero, one_mul] at hG_eq
     rcases hG_irr.isUnit_or_isUnit hG_eq with huA | huB
@@ -332,7 +332,7 @@ private lemma exists_univariate_X0_comb_of_coprime {f g : MvPolynomial (Fin 2) �
       simp only [fromPolyY, toPolyY, toX0, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial,
         AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_mul, map_pow, MvPolynomial.aeval_X,
         Matrix.cons_val_one]
-      have hq : MvPolynomial.aeval ![Polynomial.C Polynomial.X, (Polynomial.X : Polynomial (Polynomial ℂ))]
+      have hq : MvPolynomial.aeval ![Polynomial.C (Polynomial.X : Polynomial ℂ), (Polynomial.X : Polynomial (Polynomial ℂ))]
           (Polynomial.aeval (MvPolynomial.X (0 : Fin 2)) q) = Polynomial.C q := by
         induction q using Polynomial.induction_on' with
         | add a b ha hb => simp only [map_add, ha, hb]
@@ -906,7 +906,11 @@ theorem theorem_1_1_part2_ge_three {m : ℕ} (hm : 1 ≤ m)
         rintro ⟨Q, hQ⟩
         rcases hG₀_irr.isUnit_or_isUnit hQ with huX | huQ
         · have h0 := huX.map (MvPolynomial.eval (0 : Fin 3 → ℂ)); simp at h0
-        · obtain ⟨a, ha0, haQ⟩ := MvPolynomial.isUnit_iff.mp huQ
+        · have ⟨ha0, hnilQ⟩ := MvPolynomial.isUnit_iff.mp huQ
+          have haQ : MvPolynomial.C (Q.coeff 0) = Q := by
+            ext e; by_cases he : e = 0
+            · subst he; simp
+            · simp [MvPolynomial.coeff_C, Ne.symm he, (hnilQ e he).eq_zero]
           have h1 := congr_arg (MvPolynomial.eval ![0, 0, 1]) hQ
           rw [eval_linAlgHom3, hM001, hF₀p, map_mul, ← haQ, MvPolynomial.eval_X,
             MvPolynomial.eval_C] at h1
@@ -915,7 +919,11 @@ theorem theorem_1_1_part2_ge_three {m : ℕ} (hm : 1 ≤ m)
         rintro ⟨Q, hQ⟩
         rcases hG₁_irr.isUnit_or_isUnit hQ with huX | huQ
         · have h0 := huX.map (MvPolynomial.eval (0 : Fin 3 → ℂ)); simp at h0
-        · obtain ⟨a, ha0, haQ⟩ := MvPolynomial.isUnit_iff.mp huQ
+        · have ⟨ha0, hnilQ⟩ := MvPolynomial.isUnit_iff.mp huQ
+          have haQ : MvPolynomial.C (Q.coeff 0) = Q := by
+            ext e; by_cases he : e = 0
+            · subst he; simp
+            · simp [MvPolynomial.coeff_C, Ne.symm he, (hnilQ e he).eq_zero]
           have h1 := congr_arg (MvPolynomial.eval ![0, 0, 1]) hQ
           rw [eval_linAlgHom3, hM001, hF₁p, map_mul, ← haQ, MvPolynomial.eval_X,
             MvPolynomial.eval_C] at h1
