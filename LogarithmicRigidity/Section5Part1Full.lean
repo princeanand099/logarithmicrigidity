@@ -112,11 +112,11 @@ private lemma pderiv_chartLinearSubst (M : Matrix (Fin 3) (Fin 3) ℂ)
     rw [MvPolynomial.aeval_X, hpd]
     fin_cases k <;> simp <;> ring
 
+set_option maxHeartbeats 800000 in
+-- Combined Koszul syzygy, projective chart, and infinite separatrix proof.
 /-- **Theorem 1.3(1) (Complete Unconditional Proof)**: For every `m ≥ 1`, no saturated
 degree-`m` foliation on `ℂℙ²` admits a smooth irreducible non-dicritical invariant
 algebraic curve of degree `m + 1` (and for `m = 1`, no irreducible conic). -/
-set_option maxHeartbeats 800000 in
--- Combined Koszul syzygy, projective chart, and infinite separatrix proof.
 theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     (ω : HomogOneForm m) (hsat : ω.IsSaturated)
     (F : MvPolynomial (Fin 3) ℂ) (hF_hom : F.IsHomogeneous (m + 1)) (hF_irr : Irreducible F)
@@ -174,8 +174,8 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     rw [MvPolynomial.coeff_pderiv] at he
     have hne : F.coeff (e + Finsupp.single i 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
     have hw := hF_hom hne
-    simp only [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three,
-      Finsupp.add_apply, Finsupp.single_apply, Pi.one_apply, smul_eq_mul, mul_one] at hw ⊢
+    rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at hw ⊢
+    simp only [Finsupp.add_apply, Finsupp.single_apply, Pi.one_apply, smul_eq_mul, mul_one] at hw ⊢
     fin_cases i <;> simp at hw ⊢ <;> omega
   have hhc_mul_hom : ∀ (k d : ℕ) (P H : MvPolynomial (Fin 3) ℂ), H.IsHomogeneous d →
       MvPolynomial.homogeneousComponent (k + d) (P * H) =
@@ -218,6 +218,15 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
     simp only [map_add, map_zero, hhc_mul_hom m m _ _ (hpd_hom 0),
       hhc_mul_hom m m _ _ (hpd_hom 1), hhc_mul_hom m m _ _ (hpd_hom 2)] at h
     exact h
+  have hhc_self : ∀ {k : ℕ} {P : MvPolynomial (Fin 3) ℂ}, P.IsHomogeneous k →
+      MvPolynomial.homogeneousComponent k P = P := by
+    intro k P hP
+    ext e
+    rw [MvPolynomial.coeff_homogeneousComponent]
+    split_ifs with he
+    · rfl
+    · by_contra hne
+      exact he (by rw [Finsupp.degree_eq_weight_one]; exact hP hne)
   have hP'_form : formOfSyzygy P₁' P₂' P₃' = (ω.A, ω.B, ω.C) := by
     unfold formOfSyzygy at hPform' ⊢
     have h1 := congr_arg (MvPolynomial.homogeneousComponent (m + 1) ∘ Prod.fst) hPform'
@@ -227,9 +236,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       hhc_mul_hom m 1 _ _ (MvPolynomial.isHomogeneous_X ℂ (0 : Fin 3)),
       hhc_mul_hom m 1 _ _ (MvPolynomial.isHomogeneous_X ℂ (1 : Fin 3)),
       hhc_mul_hom m 1 _ _ (MvPolynomial.isHomogeneous_X ℂ (2 : Fin 3)),
-      MvPolynomial.IsHomogeneous.homogeneousComponent_self ω.homA,
-      MvPolynomial.IsHomogeneous.homogeneousComponent_self ω.homB,
-      MvPolynomial.IsHomogeneous.homogeneousComponent_self ω.homC] at h1 h2 h3
+      hhc_self ω.homA, hhc_self ω.homB, hhc_self ω.homC] at h1 h2 h3
     exact Prod.ext h1 (Prod.ext h2 h3)
   -- Step 2: Apply `theorem_1_3_part1_koszul_rigidity` to get `ω = L dF - (m + 1) F dL`.
   obtain ⟨c₀, c₁, c₂, _, _, _, hkos⟩ :=
@@ -427,7 +434,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
       by_cases h : Finsupp.single (1 : Fin 2) 1 = e
       · subst h; simp
       · simp [h, Ne.symm h]
-    rw [map_add, map_mul, map_mul, ← MvPolynomial.algebraMap_eq, ← MvPolynomial.algebraMap_eq,
+    rw [map_add, map_mul, map_mul, ← MvPolynomial.algebraMap_eq,
       AlgHom.commutes, AlgHom.commutes, hX0, hX1]
     rfl
   have hαβ : α ≠ 0 ∨ β ≠ 0 := by
@@ -542,52 +549,62 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
         rw [ht]
         exact hF_span (u 2) t
       -- Change coordinates so `L` becomes `X 0`, deduce `L ∣ F`, contradict `Irreducible F`.
+      let ML₀ : Matrix (Fin 3) (Fin 3) ℂ :=
+        Matrix.of ![![c₀⁻¹, -c₀⁻¹ * c₁, -c₀⁻¹ * c₂], ![0, 1, 0], ![0, 0, 1]]
+      let ML₁ : Matrix (Fin 3) (Fin 3) ℂ :=
+        Matrix.of ![![0, 1, 0], ![c₁⁻¹, 0, -c₁⁻¹ * c₂], ![0, 0, 1]]
+      let ML₂ : Matrix (Fin 3) (Fin 3) ℂ :=
+        Matrix.of ![![0, 1, 0], ![0, 0, 1], ![c₂⁻¹, 0, 0]]
       let ML : Matrix (Fin 3) (Fin 3) ℂ :=
-        if c₀ ≠ 0 then ![![c₀⁻¹, -c₀⁻¹ * c₁, -c₀⁻¹ * c₂], ![0, 1, 0], ![0, 0, 1]]
-        else if c₁ ≠ 0 then ![![0, 1, 0], ![c₁⁻¹, 0, -c₁⁻¹ * c₂], ![0, 0, 1]]
-        else ![![0, 1, 0], ![0, 0, 1], ![c₂⁻¹, 0, 0]]
+        if c₀ ≠ 0 then ML₀ else if c₁ ≠ 0 then ML₁ else ML₂
       have hML_det : IsUnit ML.det := by
         by_cases h0 : c₀ ≠ 0
-        · have hML_eq : ML = ![![c₀⁻¹, -c₀⁻¹ * c₁, -c₀⁻¹ * c₂], ![0, 1, 0], ![0, 0, 1]] := by
-            dsimp only [ML]; rw [if_pos h0]
-          rw [hML_eq, Matrix.det_fin_three]; simp [h0]
+        · have hML_eq : ML = ML₀ := ite_eq_left_iff.mpr (fun hn ↦ absurd h0 hn)
+          rw [hML_eq, Matrix.det_fin_three]; simp [ML₀, h0]
         · by_cases h1 : c₁ ≠ 0
-          · have hML_eq : ML = ![![0, 1, 0], ![c₁⁻¹, 0, -c₁⁻¹ * c₂], ![0, 0, 1]] := by
-              dsimp only [ML]; rw [if_neg h0, if_pos h1]
-            rw [hML_eq, Matrix.det_fin_three]; simp [h1]
-          · have h2 : c₂ ≠ 0 := by rcases hc_ne with h | h | h <;> simp_all
-            have hML_eq : ML = ![![0, 1, 0], ![0, 0, 1], ![c₂⁻¹, 0, 0]] := by
-              dsimp only [ML]; rw [if_neg h0, if_neg h1]
-            rw [hML_eq, Matrix.det_fin_three]; simp [h2]
+          · have hML_eq : ML = ML₁ := by
+              change (if c₀ ≠ 0 then ML₀ else if c₁ ≠ 0 then ML₁ else ML₂) = ML₁
+              rw [ite_eq_right_iff.mpr (fun hp ↦ absurd hp h0),
+                ite_eq_left_iff.mpr (fun hn ↦ absurd h1 hn)]
+            rw [hML_eq, Matrix.det_fin_three]; simp [ML₁, h1]
+          · have h2 : c₂ ≠ 0 := (hc_ne.resolve_left h0).resolve_left h1
+            have hML_eq : ML = ML₂ := by
+              change (if c₀ ≠ 0 then ML₀ else if c₁ ≠ 0 then ML₁ else ML₂) = ML₂
+              rw [ite_eq_right_iff.mpr (fun hp ↦ absurd hp h0),
+                ite_eq_right_iff.mpr (fun hp ↦ absurd hp h1)]
+            rw [hML_eq, Matrix.det_fin_three]; simp [ML₂, h2]
       have hML_L : linAlgHom3 ML L = MvPolynomial.X 0 := by
         apply MvPolynomial.funext; intro w
         rw [eval_linAlgHom3, MvPolynomial.eval_X]
         by_cases h0 : c₀ ≠ 0
-        · have hML_eq : ML = ![![c₀⁻¹, -c₀⁻¹ * c₁, -c₀⁻¹ * c₂], ![0, 1, 0], ![0, 0, 1]] := by
-            dsimp only [ML]; rw [if_pos h0]
+        · have hML_eq : ML = ML₀ := ite_eq_left_iff.mpr (fun hn ↦ absurd h0 hn)
           rw [hML_eq]
-          simp only [L, map_add, map_mul, MvPolynomial.eval_C,
+          simp only [ML₀, Matrix.of_apply, L, map_add, map_mul, MvPolynomial.eval_C,
             MvPolynomial.eval_X, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
             Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
             Matrix.head_cons, Matrix.tail_cons]
           field_simp [h0]; try ring
         · by_cases h1 : c₁ ≠ 0
           · have hc0 : c₀ = 0 := not_not.mp h0
-            have hML_eq : ML = ![![0, 1, 0], ![c₁⁻¹, 0, -c₁⁻¹ * c₂], ![0, 0, 1]] := by
-              dsimp only [ML]; rw [if_neg h0, if_pos h1]
+            have hML_eq : ML = ML₁ := by
+              change (if c₀ ≠ 0 then ML₀ else if c₁ ≠ 0 then ML₁ else ML₂) = ML₁
+              rw [ite_eq_right_iff.mpr (fun hp ↦ absurd hp h0),
+                ite_eq_left_iff.mpr (fun hn ↦ absurd h1 hn)]
             rw [hML_eq]
-            simp only [L, hc0, map_add, map_mul, MvPolynomial.eval_C,
+            simp only [ML₁, Matrix.of_apply, L, hc0, map_add, map_mul, MvPolynomial.eval_C,
               MvPolynomial.eval_X, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
               Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
               Matrix.head_cons, Matrix.tail_cons]
             field_simp [h1]; try ring
           · have hc0 : c₀ = 0 := not_not.mp h0
             have hc1 : c₁ = 0 := not_not.mp h1
-            have h2 : c₂ ≠ 0 := by rcases hc_ne with h | h | h <;> simp_all
-            have hML_eq : ML = ![![0, 1, 0], ![0, 0, 1], ![c₂⁻¹, 0, 0]] := by
-              dsimp only [ML]; rw [if_neg h0, if_neg h1]
+            have h2 : c₂ ≠ 0 := (hc_ne.resolve_left h0).resolve_left h1
+            have hML_eq : ML = ML₂ := by
+              change (if c₀ ≠ 0 then ML₀ else if c₁ ≠ 0 then ML₁ else ML₂) = ML₂
+              rw [ite_eq_right_iff.mpr (fun hp ↦ absurd hp h0),
+                ite_eq_right_iff.mpr (fun hp ↦ absurd hp h1)]
             rw [hML_eq]
-            simp only [L, hc0, hc1, map_add, map_mul, MvPolynomial.eval_C,
+            simp only [ML₂, Matrix.of_apply, L, hc0, hc1, map_add, map_mul, MvPolynomial.eval_C,
               MvPolynomial.eval_X, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
               Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
               Matrix.head_cons, Matrix.tail_cons]

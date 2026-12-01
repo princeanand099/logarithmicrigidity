@@ -439,7 +439,7 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
           (mem_nonZeroDivisors_iff_ne_zero.mp hb) (hφpos_inj (by rwa [map_zero]))
         surj := fun z ↦ by
           rcases hE_frac z with ⟨a, b, hb, hab⟩
-          exact ⟨⟨a, ⟨b, mem_nonZeroDivisors_iff_ne_zero.mp hb⟩⟩, hab⟩
+          exact ⟨⟨a, ⟨b, by simp [hb]⟩⟩, hab⟩
         exists_of_eq := fun {a b} hab ↦ ⟨1, by
           rw [OneMemClass.coe_one, one_mul, one_mul, hφpos_inj hab]⟩ }
     have hμ_int : ∃ μ₀ : Polynomial (Polynomial ℂ), μ₀.Monic ∧ μ₀.map φpos = μ := by
@@ -493,7 +493,7 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
           (mem_nonZeroDivisors_iff_ne_zero.mp hb) (hφneg_inj (by rwa [map_zero]))
         surj := fun z ↦ by
           rcases hE_frac z with ⟨a, b, hb, hab⟩
-          exact ⟨⟨a, ⟨b, mem_nonZeroDivisors_iff_ne_zero.mp hb⟩⟩, hab⟩
+          exact ⟨⟨a, ⟨b, by simp [hb]⟩⟩, hab⟩
         exists_of_eq := fun {a b} hab ↦ ⟨1, by
           rw [OneMemClass.coe_one, one_mul, one_mul, hφneg_inj hab]⟩ }
     have hμ_int : ∃ μ₀ : Polynomial (Polynomial ℂ), μ₀.Monic ∧ μ₀.map φneg = μ := by
