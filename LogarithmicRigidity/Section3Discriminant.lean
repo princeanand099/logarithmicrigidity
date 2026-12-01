@@ -898,7 +898,7 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
         intro t
         have he2 : (e (Sum.inr t)).1 = m - 1 + t.1 := by simp [e]
         have hge' : ¬ (m - 1 + t.1 < m - 1) := by omega
-        simp [M_in, changeBasisMat, he2, hge', pow_add]
+        simp [M_in, changeBasisMat, he2, hge', pow_add]; omega
       simp_rw [hterm]
       rw [Finset.prod_pow_eq_pow_sum]
       congr 1
