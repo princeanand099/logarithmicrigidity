@@ -662,7 +662,7 @@ private lemma exists_const_of_domain_derivation
     exact ⟨Polynomial.C P_f.leadingCoeff⁻¹ * P_f,
       Polynomial.monic_C_mul_of_mul_leadingCoeff_eq_one
         (inv_mul_cancel₀ (Polynomial.leadingCoeff_ne_zero.mpr hPf_ne)),
-      by rw [Polynomial.eval₂_mul, ← Polynomial.aeval_def, hPf_eval, mul_zero]⟩
+      by rw [Polynomial.eval₂_mul, show Polynomial.eval₂ (algebraMap K L) yL P_f = 0 from hPf_eval, mul_zero]⟩
   let S : Subalgebra K L := Algebra.adjoin K {yL}
   haveI hS_fin : Module.Finite K S :=
     Algebra.finite_adjoin_simple_of_isIntegral hy_int

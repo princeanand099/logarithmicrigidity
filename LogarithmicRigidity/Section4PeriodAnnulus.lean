@@ -30,8 +30,8 @@ lemma hasFDerivAt_mvPoly_eval (f : MvPolynomial (Fin 2) ℝ) (p : ℝ × ℝ) :
     rw [hfun]
     convert h using 1
     apply ContinuousLinearMap.ext; rintro ⟨dx, dy⟩
-    simp only [map_add, ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
-      ContinuousLinearMap.fst_apply, ContinuousLinearMap.snd_apply, smul_eq_mul]
+    simp only [map_add, add_apply, smul_apply, ContinuousLinearMap.coe_fst',
+      ContinuousLinearMap.coe_snd', smul_eq_mul]
     ring
   | mul_X a j ha =>
     have hXj : HasFDerivAt (fun q : ℝ × ℝ ↦ MvPolynomial.eval ![q.1, q.2] (MvPolynomial.X j))
@@ -48,12 +48,7 @@ lemma hasFDerivAt_mvPoly_eval (f : MvPolynomial (Fin 2) ℝ) (p : ℝ × ℝ) :
     convert hmul using 1
     apply ContinuousLinearMap.ext; rintro ⟨dx, dy⟩
     fin_cases j <;>
-      simp only [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X, map_add, map_mul,
-        ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
-        ContinuousLinearMap.fst_apply, ContinuousLinearMap.snd_apply, smul_eq_mul,
-        ↓reduceIte, Pi.single_eq_same, Pi.single_eq_of_ne (show (0 : Fin 2) ≠ 1 by decide),
-        Pi.single_eq_of_ne (show (1 : Fin 2) ≠ 0 by decide), map_one, map_zero, zero_ne_one, one_ne_zero] <;>
-      ring
+      (simp [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X, Pi.single_apply]; ring)
 
 lemma continuous_mvPoly_eval (f : MvPolynomial (Fin 2) ℝ) :
     Continuous (fun q : ℝ × ℝ ↦ MvPolynomial.eval ![q.1, q.2] f) :=
@@ -78,8 +73,8 @@ lemma hasDerivAt_mvPoly_comp (f : MvPolynomial (Fin 2) ℝ) {α : ℝ → ℝ ×
         ContinuousLinearMap.snd ℝ ℝ ℝ) (vx, vy)) =
       vx * MvPolynomial.eval ![(α t).1, (α t).2] (MvPolynomial.pderiv 0 f) +
       vy * MvPolynomial.eval ![(α t).1, (α t).2] (MvPolynomial.pderiv 1 f) := by
-    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
-      ContinuousLinearMap.fst_apply, ContinuousLinearMap.snd_apply, smul_eq_mul]
+    simp only [add_apply, smul_apply, ContinuousLinearMap.coe_fst',
+      ContinuousLinearMap.coe_snd', smul_eq_mul]
     ring
   rw [← hval]
   exact hcomp
@@ -353,9 +348,9 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
             have h1 : t₂ - t₁ = h := by dsimp [t₁, t₂]; push_cast; ring
             have h2 : max (t₂ - t₁) (t₁ - t₁) = h := by
               rw [h1, sub_self, max_eq_left (le_of_lt hh_pos)]
-            dsimp only [Subtype.coe_mk, NNReal.coe_zero, sub_zero]
-            rw [h2]
-            exact hMh }
+            rw [show max (t₂ - (⟨t₁, Set.left_mem_Icc.mpr ht₁_le_t₂⟩ : Set.Icc t₁ t₂))
+                ((⟨t₁, Set.left_mem_Icc.mpr ht₁_le_t₂⟩ : Set.Icc t₁ t₂) - t₁) = h from h2]
+            simpa using hMh }
       obtain ⟨β, hβ_init, hβ_deriv⟩ :=
         hPL.exists_eq_forall_mem_Icc_hasDerivWithinAt (Metric.mem_closedBall_self (le_refl (0 : ℝ)))
       -- Patch `α₀` on `[0, t₁]` and `β` on `[t₁, t₂]`.
@@ -582,7 +577,8 @@ lemma periodic_extension_of_closed_segment (X : PlanarPolyVF) {T : ℝ} (hT : 0 
           rw [hfl]
         have hd_icc : HasDerivWithinAt γ (X.evalAt (γ t)) (Set.Icc t (t + T / 2)) t := by
           rw [hγ_t]
-          exact hcomp.congr heq_on (by dsimp only [Function.comp_apply]; rw [hγ_t, ht_eq, sub_self])
+          rw [show t - (k : ℝ) * T = 0 by linarith] at hcomp
+          exact hcomp.congr heq_on rfl
         have hmem : Set.Icc t (t + T / 2) ∈ nhdsWithin t (Set.Ici t) := by
           rw [mem_nhdsWithin]
           exact ⟨Set.Iio (t + T / 2), isOpen_Iio, show t < t + T / 2 by linarith,
@@ -615,6 +611,7 @@ lemma periodic_extension_of_closed_segment (X : PlanarPolyVF) {T : ℝ} (hT : 0 
             rw [hfl]
         have hd_icc : HasDerivWithinAt γ (X.evalAt (γ t)) (Set.Icc (t - T / 2) t) t := by
           rw [hγ_t, ← hclosed]
+          rw [show t - ((k - 1 : ℤ) : ℝ) * T = T by push_cast; linarith] at hcomp
           exact hcomp.congr heq_on (by
             dsimp only [Function.comp_apply]
             rw [hγ_t]; push_cast; rw [show t - ((k : ℝ) - 1) * T = T by linarith, hclosed])
@@ -1016,7 +1013,7 @@ theorem not_isLimitCycle_of_local_first_integral (X : PlanarPolyVF) {T : ℝ} {�
     have h1 := hc_prop (y := t) (by
       rw [Real.dist_eq, sub_zero, abs_of_pos ht.1]; exact ht_lt_c)
       ⟨⟨le_of_lt ht.1, ht_le_B⟩, ne_of_gt ht.1⟩
-    exact h1 (by rw [slope_def_module, hEq, sub_self, smul_zero])
+    exact h1 (by rw [slope_def_module, hEq, sub_self, smul_zero]; rfl)
   obtain ⟨c_lb, hc_lb_pos, hc_lb_ne⟩ := hex_pos_lb
   let P_ret : Set ℝ := Set.Icc (min c_lb T₁) T₁ ∩ {t | α t = α 0}
   have hP_ne : P_ret.Nonempty := ⟨T₁, ⟨min_le_right _ _, le_rfl⟩, hα_closed⟩

@@ -78,7 +78,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
               simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three] using hw
             have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
               by_contra h0; push Not at h0; apply hne
-              ext i; fin_cases i <;> first | simp [h0.1, h0.2] | (simp; omega)
+              ext i; fin_cases i <;> (simp [h0.1, h0.2]; try omega)
             rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
           · intro hnot; exact absurd hmem hnot
         · have hc0 := MvPolynomial.notMem_support_iff.mp hmem
@@ -98,7 +98,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
           have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
             by_contra h0; push Not at h0; apply hmem
             have heq : e = Finsupp.single 2 1 := by
-              ext i; fin_cases i <;> first | simp [h0.1, h0.2] | (simp; omega)
+              ext i; fin_cases i <;> (simp [h0.1, h0.2]; try omega)
             rwa [← heq]
           rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
       rw [hev] at h; exact (mul_eq_zero.mp h).resolve_left (by norm_num)
@@ -122,7 +122,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
               simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three] using hw
             have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
               by_contra h0; push Not at h0; apply hne
-              ext i; fin_cases i <;> first | simp [h0.1, h0.2] | (simp; omega)
+              ext i; fin_cases i <;> (simp [h0.1, h0.2]; try omega)
             rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
           · intro hnot; exact absurd hmem hnot
         · rw [MvPolynomial.notMem_support_iff.mp hmem]
@@ -133,7 +133,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
           have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
             by_contra h0; push Not at h0; apply hmem
             have heq : e = Finsupp.single 2 1 := by
-              ext i; fin_cases i <;> first | simp [h0.1, h0.2] | (simp; omega)
+              ext i; fin_cases i <;> (simp [h0.1, h0.2]; try omega)
             rwa [← heq]
           rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
       rw [hev, MvPolynomial.coeff_pderiv] at h
@@ -158,7 +158,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
               simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three] using hw
             have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
               by_contra h0; push Not at h0; apply hne
-              ext i; fin_cases i <;> first | simp [h0.1, h0.2] | (simp; omega)
+              ext i; fin_cases i <;> (simp [h0.1, h0.2]; try omega)
             rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
           · intro hnot; exact absurd hmem hnot
         · rw [MvPolynomial.notMem_support_iff.mp hmem]
@@ -169,7 +169,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
           have hex : e 0 ≠ 0 ∨ e 1 ≠ 0 := by
             by_contra h0; push Not at h0; apply hmem
             have heq : e = Finsupp.single 2 1 := by
-              ext i; fin_cases i <;> first | simp [h0.1, h0.2] | (simp; omega)
+              ext i; fin_cases i <;> (simp [h0.1, h0.2]; try omega)
             rwa [← heq]
           rw [Fin.prod_univ_three]; rcases hex with h0 | h0 <;> simp [zero_pow h0]
       rw [hev, MvPolynomial.coeff_pderiv] at h
@@ -988,7 +988,8 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
       · exact h hc1
     have h1_mem : (1 : MvPolynomial (Fin 2) ℂ) ∈ I := by
       have hrad : (1 : MvPolynomial (Fin 2) ℂ) ∈ I.radical := by
-        have hrad_eq := MvPolynomial.vanishingIdeal_zeroLocus_eq_radical (k := ℂ) (I := I)
+        have hrad_eq : MvPolynomial.vanishingIdeal (MvPolynomial.zeroLocus ℂ I) = I.radical :=
+          MvPolynomial.vanishingIdeal_zeroLocus_eq_radical I
         rw [← hrad_eq, hzero_empty]
         intro v hv; exact False.elim hv
       rcases hrad with ⟨n, hn⟩
