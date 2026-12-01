@@ -364,7 +364,7 @@ lemma dehomogZ_dvd_iff_of_homog {dF dG : ℕ} {F G : MvPolynomial (Fin 3) ℂ}
                   · ext i; fin_cases i <;> assumption
                 · rw [notMem_support_iff.mp hx2, mul_zero]
               · rw [notMem_support_iff.mp hx1, zero_mul]
-            · intro hnot; rw [Finset.HasAntidiagonal.mem_antidiagonal] at hnot; exact hnot rfl
+            · intro hnot; rw [Finset.HasAntidiagonal.mem_antidiagonal] at hnot; exact (hnot rfl).elim
           have hne_c : (dehomogZ F * h).coeff (eF + eH) ≠ 0 := by
             rw [hcoeff_prod]
             exact mul_ne_zero (mem_support_iff.mp heF_mem) (mem_support_iff.mp heH_mem)
