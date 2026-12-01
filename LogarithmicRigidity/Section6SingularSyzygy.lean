@@ -7,6 +7,7 @@ import Mathlib
 import ChallengeDefs
 import LogarithmicRigidity.ProjectiveBezout
 import LogarithmicRigidity.Section5Part1Full
+import LogarithmicRigidity.Section3LocalCarnicer
 
 /-!
 # Section 6: 1-Nodal Quartic Syzygy Rigidity
@@ -19,10 +20,40 @@ cannot be a non-dicritical invariant curve of any saturated degree-3 foliation `
 
 namespace LogarithmicRigidity
 
+private lemma weight_one_eq_degree {σ : Type*} (e : σ →₀ ℕ) :
+    Finsupp.weight (LinearMap.id : ℕ →ₗ[ℕ] ℕ) (1 : σ → ℕ) e = e.degree := by
+  simp [Finsupp.weight_apply, Finsupp.degree]
+
+private lemma dvd_of_dvd_mul_right_of_isRelPrime {R : Type*} [CommRing R] [IsDomain R]
+    [UniqueFactorizationMonoid R] {a b x : R} (ha : a ≠ 0) (hcop : IsRelPrime a b)
+    (h : a ∣ x * b) : a ∣ x :=
+  ufd_dvd_of_dvd_mul_right ha (fun _ hg hga hgb ↦ hg.not_isUnit (hcop hga hgb)) h
+
+private lemma homogComp_eq_self {n : ℕ} {p : MvPolynomial (Fin 3) ℂ} (hp : p.IsHomogeneous n) :
+    MvPolynomial.homogeneousComponent n p = p := by
+  ext e
+  rw [MvPolynomial.coeff_homogeneousComponent]
+  split_ifs with h
+  · rfl
+  · by_contra hne
+    exact h (hp hne)
+
+private lemma eq_C_of_isHomogeneous_zero {p : MvPolynomial (Fin 3) ℂ} (hp : p.IsHomogeneous 0) :
+    p = MvPolynomial.C (p.coeff 0) := by
+  ext e
+  rw [MvPolynomial.coeff_C]
+  split_ifs with h
+  · rw [← h]
+  · by_contra hne
+    have h0 := hp hne
+    rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)] at h0
+    simp only [Pi.one_apply, smul_eq_mul, mul_one, Fin.sum_univ_three] at h0
+    exact h (Finsupp.ext fun i ↦ by fin_cases i <;> omega)
+
 private lemma prime_mvPoly_X {n : ℕ} (i : Fin n) :
     Prime (MvPolynomial.X i : MvPolynomial (Fin n) ℂ) := by
   let φ : MvPolynomial (Fin n) ℂ →+* MvPolynomial (Fin n) ℂ :=
-    MvPolynomial.aeval (fun j : Fin n ↦ if j = i then (0 : MvPolynomial (Fin n) ℂ) else MvPolynomial.X j)
+    (MvPolynomial.aeval (fun j : Fin n ↦ if j = i then (0 : MvPolynomial (Fin n) ℂ) else MvPolynomial.X j)).toRingHom
   have hker : ∀ p : MvPolynomial (Fin n) ℂ, MvPolynomial.X i ∣ p ↔ φ p = 0 := by
     intro p
     constructor
@@ -116,10 +147,12 @@ private lemma homogeneousComponent_mul_of_isHomogeneous {n a b : ℕ}
     rw [MvPolynomial.coeff_homogeneousComponent]
     by_cases hx2 : V.coeff x.2 = 0
     · rw [hx2, mul_zero, mul_zero]
-    · have hdeg2 : x.2.degree = b := hV hx2
-      have hdeg1 : x.1.degree = a := by
-        have hsum : x.1.degree + x.2.degree = e.degree := by
-          rw [← hx, Finsupp.degree_add]
+    · have hdeg2 : (Finsupp.weight (LinearMap.id : ℕ →ₗ[ℕ] ℕ) 1) x.2 = b := hV hx2
+      have hdeg1 : (Finsupp.weight (LinearMap.id : ℕ →ₗ[ℕ] ℕ) 1) x.1 = a := by
+        have hsum : (Finsupp.weight (LinearMap.id : ℕ →ₗ[ℕ] ℕ) 1) x.1 +
+            (Finsupp.weight (LinearMap.id : ℕ →ₗ[ℕ] ℕ) 1) x.2 =
+            (Finsupp.weight (LinearMap.id : ℕ →ₗ[ℕ] ℕ) 1) e := by
+          rw [← map_add, hx]
         omega
       rw [if_pos hdeg1]
   · symm
@@ -130,8 +163,8 @@ private lemma homogeneousComponent_mul_of_isHomogeneous {n a b : ℕ}
     · by_cases hx2 : V.coeff x.2 = 0
       · rw [hx2, mul_zero]
       · exfalso; apply he
-        have hdeg2 : x.2.degree = b := hV hx2
-        rw [← hx, Finsupp.degree_add, hdeg1, hdeg2]
+        have hdeg2 : (Finsupp.weight (LinearMap.id : ℕ →ₗ[ℕ] ℕ) 1) x.2 = b := hV hx2
+        rw [← hx, map_add, hdeg1, hdeg2]
     · rw [zero_mul]
 
 /-- If `F_X, F_Y ∈ ℂ[X, Y, Z]` are homogeneous of degree `3` and relatively prime, and `P₃` is
@@ -161,7 +194,7 @@ theorem mem_span_of_X0_X1_mul_mem_ideal {FX FY P₃ : MvPolynomial (Fin 3) ℂ}
       MvPolynomial.homogeneousComponent 1 B * FY = Q := by
     intro Q A B hQ hEq
     have h4 := congr_arg (MvPolynomial.homogeneousComponent 4) hEq
-    rw [map_add, hQ.homogeneousComponent_eq_self] at h4
+    rw [map_add, homogComp_eq_self hQ] at h4
     rw [show (4 : ℕ) = 1 + 3 from rfl,
       homogeneousComponent_mul_of_isHomogeneous A FX hFX_hom,
       homogeneousComponent_mul_of_isHomogeneous B FY hFY_hom] at h4
@@ -174,7 +207,7 @@ theorem mem_span_of_X0_X1_mul_mem_ideal {FX FY P₃ : MvPolynomial (Fin 3) ℂ}
       -(MvPolynomial.X 1 * B₁ - MvPolynomial.X 0 * B₂) * FY := by
     linear_combination MvPolynomial.X 1 * h1 - MvPolynomial.X 0 * h2
   have hFY_dvd : FY ∣ (MvPolynomial.X 1 * A₁ - MvPolynomial.X 0 * A₂) :=
-    ufd_dvd_of_dvd_mul_right hcop.symm ⟨-(MvPolynomial.X 1 * B₁ - MvPolynomial.X 0 * B₂),
+    dvd_of_dvd_mul_right_of_isRelPrime hFY_ne hcop.symm ⟨-(MvPolynomial.X 1 * B₁ - MvPolynomial.X 0 * B₂),
       by rw [mul_comm]; exact helim⟩
   have hdiffA_hom : (MvPolynomial.X 1 * A₁ - MvPolynomial.X 0 * A₂).IsHomogeneous 2 :=
     ((MvPolynomial.isHomogeneous_X ℂ (1 : Fin 3)).mul hA₁_hom).sub
@@ -183,7 +216,7 @@ theorem mem_span_of_X0_X1_mul_mem_ideal {FX FY P₃ : MvPolynomial (Fin 3) ℂ}
     by_contra hne
     rcases hFY_dvd with ⟨Q, hQ⟩
     obtain ⟨k, hQk⟩ := isHomogeneous_of_dvd_homogeneous hdiffA_hom hne
-      ⟨FY, by rw [mul_comm]; exact hQ⟩
+      ⟨FY, hQ.trans (mul_comm _ _)⟩
     have hmul_hom : (FY * Q).IsHomogeneous (3 + k) := hFY_hom.mul hQk
     obtain ⟨e, he⟩ := MvPolynomial.support_nonempty.mpr hne
     have he1 := hdiffA_hom (MvPolynomial.mem_support_iff.mp he)
@@ -213,7 +246,7 @@ theorem mem_span_of_X0_X1_mul_mem_ideal {FX FY P₃ : MvPolynomial (Fin 3) ℂ}
     refine ⟨Q.coeff 0, ?_⟩
     by_cases hU0 : U = 0
     · have hQ0 : Q = 0 := (mul_eq_zero.mp (hU0 ▸ hQ).symm).resolve_left (MvPolynomial.X_ne_zero 0)
-      rw [hU0, hQ0, MvPolynomial.coeff_zero, map_zero, zero_mul]
+      simp [hU0, hQ0]
     · obtain ⟨k, hQk⟩ := isHomogeneous_of_dvd_homogeneous hU hU0
         ⟨MvPolynomial.X 0, by rw [mul_comm]; exact hQ⟩
       have hmul := (MvPolynomial.isHomogeneous_X ℂ (0 : Fin 3)).mul hQk
@@ -224,8 +257,8 @@ theorem mem_span_of_X0_X1_mul_mem_ideal {FX FY P₃ : MvPolynomial (Fin 3) ℂ}
         omega
       rw [hk0] at hQk
       have hQ_eq : Q = MvPolynomial.C (Q.coeff 0) :=
-        MvPolynomial.isHomogeneous_zero_iff.mp hQk
-      rw [hQ, hQ_eq, mul_comm]
+        eq_C_of_isHomogeneous_zero hQk
+      rw [hQ, mul_comm, ← hQ_eq]
   obtain ⟨c, hc⟩ := hconst_of_X0_dvd A₁ hA₁_hom hX0_dvd_A₁
   obtain ⟨d, hd⟩ := hconst_of_X0_dvd B₁ hB₁_hom hX0_dvd_B₁
   refine ⟨c, d, ?_⟩
@@ -258,14 +291,14 @@ private lemma sup_pow_le_pow_sup_pow {R : Type*} [CommRing R] (I J : Ideal R) (a
           _ ≤ I ^ (a + 1) ⊔ J ^ (b + 1) := by
               refine sup_le ?_ ?_
               · rw [pow_succ']; exact le_sup_left
-              · exact le_trans Ideal.mul_le_left le_sup_right
+              · exact le_trans (Ideal.mul_le.mpr fun _ _ _ hb ↦ Ideal.mul_mem_left _ _ hb) le_sup_right
       · calc J * (I ⊔ J) ^ (a + b + 1)
             = J * (I ⊔ J) ^ (a + 1 + b) := by rw [show a + b + 1 = a + 1 + b by omega]
           _ ≤ J * (I ^ (a + 1) ⊔ J ^ b) := Ideal.mul_mono_right ihb
           _ = J * I ^ (a + 1) ⊔ J * J ^ b := Ideal.mul_sup _ _ _
           _ ≤ I ^ (a + 1) ⊔ J ^ (b + 1) := by
               refine sup_le ?_ ?_
-              · exact le_trans Ideal.mul_le_left le_sup_left
+              · exact le_trans (Ideal.mul_le.mpr fun _ _ _ hb ↦ Ideal.mul_mem_left _ _ hb) le_sup_left
               · rw [pow_succ']; exact le_sup_right
 
 /-- If `fx, fy, fz ∈ ℂ[x, y]` satisfy:
@@ -314,14 +347,14 @@ theorem X0_X1_mem_ideal_of_simple_node {fx fy fz : MvPolynomial (Fin 2) ℂ}
       · have ih' := ih (by omega)
         calc M ≤ I₂ ⊔ M ^ k := ih'
           _ = I₂ ⊔ M ^ (k - 1) * M := by
-              rw [show k = (k - 1) + 1 by omega, pow_succ]
+              congr 1; conv_lhs => rw [← Nat.sub_add_cancel (by omega : 1 ≤ k), pow_succ]
           _ ≤ I₂ ⊔ M ^ (k - 1) * (I₂ ⊔ M ^ 2) :=
               sup_le_sup_left (Ideal.mul_mono_right hM_le_sq) _
           _ = I₂ ⊔ (M ^ (k - 1) * I₂ ⊔ M ^ (k - 1) * M ^ 2) := by
               rw [Ideal.mul_sup]
           _ ≤ I₂ ⊔ M ^ (k + 1) := by
               refine sup_le le_sup_left (sup_le ?_ ?_)
-              · exact le_trans Ideal.mul_le_left le_sup_left
+              · exact le_trans (Ideal.mul_le.mpr fun _ _ _ hb ↦ Ideal.mul_mem_left _ _ hb) le_sup_left
               · rw [← pow_add, show k - 1 + 2 = k + 1 by omega]
                 exact le_sup_right
   have hrad : ∀ i : Fin 2, MvPolynomial.X i ∈ I₃.radical := by
@@ -357,15 +390,15 @@ theorem X0_X1_mem_ideal_of_simple_node {fx fy fz : MvPolynomial (Fin 2) ℂ}
 
 /-- Specialize `Z = 0` (`X 2 ↦ 0`) as a ring homomorphism `ℂ[X, Y, Z] →+* ℂ[X, Y]`. -/
 noncomputable def evalZ0 : MvPolynomial (Fin 3) ℂ →+* MvPolynomial (Fin 2) ℂ :=
-  MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 1, 0]
+  (MvPolynomial.aeval ![(MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ), MvPolynomial.X 1, 0]).toRingHom
 
 /-- Specialize `Z = 1` (`X 2 ↦ 1`) as a ring homomorphism `ℂ[X, Y, Z] →+* ℂ[X, Y]`. -/
 noncomputable def evalZ1 : MvPolynomial (Fin 3) ℂ →+* MvPolynomial (Fin 2) ℂ :=
-  MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 1, 1]
+  (MvPolynomial.aeval ![(MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ), MvPolynomial.X 1, 1]).toRingHom
 
 /-- Embed `ℂ[X, Y] →+* ℂ[X, Y, Z]` via `(x, y) ↦ (X, Y)`. -/
 private noncomputable def liftXY : MvPolynomial (Fin 2) ℂ →+* MvPolynomial (Fin 3) ℂ :=
-  MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 1]
+  (MvPolynomial.aeval ![(MvPolynomial.X 0 : MvPolynomial (Fin 3) ℂ), MvPolynomial.X 1]).toRingHom
 
 private lemma evalZ0_liftXY (p : MvPolynomial (Fin 2) ℂ) : evalZ0 (liftXY p) = p := by
   induction p using MvPolynomial.induction_on with
@@ -381,7 +414,7 @@ private lemma X2_dvd_iff_evalZ0_eq_zero (P : MvPolynomial (Fin 3) ℂ) :
   · intro h0
     have hcoeff : ∀ e : Fin 3 →₀ ℕ, e 2 = 0 → P.coeff e = 0 := by
       intro e he2
-      have hc := congr_arg (MvPolynomial.coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1))) h0
+      have hc := congr_arg (fun q : MvPolynomial (Fin 2) ℂ ↦ q.coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1))) h0
       rw [MvPolynomial.coeff_zero] at hc
       rw [← hc]
       induction P using MvPolynomial.induction_on' with
@@ -424,7 +457,7 @@ private lemma X2_dvd_iff_evalZ0_eq_zero (P : MvPolynomial (Fin 3) ℂ) :
       exact (MvPolynomial.mem_support_iff.mp he) (hcoeff e (by omega))
     rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
     congr 1
-    ext i; fin_cases i <;> simp <;> omega
+    ext i; fin_cases i <;> simp [Finsupp.tsub_apply, he2]
 
 /-- If `evalZ0 FX` and `evalZ0 FY` are coprime in `ℂ[x, y]` and `evalZ0 FY ≠ 0`, then
 `X 2` is a non-zerodivisor modulo `(FX, FY)`: `X 2 * Q ∈ (FX, FY) → Q ∈ (FX, FY)`. -/
@@ -437,7 +470,7 @@ theorem mem_ideal_of_X2_mul_mem_ideal {FX FY Q : MvPolynomial (Fin 3) ℂ}
   have h0 := congr_arg evalZ0 hAB
   simp only [map_add, map_mul, evalZ0, MvPolynomial.aeval_X, Matrix.cons_val_two, zero_mul] at h0
   have hdvd : evalZ0 FY ∣ evalZ0 A :=
-    ufd_dvd_of_dvd_mul_right hcop0.symm ⟨-evalZ0 B, by linear_combination h0⟩
+    dvd_of_dvd_mul_right_of_isRelPrime hFY0_ne hcop0.symm ⟨-evalZ0 B, by linear_combination h0⟩
   rcases hdvd with ⟨H, hH⟩
   let A' := A - liftXY H * FY
   let B' := B + liftXY H * FX
@@ -488,7 +521,7 @@ theorem isRelPrime_of_evalZ0 {FX FY : MvPolynomial (Fin 3) ℂ}
   obtain ⟨k, hdk⟩ := isHomogeneous_of_dvd_homogeneous hFY_hom hFY_ne hdY
   by_cases hk0 : k = 0
   · subst hk0
-    have hd_eq : d = MvPolynomial.C (d.coeff 0) := MvPolynomial.isHomogeneous_zero_iff.mp hdk
+    have hd_eq : d = MvPolynomial.C (d.coeff 0) := eq_C_of_isHomogeneous_zero hdk
     have hc_ne : d.coeff 0 ≠ 0 := fun h0 ↦ hd_ne (by rw [hd_eq, h0, map_zero])
     rw [hd_eq]
     exact (IsUnit.mk0 (d.coeff 0) hc_ne).map MvPolynomial.C
@@ -501,19 +534,20 @@ theorem isRelPrime_of_evalZ0 {FX FY : MvPolynomial (Fin 3) ℂ}
     have h0 : MvPolynomial.eval (0 : Fin 3 → ℂ) d = 0 := by
       rw [MvPolynomial.eval_eq']
       refine Finset.sum_eq_zero fun e he ↦ ?_
-      have hdeg : e.degree = k := hdk (MvPolynomial.mem_support_iff.mp he)
+      have hdeg : (Finsupp.weight (LinearMap.id : ℕ →ₗ[ℕ] ℕ) 1) e = k := hdk (MvPolynomial.mem_support_iff.mp he)
       have hex : ∃ i : Fin 3, 1 ≤ e i := by
         by_contra hall; push Not at hall
         have he0 : e = 0 := Finsupp.ext fun i ↦ Nat.lt_one_iff.mp (hall i)
         rw [he0, map_zero] at hdeg; exact hk0 hdeg.symm
       rcases hex with ⟨i, hi⟩
-      have hprod : (∏ j : Fin 3, (0 : ℂ) ^ e j) = 0 :=
+      have hprod : (∏ j : Fin 3, (0 : Fin 3 → ℂ) j ^ e j) = 0 :=
         Finset.prod_eq_zero (Finset.mem_univ i) (zero_pow (by omega))
       rw [hprod, mul_zero]
     rcases hd0_unit with ⟨u, hu⟩
     have h1 := congr_arg (MvPolynomial.eval ![0, 0])
-      (show evalZ0 d * ↑(u⁻¹) = 1 by rw [hu, Units.mul_inv])
-    simp [hev_eq, h0] at h1
+      (show evalZ0 d * ↑(u⁻¹) = 1 by rw [← hu, Units.mul_inv])
+    rw [map_mul, hev_eq, h0, zero_mul, map_one] at h1
+    exact zero_ne_one h1
 
 /-- Homogenize a 2-variable polynomial `p ∈ ℂ[x, y]` to degree `N ≥ p.totalDegree` in `ℂ[X, Y, Z]`. -/
 private noncomputable def homogLift (N : ℕ) (p : MvPolynomial (Fin 2) ℂ) :
@@ -529,7 +563,7 @@ private lemma homogLift_isHomogeneous {N : ℕ} {p : MvPolynomial (Fin 2) ℂ}
   unfold homogLift
   refine MvPolynomial.IsHomogeneous.sum _ _ _ fun e he ↦ ?_
   have hle := hN e he
-  refine MvPolynomial.isHomogeneous_monomial _ _ ?_
+  refine MvPolynomial.isHomogeneous_monomial (R := ℂ) _ _ ?_
   rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three]
   simp only [Finsupp.add_apply, Finsupp.single_apply, Pi.one_apply, smul_eq_mul, mul_one]
   omega
@@ -554,8 +588,8 @@ private lemma eq_zero_of_isHomogeneous_of_evalZ1_eq_zero {D : ℕ} {Q : MvPolyno
     (hQ : Q.IsHomogeneous D) (h0 : evalZ1 Q = 0) : Q = 0 := by
   ext e
   rw [MvPolynomial.coeff_zero]
-  by_cases hdeg : e.degree = D
-  · have hc := congr_arg (MvPolynomial.coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1))) h0
+  by_cases hdeg : (Finsupp.weight (LinearMap.id : ℕ →ₗ[ℕ] ℕ) 1) e = D
+  · have hc := congr_arg (fun q : MvPolynomial (Fin 2) ℂ ↦ q.coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1))) h0
     rw [MvPolynomial.coeff_zero] at hc
     rw [← hc]
     have hcoeff_evalZ1 :
@@ -584,11 +618,11 @@ private lemma eq_zero_of_isHomogeneous_of_evalZ1_eq_zero {D : ℕ} {Q : MvPolyno
             have := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g 0) heq; simpa using this
           have hd1 : d 1 = e 1 := by
             have := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g 1) heq; simpa using this
-          have hd_deg : d.degree = D := hQ (MvPolynomial.mem_support_iff.mp hd)
+          have hd_deg : (Finsupp.weight (LinearMap.id : ℕ →ₗ[ℕ] ℕ) 1) d = D := hQ (MvPolynomial.mem_support_iff.mp hd)
           have hsum_d : d 0 + d 1 + d 2 = D := by
-            simpa [Finsupp.degree, Finsupp.sum_fintype, Fin.sum_univ_three] using hd_deg
+            simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three] using hd_deg
           have hsum_e : e 0 + e 1 + e 2 = D := by
-            simpa [Finsupp.degree, Finsupp.sum_fintype, Fin.sum_univ_three] using hdeg
+            simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_three] using hdeg
           ext i; fin_cases i <;> omega
         rw [if_neg hne']
       · intro hnot
@@ -623,7 +657,7 @@ lemma X2_pow_mul_X_mem_ideal_of_evalZ1 {FX FY FZ : MvPolynomial (Fin 3) ℂ}
     intro p hp e he
     have h1 : e.degree ≤ p.totalDegree := MvPolynomial.le_totalDegree he
     have h2 : e 0 + e 1 = e.degree := by
-      simp [Finsupp.degree, Finsupp.sum_fintype, Fin.sum_univ_two]
+      rw [Finsupp.degree, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
     omega
   let A := homogLift N a
   let B := homogLift N b
@@ -724,7 +758,7 @@ theorem nodal_quartic_syzygy_koszul {F P₁ P₂ P₃ : MvPolynomial (Fin 3) ℂ
     rw [Ideal.mem_span_pair]
     refine ⟨a * P₃ - c * P₁, b * P₃ - c * P₂, ?_⟩
     unfold IsJacobianSyzygy at hsyz
-    linear_combination -(hu12 + huv) * P₃ + c * hsyz
+    linear_combination (hu12 + huv) * P₃ - c * hsyz
   have hX0_mem : MvPolynomial.X 0 * P₃ ∈ Ideal.span ({FX, FY} : Set (MvPolynomial (Fin 3) ℂ)) :=
     mem_ideal_of_X2_pow_mul_mem_ideal hFY0_ne hcop0 k₀
       (by simpa [mul_assoc] using hmul_P3 _ hk₀)
@@ -738,7 +772,7 @@ theorem nodal_quartic_syzygy_koszul {F P₁ P₂ P₃ : MvPolynomial (Fin 3) ℂ
     unfold IsJacobianSyzygy at hsyz
     linear_combination hsyz - hP₃ * FZ
   have hFY_dvd : FY ∣ (P₁ + MvPolynomial.C c * FZ) :=
-    ufd_dvd_of_dvd_mul_right hcop.symm ⟨-(P₂ + MvPolynomial.C d * FZ), by rw [mul_comm]; exact hrel⟩
+    dvd_of_dvd_mul_right_of_isRelPrime hFY_ne hcop.symm ⟨-(P₂ + MvPolynomial.C d * FZ), by rw [mul_comm]; exact hrel⟩
   rcases hFY_dvd with ⟨E, hE⟩
   have hP1c_hom : (P₁ + MvPolynomial.C c * FZ).IsHomogeneous 3 :=
     hP₁_hom.add (by simpa using (MvPolynomial.isHomogeneous_C (Fin 3) c).mul hFZ_hom)
@@ -748,7 +782,7 @@ theorem nodal_quartic_syzygy_koszul {F P₁ P₂ P₃ : MvPolynomial (Fin 3) ℂ
       have hE0 : E = 0 := (mul_eq_zero.mp (h0 ▸ hE).symm).resolve_left hFY_ne
       simp [hE0]
     · obtain ⟨k, hEk⟩ := isHomogeneous_of_dvd_homogeneous hP1c_hom h0
-        ⟨FY, by rw [mul_comm]; exact hE⟩
+        ⟨FY, hE.trans (mul_comm _ _)⟩
       have hmul := hFY_hom.mul hEk
       obtain ⟨ex, hex⟩ := MvPolynomial.support_nonempty.mpr h0
       have hk0 : k = 0 := by
@@ -756,17 +790,17 @@ theorem nodal_quartic_syzygy_koszul {F P₁ P₂ P₃ : MvPolynomial (Fin 3) ℂ
         have h2 := hmul (MvPolynomial.mem_support_iff.mp (hE ▸ hex))
         omega
       rw [hk0] at hEk
-      exact ⟨E.coeff 0, MvPolynomial.isHomogeneous_zero_iff.mp hEk⟩
+      exact ⟨E.coeff 0, eq_C_of_isHomogeneous_zero hEk⟩
   rcases hE_const with ⟨e, rfl⟩
   refine ⟨c, d, e, ?_, ?_, hP₃⟩
   · linear_combination hE
   · have hmul : (P₂ + MvPolynomial.C d * FZ + MvPolynomial.C e * FX) * FY = 0 := by
-      linear_combination -hrel + hE * FX
+      linear_combination hrel - hE * FX
     have h0 := (mul_eq_zero.mp hmul).resolve_right hFY_ne
     linear_combination h0
 
 /-- Every Koszul degree-3 syzygy of a homogeneous degree-4 polynomial `F` induces the rational
-first-integral 1-form `L dF - 4 F dL` for `L = (-d) X + c Y + e Z`. -/
+first-integral 1-form `L dF - 4 F dL` for `L = d X - c Y - e Z`. -/
 theorem formOfSyzygy_of_koszul_quartic {F P₁ P₂ P₃ : MvPolynomial (Fin 3) ℂ}
     (hF_hom : F.IsHomogeneous 4)
     {c d e : ℂ}
@@ -777,33 +811,33 @@ theorem formOfSyzygy_of_koszul_quartic {F P₁ P₂ P₃ : MvPolynomial (Fin 3) 
     (hP₃ : P₃ = MvPolynomial.C c * MvPolynomial.pderiv 0 F +
       MvPolynomial.C d * MvPolynomial.pderiv 1 F) :
     let L : MvPolynomial (Fin 3) ℂ :=
-      MvPolynomial.C (-d) * MvPolynomial.X 0 +
-      MvPolynomial.C c * MvPolynomial.X 1 +
-      MvPolynomial.C e * MvPolynomial.X 2
+      MvPolynomial.C d * MvPolynomial.X 0 +
+      MvPolynomial.C (-c) * MvPolynomial.X 1 +
+      MvPolynomial.C (-e) * MvPolynomial.X 2
     formOfSyzygy P₁ P₂ P₃ =
-      (L * MvPolynomial.pderiv 0 F - ((4 : ℕ) : MvPolynomial (Fin 3) ℂ) * F * MvPolynomial.C (-d),
-       L * MvPolynomial.pderiv 1 F - ((4 : ℕ) : MvPolynomial (Fin 3) ℂ) * F * MvPolynomial.C c,
-       L * MvPolynomial.pderiv 2 F - ((4 : ℕ) : MvPolynomial (Fin 3) ℂ) * F * MvPolynomial.C e) := by
+      (L * MvPolynomial.pderiv 0 F - ((4 : ℕ) : MvPolynomial (Fin 3) ℂ) * F * MvPolynomial.C d,
+       L * MvPolynomial.pderiv 1 F - ((4 : ℕ) : MvPolynomial (Fin 3) ℂ) * F * MvPolynomial.C (-c),
+       L * MvPolynomial.pderiv 2 F - ((4 : ℕ) : MvPolynomial (Fin 3) ℂ) * F * MvPolynomial.C (-e)) := by
   intro L
   have heuler : MvPolynomial.X 0 * MvPolynomial.pderiv 0 F +
       MvPolynomial.X 1 * MvPolynomial.pderiv 1 F +
       MvPolynomial.X 2 * MvPolynomial.pderiv 2 F =
       ((4 : ℕ) : MvPolynomial (Fin 3) ℂ) * F := by
-    simpa [Fin.sum_univ_three] using euler_homogeneous F 4 hF_hom
+    simpa [Fin.sum_univ_three] using prop_5_1_euler_homogeneous F 4 hF_hom
   unfold formOfSyzygy
   rw [hP₁, hP₂, hP₃]
   dsimp only [L]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp only [map_neg]; linear_combination MvPolynomial.C d * heuler
-  · linear_combination -MvPolynomial.C c * heuler
-  · linear_combination -MvPolynomial.C e * heuler
+  · simp only [map_neg]; linear_combination -MvPolynomial.C d * heuler
+  · simp only [map_neg]; linear_combination MvPolynomial.C c * heuler
+  · simp only [map_neg]; linear_combination MvPolynomial.C e * heuler
 
 /-! ## 5. Formal Nodal-Branch Pencils (Dicriticality When `L` Is a Nodal Tangent) -/
 
 /-- Recursive coefficient sequence `c_t : ℕ → ℂ` solving
 `x * (x * u_t(x)) + g(x, x * u_t(x)) + t * x^4 = 0` where `g ∈ ℂ[x, y]` vanishes in total degree `< 3`. -/
 noncomputable def nodalBranchCoeff (g : MvPolynomial (Fin 2) ℂ) (t : ℂ) : ℕ → ℂ :=
-  Nat.strongRecOn (motive := fun _ ↦ ℂ) · fun n ih ↦
+  fun n ↦ Nat.strongRecOn (motive := fun _ ↦ ℂ) n fun n ih ↦
     -(if n = 2 then t else 0) -
       ∑ e ∈ g.support,
         if h : e 0 + e 1 ≤ n + 2 then
@@ -825,8 +859,8 @@ private lemma nodalBranchCoeff_eq (g : MvPolynomial (Fin 2) ℂ) (t : ℂ) (n : 
               PowerSeries.coeff (n + 2 - (e 0 + e 1))
                 ((PowerSeries.mk fun j ↦ if j < n then nodalBranchCoeff g t j else 0) ^ e 1)
           else 0 := by
-  unfold nodalBranchCoeff
-  rw [Nat.strongRecOn_beta]
+  conv_lhs => unfold nodalBranchCoeff
+  rw [Nat.strongRecOn, WellFounded.fix_eq]
   congr 1
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   split_ifs with h <;> rfl
@@ -847,7 +881,7 @@ lemma nodalBranchCoeff_one_indep (g : MvPolynomial (Fin 2) ℂ)
   congr 1
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   split_ifs with h
-  · congr 2
+  · congr 3
     ext j
     simp only [PowerSeries.coeff_mk]
     split_ifs with hj
@@ -879,7 +913,7 @@ lemma nodalBranchSeries_injective (g : MvPolynomial (Fin 2) ℂ)
         else 0) := by
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     split_ifs with h
-    · congr 2
+    · congr 3
       ext j
       simp only [PowerSeries.coeff_mk]
       split_ifs with hj
@@ -945,7 +979,7 @@ lemma eval_nodalBranchSeries_eq_zero (g : MvPolynomial (Fin 2) ℂ)
       · rw [mul_zero]
     rw [hsum]
     by_cases hn2 : n = 2
-    · subst hn2; simp
+    · rw [hn2]; simp
     · have hne4 : n + 2 ≠ 4 := by omega
       simp [hn2, hne4]
   · rw [if_neg hm2]
@@ -1191,7 +1225,7 @@ theorem nodal_tangent_line_dicritical (g : MvPolynomial (Fin 2) ℂ)
     -- Show `evalCurve (f₀ + C t * X 0 ^ 4) φ = 0`, hence `pt ∣ f₀ + C t * X 0 ^ 4`.
     let ft : MvPowerSeries (Fin 2) ℂ := f₀ + MvPowerSeries.C t * MvPowerSeries.X 0 ^ 4
     have hev_sub : MvPowerSeries.HasSubst ![PowerSeries.X, φ] :=
-      MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦ by fin_cases i <;> simp [φ]
+      MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦ by fin_cases i <;> simp [φ, PowerSeries.constantCoeff_X, map_mul]
     have hev_ft : evalCurve ft φ = 0 := by
       have h1 : evalCurve ft φ =
           PowerSeries.X ^ 2 * u +
@@ -1235,12 +1269,13 @@ theorem nodal_tangent_line_dicritical (g : MvPolynomial (Fin 2) ℂ)
       have hd1 : psDeriv 1 ft = psDeriv 1 f₀ := by
         simp [ft, psDeriv_add, psDeriv_C_mul, psDeriv_pow, psDeriv_X]
       have hd0 : psDeriv 0 ft = psDeriv 0 f₀ + MvPowerSeries.C (4 * t) * MvPowerSeries.X 0 ^ 3 := by
-        simp only [ft, psDeriv_add, psDeriv_C_mul, psDeriv_pow, psDeriv_X, ↓reduceIte, mul_one,
-          Nat.add_sub_cancel, map_mul, map_ofNat]
+        rw [show ft = f₀ + MvPowerSeries.C t * MvPowerSeries.X 0 ^ 4 from rfl,
+          psDeriv_add, psDeriv_C_mul, psDeriv_pow, psDeriv_X]
+        simp only [↓reduceIte, mul_one, Nat.cast_ofNat, map_mul, map_ofNat]
         ring
       rw [hd1, hd0]
       dsimp only [A, B, ft]
-      have h4 : (4 : MvPowerSeries (Fin 2) ℂ) = MvPowerSeries.C 4 := by simp
+      have h4 : (4 : MvPowerSeries (Fin 2) ℂ) = MvPowerSeries.C 4 := (map_ofNat MvPowerSeries.C 4).symm
       rw [h4]
       ring
     -- Substitute `ft = pt * qt` and evaluate along `φ`:
@@ -1370,7 +1405,7 @@ theorem nodal_tangent_line_dicritical (g : MvPolynomial (Fin 2) ℂ)
     obtain ⟨w, hw⟩ := Ideal.span_singleton_le_span_singleton.mp hEq.le
     -- `pOf t₁ = pOf t₂ * w`; apply `evalCurve · (X * nodalBranchSeries g t₂)`!
     have hev_sub : MvPowerSeries.HasSubst ![PowerSeries.X, PowerSeries.X * nodalBranchSeries g t₂] :=
-      MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦ by fin_cases i <;> simp
+      MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦ by fin_cases i <;> simp [PowerSeries.constantCoeff_X, map_mul]
     have h1 := congr_arg (MvPowerSeries.substAlgHom (R := ℂ) hev_sub) hw
     have hem : ∀ φ : PowerSeries ℂ,
         MvPowerSeries.substAlgHom (R := ℂ) hev_sub (embedX0 φ) = φ := by
@@ -1390,7 +1425,7 @@ theorem nodal_tangent_line_dicritical (g : MvPolynomial (Fin 2) ℂ)
     simp only [pOf, map_mul, map_sub, MvPowerSeries.substAlgHom_X, Matrix.cons_val_one,
       hem, sub_self, zero_mul] at h1
     have hX_mul : PowerSeries.X * (nodalBranchSeries g t₂ - nodalBranchSeries g t₁) = 0 := by
-      linear_combination h1
+      linear_combination -h1
     have hu_eq : nodalBranchSeries g t₂ = nodalBranchSeries g t₁ :=
       sub_eq_zero.mp ((mul_eq_zero.mp hX_mul).resolve_left PowerSeries.X_ne_zero)
     exact (nodalBranchSeries_injective g hg hu_eq).symm

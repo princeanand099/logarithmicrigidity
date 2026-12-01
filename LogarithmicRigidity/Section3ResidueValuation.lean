@@ -1505,7 +1505,7 @@ private lemma chart1_blowup_step {K : Type*} [Field K] [Algebra ℂ K]
     have hxrt_ne : x ^ (eDivDeg eX0 eX1 + r) ≠ 0 := pow_ne_zero _ hx0
     have hgoal : x * MvPolynomial.aeval ![x, y₁] B₁ * x ^ k_exp =
         ρ * MvPolynomial.aeval ![x, y₁] uE *
-          (x * MvPolynomial.aeval ![x, y₁] (if eX1' then MvPolynomial.X 1 else 1) *
+          (x * MvPolynomial.aeval ![x, y₁] (if eX1' then (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ) else 1) *
             MvPolynomial.aeval ![x, y₁] (MvPolynomial.pderiv 1 f₁)) := by
       apply mul_left_cancel₀ hxrt_ne
       calc x ^ (eDivDeg eX0 eX1 + r) * (x * MvPolynomial.aeval ![x, y₁] B₁ * x ^ k_exp)
@@ -1515,7 +1515,7 @@ private lemma chart1_blowup_step {K : Type*} [Field K] [Algebra ℂ K]
               MvPolynomial.aeval ![x, y₁]
                 ((if eX1' then MvPolynomial.X 1 else 1) * MvPolynomial.pderiv 1 f₁))) := by rw [h1]
         _ = x ^ (eDivDeg eX0 eX1 + r) * (ρ * MvPolynomial.aeval ![x, y₁] uE *
-              (x * MvPolynomial.aeval ![x, y₁] (if eX1' then MvPolynomial.X 1 else 1) *
+              (x * MvPolynomial.aeval ![x, y₁] (if eX1' then (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ) else 1) *
                 MvPolynomial.aeval ![x, y₁] (MvPolynomial.pderiv 1 f₁))) := by
               rw [map_mul]; ring
     rw [div_mul_eq_mul_div, eq_div_iff hxpow_ne]; exact hgoal
@@ -1546,7 +1546,7 @@ private lemma chart1_blowup_step {K : Type*} [Field K] [Algebra ℂ K]
     have hxrt_ne : x ^ (eDivDeg eX0 eX1 + r) ≠ 0 := pow_ne_zero _ hx0
     have hgoal : MvPolynomial.aeval ![x, y₁] A_new * x ^ k_exp =
         ρ * MvPolynomial.aeval ![x, y₁] uE *
-          (x * MvPolynomial.aeval ![x, y₁] (if eX1' then MvPolynomial.X 1 else 1) *
+          (x * MvPolynomial.aeval ![x, y₁] (if eX1' then (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ) else 1) *
             MvPolynomial.aeval ![x, y₁] (MvPolynomial.pderiv 0 f₁)) := by
       apply mul_left_cancel₀ hxrt_ne
       calc x ^ (eDivDeg eX0 eX1 + r) * (MvPolynomial.aeval ![x, y₁] A_new * x ^ k_exp)
@@ -1557,7 +1557,7 @@ private lemma chart1_blowup_step {K : Type*} [Field K] [Algebra ℂ K]
               MvPolynomial.aeval ![x, y₁]
                 ((if eX1' then MvPolynomial.X 1 else 1) * MvPolynomial.pderiv 0 f₁))) := by rw [h1]
         _ = x ^ (eDivDeg eX0 eX1 + r) * (ρ * MvPolynomial.aeval ![x, y₁] uE *
-              (x * MvPolynomial.aeval ![x, y₁] (if eX1' then MvPolynomial.X 1 else 1) *
+              (x * MvPolynomial.aeval ![x, y₁] (if eX1' then (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ) else 1) *
                 MvPolynomial.aeval ![x, y₁] (MvPolynomial.pderiv 0 f₁))) := by
               rw [map_mul]; ring
     rw [div_mul_eq_mul_div, eq_div_iff hxpow_ne]; exact hgoal
