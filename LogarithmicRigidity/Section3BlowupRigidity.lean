@@ -1180,7 +1180,7 @@ theorem isNonDicriticalGerm_blowXC {A B A₁ B₁ : MvPowerSeries (Fin 2) ℂ} {
     obtain ⟨v, hv⟩ := Ideal.span_singleton_le_span_singleton.mp hspan.symm.le
     have hH1_ne : polyToMvPS (blowDownWeierstrass c (kOf I₁) (WOf I₁)) ≠ 0 := by
       intro h0
-      have := (isYRegular_of_isWeierstrassPoly (isWeierstrassPoly_blowDownWeierstrass (hWOf I₁))).2
+      have := (isYRegular_of_isWeierstrassPoly (isWeierstrassPoly_blowDownWeierstrass (c := c) (hWOf I₁))).2
       rw [h0, map_zero] at this; exact this rfl
     have huv : u * v = 1 := by
       have h1 : polyToMvPS (blowDownWeierstrass c (kOf I₁) (WOf I₁)) * (u * v) =
