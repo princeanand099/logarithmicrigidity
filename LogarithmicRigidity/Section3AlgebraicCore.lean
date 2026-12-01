@@ -27,6 +27,89 @@ namespace LogarithmicRigidity
 
 open MvPolynomial
 
+private lemma isHomogeneous_pderiv_fin3 {d : ℕ} {P : MvPolynomial (Fin 3) ℂ}
+    (hP : P.IsHomogeneous d) (s : Fin 3) : (pderiv s P).IsHomogeneous (d - 1) := by
+  intro e he
+  rw [coeff_pderiv] at he
+  have hne : P.coeff (e + Finsupp.single s 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
+  have hwt := hP hne
+  rw [map_add, Finsupp.weight_apply, Finsupp.sum_single_index (by simp)] at hwt
+  simp only [Pi.one_apply, smul_eq_mul, mul_one] at hwt
+  omega
+
+private lemma eq_C_of_isUnit_mvPoly {σ : Type*} {u : MvPolynomial σ ℂ} (hu : IsUnit u) :
+    u.coeff 0 ≠ 0 ∧ u = C (u.coeff 0) := by
+  have h := MvPolynomial.isUnit_iff.mp hu
+  refine ⟨h.1.ne_zero, ?_⟩
+  ext e
+  rw [coeff_C]
+  by_cases he : e = 0
+  · subst he; simp
+  · simp only [he, ↓reduceIte]
+    exact IsNilpotent.eq_zero (h.2 e he)
+
+private lemma prime_X_fin3 (i : Fin 3) : Prime (X i : MvPolynomial (Fin 3) ℂ) :=
+  MvPolynomial.prime_X i
+
+private lemma eq_zero_of_homog_dvd_lt {dA dB : ℕ} {A B : MvPolynomial (Fin 3) ℂ}
+    (hA : A.IsHomogeneous dA) (hB : B.IsHomogeneous dB) (hlt : dB < dA) (hdvd : A ∣ B) :
+    B = 0 := by
+  classical
+  rcases hdvd with ⟨w, hw⟩
+  by_contra hne
+  have hA_ne : A ≠ 0 := fun h0 ↦ hne (by rw [hw, h0, zero_mul])
+  have hw_ne : w ≠ 0 := fun h0 ↦ hne (by rw [hw, h0, mul_zero])
+  obtain ⟨e₀, he₀, _⟩ := Finset.exists_min_image w.support
+    (fun s : Fin 3 →₀ ℕ ↦ s 0 + s 1 + s 2) (support_nonempty.mpr hw_ne)
+  let n₀ := e₀ 0 + e₀ 1 + e₀ 2
+  have hdeg_eq : ∀ e : Fin 3 →₀ ℕ, e.degree = Finsupp.weight (1 : Fin 3 → ℕ) e := fun e ↦ by
+    simp [Finsupp.degree, Finsupp.weight_apply]
+  have hwt_sum : ∀ e : Fin 3 →₀ ℕ, Finsupp.weight (1 : Fin 3 → ℕ) e = e 0 + e 1 + e 2 := fun e ↦ by
+    rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three]
+    simp
+  have hw_hom_ne : homogeneousComponent n₀ w ≠ 0 := by
+    intro h0
+    have hc := congr_arg (MvPolynomial.coeff e₀) h0
+    rw [coeff_homogeneousComponent, hdeg_eq, hwt_sum, ite_eq_left.mpr (fun h ↦ absurd rfl h),
+      AddMonoidAlgebra.coeff_zero] at hc
+    exact mem_support_iff.mp he₀ hc
+  have hcomp := congr_arg (homogeneousComponent (dA + n₀)) hw
+  have hL : homogeneousComponent (dA + n₀) B = 0 := by
+    ext e; rw [coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero]
+    split_ifs with hwt
+    · by_contra hne'
+      have hwt2 := hB hne'
+      rw [hdeg_eq] at hwt; omega
+    · rfl
+  have hR : homogeneousComponent (dA + n₀) (A * w) = A * homogeneousComponent n₀ w := by
+    ext e
+    rw [coeff_homogeneousComponent]
+    split_ifs with hwt
+    · rw [coeff_mul, coeff_mul]
+      refine Finset.sum_congr rfl fun x hx ↦ ?_
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+      rw [coeff_homogeneousComponent]
+      by_cases hx1 : x.1 ∈ A.support
+      · have hx_wt : Finsupp.weight 1 x.1 + Finsupp.weight 1 x.2 = dA + n₀ := by
+          rw [← map_add, hx, ← hdeg_eq]; exact hwt
+        have hx1_wt : Finsupp.weight 1 x.1 = dA := hA (mem_support_iff.mp hx1)
+        have hx2_deg : x.2.degree = n₀ := by rw [hdeg_eq]; omega
+        simp only [hx2_deg, ↓reduceIte]
+      · rw [notMem_support_iff.mp hx1, zero_mul, zero_mul]
+    · symm; rw [coeff_mul]
+      refine Finset.sum_eq_zero fun x hx ↦ ?_
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
+      rw [coeff_homogeneousComponent]
+      split_ifs with hx2
+      · by_cases hx1 : x.1 ∈ A.support
+        · exfalso; apply hwt
+          have hx1_wt : Finsupp.weight 1 x.1 = dA := hA (mem_support_iff.mp hx1)
+          rw [hdeg_eq, ← hx, map_add, hx1_wt, ← hdeg_eq, hx2]
+        · rw [notMem_support_iff.mp hx1, zero_mul]
+      · rw [mul_zero]
+  rw [hL, hR] at hcomp
+  exact mul_ne_zero hA_ne hw_hom_ne hcomp.symm
+
 /-- Polynomial formulation of `d(ω / F) = 0` for a homogeneous 1-form `ω` and curve `F`. -/
 def HomogOneForm.IsClosedDiv {m : ℕ} (ω : HomogOneForm m)
     (F : MvPolynomial (Fin 3) ℂ) : Prop :=
@@ -67,16 +150,16 @@ lemma HomogOneForm.isClosedDiv_comp {m : ℕ} {ω : HomogOneForm m}
     F * (pderiv a (ω.comp b) - pderiv b (ω.comp a)) =
       ω.comp b * pderiv a F - ω.comp a * pderiv b F := by
   rcases hcl with ⟨h01, h12, h20⟩
-  fin_cases a <;> fin_cases b
-  · simp [HomogOneForm.comp]
+  fin_cases a <;> fin_cases b <;> dsimp only [HomogOneForm.comp]
+  · simp
   · exact h01
   · linear_combination -h20
   · linear_combination -h01
-  · simp [HomogOneForm.comp]
+  · simp
   · exact h12
   · exact h20
   · linear_combination -h12
-  · simp [HomogOneForm.comp]
+  · simp
 
 /-! ## 1. From `d(ω / F) = 0` to Vanishing Residue Jacobian Modulo `F_i` -/
 
@@ -90,10 +173,10 @@ lemma pderiv_comm_fin3 (a b : Fin 3) (P : MvPolynomial (Fin 3) ℂ) :
   · have hadd : e + Finsupp.single a 1 + Finsupp.single b 1 =
         e + Finsupp.single b 1 + Finsupp.single a 1 := by
       rw [add_assoc, add_comm (Finsupp.single a 1), ← add_assoc]
-    have ha : (e + Finsupp.single b 1) a = e a := by
-      simp [Finsupp.single_apply, hab]
-    have hb : (e + Finsupp.single a 1) b = e b := by
-      simp [Finsupp.single_apply, Ne.symm hab]
+    have ha : (e + Finsupp.single b (1 : ℕ)) a = e a := by
+      simp [Finsupp.add_apply, Finsupp.single_apply, hab]
+    have hb : (e + Finsupp.single a (1 : ℕ)) b = e b := by
+      simp [Finsupp.add_apply, Finsupp.single_apply, Ne.symm hab]
     rw [hadd, ha, hb]; ring
 
 /-- Key algebraic cancellation: if `F = Fi * Fhat` (`Fi` irreducible, `Fi ∤ Fhat`),
@@ -135,6 +218,7 @@ lemma isClosedDiv_imp_jacobian_dvd {m : ℕ} {ω : HomogOneForm m}
     rw [hF, Derivation.leibniz]; ring
   have hdb_F : pderiv b F = Fhat * pderiv b Fi + Fi * pderiv b Fhat := by
     rw [hF, Derivation.leibniz]; ring
+  -- Differentiate Q * ω_b = P * Fhat * ∂_b Fi + Fi * Rb w.r.t. a
   have hd_a_Rb : Q * pderiv a (ω.comp b) + pderiv a Q * ω.comp b =
       (pderiv a P * Fhat + P * pderiv a Fhat) * pderiv b Fi +
       P * Fhat * pderiv a (pderiv b Fi) +
@@ -142,6 +226,7 @@ lemma isClosedDiv_imp_jacobian_dvd {m : ℕ} {ω : HomogOneForm m}
     have h := congr_arg (pderiv a) hRb
     simp only [map_add, Derivation.leibniz] at h
     linear_combination h
+  -- Differentiate Q * ω_a = P * Fhat * ∂_a Fi + Fi * Ra w.r.t. b
   have hd_b_Ra : Q * pderiv b (ω.comp a) + pderiv b Q * ω.comp a =
       (pderiv b P * Fhat + P * pderiv b Fhat) * pderiv a Fi +
       P * Fhat * pderiv b (pderiv a Fi) +
@@ -149,8 +234,10 @@ lemma isClosedDiv_imp_jacobian_dvd {m : ℕ} {ω : HomogOneForm m}
     have h := congr_arg (pderiv b) hRa
     simp only [map_add, Derivation.leibniz] at h
     linear_combination h
+  -- From d(ω / F) = 0:
   have hcl_ab := ω.isClosedDiv_comp hcl a b
-  rw [hF, hda_F, hdb_F] at hcl_ab
+  rw [hda_F, hdb_F, hF] at hcl_ab
+  -- Multiply hcl_ab by Q^2, eliminate ω_a, ω_b in the F_i-free terms, and divide by F_i
   have hdiv_step : Fi * (Q ^ 2 * Fhat * (pderiv a (ω.comp b) - pderiv b (ω.comp a))) =
       Fi * (Q * Fhat * (Rb * pderiv a Fi - Ra * pderiv b Fi) +
             Q ^ 2 * (ω.comp b * pderiv a Fhat - ω.comp a * pderiv b Fhat)) := by
@@ -159,6 +246,7 @@ lemma isClosedDiv_imp_jacobian_dvd {m : ℕ} {ω : HomogOneForm m}
       Q * Fhat * (Rb * pderiv a Fi - Ra * pderiv b Fi) +
       Q ^ 2 * (ω.comp b * pderiv a Fhat - ω.comp a * pderiv b Fhat) :=
     mul_left_cancel₀ hFi_ne hdiv_step
+  -- Now eliminate Q * ∂_a ω_b - Q * ∂_b ω_a using hd_a_Rb and hd_b_Ra, and Q * ω_a/b using hRa/hRb
   have hcomm := pderiv_comm_fin3 a b Fi
   have hmain : Fhat ^ 2 *
       ((Q * pderiv a P - P * pderiv a Q) * pderiv b Fi -
@@ -190,20 +278,20 @@ lemma isClosedDiv_imp_jacobian_dvd {m : ℕ} {ω : HomogOneForm m}
 lemma poly_const_of_deriv_ratio_zero {u v : Polynomial ℂ} (hv : v ≠ 0)
     (h : Polynomial.derivative u * v = u * Polynomial.derivative v) :
     ∃ c : ℂ, u = Polynomial.C c * v := by
-  let g := EuclideanDomain.gcd u v
+  set g := EuclideanDomain.gcd u v
   have hg_ne : g ≠ 0 := fun hg0 ↦ hv (by
-    have := EuclideanDomain.gcd_dvd_right u v
-    rw [hg0, zero_dvd_iff] at this; exact this)
-  obtain ⟨u₀, hu₀⟩ := EuclideanDomain.gcd_dvd_left u v
-  obtain ⟨v₀, hv₀⟩ := EuclideanDomain.gcd_dvd_right u v
+    have hdv : g ∣ v := EuclideanDomain.gcd_dvd_right u v
+    rw [hg0, zero_dvd_iff] at hdv; exact hdv)
+  obtain ⟨u₀, hu₀⟩ : g ∣ u := EuclideanDomain.gcd_dvd_left u v
+  obtain ⟨v₀, hv₀⟩ : g ∣ v := EuclideanDomain.gcd_dvd_right u v
   have hv₀_ne : v₀ ≠ 0 := fun h0 ↦ hv (by rw [hv₀, h0, mul_zero])
   have hcop : IsCoprime u₀ v₀ := by
-    obtain ⟨a, b, hab⟩ := EuclideanDomain.gcd_eq_gcd_ab u v
-    refine ⟨a, b, ?_⟩
+    refine ⟨EuclideanDomain.gcdA u v, EuclideanDomain.gcdB u v, ?_⟩
     apply mul_left_cancel₀ hg_ne
-    calc g * (a * u₀ + b * v₀) = (g * u₀) * a + (g * v₀) * b := by ring
-      _ = u * a + v * b := by rw [← hu₀, ← hv₀]
-      _ = g := hab.symm
+    calc g * (EuclideanDomain.gcdA u v * u₀ + EuclideanDomain.gcdB u v * v₀)
+        = (g * u₀) * EuclideanDomain.gcdA u v + (g * v₀) * EuclideanDomain.gcdB u v := by ring
+      _ = u * EuclideanDomain.gcdA u v + v * EuclideanDomain.gcdB u v := by rw [← hu₀, ← hv₀]
+      _ = g := (EuclideanDomain.gcd_eq_gcd_ab u v).symm
       _ = g * 1 := (mul_one g).symm
   have h0 : Polynomial.derivative u₀ * v₀ = u₀ * Polynomial.derivative v₀ := by
     have hdu : Polynomial.derivative u =
@@ -224,7 +312,7 @@ lemma poly_const_of_deriv_ratio_zero {u v : Polynomial ℂ} (hv : v ≠ 0)
     have hle := Polynomial.natDegree_le_of_dvd hv₀_dvd hne
     have hlt : (Polynomial.derivative v₀).natDegree < v₀.natDegree :=
       Polynomial.natDegree_derivative_lt (by
-        intro h0'; rw [h0', Polynomial.derivative_zero] at hne; exact hne rfl)
+        intro h0'; rw [Polynomial.eq_C_of_natDegree_eq_zero h0', Polynomial.derivative_C] at hne; exact hne rfl)
     omega
   have hv₀_deg : v₀.natDegree = 0 := by
     by_contra hne
@@ -233,7 +321,8 @@ lemma poly_const_of_deriv_ratio_zero {u v : Polynomial ℂ} (hv : v ≠ 0)
         (v₀.natDegree : ℂ) * v₀.coeff v₀.natDegree := by
       rw [Polynomial.coeff_derivative]
       have h1 : v₀.natDegree - 1 + 1 = v₀.natDegree := by omega
-      rw [h1]; push_cast; ring
+      have h1' : ((v₀.natDegree - 1 : ℕ) : ℂ) + 1 = (v₀.natDegree : ℂ) := by exact_mod_cast h1
+      rw [h1, h1']; ring
     rw [hdv₀, Polynomial.coeff_zero] at hcoeff
     have hlc : v₀.coeff v₀.natDegree ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hv₀_ne
     exact mul_ne_zero (Nat.cast_ne_zero.mpr hne) hlc hcoeff.symm
@@ -245,7 +334,8 @@ lemma poly_const_of_deriv_ratio_zero {u v : Polynomial ℂ} (hv : v ≠ 0)
         (u₀.natDegree : ℂ) * u₀.coeff u₀.natDegree := by
       rw [Polynomial.coeff_derivative]
       have h1 : u₀.natDegree - 1 + 1 = u₀.natDegree := by omega
-      rw [h1]; push_cast; ring
+      have h1' : ((u₀.natDegree - 1 : ℕ) : ℂ) + 1 = (u₀.natDegree : ℂ) := by exact_mod_cast h1
+      rw [h1, h1']; ring
     rw [hdu₀, Polynomial.coeff_zero] at hcoeff
     have hu₀_ne : u₀ ≠ 0 := fun h' ↦ by rw [h', Polynomial.natDegree_zero] at hne; exact hne rfl
     have hlc : u₀.coeff u₀.natDegree ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hu₀_ne
@@ -295,7 +385,7 @@ lemma mv2ToPolyY_pderiv1 (p : MvPolynomial (Fin 2) ℂ) :
   | C c => simp [mv2ToPolyY]
   | add a b ha hb => simp [map_add, ha, hb]
   | mul_X a j ha =>
-    rw [Derivation.leibniz, map_add, map_mul, map_mul, ha]
+    rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul, map_mul, Polynomial.derivative_mul, ha]
     fin_cases j
     · simp [mv2ToPolyY, pderiv_X_of_ne (show (1 : Fin 2) ≠ 0 by decide)]
     · simp [mv2ToPolyY, pderiv_X_self, add_comm]
@@ -307,7 +397,7 @@ lemma polyToMv2_pderiv0 (u : Polynomial ℂ) :
   | monomial n c =>
     simp only [polyToMv2, Polynomial.aeval_monomial, Polynomial.derivative_monomial,
       Polynomial.algebraMap_eq, algebraMap_eq]
-    rw [Derivation.leibniz, pderiv_C, mul_zero, add_zero, Derivation.leibniz_pow, pderiv_X_self,
+    rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, pderiv_C, mul_zero, add_zero, Derivation.leibniz_pow, pderiv_X_self,
       mul_one]
     by_cases hn : n = 0
     · subst hn; simp
@@ -321,7 +411,7 @@ lemma polyToMv2_pderiv1 (u : Polynomial ℂ) :
   | add p q hp hq => simp [map_add, hp, hq]
   | monomial n c =>
     simp only [polyToMv2, Polynomial.aeval_monomial, Polynomial.algebraMap_eq, algebraMap_eq]
-    rw [Derivation.leibniz, pderiv_C, mul_zero, add_zero, Derivation.leibniz_pow,
+    rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, pderiv_C, mul_zero, add_zero, Derivation.leibniz_pow,
       pderiv_X_of_ne (show (1 : Fin 2) ≠ 0 by decide), mul_zero, mul_zero, mul_zero]
 
 /-- **Core Function-Field Lemma (Case `∂_y f ≠ 0`)**:
@@ -335,11 +425,12 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
   classical
   have hf_prime : Prime f := UniqueFactorizationMonoid.irreducible_iff_prime.mp hf
   let I : Ideal (MvPolynomial (Fin 2) ℂ) := Ideal.span {f}
-  haveI hI_prime : I.IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf_prime
+  have hI_prime : I.IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf_prime
   let A := MvPolynomial (Fin 2) ℂ ⧸ I
   let mk : MvPolynomial (Fin 2) ℂ →+* A := Ideal.Quotient.mk I
   have hmk_zero : ∀ g, mk g = 0 ↔ f ∣ g := fun g ↦ by
     rw [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+  -- `f` has positive `y`-degree, so `f ∤ ∂_y f` and `f ∤ polyToMv2 u` for `u ≠ 0`
   have hfy_deg : 0 < (mv2ToPolyY f).natDegree := by
     by_contra h0
     have hdeg0 : (mv2ToPolyY f).natDegree = 0 := by omega
@@ -347,7 +438,7 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
       rw [Polynomial.eq_C_of_natDegree_eq_zero hdeg0, Polynomial.derivative_C]
     rw [← mv2ToPolyY_pderiv1] at hderiv0
     have hpd0 : pderiv 1 f = 0 := by
-      have := congr_arg (fun P ↦ Polynomial.aeval (X (1 : Fin 2)) (P.map polyToMv2.toRingHom))
+      have := congr_arg (fun P : Polynomial (Polynomial ℂ) ↦ Polynomial.aeval (X (1 : Fin 2) : MvPolynomial (Fin 2) ℂ) (P.map polyToMv2.toRingHom))
         hderiv0
       simpa [mv2ToPolyY_eval₂] using this
     exact hf1 hpd0
@@ -357,7 +448,7 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
     rw [mv2ToPolyY_pderiv1, map_mul] at hmap
     have hd_ne : Polynomial.derivative (mv2ToPolyY f) ≠ 0 := by
       intro h0
-      have := congr_arg (fun P ↦ Polynomial.aeval (X (1 : Fin 2)) (P.map polyToMv2.toRingHom)) h0
+      have := congr_arg (fun P : Polynomial (Polynomial ℂ) ↦ Polynomial.aeval (X (1 : Fin 2) : MvPolynomial (Fin 2) ℂ) (P.map polyToMv2.toRingHom)) h0
       rw [← mv2ToPolyY_pderiv1, mv2ToPolyY_eval₂] at this
       exact hf1 (by simpa using this)
     have hw_ne : mv2ToPolyY w ≠ 0 := fun h0 ↦ by rw [h0, mul_zero] at hmap; exact hd_ne hmap
@@ -376,6 +467,7 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
     have hdeg := congr_arg Polynomial.natDegree hmap
     rw [Polynomial.natDegree_C, Polynomial.natDegree_mul hf_ne' hw_ne] at hdeg
     omega
+  -- Quotient derivation D_A : A → A induced by D₀(g) = ∂_x g ∂_y f - ∂_y g ∂_x f
   let D0 : MvPolynomial (Fin 2) ℂ → MvPolynomial (Fin 2) ℂ :=
     fun g ↦ pderiv 0 g * pderiv 1 f - pderiv 1 g * pderiv 0 f
   have hD0_add : ∀ g h, D0 (g + h) = D0 g + D0 h := fun g h ↦ by
@@ -412,6 +504,7 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
     change DA (mk 0) = 0; rw [hDA_mk]; simp [D0]
   have hDA_one : DA 1 = 0 := by
     change DA (mk 1) = 0; rw [hDA_mk]; simp [D0]
+  -- Fraction field L = FractionRing A and scaled derivation D : L → L
   let L := FractionRing A
   let ι : A →+* L := algebraMap A L
   have hι_inj : Function.Injective ι := IsFractionRing.injective A L
@@ -498,6 +591,7 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
         simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
         rw [show x ^ (j + 1) = x ^ j * x from pow_succ x j]
         ring
+  -- Check D(λ) = 0 where λ = ι (mk p) / ι (mk q)
   have hq_nzd : mk q ∈ nonZeroDivisors A :=
     mem_nonZeroDivisors_of_ne_zero (fun h0 ↦ hq ((hmk_zero q).mp h0))
   let lam : L := ι (mk p) / ι (mk q)
@@ -512,6 +606,7 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
         dsimp only [D0]; ring
       rw [h0, map_zero]
     rw [hnum, zero_div]
+  -- Embedding φ : Polynomial ℂ →+* L via u ↦ ι (mk (polyToMv2 u))
   let φ : Polynomial ℂ →+* L := ι.comp (mk.comp polyToMv2.toRingHom)
   have hφ_inj : Function.Injective φ := by
     intro u₁ u₂ h
@@ -529,6 +624,9 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
     rw [hD0u, map_mul, map_mul]
     simp only [OneMemClass.coe_one, map_one, one_mul, map_zero, mul_zero, sub_zero, one_pow]
     exact mul_div_cancel_right₀ _ hδ_ne
+  -- Show λ is algebraic over `φ(Polynomial ℂ)`, i.e., there exists a nonzero polynomial over `ℂ[x]`
+  -- vanishing at `λ`. Since `L = Frac(A)` and `y = ι (mk (X 1))` is algebraic over `K = Frac(ℂ[x])`,
+  -- we lift `φ` to `K = RatFunc ℂ →+* L` and show `L` is finite-dimensional over `K`!
   let K := FractionRing (Polynomial ℂ)
   let ψ : K →+* L := IsLocalization.lift (M := nonZeroDivisors (Polynomial ℂ)) (g := φ)
     (fun y ↦ isUnit_iff_ne_zero.mpr (fun h0 ↦
@@ -538,6 +636,7 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
       algebraMap K L (algebraMap (Polynomial ℂ) K u) = φ u := fun u ↦ by
     change ψ (algebraMap (Polynomial ℂ) K u) = φ u
     exact IsLocalization.lift_eq _ u
+  -- Show `yL = ι (mk (X 1))` is integral over `K` using `mv2ToPolyY f`
   let yL : L := ι (mk (X (1 : Fin 2)))
   have hy_int : IsIntegral K yL := by
     let P_f : Polynomial K := (mv2ToPolyY f).map (algebraMap (Polynomial ℂ) K)
@@ -565,6 +664,9 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
         Polynomial.monic_C_mul_of_mul_leadingCoeff_eq_one
           (inv_mul_cancel₀ (Polynomial.leadingCoeff_ne_zero.mpr hPf_ne)),
         by rw [map_mul, hPf_eval, mul_zero]⟩
+  -- Every element of `A` lies in `Algebra.adjoin K {yL}`, which is a finite-dimensional K-subalgebra,
+  -- hence a field! Therefore `lam = ι (mk p) / ι (mk q)` lies in `Algebra.adjoin K {yL}` and is
+  -- integral over `K`!
   let S : Subalgebra K L := Algebra.adjoin K {yL}
   haveI hS_fin : Module.Finite K S :=
     Algebra.finite_adjoin_simple_of_isIntegral hy_int
@@ -592,6 +694,7 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
     · have hint : IsIntegral K (⟨x, hx⟩ : S) := IsIntegral.of_finite K ⟨x, hx⟩
       have hintL : IsIntegral K x := by
         simpa using hint.map S.val
+      -- Use minimal polynomial of x over K: x * (...) = -a_0 ≠ 0
       set μx := minpoly K x
       have hμ_irred : Irreducible μx := minpoly.irreducible hintL
       have ha0 : μx.coeff 0 ≠ 0 := by
@@ -651,9 +754,11 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
   have hlam_int : IsIntegral K lam := by
     have := IsIntegral.of_finite K (⟨lam, hlam_mem⟩ : S)
     simpa using this.map S.val
+  -- Differentiate `minpoly K lam` at `lam`!
   set μ := minpoly K lam
   have hμ_monic : μ.Monic := minpoly.monic hlam_int
   have hμ_eval : Polynomial.aeval lam μ = 0 := minpoly.aeval K lam
+  -- First show `D` maps `ψ(K)` into `ψ(K)` via rational derivative
   have hD_K : ∀ r : K, ∃ r' : K, D (algebraMap K L r) = algebraMap K L r' ∧
       (r' = 0 → ∃ c : ℂ, r = algebraMap (Polynomial ℂ) K (Polynomial.C c)) := by
     intro r
@@ -694,6 +799,7 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
       refine ⟨c, ?_⟩
       rw [hr, hc, map_mul, mul_div_cancel_right₀ _ hvK]
   choose derivK hderivK_eq hderivK_zero using hD_K
+  -- Build the polynomial `μ_D = ∑_{j < deg μ} derivK (μ.coeff j) * X^j` of degree < deg μ
   let μD : Polynomial K := ∑ j ∈ Finset.range μ.natDegree,
     Polynomial.monomial j (derivK (μ.coeff j))
   have hμD_eval : Polynomial.aeval lam μD = 0 := by
@@ -736,6 +842,7 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
       · intro hnot; exact absurd (Finset.mem_range.mpr hj) hnot
     rw [hcj_eq] at hcj
     exact hderivK_zero (μ.coeff j) hcj
+  -- Build the constant-coefficient polynomial `μC : Polynomial ℂ` whose image in `K[T]` is `μ`
   let coeffC : ℕ → ℂ := fun j ↦
     if hj : j < μ.natDegree then Classical.choose (hcoeff_const j hj)
     else if j = μ.natDegree then 1 else 0
@@ -767,11 +874,13 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
       (IsFractionRing.injective (Polynomial ℂ) K).comp Polynomial.C_injective
     rw [← hμC_map, Polynomial.natDegree_map_eq_of_injective hinj]
   have hμ_pos : 0 < μ.natDegree := minpoly.natDegree_pos hlam_int
+  -- Since `ℂ` is algebraically closed, `μC` splits completely, so `μC(lam) = 0` forces `lam ∈ ℂ`
   let ιC : ℂ →+* L := (algebraMap K L).comp ((algebraMap (Polynomial ℂ) K).comp Polynomial.C)
   have hμC_eval : Polynomial.eval₂ ιC lam μC = 0 := by
     have h1 : Polynomial.eval₂ ιC lam μC = Polynomial.aeval lam μ := by
       rw [← hμC_map, Polynomial.aeval_def, Polynomial.eval₂_map]
     rw [h1, hμ_eval]
+  -- Strong induction on degree of any nonzero `P : Polynomial ℂ` with `eval₂ ιC lam P = 0`
   have hroot_C : ∀ (n : ℕ) (P : Polynomial ℂ), P ≠ 0 → P.natDegree ≤ n →
       Polynomial.eval₂ ιC lam P = 0 → ∃ c : ℂ, lam = ιC c := by
     intro n
@@ -807,6 +916,7 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
   have hμC_ne : μC ≠ 0 := fun h ↦ by
     rw [h, Polynomial.natDegree_zero] at hμC_deg; omega
   obtain ⟨c, hc⟩ := hroot_C μC.natDegree μC hμC_ne le_rfl hμC_eval
+  -- Unpack `lam = ιC c` back to `f ∣ (p - C c * q)`
   refine ⟨c, ?_⟩
   rw [← hmk_zero]
   apply hι_inj
@@ -829,7 +939,7 @@ lemma swapMv2_pderiv (i : Fin 2) (P : MvPolynomial (Fin 2) ℂ) :
   | C c => simp [swapMv2]
   | add a b ha hb => simp [map_add, ha, hb]
   | mul_X a j ha =>
-    rw [Derivation.leibniz, map_add, map_mul, map_mul, map_mul, Derivation.leibniz, ha]
+    rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul, map_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, ha]
     have hX : swapMv2 (X j) = X (Equiv.swap (0 : Fin 2) 1 j) := by
       simp [swapMv2, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X]
     rw [hX]
@@ -852,6 +962,7 @@ theorem exists_const_sub_mul_dvd_of_jacobian_dvd {f p q : MvPolynomial (Fin 2) �
   · push Not at hf1
     have hf0 : pderiv 0 f ≠ 0 := by
       intro hf0
+      -- If both partial derivatives vanish, f is constant, contradicting Irreducible f
       have hconst : f = C (f.coeff 0) := by
         ext e
         by_cases he : e = 0
@@ -861,8 +972,8 @@ theorem exists_const_sub_mul_dvd_of_jacobian_dvd {f p q : MvPolynomial (Fin 2) �
             by_contra hnot; push Not at hnot
             apply he; ext i; fin_cases i <;> simp <;> omega
           rcases hpos with h0 | h1
-          · have hc := congr_arg (coeff (e - Finsupp.single 0 1)) hf0
-            rw [coeff_pderiv, coeff_zero] at hc
+          · have hc := congr_arg (MvPolynomial.coeff (e - Finsupp.single 0 1)) hf0
+            rw [coeff_pderiv, AddMonoidAlgebra.coeff_zero] at hc
             have hadd : e - Finsupp.single 0 1 + Finsupp.single 0 1 = e := by
               ext i; fin_cases i <;> simp <;> omega
             rw [hadd] at hc
@@ -870,8 +981,8 @@ theorem exists_const_sub_mul_dvd_of_jacobian_dvd {f p q : MvPolynomial (Fin 2) �
               have : (e - Finsupp.single 0 1) 0 + 1 = e 0 := by simp; omega
               exact_mod_cast (show (e - Finsupp.single 0 1) 0 + 1 ≠ 0 by omega)
             exact (mul_eq_zero.mp hc).resolve_right hne
-          · have hc := congr_arg (coeff (e - Finsupp.single 1 1)) hf1
-            rw [coeff_pderiv, coeff_zero] at hc
+          · have hc := congr_arg (MvPolynomial.coeff (e - Finsupp.single 1 1)) hf1
+            rw [coeff_pderiv, AddMonoidAlgebra.coeff_zero] at hc
             have hadd : e - Finsupp.single 1 1 + Finsupp.single 1 1 = e := by
               ext i; fin_cases i <;> simp <;> omega
             rw [hadd] at hc
@@ -880,6 +991,7 @@ theorem exists_const_sub_mul_dvd_of_jacobian_dvd {f p q : MvPolynomial (Fin 2) �
             exact (mul_eq_zero.mp hc).resolve_right hne
       have hne0 : f.coeff 0 ≠ 0 := fun h ↦ hf.ne_zero (by rw [hconst, h, map_zero])
       exact hf.not_isUnit (by rw [hconst]; exact (isUnit_iff_ne_zero.mpr hne0).map C)
+    -- Apply `swapMv2` to swap `0 ↔ 1`
     have hf_sw : Irreducible (swapMv2 f) :=
       (MulEquiv.irreducible_iff swapMv2.toMulEquiv).mpr hf
     have hf1_sw : pderiv 1 (swapMv2 f) ≠ 0 := by
@@ -929,7 +1041,7 @@ lemma dehomogZ_pderiv0 (P : MvPolynomial (Fin 3) ℂ) :
   | C c => simp [dehomogZ]
   | add a b ha hb => simp [map_add, ha, hb]
   | mul_X a j ha =>
-    rw [Derivation.leibniz, map_add, map_mul, map_mul, map_mul, Derivation.leibniz, ha]
+    rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul, map_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, ha]
     fin_cases j <;> simp [dehomogZ, pderiv_X_self, pderiv_X_of_ne]
 
 lemma dehomogZ_pderiv1 (P : MvPolynomial (Fin 3) ℂ) :
@@ -938,7 +1050,7 @@ lemma dehomogZ_pderiv1 (P : MvPolynomial (Fin 3) ℂ) :
   | C c => simp [dehomogZ]
   | add a b ha hb => simp [map_add, ha, hb]
   | mul_X a j ha =>
-    rw [Derivation.leibniz, map_add, map_mul, map_mul, map_mul, Derivation.leibniz, ha]
+    rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul, map_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, ha]
     fin_cases j <;> simp [dehomogZ, pderiv_X_self, pderiv_X_of_ne]
 
 /-- Homogenization of `f ∈ ℂ[x, y]` of degree `≤ d` into `ℂ[X, Y, Z]`. -/
@@ -973,7 +1085,7 @@ lemma dehomogZ_homogC3 (d : ℕ) (f : MvPolynomial (Fin 2) ℂ) :
   rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
   simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
     zero_ne_one, one_ne_zero, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    one_pow, mul_one, add_zero, zero_add]
+    Matrix.head_cons, Matrix.tail_cons, one_pow, mul_one, add_zero, zero_add]
   have hmon : monomial e (f.coeff e) = C (f.coeff e) * (X 0 ^ e 0 * X 1 ^ e 1) := by
     rw [monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
   exact hmon.symm
@@ -1059,7 +1171,7 @@ lemma homogC3_dehomogZ {d : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hP : P.IsHomoge
   · set e2 : Fin 2 →₀ ℕ := Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)
     have hcoeff : (dehomogZ P).coeff e2 = P.coeff e := by
       rw [coeff_dehomogZ_of_homog hP (e 0) (e 1), if_pos (by omega)]
-      congr 1; ext i; fin_cases i <;> simp <;> omega
+      congr 1; ext i; fin_cases i <;> simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte, zero_ne_one, one_ne_zero] <;> omega
     by_cases hmem : e2 ∈ (dehomogZ P).support
     · rw [Finset.sum_eq_single e2]
       · rw [coeff_monomial]
@@ -1075,7 +1187,7 @@ lemma homogC3_dehomogZ {d : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hP : P.IsHomoge
           have h0 := congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 0) hEq
           have h1 := congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 1) hEq
           simp at h0 h1; ext i; fin_cases i <;> simp [e2, h0, h1]
-        simp [hne']
+        simp only [hne', ↓reduceIte]
       · intro hnot; exact absurd hmem hnot
     · have h0 : P.coeff e = 0 := by rw [← hcoeff]; exact notMem_support_iff.mp hmem
       rw [h0]
@@ -1165,7 +1277,7 @@ lemma dehomogZ_totalDegree_eq_of_not_dvd_X2 {d : ℕ} {P : MvPolynomial (Fin 3) 
   refine Finset.sum_congr rfl fun e he ↦ ?_
   have h1 := hX2 e he
   rw [X, monomial_mul_monomial, one_mul]
-  congr 1; ext i; fin_cases i <;> simp <;> omega
+  congr 1; ext i; fin_cases i <;> simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte, zero_ne_one, one_ne_zero] <;> omega
 
 lemma dehomogZ_dvd_iff_of_homog {dF dG : ℕ} {F G : MvPolynomial (Fin 3) ℂ}
     (hF : F.IsHomogeneous dF) (hG : G.IsHomogeneous dG)
@@ -1186,8 +1298,10 @@ lemma dehomogZ_dvd_iff_of_homog {dF dG : ℕ} {F G : MvPolynomial (Fin 3) ℂ}
       exact absurd hG0' hG0
     · have hdeg_sum : dF + h.totalDegree ≤ dG := by
         have h1 : (dehomogZ F * h).totalDegree = (dehomogZ F).totalDegree + h.totalDegree := by
+          -- Over a field ℂ, totalDegree of product of nonzero polynomials equals sum of totalDegrees
           have hle := totalDegree_mul (dehomogZ F) h
           refine le_antisymm hle ?_
+          -- Obtain max-degree homogeneous parts
           have hexF : ∃ e ∈ (dehomogZ F).support, e 0 + e 1 = (dehomogZ F).totalDegree := by
             have hne : (dehomogZ F).support.Nonempty := support_nonempty.mpr hdeF_ne
             obtain ⟨e, he, hmax⟩ := Finset.exists_max_image _ (fun s : Fin 2 →₀ ℕ ↦ s 0 + s 1) hne
@@ -1255,9 +1369,13 @@ lemma dehomogZ_dvd_iff_of_homog {dF dG : ℕ} {F G : MvPolynomial (Fin 3) ℂ}
                   have hle1 := hmaxF x.1 (Finset.mem_filter.mpr ⟨hx1, heq1⟩)
                   have hle2 := hmaxH x.2 (Finset.mem_filter.mpr ⟨hx2, heq2⟩)
                   exfalso; apply hne
+                  have hx10 : x.1 0 = eF 0 := by omega
+                  have hx11 : x.1 1 = eF 1 := by omega
+                  have hx20 : x.2 0 = eH 0 := by omega
+                  have hx21 : x.2 1 = eH 1 := by omega
                   refine Prod.ext ?_ ?_
-                  · ext i; fin_cases i <;> omega
-                  · ext i; fin_cases i <;> omega
+                  · ext i; fin_cases i <;> assumption
+                  · ext i; fin_cases i <;> assumption
                 · rw [notMem_support_iff.mp hx2, mul_zero]
               · rw [notMem_support_iff.mp hx1, zero_mul]
             · intro hnot; exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl) hnot
@@ -1267,7 +1385,7 @@ lemma dehomogZ_dvd_iff_of_homog {dF dG : ℕ} {F G : MvPolynomial (Fin 3) ℂ}
           have hmem_p : eF + eH ∈ (dehomogZ F * h).support := mem_support_iff.mpr hne_c
           have hsup := Finset.le_sup (f := fun s : Fin 2 →₀ ℕ ↦ s.sum fun _ n ↦ n) hmem_p
           have hs : (eF + eH).sum (fun _ n ↦ n) = (eF 0 + eF 1) + (eH 0 + eH 1) := by
-            rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]; simp; omega
+            rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]; simp only [Finsupp.add_apply]; omega
           change (eF + eH).sum (fun _ n ↦ n) ≤ (dehomogZ F * h).totalDegree at hsup
           omega
         have h2 := dehomogZ_totalDegree_le hG
@@ -1292,8 +1410,8 @@ lemma dehomogZ_irreducible {d : ℕ} {F : MvPolynomial (Fin 3) ℂ}
     intro h0; rw [h0, totalDegree_zero] at hdeF_deg; omega
   refine ⟨?_, ?_⟩
   · intro hu
-    obtain ⟨c, hc⟩ := MvPolynomial.isUnit_iff.mp hu
-    rw [← hc.2, totalDegree_C] at hdeF_deg; omega
+    have ⟨_, hC⟩ := eq_C_of_isUnit_mvPoly hu
+    rw [hC, totalDegree_C] at hdeF_deg; omega
   · intro u v huv
     have hu_ne : u ≠ 0 := fun h0 ↦ hdeF_ne (by rw [huv, h0, zero_mul])
     have hv_ne : v ≠ 0 := fun h0 ↦ hdeF_ne (by rw [huv, h0, mul_zero])
@@ -1303,6 +1421,7 @@ lemma dehomogZ_irreducible {d : ℕ} {F : MvPolynomial (Fin 3) ℂ}
     have hV_hom : V.IsHomogeneous v.totalDegree := homogC3_isHomogeneous _ v le_rfl
     have hdeg_le : d ≤ u.totalDegree + v.totalDegree := by
       rw [← hdeF_deg, huv]; exact totalDegree_mul u v
+    -- Actually u.totalDegree + v.totalDegree = d because U * V has dehomogZ = u * v = dehomogZ F
     have hUV_hom : (U * V).IsHomogeneous (u.totalDegree + v.totalDegree) := hU_hom.mul hV_hom
     have hUV_de : dehomogZ (U * V) = dehomogZ F := by
       rw [map_mul, dehomogZ_homogC3, dehomogZ_homogC3, huv]
@@ -1314,11 +1433,13 @@ lemma dehomogZ_irreducible {d : ℕ} {F : MvPolynomial (Fin 3) ℂ}
           by omega] using hF.mul hX
       rw [← homogC3_dehomogZ hL_hom, ← homogC3_dehomogZ hUV_hom]
       congr 1
-      rw [map_mul, map_pow]
-      simp [dehomogZ, hUV_de]
+      rw [hUV_de, map_mul, map_pow]
+      have hX2 : dehomogZ (X (2 : Fin 3)) = 1 := by simp [dehomogZ]
+      rw [hX2, one_pow, mul_one]
     have hU_ndvd : ¬ (X (2 : Fin 3) ∣ U) := by
       intro hX2
       have hlt : u.totalDegree < u.totalDegree := by
+        -- U has a term with e 2 = 0 (from a max-degree term of u)
         have hne : u.support.Nonempty := support_nonempty.mpr hu_ne
         obtain ⟨e, he, hmax⟩ := Finset.exists_max_image _ (fun s : Fin 2 →₀ ℕ ↦ s 0 + s 1) hne
         have he_deg : e 0 + e 1 = u.totalDegree := by
@@ -1332,7 +1453,7 @@ lemma dehomogZ_irreducible {d : ℕ} {F : MvPolynomial (Fin 3) ℂ}
               rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
             have := hmax s hs; omega
         rcases hX2 with ⟨W, hW⟩
-        have hc := congr_arg (coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1))) hW
+        have hc := congr_arg (MvPolynomial.coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1))) hW
         have hR : (X (2 : Fin 3) * W).coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)) = 0 := by
           rw [X, coeff_mul]
           refine Finset.sum_eq_zero fun x hx ↦ ?_
@@ -1368,7 +1489,7 @@ lemma dehomogZ_irreducible {d : ℕ} {F : MvPolynomial (Fin 3) ℂ}
             rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
           have := hmax s hs; omega
       rcases hX2 with ⟨W, hW⟩
-      have hc := congr_arg (coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1))) hW
+      have hc := congr_arg (MvPolynomial.coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1))) hW
       have hR : (X (2 : Fin 3) * W).coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)) = 0 := by
         rw [X, coeff_mul]
         refine Finset.sum_eq_zero fun x hx ↦ ?_
@@ -1388,8 +1509,7 @@ lemma dehomogZ_irreducible {d : ℕ} {F : MvPolynomial (Fin 3) ℂ}
         rw [he_fmt] at this; exact this.symm
       rw [hL, hR] at hc
       exact absurd hc (mem_support_iff.mp he)
-    have hX2_prime : Prime (X (2 : Fin 3) : MvPolynomial (Fin 3) ℂ) :=
-      UniqueFactorizationMonoid.irreducible_iff_prime.mp (MvPolynomial.irreducible_X 2)
+    have hX2_prime : Prime (X (2 : Fin 3) : MvPolynomial (Fin 3) ℂ) := prime_X_fin3 2
     have hdiff0 : u.totalDegree + v.totalDegree - d = 0 := by
       by_contra hpos
       have hdvd_UV : X (2 : Fin 3) ∣ U * V := by
@@ -1399,11 +1519,11 @@ lemma dehomogZ_irreducible {d : ℕ} {F : MvPolynomial (Fin 3) ℂ}
     rw [hdiff0, pow_zero, mul_one] at hFX
     rcases hIrred.isUnit_or_isUnit hFX with hUu | hVu
     · left
-      have := hUu.map dehomogZ.toRingHom
-      rwa [dehomogZ_homogC3] at this
+      have h1 : IsUnit (dehomogZ U) := hUu.map dehomogZ.toRingHom
+      rwa [dehomogZ_homogC3] at h1
     · right
-      have := hVu.map dehomogZ.toRingHom
-      rwa [dehomogZ_homogC3] at this
+      have h1 : IsUnit (dehomogZ V) := hVu.map dehomogZ.toRingHom
+      rwa [dehomogZ_homogC3] at h1
 
 /-- Coordinate-swap automorphism `(X 0 ↔ X 2)` on `MvPolynomial (Fin 3) ℂ`. -/
 noncomputable def swap02Mv3 : MvPolynomial (Fin 3) ℂ ≃ₐ[ℂ] MvPolynomial (Fin 3) ℂ :=
@@ -1415,7 +1535,7 @@ lemma swap02Mv3_pderiv (i : Fin 3) (P : MvPolynomial (Fin 3) ℂ) :
   | C c => simp [swap02Mv3]
   | add a b ha hb => simp [map_add, ha, hb]
   | mul_X a j ha =>
-    rw [Derivation.leibniz, map_add, map_mul, map_mul, map_mul, Derivation.leibniz, ha]
+    rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul, map_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, ha]
     have hX : swap02Mv3 (X j) = X (Equiv.swap (0 : Fin 3) 2 j) := by
       simp [swap02Mv3, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X]
     rw [hX]
@@ -1427,8 +1547,20 @@ lemma swap02Mv3_pderiv (i : Fin 3) (P : MvPolynomial (Fin 3) ℂ) :
 
 lemma swap02Mv3_isHomogeneous {d : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hP : P.IsHomogeneous d) :
     (swap02Mv3 P).IsHomogeneous d := by
-  simpa [swap02Mv3, MvPolynomial.renameEquiv_apply] using
-    hP.rename (Equiv.swap (0 : Fin 3) 2)
+  rw [P.as_sum, map_sum]
+  refine IsHomogeneous.sum _ _ _ fun e he ↦ ?_
+  have hwt : e 0 + e 1 + e 2 = d := by
+    have h := hP (mem_support_iff.mp he)
+    rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at h
+    simpa using h
+  simp only [swap02Mv3, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_monomial]
+  refine isHomogeneous_monomial _ _ ?_
+  rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three]
+  simp only [Pi.one_apply, smul_eq_mul, mul_one,
+    Finsupp.mapDomain_equiv_apply (Equiv.swap (0 : Fin 3) 2), Equiv.swap_symm,
+    Equiv.swap_apply_left, Equiv.swap_apply_right,
+    Equiv.swap_apply_of_ne_of_ne (show (1 : Fin 3) ≠ 0 by decide) (show (1 : Fin 3) ≠ 2 by decide)]
+  omega
 
 /-- Homogeneous 3-variable constant-residue theorem:
 if `Fi` is irreducible homogeneous of degree `di > 0`, `P, Q` are homogeneous of the same
@@ -1464,22 +1596,23 @@ theorem homog_const_of_jacobian_dvd {di dp : ℕ} {Fi P Q : MvPolynomial (Fin 3)
       simp only [map_sub, map_mul, dehomogZ_pderiv0, dehomogZ_pderiv1] at hm
       exact hm
     obtain ⟨c, hc⟩ := exists_const_sub_mul_dvd_of_jacobian_dvd hf_irred hq_ndvd hjac2
-    refine ⟨c, dehomogZ_dvd_iff_of_homog hFi' (hP'.sub (isHomogeneous_C _ c |>.mul hQ' |>.trans
-        (by rw [zero_add]))) hnotX2 ?_⟩
+    have hCQ' : (C c * Q').IsHomogeneous dp := by simpa [zero_add] using (isHomogeneous_C _ c).mul hQ'
+    refine ⟨c, dehomogZ_dvd_iff_of_homog hFi' (hP'.sub hCQ') hnotX2 ?_⟩
     simpa [map_sub, map_mul, dehomogZ] using hc
   by_cases hX2 : X (2 : Fin 3) ∣ Fi
-  · have hX2_sw : ¬ (X (2 : Fin 3) ∣ swap02Mv3 Fi) := by
+  · -- Swap X 0 ↔ X 2: since X 2 ∣ Fi and Fi is irreducible, Fi = u * X 2, so swap02Mv3 Fi = u * X 0
+    -- is NOT divisible by X 2!
+    have hX2_sw : ¬ (X (2 : Fin 3) ∣ swap02Mv3 Fi) := by
       rcases hX2 with ⟨u, hu⟩
       have hu_unit : IsUnit u := (hFi_irred.isUnit_or_isUnit hu).resolve_left
-        (MvPolynomial.irreducible_X 2).not_isUnit
-      obtain ⟨c, hc⟩ := MvPolynomial.isUnit_iff.mp hu_unit
-      have hFi_sw : swap02Mv3 Fi = X (0 : Fin 3) * C (c : ℂ) := by
-        rw [hu, map_mul, ← hc.2]
+        (prime_X_fin3 2).not_isUnit
+      obtain ⟨hc_ne, hu_eq⟩ := eq_C_of_isUnit_mvPoly hu_unit
+      have hFi_sw : swap02Mv3 Fi = X (0 : Fin 3) * C (u.coeff 0) := by
+        rw [hu, map_mul, hu_eq]
         simp [swap02Mv3, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X]
       intro hd
       rw [hFi_sw] at hd
-      have hX2_prime : Prime (X (2 : Fin 3) : MvPolynomial (Fin 3) ℂ) :=
-        UniqueFactorizationMonoid.irreducible_iff_prime.mp (MvPolynomial.irreducible_X 2)
+      have hX2_prime : Prime (X (2 : Fin 3) : MvPolynomial (Fin 3) ℂ) := prime_X_fin3 2
       rcases hX2_prime.dvd_or_dvd hd with h0 | hC
       · rcases h0 with ⟨w, hw⟩
         have hev := congr_arg (eval ![1, 0, 0]) hw
@@ -1487,7 +1620,7 @@ theorem homog_const_of_jacobian_dvd {di dp : ℕ} {Fi P Q : MvPolynomial (Fin 3)
       · rcases hC with ⟨w, hw⟩
         have hev := congr_arg (eval ![0, 0, 0]) hw
         simp at hev
-        exact c.ne_zero hev
+        exact hc_ne hev
     have hIr_sw : Irreducible (swap02Mv3 Fi) :=
       (MulEquiv.irreducible_iff swap02Mv3.toMulEquiv).mpr hFi_irred
     have hnotQ_sw : ¬ (swap02Mv3 Fi ∣ swap02Mv3 Q) := by
@@ -1545,14 +1678,17 @@ theorem isLogarithmic_of_isClosedDiv {m : ℕ} (ω : HomogOneForm m) (hsat : ω.
       rw [hF_split i]
       exact mul_dvd_mul_left (F_i i) hd
     exact (h_irred i).not_isUnit (hF_sqf (F_i i) hsq)
+  -- Sum of degrees ∑ d_i = m + 2
   have hsum_deg : ∑ i : Fin k, d_i i = m + 2 := by
     have hprod_hom : F.IsHomogeneous (∑ i : Fin k, d_i i) := by
       rw [h_prod]
       exact IsHomogeneous.prod Finset.univ F_i d_i (fun i _ ↦ h_hom i)
+    -- Two homogeneous degrees of a nonzero polynomial must be equal
     obtain ⟨e, he⟩ := support_nonempty.mpr hF_ne
     have h1 := hF_hom (mem_support_iff.mp he)
     have h2 := hprod_hom (mem_support_iff.mp he)
     omega
+  -- For each i, Fhat i is homogeneous of degree m + 2 - d_i i
   have hFhat_hom : ∀ i : Fin k, (Fhat i).IsHomogeneous (m + 2 - d_i i) := by
     intro i
     have h1 : (Fhat i).IsHomogeneous (∑ j ∈ Finset.univ.erase i, d_i j) :=
@@ -1561,80 +1697,27 @@ theorem isLogarithmic_of_isClosedDiv {m : ℕ} (ω : HomogOneForm m) (hsat : ω.
       have hadd := Finset.add_sum_erase Finset.univ d_i (Finset.mem_univ i)
       omega
     rwa [hdeg_eq] at h1
+  -- For each i, some partial derivative ∂_r (F_i i) is not divisible by F_i i
   have hex_r : ∀ i : Fin k, ∃ r : Fin 3, ¬ (F_i i ∣ pderiv r (F_i i)) := by
     intro i
     by_contra hnot
     push Not at hnot
-    have hpd_zero : ∀ s : Fin 3, pderiv s (F_i i) = 0 := by
-      intro s
-      rcases hnot s with ⟨w, hw⟩
-      by_contra hne
-      have hpd_hom : (pderiv s (F_i i)).IsHomogeneous (d_i i - 1) := by
-        simpa using (h_hom i).pderiv s
-      have hw_ne : w ≠ 0 := fun h0 ↦ hne (by rw [hw, h0, mul_zero])
-      have hmin_w : ∃ e ∈ w.support, ∀ e' ∈ w.support,
-          e 0 + e 1 + e 2 ≤ e' 0 + e' 1 + e' 2 :=
-        Finset.exists_min_image w.support (fun s : Fin 3 →₀ ℕ ↦ s 0 + s 1 + s 2)
-          (support_nonempty.mpr hw_ne)
-      obtain ⟨e₀, he₀, hmin⟩ := hmin_w
-      let n₀ := e₀ 0 + e₀ 1 + e₀ 2
-      have hw_hom_ne : (homogeneousComponent n₀ w) ≠ 0 := by
-        intro h0
-        have hc := congr_arg (coeff e₀) h0
-        rw [coeff_homogeneousComponent, if_pos (by
-          rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp),
-            Fin.sum_univ_three]; simpa using rfl), coeff_zero] at hc
-        exact mem_support_iff.mp he₀ hc
-      have hcomp := congr_arg (homogeneousComponent (d_i i + n₀)) hw
-      have hL : homogeneousComponent (d_i i + n₀) (pderiv s (F_i i)) = 0 := by
-        ext e; rw [coeff_homogeneousComponent, coeff_zero]
-        split_ifs with hwt
-        · by_contra hne'
-          have hwt2 := hpd_hom hne'
-          have hdi_pos := h_deg_pos i
-          omega
-        · rfl
-      have hR : homogeneousComponent (d_i i + n₀) (F_i i * w) =
-          F_i i * homogeneousComponent n₀ w := by
-        ext e
-        rw [coeff_homogeneousComponent]
-        split_ifs with hwt
-        · rw [coeff_mul, coeff_mul]
-          refine Finset.sum_congr rfl fun x hx ↦ ?_
-          rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-          rw [coeff_homogeneousComponent]
-          by_cases hx1 : x.1 ∈ (F_i i).support
-          · have hx_wt : Finsupp.weight 1 x.1 + Finsupp.weight 1 x.2 = d_i i + n₀ := by
-              rw [← map_add, hx]; exact hwt
-            have hx1_wt' : Finsupp.weight 1 x.1 = d_i i := h_hom i (mem_support_iff.mp hx1)
-            have hx2_wt : Finsupp.weight 1 x.2 = n₀ := by omega
-            rw [if_pos hx2_wt]
-          · rw [notMem_support_iff.mp hx1, zero_mul, zero_mul]
-        · symm
-          rw [coeff_mul]
-          refine Finset.sum_eq_zero fun x hx ↦ ?_
-          rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-          rw [coeff_homogeneousComponent]
-          split_ifs with hx2
-          · by_cases hx1 : x.1 ∈ (F_i i).support
-            · exfalso; apply hwt
-              have hx1_wt : Finsupp.weight 1 x.1 = d_i i := h_hom i (mem_support_iff.mp hx1)
-              rw [← hx, map_add, hx1_wt, hx2]
-            · rw [notMem_support_iff.mp hx1, zero_mul]
-          · rw [mul_zero]
-      rw [hL, hR] at hcomp
-      exact mul_ne_zero (h_irred i).ne_zero hw_hom_ne hcomp.symm
+    -- If F_i i divides ∂_s (F_i i), since deg(∂_s F_i) = d_i - 1 < d_i, ∂_s F_i = 0!
+    have hpd_zero : ∀ s : Fin 3, pderiv s (F_i i) = 0 := fun s ↦
+      eq_zero_of_homog_dvd_lt (h_hom i) (isHomogeneous_pderiv_fin3 (h_hom i) s)
+        (by have := h_deg_pos i; omega) (hnot s)
     have heul := prop_5_1_euler_homogeneous (F_i i) (d_i i) (h_hom i)
     simp only [hpd_zero, mul_zero, Finset.sum_const_zero] at heul
     have hdi_ne : ((d_i i : ℕ) : MvPolynomial (Fin 3) ℂ) ≠ 0 := by
       intro h0
-      have hc := congr_arg (coeff 0) h0
-      simp only [coeff_zero] at hc
+      have hc := congr_arg (MvPolynomial.coeff 0) h0
+      simp only [AddMonoidAlgebra.coeff_zero] at hc
       have h1 : (((d_i i : ℕ) : MvPolynomial (Fin 3) ℂ)).coeff 0 = (d_i i : ℂ) := by
         rw [← C_eq_coe_nat, coeff_C]; simp
       rw [h1] at hc
       exact (Nat.cast_ne_zero.mpr (Nat.ne_of_gt (h_deg_pos i))) hc
     exact mul_ne_zero hdi_ne (h_irred i).ne_zero heul.symm
+  -- For each i, extract the constant residue λ_i ∈ ℂ such that F_i ∣ (ω_s - λ_i Fhat_i ∂_s F_i)
   have hex_lam : ∀ i : Fin k, ∃ lam_i : ℂ, ∀ s : Fin 3,
       F_i i ∣ (ω.comp s - C lam_i * Fhat i * pderiv s (F_i i)) := by
     intro i
@@ -1645,8 +1728,8 @@ theorem isLogarithmic_of_isClosedDiv {m : ℕ} (ω : HomogOneForm m) (hsat : ω.
     have hndvdQ : ¬ (F_i i ∣ Q) := fun h ↦
       (hFi_prime.dvd_or_dvd h).elim (hFhat_ndvd i) hr
     have hQ_hom : Q.IsHomogeneous (m + 1) := by
-      have hpd_hom : (pderiv r (F_i i)).IsHomogeneous (d_i i - 1) := by
-        simpa using (h_hom i).pderiv r
+      have hpd_hom : (pderiv r (F_i i)).IsHomogeneous (d_i i - 1) :=
+        isHomogeneous_pderiv_fin3 (h_hom i) r
       have hmul := (hFhat_hom i).mul hpd_hom
       have hdi_le : d_i i ≤ m + 2 := by
         have := Finset.single_le_sum (fun j _ ↦ Nat.zero_le (d_i j)) (Finset.mem_univ i)
@@ -1657,6 +1740,7 @@ theorem isLogarithmic_of_isClosedDiv {m : ℕ} (ω : HomogOneForm m) (hsat : ω.
     obtain ⟨c, hc⟩ := homog_const_of_jacobian_dvd (h_deg_pos i) (h_hom i) (h_irred i)
       (ω.comp_isHomogeneous r) hQ_hom hndvdQ hjac
     refine ⟨c, fun s ↦ ?_⟩
+    -- From invariance: Q * ω_s ≡ P * Fhat i * ∂_s F_i (mod F_i i)
     have hinv_s : F_i i ∣ (Q * ω.comp s - P * Fhat i * pderiv s (F_i i)) := by
       have h1 : F ∣ (ω.comp r * pderiv s F - ω.comp s * pderiv r F) :=
         ω.isInvariantCurve_comp hinv r s
@@ -1677,6 +1761,7 @@ theorem isLogarithmic_of_isClosedDiv {m : ℕ} (ω : HomogOneForm m) (hsat : ω.
       linear_combination hv + Fhat i * pderiv s (F_i i) * hu
     exact (hFi_prime.dvd_or_dvd hcomb).resolve_left hndvdQ
   choose lam hlam using hex_lam
+  -- Define remainder ω̃_s = ω_s - ∑ i, C (lam i) * Fhat i * ∂_s (F_i i), show F ∣ ω̃_s, hence ω̃_s = 0!
   have hcomp_eq : ∀ s : Fin 3,
       ω.comp s = ∑ i : Fin k, C (lam i) * Fhat i * pderiv s (F_i i) := by
     intro s
@@ -1699,6 +1784,7 @@ theorem isLogarithmic_of_isClosedDiv {m : ℕ} (ω : HomogOneForm m) (hsat : ω.
         dsimp only [rem]; rw [hsum_split]; ring
       rw [hrew]
       exact dvd_sub (hlam i s) herase_dvd
+    -- Since F = ∏ F_i is squarefree, F_i are pairwise non-associated primes, so F ∣ rem
     have hF_dvd_rem : F ∣ rem := by
       rw [h_prod]
       have hprod_dvd : ∀ S : Finset (Fin k), (∏ i ∈ S, F_i i) ∣ rem := by
@@ -1721,68 +1807,23 @@ theorem isLogarithmic_of_isClosedDiv {m : ℕ} (ω : HomogOneForm m) (hsat : ω.
           rcases hFa_dvd_w with ⟨u, hu⟩
           exact ⟨u, by rw [hw, hu]; ring⟩
       exact hprod_dvd Finset.univ
+    -- rem is homogeneous of degree m + 1, while F is homogeneous of degree m + 2 > m + 1 ⇒ rem = 0
     have hrem_hom : rem.IsHomogeneous (m + 1) := by
       refine (ω.comp_isHomogeneous s).sub (IsHomogeneous.sum _ _ _ fun i _ ↦ ?_)
-      have hpd_hom : (pderiv s (F_i i)).IsHomogeneous (d_i i - 1) := by
-        simpa using (h_hom i).pderiv s
+      have hpd_hom : (pderiv s (F_i i)).IsHomogeneous (d_i i - 1) :=
+        isHomogeneous_pderiv_fin3 (h_hom i) s
       have h1 := ((isHomogeneous_C _ (lam i)).mul (hFhat_hom i)).mul hpd_hom
       have hdi_le : d_i i ≤ m + 2 := by
         have := Finset.single_le_sum (fun j _ ↦ Nat.zero_le (d_i j)) (Finset.mem_univ i)
         omega
       have hdi_pos := h_deg_pos i
       rwa [show 0 + (m + 2 - d_i i) + (d_i i - 1) = m + 1 by omega] at h1
-    rcases hF_dvd_rem with ⟨w, hw⟩
-    have hrem0 : rem = 0 := by
-      by_contra hne
-      have hw_ne : w ≠ 0 := fun h0 ↦ hne (by rw [hw, h0, mul_zero])
-      obtain ⟨e₀, he₀, _⟩ := Finset.exists_min_image w.support (fun s : Fin 3 →₀ ℕ ↦ s 0 + s 1 + s 2)
-        (support_nonempty.mpr hw_ne)
-      let n₀ := e₀ 0 + e₀ 1 + e₀ 2
-      have hw_hom_ne : homogeneousComponent n₀ w ≠ 0 := by
-        intro h0
-        have hc := congr_arg (coeff e₀) h0
-        rw [coeff_homogeneousComponent, if_pos (by
-          rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp),
-            Fin.sum_univ_three]; simpa using rfl), coeff_zero] at hc
-        exact mem_support_iff.mp he₀ hc
-      have hcomp := congr_arg (homogeneousComponent ((m + 2) + n₀)) hw
-      have hL : homogeneousComponent ((m + 2) + n₀) rem = 0 := by
-        ext e; rw [coeff_homogeneousComponent, coeff_zero]
-        split_ifs with hwt
-        · by_contra hne'
-          have hwt2 := hrem_hom hne'
-          omega
-        · rfl
-      have hR : homogeneousComponent ((m + 2) + n₀) (F * w) = F * homogeneousComponent n₀ w := by
-        ext e
-        rw [coeff_homogeneousComponent]
-        split_ifs with hwt
-        · rw [coeff_mul, coeff_mul]
-          refine Finset.sum_congr rfl fun x hx ↦ ?_
-          rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-          rw [coeff_homogeneousComponent]
-          by_cases hx1 : x.1 ∈ F.support
-          · have hx_wt : Finsupp.weight 1 x.1 + Finsupp.weight 1 x.2 = (m + 2) + n₀ := by
-              rw [← map_add, hx]; exact hwt
-            have hx1_wt : Finsupp.weight 1 x.1 = m + 2 := hF_hom (mem_support_iff.mp hx1)
-            rw [if_pos (by omega : Finsupp.weight 1 x.2 = n₀)]
-          · rw [notMem_support_iff.mp hx1, zero_mul, zero_mul]
-        · symm; rw [coeff_mul]
-          refine Finset.sum_eq_zero fun x hx ↦ ?_
-          rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-          rw [coeff_homogeneousComponent]
-          split_ifs with hx2
-          · by_cases hx1 : x.1 ∈ F.support
-            · exfalso; apply hwt
-              have hx1_wt : Finsupp.weight 1 x.1 = m + 2 := hF_hom (mem_support_iff.mp hx1)
-              rw [← hx, map_add, hx1_wt, hx2]
-            · rw [notMem_support_iff.mp hx1, zero_mul]
-          · rw [mul_zero]
-      rw [hL, hR] at hcomp
-      exact mul_ne_zero hF_ne hw_hom_ne hcomp.symm
+    have hrem0 : rem = 0 :=
+      eq_zero_of_homog_dvd_lt hF_hom hrem_hom (by omega) hF_dvd_rem
     exact sub_eq_zero.mp hrem0
   refine ⟨lam, ?_, ?_, hcomp_eq 0, hcomp_eq 1, hcomp_eq 2⟩
-  · intro i hlam0
+  · -- ∀ i, lam i ≠ 0 (from saturation)
+    intro i hlam0
     have hdvd_s : ∀ s : Fin 3, F_i i ∣ ω.comp s := by
       intro s
       rw [hcomp_eq s]
@@ -1793,7 +1834,8 @@ theorem isLogarithmic_of_isClosedDiv {m : ℕ} (ω : HomogOneForm m) (hsat : ω.
           Finset.dvd_prod_of_mem F_i (Finset.mem_erase.mpr ⟨hij, Finset.mem_univ i⟩)
         exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right hFi_dvd_Fhatj _) _
     exact (h_irred i).not_isUnit (hsat (F_i i) (hdvd_s 0) (hdvd_s 1) (hdvd_s 2))
-  · have heul : C (∑ i : Fin k, lam i * (d_i i : ℂ)) * F = 0 := by
+  · -- ∑ i, lam i * d_i i = 0 (from Euler's identity)
+    have heul : C (∑ i : Fin k, lam i * (d_i i : ℂ)) * F = 0 := by
       have h0 := ω.euler
       change X 0 * ω.comp 0 + X 1 * ω.comp 1 + X 2 * ω.comp 2 = 0 at h0
       rw [hcomp_eq 0, hcomp_eq 1, hcomp_eq 2] at h0
