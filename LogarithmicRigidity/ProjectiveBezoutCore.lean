@@ -232,7 +232,7 @@ lemma pderiv_linAlgHom3 (M : Matrix (Fin 3) (Fin 3) ℂ) (P : MvPolynomial (Fin 
         linAlgHom3 M a * MvPolynomial.C (M k j) := by
       rw [Finset.sum_eq_single k]
       · simp [MvPolynomial.pderiv_X_self]; ring
-      · intro i _ hik; rw [MvPolynomial.pderiv_X_of_ne hik, map_zero, mul_zero, mul_zero]
+      · intro i _ hik; rw [MvPolynomial.pderiv_X_of_ne hik.symm, map_zero, mul_zero, mul_zero]
       · intro hnot; exact absurd (Finset.mem_univ k) hnot
     rw [← hsingle, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
