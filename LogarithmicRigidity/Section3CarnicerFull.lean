@@ -1208,7 +1208,9 @@ theorem constant_residue_of_nonDicritical {m : ℕ} (ω : HomogOneForm m)
         linear_combination h1
     }
     have hsw_inv : ∀ P : MvPolynomial (Fin 3) ℂ, swap02Mv3 (swap02Mv3 P) = P := fun P ↦ by
-      simp [swap02Mv3, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_rename]
+      simp only [swap02Mv3, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_rename]
+      rw [show (Equiv.swap (0 : Fin 3) 2 ∘ Equiv.swap 0 2) = id by
+        funext i; fin_cases i <;> decide, MvPolynomial.rename_id]
     have hω'_comp : ∀ s : Fin 3, ω'.comp (Equiv.swap (0 : Fin 3) 2 s) = swap02Mv3 (ω.comp s) := by
       intro s; fin_cases s <;> rfl
     have hndX2' : ¬ (MvPolynomial.X (2 : Fin 3) ∣ swap02Mv3 G) := by
@@ -1264,14 +1266,22 @@ theorem constant_residue_of_nonDicritical {m : ℕ} (ω : HomogOneForm m)
           exact h1
         refine ⟨?_, ?_, ?_⟩
         · have h1 := hstep 1 0 (by
-            rcases hnd.2.2.1.2.2 with ⟨q, hq⟩; exact ⟨-q, by linear_combination -hq⟩)
-          simpa using h1
+            rcases hnd.2.2.1.2.2 with ⟨q, hq⟩
+            exact ⟨-q, by simp only [HomogOneForm.comp]; linear_combination -hq⟩)
+          simp only [HomogOneForm.comp, show Equiv.swap (0 : Fin 3) 2 1 = 1 by decide,
+            Equiv.swap_apply_left, Equiv.swap_apply_right] at h1
+          exact h1
         · have h1 := hstep 0 2 (by
-            rcases hnd.2.2.1.2.1 with ⟨q, hq⟩; exact ⟨-q, by linear_combination -hq⟩)
-          simpa using h1
+            rcases hnd.2.2.1.2.1 with ⟨q, hq⟩
+            exact ⟨-q, by simp only [HomogOneForm.comp]; linear_combination -hq⟩)
+          simp only [HomogOneForm.comp, Equiv.swap_apply_left, Equiv.swap_apply_right] at h1
+          exact h1
         · have h1 := hstep 2 1 (by
-            rcases hnd.2.2.1.1 with ⟨q, hq⟩; exact ⟨-q, by linear_combination -hq⟩)
-          simpa using h1
+            rcases hnd.2.2.1.1 with ⟨q, hq⟩
+            exact ⟨-q, by simp only [HomogOneForm.comp]; linear_combination -hq⟩)
+          simp only [HomogOneForm.comp, show Equiv.swap (0 : Fin 3) 2 1 = 1 by decide,
+            Equiv.swap_apply_left, Equiv.swap_apply_right] at h1
+          exact h1
       · -- `∀ p', eval p' (swap02Mv3 F) = 0 → ω'.IsSingularAt p' → ω'.IsNonDicriticalAt p'`
         exact fun p' hFp' hsing' ↦ by
           let p : Fin 3 → ℂ := fun i ↦ p' (Equiv.swap (0 : Fin 3) 2 i)
@@ -1279,8 +1289,8 @@ theorem constant_residue_of_nonDicritical {m : ℕ} (ω : HomogOneForm m)
               MvPolynomial.eval p' (swap02Mv3 P) = MvPolynomial.eval p P := fun P ↦ by
             induction P using MvPolynomial.induction_on with
             | C c => simp [swap02Mv3]
-            | add a b iha ihb => simp [map_add, iha, ihb]
-            | mul_X a j ih => simp [swap02Mv3, map_mul, ih, p]
+            | add a b iha ihb => rw [map_add, map_add, map_add, iha, ihb]
+            | mul_X a j ih => rw [map_mul, map_mul, map_mul, ih]; simp [swap02Mv3, p]
           have hFp : MvPolynomial.eval p F = 0 := by rwa [← hev_sw]
           have hp_ne : p ≠ 0 := fun h0 ↦ hsing'.1 (funext fun i ↦ by
             have := congr_fun h0 (Equiv.swap (0 : Fin 3) 2 i)
@@ -1292,32 +1302,49 @@ theorem constant_residue_of_nonDicritical {m : ℕ} (ω : HomogOneForm m)
           obtain ⟨M, hMdet, hMcol, hMnd⟩ := hnd.2.2.2 p hFp hsing
           let M' : Matrix (Fin 3) (Fin 3) ℂ := P₀₂ * M
           have hM'det : IsUnit M'.det := by rw [Matrix.det_mul]; exact (isUnit_iff_ne_zero.mpr hP_det).mul hMdet
+          have hM'_row0 : ∀ k : Fin 3, M' 0 k = M 2 k := fun k ↦ by
+            change (P₀₂ * M) 0 k = M 2 k
+            rw [Matrix.mul_apply, Fin.sum_univ_three]; simp [P₀₂]
+          have hM'_row1 : ∀ k : Fin 3, M' 1 k = M 1 k := fun k ↦ by
+            change (P₀₂ * M) 1 k = M 1 k
+            rw [Matrix.mul_apply, Fin.sum_univ_three]; simp [P₀₂]
+          have hM'_row2 : ∀ k : Fin 3, M' 2 k = M 0 k := fun k ↦ by
+            change (P₀₂ * M) 2 k = M 0 k
+            rw [Matrix.mul_apply, Fin.sum_univ_three]; simp [P₀₂]
           have hM'col : ∀ i : Fin 3, M' i 2 = p' i := fun i ↦ by
-            fin_cases i <;> simp [M', P₀₂, Matrix.mul_apply, Fin.sum_univ_three, hMcol, p]
+            fin_cases i
+            · rw [hM'_row0, hMcol]; simp [p]
+            · rw [hM'_row1, hMcol]; simp [p, show Equiv.swap (0 : Fin 3) 2 1 = 1 by decide]
+            · rw [hM'_row2, hMcol]; simp [p]
+          have hcs_X : ∀ j : Fin 3,
+              chartLinearSubst M' (Equiv.swap (0 : Fin 3) 2 j) = chartLinearSubst M j := fun j ↦ by
+            fin_cases j
+            · simp only [Equiv.swap_apply_left, chartLinearSubst, hM'_row2]
+            · simp only [show Equiv.swap (0 : Fin 3) 2 1 = 1 by decide, chartLinearSubst, hM'_row1]
+            · simp only [Equiv.swap_apply_right, chartLinearSubst, hM'_row0]
           have hcs_eq : ∀ P : MvPolynomial (Fin 3) ℂ,
               MvPolynomial.aeval (chartLinearSubst M') (swap02Mv3 P) =
                 MvPolynomial.aeval (chartLinearSubst M) P := fun P ↦ by
             induction P using MvPolynomial.induction_on with
             | C c => simp [swap02Mv3]
-            | add a b iha ihb => simp [map_add, iha, ihb]
+            | add a b iha ihb => rw [map_add, map_add, map_add, iha, ihb]
             | mul_X a j ih =>
-              simp only [map_mul, ih, swap02Mv3, MvPolynomial.renameEquiv_apply,
-                MvPolynomial.rename_X, MvPolynomial.aeval_X]
+              rw [map_mul, map_mul, map_mul, ih]
               congr 1
-              fin_cases j <;> simp [chartLinearSubst, M', P₀₂, Matrix.mul_apply, Fin.sum_univ_three]
+              simp only [swap02Mv3, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X,
+                MvPolynomial.aeval_X]
+              exact hcs_X j
           have hchartA' : ω'.chartA M' = ω.chartA M := by
             unfold HomogOneForm.chartA
             congr 1
             dsimp only [ω']
-            rw [hcs_eq, hcs_eq, hcs_eq]
-            simp only [M', P₀₂, Matrix.mul_apply, Fin.sum_univ_three]
+            rw [hcs_eq, hcs_eq, hcs_eq, hM'_row0, hM'_row1, hM'_row2]
             ring
           have hchartB' : ω'.chartB M' = ω.chartB M := by
             unfold HomogOneForm.chartB
             congr 1
             dsimp only [ω']
-            rw [hcs_eq, hcs_eq, hcs_eq]
-            simp only [M', P₀₂, Matrix.mul_apply, Fin.sum_univ_three]
+            rw [hcs_eq, hcs_eq, hcs_eq, hM'_row0, hM'_row1, hM'_row2]
             ring
           exact ⟨M', hM'det, hM'col, by rw [hchartA', hchartB']; exact hMnd⟩
     obtain ⟨lam, hlam⟩ := constant_residue_of_nonDicritical_not_dvd_X2 ω'
