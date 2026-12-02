@@ -165,6 +165,8 @@ private lemma exists_ne_zero_eval_mv2 {P : MvPolynomial (Fin 2) ℂ} (hP : P ≠
 /-- Given an irreducible homogeneous `F₁ ∈ ℂ[X, Y, Z]` of degree `d₁ ≥ 1` and a homogeneous
 `G ∈ ℂ[X, Y, Z]` of degree `dG` not divisible by `F₁`, there exists a projective point
 `p ∈ ℂ³ \ {0}` with `F₁(p) = 0` and `G(p) ≠ 0`. -/
+set_option maxHeartbeats 800000 in
+-- Large self-contained projective Nullstellensatz helper over ℂ[X, Y, Z].
 private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolynomial (Fin 3) ℂ}
     (hF₁_hom : F₁.IsHomogeneous d₁) (hd₁ : 0 < d₁) (hF₁_irr : Irreducible F₁)
     (hG_hom : G.IsHomogeneous dG) (hnot_dvd : ¬ (F₁ ∣ G)) :
@@ -681,31 +683,31 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
         rw [← Function.comp_apply (f := MvPowerSeries.subst vψ), MvPowerSeries.subst_comp_subst hφ_has hψ_has]
         have hvec : (fun i : Fin 2 ↦ MvPowerSeries.subst vψ (vφ i)) = MvPowerSeries.X := by
           funext i; fin_cases i
-          · change MvPowerSeries.subst vψ (MvPowerSeries.C a * MvPowerSeries.X 0 + MvPowerSeries.C b * MvPowerSeries.X 1) = MvPowerSeries.X 0
-            rw [map_add, map_mul, map_mul, MvPowerSeries.subst_C hψ_has, MvPowerSeries.subst_C hψ_has,
-              MvPowerSeries.subst_X hψ_has, MvPowerSeries.subst_X hψ_has]
+          · change ψ (MvPowerSeries.C a * MvPowerSeries.X 0 + MvPowerSeries.C b * MvPowerSeries.X 1) = MvPowerSeries.X 0
+            rw [map_add, map_mul, map_mul]
+            simp only [ψ, MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C hψ_has, MvPowerSeries.subst_X hψ_has]
             simp only [vψ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
             rw [mul_sub, ← mul_assoc, ← MvPowerSeries.C_mul, mul_inv_cancel₀ ha, map_one, one_mul,
               ← mul_assoc, ← MvPowerSeries.C_mul, ← mul_assoc, mul_inv_cancel₀ ha, one_mul]
             ring
           · change MvPowerSeries.subst vψ (MvPowerSeries.X 1) = MvPowerSeries.X 1
             rw [MvPowerSeries.subst_X hψ_has]; rfl
-        rw [hvec, MvPowerSeries.subst_self]
+        rw [hvec, MvPowerSeries.subst_self]; rfl
       have hcomp2 : ∀ f, φ (ψ f) = f := fun f ↦ by
         simp only [φ, ψ, MvPowerSeries.coe_substAlgHom]
         rw [← Function.comp_apply (f := MvPowerSeries.subst vφ), MvPowerSeries.subst_comp_subst hψ_has hφ_has]
         have hvec : (fun i : Fin 2 ↦ MvPowerSeries.subst vφ (vψ i)) = MvPowerSeries.X := by
           funext i; fin_cases i
-          · change MvPowerSeries.subst vφ (MvPowerSeries.C a⁻¹ * MvPowerSeries.X 0 - MvPowerSeries.C (a⁻¹ * b) * MvPowerSeries.X 1) = MvPowerSeries.X 0
-            rw [map_sub, map_mul, map_mul, MvPowerSeries.subst_C hφ_has, MvPowerSeries.subst_C hφ_has,
-              MvPowerSeries.subst_X hφ_has, MvPowerSeries.subst_X hφ_has]
+          · change φ (MvPowerSeries.C a⁻¹ * MvPowerSeries.X 0 - MvPowerSeries.C (a⁻¹ * b) * MvPowerSeries.X 1) = MvPowerSeries.X 0
+            rw [map_sub, map_mul, map_mul]
+            simp only [φ, MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C hφ_has, MvPowerSeries.subst_X hφ_has]
             simp only [vφ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
             rw [mul_add, ← mul_assoc, ← MvPowerSeries.C_mul, inv_mul_cancel₀ ha, map_one, one_mul,
               ← mul_assoc, ← MvPowerSeries.C_mul]
             ring
           · change MvPowerSeries.subst vφ (MvPowerSeries.X 1) = MvPowerSeries.X 1
             rw [MvPowerSeries.subst_X hφ_has]; rfl
-        rw [hvec, MvPowerSeries.subst_self]
+        rw [hvec, MvPowerSeries.subst_self]; rfl
       refine ⟨RingEquiv.mk (Equiv.mk φ ψ hcomp1 hcomp2) (map_mul φ) (map_add φ), ?_⟩
       show φ (MvPowerSeries.X 0) = l; rw [show φ = MvPowerSeries.substAlgHom hφ_has from rfl, MvPowerSeries.coe_substAlgHom]
       simp [vφ, l, MvPowerSeries.subst_X hφ_has]
@@ -728,13 +730,14 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
         rw [← Function.comp_apply (f := MvPowerSeries.subst vψ), MvPowerSeries.subst_comp_subst hφ_has hψ_has]
         have hvec : (fun i : Fin 2 ↦ MvPowerSeries.subst vψ (vφ i)) = MvPowerSeries.X := by
           funext i; fin_cases i
-          · change MvPowerSeries.subst vψ (MvPowerSeries.C b * MvPowerSeries.X 1) = MvPowerSeries.X 0
-            rw [map_mul, MvPowerSeries.subst_C hψ_has, MvPowerSeries.subst_X hψ_has]
+          · change ψ (MvPowerSeries.C b * MvPowerSeries.X 1) = MvPowerSeries.X 0
+            rw [map_mul]
+            simp only [ψ, MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C hψ_has, MvPowerSeries.subst_X hψ_has]
             simp only [vψ, Matrix.cons_val_one, Matrix.head_cons]
             rw [← mul_assoc, ← MvPowerSeries.C_mul, mul_inv_cancel₀ hb, map_one, one_mul]
           · change MvPowerSeries.subst vψ (MvPowerSeries.X 0) = MvPowerSeries.X 1
             rw [MvPowerSeries.subst_X hψ_has]; rfl
-        rw [hvec, MvPowerSeries.subst_self]
+        rw [hvec, MvPowerSeries.subst_self]; rfl
       have hcomp2 : ∀ f, φ (ψ f) = f := fun f ↦ by
         simp only [φ, ψ, MvPowerSeries.coe_substAlgHom]
         rw [← Function.comp_apply (f := MvPowerSeries.subst vφ), MvPowerSeries.subst_comp_subst hψ_has hφ_has]
@@ -742,11 +745,12 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
           funext i; fin_cases i
           · change MvPowerSeries.subst vφ (MvPowerSeries.X 1) = MvPowerSeries.X 0
             rw [MvPowerSeries.subst_X hφ_has]; rfl
-          · change MvPowerSeries.subst vφ (MvPowerSeries.C b⁻¹ * MvPowerSeries.X 0) = MvPowerSeries.X 1
-            rw [map_mul, MvPowerSeries.subst_C hφ_has, MvPowerSeries.subst_X hφ_has]
+          · change φ (MvPowerSeries.C b⁻¹ * MvPowerSeries.X 0) = MvPowerSeries.X 1
+            rw [map_mul]
+            simp only [φ, MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C hφ_has, MvPowerSeries.subst_X hφ_has]
             simp only [vφ, Matrix.cons_val_zero]
             rw [← mul_assoc, ← MvPowerSeries.C_mul, inv_mul_cancel₀ hb, map_one, one_mul]
-        rw [hvec, MvPowerSeries.subst_self]
+        rw [hvec, MvPowerSeries.subst_self]; rfl
       refine ⟨RingEquiv.mk (Equiv.mk φ ψ hcomp1 hcomp2) (map_mul φ) (map_add φ), ?_⟩
       show φ (MvPowerSeries.X 0) = l; rw [show φ = MvPowerSeries.substAlgHom hφ_has from rfl, MvPowerSeries.coe_substAlgHom]
       simp [vφ, l, ha, MvPowerSeries.subst_X hφ_has]

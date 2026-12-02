@@ -499,7 +499,7 @@ lemma sylvesterMat_det_natDegree_le {dA dB : ℕ} {a b : Polynomial (Polynomial 
         have hcard : (Finset.univ.filter (fun i : Fin (dA + dB) ↦ ¬ i.1 < dB)).card = dA := by
           have hbij : Finset.univ.filter (fun i : Fin (dA + dB) ↦ ¬ i.1 < dB) =
               Finset.univ.map ⟨fun k : Fin dA ↦ ⟨dB + k.1, by omega⟩,
-                fun a b h ↦ Fin.ext (by simp only [Fin.mk.injEq] at h; omega)⟩ := by
+                fun a b h ↦ Fin.ext (Nat.add_left_cancel (congr_arg Fin.val h))⟩ := by
             ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
               Function.Embedding.coeFn_mk]
             constructor
@@ -656,8 +656,7 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
     by_cases h0 : qa.eval x₀ = 0 ∧ qb.eval x₀ = 0
     · refine ⟨Pi.single jLast (1 : K), fun h ↦ one_ne_zero (α := K) (by simpa using congr_fun h jLast), ?_⟩
       ext i
-      rw [Matrix.mulVec_single, Pi.smul_apply, smul_eq_mul, mul_one, hcolLast i]
-      split_ifs <;> simp [h0.1, h0.2]
+      simp [Matrix.mulVec, dotProduct, Pi.single_apply, hcolLast i, h0.1, h0.2]
     · by_cases hqa_ne : qa.eval x₀ ≠ 0
       · -- `v = (a.coeff 1).eval x₀ • e_{jLast} - qa.eval x₀ • e_{jPrev}`!
         refine ⟨fun j ↦ if j = jLast then (a.coeff 1).eval x₀ else if j = jPrev then -(qa.eval x₀) else 0,
