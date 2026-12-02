@@ -39,7 +39,7 @@ lemma shearMv2_comp (c₁ c₂ : K) (F : MvPolynomial (Fin 2) K) :
   | C r => simp [shearMv2]
   | add p q hp hq => simp [map_add, hp, hq]
   | mul_X p i hp =>
-    rcases Fin.eq_zero_or_eq_one i with rfl | rfl
+    fin_cases i
     · rw [map_mul, map_mul, map_mul, hp]
       congr 1
       simp only [shearMv2, MvPolynomial.aeval_X, ↓reduceIte, map_add, map_mul,
@@ -112,7 +112,7 @@ lemma shearMv2_pderiv0 (c : K) (F : MvPolynomial (Fin 2) K) :
   | C r => simp [shearMv2]
   | add p q hp hq => simp [map_add, hp, hq]
   | mul_X p i hp =>
-    rcases Fin.eq_zero_or_eq_one i with rfl | rfl
+    fin_cases i
     · simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add, hp]
       have hX0 : shearMv2 c (MvPolynomial.X 0) = MvPolynomial.X 0 + MvPolynomial.C c * MvPolynomial.X 1 := by
         simp [shearMv2]
@@ -135,7 +135,7 @@ lemma shearMv2_pderiv1 (c : K) (F : MvPolynomial (Fin 2) K) :
   | C r => simp [shearMv2]
   | add p q hp hq => simp only [map_add, hp, hq]; ring
   | mul_X p i hp =>
-    rcases Fin.eq_zero_or_eq_one i with rfl | rfl
+    fin_cases i
     · simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add, hp]
       have hX0 : shearMv2 c (MvPolynomial.X 0) = MvPolynomial.X 0 + MvPolynomial.C c * MvPolynomial.X 1 := by
         simp [shearMv2]
@@ -189,7 +189,7 @@ lemma topHomPoly_ne_zero {F : MvPolynomial (Fin 2) K} (hF : F ≠ 0) :
     have hm_sum : m 0 + m 1 = F.totalDegree := (Finset.mem_filter.mp hm).2
     have hneq : m₀ 0 ≠ m 0 := by
       intro heq
-      apply hne_m; ext i; rcases Fin.eq_zero_or_eq_one i with rfl | rfl
+      apply hne_m; ext i; fin_cases i
       · exact heq.symm
       · omega
     simp [hneq]
@@ -234,7 +234,6 @@ lemma mv2RealToPolyY_shearMv2_coeff_top {F : MvPolynomial (Fin 2) K} {d : ℕ}
     simp only [Fin.isValue, ↓reduceIte, show (1 : Fin 2) ≠ 0 by decide,
       MvPolynomial.algebraMap_eq, map_mul, map_pow, map_add, mv2RealToPolyY,
       MvPolynomial.eval₂Hom_C, RingHom.comp_apply, MvPolynomial.eval₂Hom_X']
-    ring
   rw [hmon, Polynomial.coeff_C_mul, Polynomial.coeff_mul_X_pow', if_pos (by omega : m 1 ≤ d),
     show d - m 1 = m 0 by omega]
   rw [add_pow, Polynomial.finsetSum_coeff]
@@ -271,7 +270,7 @@ lemma mv2RealToPolyY_shift_eval (F : MvPolynomial (Fin 2) K) (x₀ y₀ : K) :
       Polynomial.derivative_add, hp0, hpx, hpy, hq0, hqx, hqy, and_self]
   | mul_X p i hp =>
     rcases hp with ⟨hp0, hpx, hpy⟩
-    rcases Fin.eq_zero_or_eq_one i with rfl | rfl
+    fin_cases i
     · -- `p * X 0`
       dsimp only
       have hmul : (mv2RealToPolyY (p * MvPolynomial.X 0)).comp
@@ -837,6 +836,11 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
     have hnot_dvd : ¬ (F ∣ G) := fun ⟨Q, hQ⟩ ↦ by
       have hQ_ne : Q ≠ 0 := fun h0 ↦ hG_ne (by rw [hQ, h0, mul_zero])
       have hle : F.totalDegree ≤ G.totalDegree := by
+        -- Over domain `ℝ`, `totalDegree (F * Q) = F.totalDegree + Q.totalDegree`? Use `G = F * Q` →
+        -- Actually simpler: `F.totalDegree = 2`, `G.totalDegree = 1`, check `totalDegree_mul`?
+        -- Wait: `MvPolynomial.totalDegree_mul_of_isDomain`? Let's avoid needing it: use `shearMv2`
+        -- or `mv2RealToPolyY`? Even simpler: pick `c` where `F` has `y^2` coeff `≠ 0`, then `Q ≠ 0`
+        -- gives `y`-deg of `F*Q ≥ 2 > 1 = G.totalDegree`!
         obtain ⟨c, hc⟩ := Infinite.exists_notMem_finset ((topHomPoly F d).roots.toFinset)
         have hcF : (topHomPoly F d).eval c ≠ 0 := fun h0 ↦ hc (Multiset.mem_toFinset.mpr
           ((Polynomial.mem_roots (topHomPoly_ne_zero hF_irr.ne_zero)).mpr h0))
@@ -939,6 +943,13 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
     rw [Finset.card_union_of_disjoint hS_disj, Finset.card_union_of_disjoint hT_disj, hG_deg] at hbez
     omega
   -- Case 3: `d ≥ 3`.
+  -- `hBound d = (d - 1) * (d - 2) / 2 + (if d % 2 = 0 then 1 else 0)`.
+  -- Set `M := (d - 1) * (d - 2) / 2 + 1`. If `N > hBound d`, then in BOTH parities
+  -- `M ≤ N`, and we obtain `S_last : Finset (ℝ × ℝ)` of cardinality `d - 3` on `{F = 0}`
+  -- disjoint from `⋃_{i : Fin M} range (γ i)`:
+  -- - when `d` is even, `M + 1 ≤ N` so we pick `d - 3` points on the extra orbit `γ M`;
+  -- - when `d` is odd, `F` has odd degree `d` in `y` after a generic shear, so by IVT
+  --   every line `x - c y = R₀ + k` outside the compact union of the `M` orbits meets `{F = 0}`.
   have hd3 : 3 ≤ d := by omega
   set M := (d - 1) * (d - 2) / 2 + 1
   by_contra hN
@@ -947,7 +958,7 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
       cases hd_eq : d with
       | zero => omega
       | succ k =>
-        simp only [hBound, aVal, Nat.even_iff, ← hd_eq]
+        simp only [hBound, aVal, Nat.even_iff]
     rw [hhB] at hN
     split_ifs at hN <;> omega
   -- Construct the finite set `E` of exponents `(a, b)` with `a + b ≤ d - 2`:
@@ -965,6 +976,7 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
       simp at h0 h1
       exact Prod.ext h0 h1
     rw [Finset.card_image_of_injOn hinj]
+    -- Count `{(a, b) | a + b ≤ d - 2} = ∑ a ∈ range (d - 1), (d - 1 - a) = d * (d - 1) / 2`.
     have hcount : ∀ n : ℕ,
         (((Finset.range n) ×ˢ (Finset.range n)).filter (fun ab ↦ ab.1 + ab.2 < n)).card =
           n * (n + 1) / 2 := by
@@ -1020,7 +1032,8 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
           cases hd_eq : d with
           | zero => omega
           | succ k =>
-            simp only [hBound, aVal, Nat.even_iff, ← hd_eq, hpar, ↓reduceIte, M]
+            have hk : (k + 1) % 2 = 0 := by omega
+            simp only [hBound, aVal, Nat.even_iff, hk, ↓reduceIte, M]
         omega
       obtain ⟨S_last, hS_last_sub, hS_last_card⟩ :=
         (periodicOrbit_infinite X (hper ⟨M, by omega⟩)).exists_subset_card_eq (d - 3)
@@ -1052,6 +1065,7 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
           exact h1.sub (continuous_const.mul h2)
         obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := Ti)).bddAbove_image hcont.continuousOn
         refine ⟨B, fun t ↦ ?_⟩
+        -- Reduce `t` modulo `Ti` into `[0, Ti]`.
         have hper_z : ∀ n : ℤ, ∀ s : ℝ, γi (s + (n : ℝ) * Ti) = γi s := by
           intro n
           induction n using Int.induction_on with
@@ -1065,7 +1079,7 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
             rw [hstep, hper1, ih]
           | pred k ih =>
             intro s
-            have hstep : s + ((-(k : ℤ) - 1 : ℤ) : ℝ) * Ti + Ti = s + (-(k : ℤ) : ℝ) * Ti := by
+            have hstep : s + ((-(k : ℤ) - 1 : ℤ) : ℝ) * Ti + Ti = s + (((-(k : ℤ) : ℤ) : ℝ)) * Ti := by
               push_cast; ring
             have hper1 : γi (s + ((-(k : ℤ) - 1 : ℤ) : ℝ) * Ti + Ti) =
                 γi (s + ((-(k : ℤ) - 1 : ℤ) : ℝ) * Ti) := hpi.2.2.2.1 _
@@ -1102,6 +1116,7 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
           rcases hp_odd with ⟨k, hk⟩; omega
         have hp_ne : p ≠ 0 := fun h0 ↦ by rw [h0, Polynomial.natDegree_zero] at hpos_deg; omega
         have hlc_ne : p.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hp_ne
+        -- Reduce to `0 < p.leadingCoeff` by negating if needed.
         suffices hpos_case : ∀ q : Polynomial ℝ, Odd q.natDegree → 0 < q.leadingCoeff →
             ∃ v : ℝ, q.eval v = 0 by
           rcases lt_or_gt_of_ne hlc_ne with hneg | hpos
@@ -1154,6 +1169,7 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
         have hmem : (0 : ℝ) ∈ Set.Icc (q.eval (-a)) (q.eval b) := ⟨ha_val, hb_val⟩
         obtain ⟨v, _, hv⟩ := hivt hmem
         exact ⟨v, hv⟩
+      -- For each `k : Fin (d - 3)`, specialize `shearMv2 c F` at `u = R₀ + k` and find a real root `v_k`.
       have hpt_k : ∀ k : Fin (d - 3), ∃ v : ℝ,
           MvPolynomial.eval ![(R₀ + (k.1 : ℝ)) + c * v, v] F = 0 := by
         intro k
@@ -1222,6 +1238,7 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
   have hdim_lt : Module.finrank ℝ (Fin M ⊕ S_last → ℝ) < Module.finrank ℝ (E → ℝ) := by
     rw [Module.finrank_pi, Module.finrank_pi, Fintype.card_sum, Fintype.card_fin,
       Fintype.card_coe, Fintype.card_coe, hS_last_card, hE_card]
+    -- Show `M + (d - 3) < d * (d - 1) / 2`, i.e., `(d-1)*(d-2)/2 + 1 + (d-3) < d*(d-1)/2`!
     have h2a : 2 ∣ (d - 1) * (d - 2) := by
       rcases Nat.even_or_odd (d - 1) with ⟨q, hq⟩ | ⟨q, hq⟩
       · exact ⟨q * (d - 2), by rw [hq]; ring⟩
@@ -1237,12 +1254,14 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
     have hdiff : d * (d - 1) = (d - 1) * (d - 2) + 2 * (d - 1) := by
       rw [mul_comm d (d - 1), mul_comm 2 (d - 1), ← mul_add, show d - 2 + 2 = d by omega]
     omega
+  -- By rank-nullity, `evalMap` has a nonzero kernel vector `v ≠ 0`!
   have hker_ne : LinearMap.ker evalMap ≠ ⊥ := by
     intro hbot
     have hinj : Function.Injective evalMap := LinearMap.ker_eq_bot.mp hbot
     have hle := LinearMap.finrank_le_finrank_of_injective hinj
     omega
   obtain ⟨v, hv_ker, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
+  -- Build `G = ∑ m : E, C (v m) * X 0 ^ (m 0) * X 1 ^ (m 1)`.
   let G : MvPolynomial (Fin 2) ℝ :=
     ∑ m : E, MvPolynomial.monomial m.1 (v m)
   have hG_ne : G ≠ 0 := by
@@ -1328,6 +1347,8 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
       rw [hQ, map_mul, map_mul]
     rw [hprod, Polynomial.natDegree_mul hF₁_ne hQ₁_ne, hF₁_deg] at hG₁_deg
     omega
+  -- For each `i : Fin M`, `G` vanishes at `γ i 0` and is not identically zero on `γ i`,
+  -- so `periodicOrbit_weighted_zeros` gives `Sᵢ, Tᵢ ⊆ range (γ i)` with `Sᵢ.card + Tᵢ.card ≥ 2`!
   have hpiece : ∀ i : Fin M,
       ∃ (Si Ti : Finset (ℝ × ℝ)), Ti ⊆ Si ∧
         (∀ p ∈ Si, p ∈ Set.range (γ ⟨i.1, by omega⟩)) ∧
@@ -1357,6 +1378,7 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
       · intro p hp; rw [Finset.mem_singleton.mp hp]
         simpa [map_sub, map_mul] using hjac
   choose S_fam T_fam hTS_fam hSr_fam hSG_fam hTJ_fam hcard_fam using hpiece
+  -- Take disjoint union over `Fin M` plus `S_last` on `γ M`!
   let S_all : Finset (ℝ × ℝ) := (Finset.univ.biUnion S_fam) ∪ S_last
   let T_all : Finset (ℝ × ℝ) := Finset.univ.biUnion T_fam
   have hS_pair : Set.PairwiseDisjoint (Finset.univ : Finset (Fin M)) S_fam := fun i _ j _ hij ↦
@@ -1391,6 +1413,7 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
       _ ≤ ∑ i : Fin M, ((S_fam i).card + (T_fam i).card) :=
         Finset.sum_le_sum fun i _ ↦ hcard_fam i
   have hmul_le : d * G.totalDegree ≤ d * (d - 2) := Nat.mul_le_mul_left d hG_deg_le
+  -- Arithmetic contradiction: `2 * M + (d - 3) = d * (d - 2) + 1 > d * (d - 2)`!
   have h2M : 2 * M + (d - 3) = d * (d - 2) + 1 := by
     have h2 : 2 ∣ (d - 1) * (d - 2) := by
       rcases Nat.even_or_odd (d - 1) with ⟨q, hq⟩ | ⟨q, hq⟩
