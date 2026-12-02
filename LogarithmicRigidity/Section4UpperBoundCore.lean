@@ -35,6 +35,7 @@ namespace LogarithmicRigidity
 nonzero constant `C c`. -/
 lemma mvPoly_isUnit_iff_C {σ K : Type*} [Field K] {p : MvPolynomial σ K} :
     IsUnit p ↔ ∃ c : K, IsUnit c ∧ MvPolynomial.C c = p := by
+  classical
   constructor
   · intro hu
     rcases hu with ⟨u, rfl⟩
@@ -58,8 +59,10 @@ lemma mvPoly_isUnit_iff_C {σ K : Type*} [Field K] {p : MvPolynomial σ K} :
           by_contra hi
           have hpos : 0 < e i := Nat.pos_of_ne_zero hi
           have hmemi : i ∈ e.support := Finsupp.mem_support_iff.mpr hi
-          have := Finset.single_le_sum (f := fun j ↦ e j) (fun _ _ ↦ Nat.zero_le _) hmemi
-          omega)
+          have hsum := Finset.single_le_sum (f := fun j ↦ e j) (fun _ _ ↦ Nat.zero_le _) hmemi
+          rw [Finsupp.sum] at hle
+          have : e i ≤ 0 := hsum.trans_eq hle
+          exact absurd (Nat.le_zero.mp this) hi)
     · ext e
       by_cases he : e = 0
       · subst he; simp [MvPolynomial.coeff_C]
@@ -74,8 +77,10 @@ lemma mvPoly_isUnit_iff_C {σ K : Type*} [Field K] {p : MvPolynomial σ K} :
           by_contra hi
           have hpos : 0 < e i := Nat.pos_of_ne_zero hi
           have hmemi : i ∈ e.support := Finsupp.mem_support_iff.mpr hi
-          have := Finset.single_le_sum (f := fun j ↦ e j) (fun _ _ ↦ Nat.zero_le _) hmemi
-          omega)
+          have hsum := Finset.single_le_sum (f := fun j ↦ e j) (fun _ _ ↦ Nat.zero_le _) hmemi
+          rw [Finsupp.sum] at hle
+          have : e i ≤ 0 := hsum.trans_eq hle
+          exact absurd (Nat.le_zero.mp this) hi)
   · rintro ⟨c, hc, rfl⟩
     exact hc.map MvPolynomial.C
 
@@ -336,7 +341,7 @@ lemma dehomogC_homogenizeCC (d : ℕ) (g : MvPolynomial (Fin 2) ℂ) :
     one_pow, mul_one]
   rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
     MvPolynomial.monomial_mul_monomial, mul_one, MvPolynomial.C_mul_monomial, mul_one]
-  congr 1; ext i; fin_cases i <;> simp
+  congr 1; refine Finsupp.ext fun i ↦ ?_; fin_cases i <;> simp
 
 /-- Lifting affine divisibility to homogeneous divisibility when `F` is prime and `Z ∤ F`. -/
 lemma dvd_homog_of_dehomogC_dvd {dF dP : ℕ} {F P : MvPolynomial (Fin 3) ℂ}
@@ -379,11 +384,24 @@ private lemma eval_zero_of_ev_ne_zero {f : ℝ → ℝ} (hf : Continuous f)
   rw [hconst] at htend
   exact tendsto_nhds_unique htend tendsto_const_nhds
 
+private lemma continuous_eval_line (P : MvPolynomial (Fin 2) ℝ) (fx fy : ℝ → ℝ)
+    (hfx : Continuous fx) (hfy : Continuous fy) :
+    Continuous (fun t : ℝ ↦ MvPolynomial.eval ![fx t, fy t] P) := by
+  induction P using MvPolynomial.induction_on with
+  | C r => simpa using continuous_const
+  | add p q hp hq => simpa [map_add] using hp.add hq
+  | mul_X p i hp =>
+    simp only [map_mul, MvPolynomial.eval_X]
+    fin_cases i
+    · simpa using hp.mul hfx
+    · simpa using hp.mul hfy
+
 private lemma eval_zero_of_vertical_ev_zero (P : MvPolynomial (Fin 2) ℝ) (x₀ y₀ : ℝ)
     (h0 : ∀ ε : ℝ, ε ≠ 0 → MvPolynomial.eval ![x₀, y₀ + ε] P = 0) :
     MvPolynomial.eval ![x₀, y₀] P = 0 := by
   have hcont : Continuous (fun ε : ℝ ↦ MvPolynomial.eval ![x₀, y₀ + ε] P) :=
-    (continuous_mvPoly_eval P).comp (continuous_const.prodMk (continuous_const.add continuous_id))
+    continuous_eval_line P (fun _ ↦ x₀) (fun ε ↦ y₀ + ε) continuous_const
+      (continuous_const.add continuous_id)
   have h := eval_zero_of_ev_ne_zero hcont h0
   rw [add_zero] at h; exact h
 
@@ -391,7 +409,8 @@ private lemma eval_zero_of_horiz_ev_zero (P : MvPolynomial (Fin 2) ℝ) (x₀ y�
     (h0 : ∀ ε : ℝ, ε ≠ 0 → MvPolynomial.eval ![x₀ + ε, y₀] P = 0) :
     MvPolynomial.eval ![x₀, y₀] P = 0 := by
   have hcont : Continuous (fun ε : ℝ ↦ MvPolynomial.eval ![x₀ + ε, y₀] P) :=
-    (continuous_mvPoly_eval P).comp ((continuous_const.add continuous_id).prodMk continuous_const)
+    continuous_eval_line P (fun ε ↦ x₀ + ε) (fun _ ↦ y₀)
+      (continuous_const.add continuous_id) continuous_const
   have h := eval_zero_of_ev_ne_zero hcont h0
   rw [add_zero] at h; exact h
 
