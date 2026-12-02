@@ -41,4 +41,5 @@ import LogarithmicRigidity.Section3ResidueValuation
 import LogarithmicRigidity.Section3CarnicerBridge
 import LogarithmicRigidity.Section3CarnicerFull
 import LogarithmicRigidity.Section3CarnicerDegreeBound
+import LogarithmicRigidity.Section4HarnackBoundCore
 import LogarithmicRigidity.Section6SingularSyzygy
