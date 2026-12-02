@@ -24,7 +24,7 @@ Proves unconditionally (zero custom axioms, zero `sorry`):
 2. `christopherForm_homog`: `A, B, C` are homogeneous of degree `m + 1`.
 3. `christopherForm_nonDicritical_of_eigenratio`: any projective singularity `p ∈ ℂℙ²` whose
    affine chart linearization has invertible Jacobian with eigenvalue ratio `∉ ℚ_{>0}` (or
-   `Re(λ₁ / λ₂) < 0`, or non-rational ratio) is non-dicritical via `lemma_2_1_nondicritical_germ`.
+   `Re(lam₁ / lam₂) < 0`, or non-rational ratio) is non-dicritical via `lemma_2_1_nondicritical_germ`.
 -/
 
 namespace LogarithmicRigidity
@@ -155,12 +155,16 @@ noncomputable def christopherForm {m : ℕ} (F : MvPolynomial (Fin 3) ℂ) (hF :
           rw [h0, zero_mul]; simp
         rw [hpd2, mul_zero]; exact MvPolynomial.isHomogeneous_zero _ _ _
       · simpa [show 1 + 1 + (m - 1) = m + 1 by omega] using (hX2.mul hXM).mul hFZ
-    have hL : (C ((m : ℂ) + β) * X 0 - C α * X 1 + C ((m : ℂ) * M) * X 2).IsHomogeneous 1 :=
-      ((by simpa using (isHomogeneous_C (Fin 3) ((m : ℂ) + β)).mul (isHomogeneous_X ℂ 0)).sub
-        (by simpa using (isHomogeneous_C (Fin 3) α).mul (isHomogeneous_X ℂ 1))).add
-        (by simpa using (isHomogeneous_C (Fin 3) ((m : ℂ) * M)).mul hX2)
+    have hL0 : (C ((m : ℂ) + β) * (X 0 : MvPolynomial (Fin 3) ℂ)).IsHomogeneous 1 := by
+      simpa using (isHomogeneous_C (Fin 3) ((m : ℂ) + β)).mul (isHomogeneous_X ℂ (0 : Fin 3))
+    have hL1 : (C α * (X 1 : MvPolynomial (Fin 3) ℂ)).IsHomogeneous 1 := by
+      simpa using (isHomogeneous_C (Fin 3) α).mul (isHomogeneous_X ℂ (1 : Fin 3))
+    have hL2 : (C ((m : ℂ) * M) * (X 2 : MvPolynomial (Fin 3) ℂ)).IsHomogeneous 1 := by
+      simpa using (isHomogeneous_C (Fin 3) ((m : ℂ) * M)).mul hX2
+    have hL : (C ((m : ℂ) + β) * X 0 - C α * X 1 + C ((m : ℂ) * M) * X 2 :
+        MvPolynomial (Fin 3) ℂ).IsHomogeneous 1 := (hL0.sub hL1).add hL2
     have h2 : ((C ((m : ℂ) + β) * X 0 - C α * X 1 + C ((m : ℂ) * M) * X 2) * F).IsHomogeneous (m + 1) := by
-      simpa [add_comm] using hL.mul hF
+      simpa [add_comm] using MvPolynomial.IsHomogeneous.mul hL hF
     exact h1.sub h2
   euler := by
     have heuler : X 0 * pderiv 0 F + X 1 * pderiv 1 F + X 2 * pderiv 2 F =
@@ -189,9 +193,10 @@ private lemma evalZ1_homogenizeC {m : ℕ} (p : MvPolynomial (Fin 2) ℝ) :
     Fin.reduceEq, ↓reduceIte, add_zero, zero_add]
   rw [X_pow_eq_monomial, X_pow_eq_monomial, MvPolynomial.monomial_mul_monomial, mul_one,
     MvPolynomial.C_mul_monomial, mul_one]
-  congr 1
-  refine Finsupp.ext fun i ↦ ?_
-  fin_cases i <;> simp
+  have he : Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single (1 : Fin 2) (e 1) = e := by
+    refine Finsupp.ext fun i ↦ ?_
+    fin_cases i <;> simp
+  rw [he]
 
 /-- Two homogeneous polynomials of the same degree `D` in `ℂ[X, Y, Z]` that agree upon setting
 `Z = 1` are equal. -/
@@ -254,11 +259,21 @@ private lemma evalZ1_pderiv_castSucc (i : Fin 2) (F : MvPolynomial (Fin 3) ℂ) 
       pderiv i (MvPolynomial.aeval ![(X 0 : MvPolynomial (Fin 2) ℂ), X 1, 1] F) := by
   induction F using MvPolynomial.induction_on with
   | C a => simp
-  | add p q hp hq => simp [hp, hq]
+  | add p q hp hq => rw [map_add, map_add, map_add, map_add, hp, hq]
   | mul_X p j hp =>
-    rw [map_mul, Derivation.leibniz, Derivation.leibniz, map_add, map_mul, map_mul,
+    rw [Derivation.leibniz, map_add, map_mul, map_mul, map_mul, Derivation.leibniz,
       smul_eq_mul, smul_eq_mul, smul_eq_mul, smul_eq_mul, hp]
     fin_cases i <;> fin_cases j <;> simp
+
+private lemma evalZ1_pderiv0 (F : MvPolynomial (Fin 3) ℂ) :
+    MvPolynomial.aeval ![(X 0 : MvPolynomial (Fin 2) ℂ), X 1, 1] (pderiv 0 F) =
+      pderiv 0 (MvPolynomial.aeval ![(X 0 : MvPolynomial (Fin 2) ℂ), X 1, 1] F) :=
+  evalZ1_pderiv_castSucc 0 F
+
+private lemma evalZ1_pderiv1 (F : MvPolynomial (Fin 3) ℂ) :
+    MvPolynomial.aeval ![(X 0 : MvPolynomial (Fin 2) ℂ), X 1, 1] (pderiv 1 F) =
+      pderiv 1 (MvPolynomial.aeval ![(X 0 : MvPolynomial (Fin 2) ℂ), X 1, 1] F) :=
+  evalZ1_pderiv_castSucc 1 F
 
 /-- `christopherVF f M α β` induces the projective 1-form `christopherForm (homogenizeC m f) ...`
 whenever `christopherForm` is saturated. -/
@@ -318,13 +333,16 @@ theorem christopherVF_inducesSaturatedFoliation {m : ℕ} (hm : 1 ≤ m)
         simp only [Finsupp.add_apply, Finsupp.single_apply, Pi.one_apply, smul_eq_mul, mul_one,
           Fin.reduceEq, ↓reduceIte] at hw ⊢
         omega
-      exact (by simpa [show 1 + (m - 1) = m by omega] using hXM.mul hFX).add
-        (by simpa using (isHomogeneous_C (Fin 3) (β : ℂ)).mul hF)
+      have h1 : ((X 0 + C (M : ℂ) * X 2) * pderiv 0 F).IsHomogeneous m := by
+        simpa [show 1 + (m - 1) = m by omega] using hXM.mul hFX
+      have h2 : (C (β : ℂ) * F).IsHomogeneous m := by
+        simpa using (isHomogeneous_C (Fin 3) (β : ℂ)).mul hF
+      exact h1.add h2
     refine eq_of_isHomogeneous_of_evalZ1_eq (homogenizeC_isHomogeneous hQ_le) hhom_rhs ?_
     rw [evalZ1_homogenizeC]
     simp only [christopherVF, map_add, map_mul, map_X, map_C, aeval_X, aeval_C,
       Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons,
-      mul_one, evalZ1_pderiv_castSucc 0 F, F, evalZ1_homogenizeC]
+      mul_one, evalZ1_pderiv0 F, F, evalZ1_homogenizeC]
     have hpd0_map : pderiv 0 (MvPolynomial.map Complex.ofRealHom f) =
         MvPolynomial.map Complex.ofRealHom (pderiv 0 f) := by
       ext e; rw [coeff_pderiv, coeff_map, coeff_map, coeff_pderiv]; simp
@@ -344,22 +362,25 @@ theorem christopherVF_inducesSaturatedFoliation {m : ℕ} (hm : 1 ≤ m)
         simp only [Finsupp.add_apply, Finsupp.single_apply, Pi.one_apply, smul_eq_mul, mul_one,
           Fin.reduceEq, ↓reduceIte] at hw ⊢
         omega
-      exact ((by simpa [show 1 + (m - 1) = m by omega] using hXM.mul hFY).sub
-        (by simpa using (isHomogeneous_C (Fin 3) (α : ℂ)).mul hF)).neg
+      have h1 : ((X 0 + C (M : ℂ) * X 2) * pderiv 1 F).IsHomogeneous m := by
+        simpa [show 1 + (m - 1) = m by omega] using hXM.mul hFY
+      have h2 : (C (α : ℂ) * F).IsHomogeneous m := by
+        simpa using (isHomogeneous_C (Fin 3) (α : ℂ)).mul hF
+      exact (h1.sub h2).neg
     refine eq_of_isHomogeneous_of_evalZ1_eq (homogenizeC_isHomogeneous hP_le) hhom_rhs ?_
     rw [evalZ1_homogenizeC]
     simp only [christopherVF, map_add, map_sub, map_mul, map_neg, map_X, map_C, aeval_X, aeval_C,
       Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons,
-      mul_one, evalZ1_pderiv_castSucc 1 F, F, evalZ1_homogenizeC]
+      mul_one, evalZ1_pderiv1 F, F, evalZ1_homogenizeC]
     have hpd1_map : pderiv 1 (MvPolynomial.map Complex.ofRealHom f) =
         MvPolynomial.map Complex.ofRealHom (pderiv 1 f) := by
       ext e; rw [coeff_pderiv, coeff_map, coeff_map, coeff_pderiv]; simp
     rw [hpd1_map]
     simp [MvPolynomial.algebraMap_eq]; ring
-  have hhom_0 : homogenizeC (m - 1) (0 : MvPolynomial (Fin 2) ℝ) = 0 := by simp [homogenizeC]
+  have hhom_0 : homogenizeC m (0 : MvPolynomial (Fin 2) ℝ) = 0 := by simp [homogenizeC]
   refine ⟨hsat, 1, one_ne_zero, by simpa using isHomogeneous_one (Fin 3) ℂ,
-    Or.inr ⟨(christopherVF f M α β).P, (christopherVF f M α β).Q, 0,
-      hP_le, hQ_le, Or.inl rfl, by simp, by simp, ?_, ?_, ?_⟩⟩
+    (christopherVF f M α β).P, (christopherVF f M α β).Q, 0,
+      hP_le, hQ_le, Or.inl rfl, by simp, by simp, ?_, ?_, ?_⟩
   · simp [ω, christopherForm, hhom_Q, hhom_0]
   · simp [ω, christopherForm, hhom_P, hhom_0]
   · rw [one_mul, hhom_P, hhom_Q]
@@ -377,16 +398,16 @@ theorem christopherVF_inducesSaturatedFoliation {m : ℕ} (hm : 1 ≤ m)
 
 /-! ## 3. Non-Dicriticality Criteria via `tauRatio` and Affine Chart Linearization -/
 
-/-- If `λ₁, λ₂ ≠ 0` satisfy `Re(λ₂ / λ₁) < 0`, then `Re(tauRatio (λ₁ + λ₂) (λ₁ * λ₂)) < 4`. -/
-lemma re_tauRatio_lt_four_of_re_div_neg {λ₁ λ₂ : ℂ} (hλ₁ : λ₁ ≠ 0) (hλ₂ : λ₂ ≠ 0)
-    (hneg : (λ₂ / λ₁).re < 0) :
-    (tauRatio (λ₁ + λ₂) (λ₁ * λ₂)).re < 4 := by
-  set z : ℂ := λ₂ / λ₁
-  have hz_ne : z ≠ 0 := div_ne_zero hλ₂ hλ₁
-  have htau : tauRatio (λ₁ + λ₂) (λ₁ * λ₂) = z + z⁻¹ + 2 := by
+/-- If `lam₁, lam₂ ≠ 0` satisfy `Re(lam₂ / lam₁) < 0`, then `Re(tauRatio (lam₁ + lam₂) (lam₁ * lam₂)) < 4`. -/
+lemma re_tauRatio_lt_four_of_re_div_neg {lam₁ lam₂ : ℂ} (hlam₁ : lam₁ ≠ 0) (hlam₂ : lam₂ ≠ 0)
+    (hneg : (lam₂ / lam₁).re < 0) :
+    (tauRatio (lam₁ + lam₂) (lam₁ * lam₂)).re < 4 := by
+  set z : ℂ := lam₂ / lam₁
+  have hz_ne : z ≠ 0 := div_ne_zero hlam₂ hlam₁
+  have htau : tauRatio (lam₁ + lam₂) (lam₁ * lam₂) = z + z⁻¹ + 2 := by
     unfold tauRatio
     dsimp only [z]
-    field_simp [hλ₁, hλ₂]
+    field_simp [hlam₁, hlam₂]
     ring
   rw [htau]
   have hinv_re : z⁻¹.re = z.re / Complex.normSq z := Complex.inv_re z
@@ -446,7 +467,9 @@ lemma pderiv_translate2 (x₀ y₀ : ℂ) (i : Fin 2) (P : MvPolynomial (Fin 2) 
   | C a => simp [translate2]
   | add p q hp hq => simp [map_add, hp, hq]
   | mul_X p j hp =>
-    rw [map_mul, Derivation.leibniz, Derivation.leibniz, map_add, map_mul, map_mul, hp]
+    rw [map_mul, Derivation.leibniz, Derivation.leibniz,
+      smul_eq_mul, smul_eq_mul, smul_eq_mul, smul_eq_mul,
+      map_add, map_mul, map_mul, hp]
     fin_cases i <;> fin_cases j <;> simp [translate2]
 
 /-- Affine chart matrix `M(x₀, y₀) = ![![1, 0, x₀], ![0, 1, y₀], ![0, 0, 1]]` at `![x₀, y₀, 1]`. -/
@@ -462,17 +485,15 @@ lemma affineChartMat_col2 (x₀ y₀ : ℂ) :
   intro i; fin_cases i <;> simp [affineChartMat]
 
 lemma chartLinearSubst_affineChartMat (x₀ y₀ : ℂ) (G : MvPolynomial (Fin 3) ℂ) :
-    chartLinearSubst (affineChartMat x₀ y₀) G =
+    MvPolynomial.aeval (chartLinearSubst (affineChartMat x₀ y₀)) G =
       translate2 x₀ y₀ (MvPolynomial.aeval ![X 0, X 1, 1] G) := by
-  apply MvPolynomial.funext
-  intro u
-  rw [eval_translate2]
   induction G using MvPolynomial.induction_on with
-  | C a => simp [chartLinearSubst]
-  | add p q hp hq => simp [hp, hq]
+  | C a => simp [translate2]
+  | add p q hp hq => rw [map_add, map_add, map_add, hp, hq]
   | mul_X p i hp =>
-    fin_cases i <;>
-      simp [chartLinearSubst, affineChartMat, hp]
+    rw [map_mul, map_mul, map_mul, hp]
+    congr 1
+    fin_cases i <;> simp [chartLinearSubst, affineChartMat, translate2]
 
 /-- In the standard affine chart `Z = 1` centered at `(x₀, y₀)`, `chartA` and `chartB` of
 `christopherForm F hF M α β` are the translations of `Q_C = (x + M) f_x + β f` and
@@ -486,12 +507,13 @@ lemma christopherForm_chartA_affine {m : ℕ} (F : MvPolynomial (Fin 3) ℂ) (hF
   intro fC
   unfold HomogOneForm.chartA
   congr 1
-  dsimp only [christopherForm, affineChartMat]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
-    Matrix.tail_cons, one_mul, zero_mul, add_zero, zero_add]
+  simp only [affineChartMat, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.tail_cons, Matrix.head_cons, map_one, map_zero, one_mul, zero_mul, add_zero]
   rw [chartLinearSubst_affineChartMat]
-  simp only [map_add, map_mul, aeval_X, aeval_C, Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
-    Matrix.head_cons, Matrix.tail_cons, one_mul, mul_one, evalZ1_pderiv_castSucc 0 F]
+  congr 1
+  simp only [christopherForm, map_add, map_mul, aeval_X, aeval_C, Matrix.cons_val_zero,
+    Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_mul, mul_one,
+    evalZ1_pderiv0 F, MvPolynomial.algebraMap_eq]
   rfl
 
 lemma christopherForm_chartB_affine {m : ℕ} (F : MvPolynomial (Fin 3) ℂ) (hF : F.IsHomogeneous m)
@@ -503,12 +525,13 @@ lemma christopherForm_chartB_affine {m : ℕ} (F : MvPolynomial (Fin 3) ℂ) (hF
   intro fC
   unfold HomogOneForm.chartB
   congr 1
-  dsimp only [christopherForm, affineChartMat]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
-    Matrix.tail_cons, one_mul, zero_mul, add_zero, zero_add]
+  simp only [affineChartMat, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.tail_cons, Matrix.head_cons, map_one, map_zero, one_mul, zero_mul, add_zero, zero_add]
   rw [chartLinearSubst_affineChartMat]
-  simp only [map_sub, map_add, map_mul, aeval_X, aeval_C, Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
-    Matrix.head_cons, Matrix.tail_cons, one_mul, mul_one, evalZ1_pderiv_castSucc 1 F]
+  congr 1
+  simp only [christopherForm, map_sub, map_add, map_mul, aeval_X, aeval_C, Matrix.cons_val_zero,
+    Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_mul, mul_one,
+    evalZ1_pderiv1 F, MvPolynomial.algebraMap_eq]
   rfl
 
 /-- **Type 2 Non-Dicriticality (`Z = 1`, `f = 0`, `x = -M`)**:
@@ -540,37 +563,38 @@ theorem christopherForm_nonDicritical_Z1_f0 {m : ℕ} (F : MvPolynomial (Fin 3) 
   have hAx : MvPowerSeries.coeff (Finsupp.single 0 1)
       (mvPolyToPowerSeries (translate2 (-(M : ℂ)) y₀ PA)) = (1 + (β : ℂ)) * fx0 := by
     rw [coeff_single_mvPolyToPowerSeries, pderiv_translate2, eval_zero_translate2]
-    simp only [PA, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_X, ↓reduceIte,
+    simp only [PA, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same, Pi.single_eq_of_ne, map_one, map_zero, ↓reduceIte,
       smul_eq_mul, map_mul, eval_add, eval_X, eval_C, Matrix.cons_val_zero, neg_add_cancel,
       zero_mul, mul_zero, zero_add, add_zero, one_mul]
     dsimp only [fx0]; ring
   have hAy : MvPowerSeries.coeff (Finsupp.single 1 1)
       (mvPolyToPowerSeries (translate2 (-(M : ℂ)) y₀ PA)) = (β : ℂ) * fy0 := by
     rw [coeff_single_mvPolyToPowerSeries, pderiv_translate2, eval_zero_translate2]
-    simp only [PA, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_X, Fin.reduceEq, ↓reduceIte,
+    simp only [PA, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), map_one, map_zero, Fin.reduceEq, ↓reduceIte,
       smul_eq_mul, map_mul, eval_add, eval_X, eval_C, Matrix.cons_val_zero, neg_add_cancel,
       zero_mul, mul_zero, zero_add, add_zero]
     dsimp only [fy0]; ring
   have hBx : MvPowerSeries.coeff (Finsupp.single 0 1)
       (mvPolyToPowerSeries (translate2 (-(M : ℂ)) y₀ PB)) = fy0 - (α : ℂ) * fx0 := by
     rw [coeff_single_mvPolyToPowerSeries, pderiv_translate2, eval_zero_translate2]
-    simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_X, ↓reduceIte,
+    simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same, Pi.single_eq_of_ne, map_one, map_zero, ↓reduceIte,
       smul_eq_mul, map_mul, eval_sub, eval_add, eval_X, eval_C, Matrix.cons_val_zero,
       neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero, one_mul]
     dsimp only [fx0, fy0]; ring
   have hBy : MvPowerSeries.coeff (Finsupp.single 1 1)
       (mvPolyToPowerSeries (translate2 (-(M : ℂ)) y₀ PB)) = -(α : ℂ) * fy0 := by
     rw [coeff_single_mvPolyToPowerSeries, pderiv_translate2, eval_zero_translate2]
-    simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_X, Fin.reduceEq,
+    simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), map_one, map_zero, Fin.reduceEq,
       ↓reduceIte, smul_eq_mul, map_mul, eval_sub, eval_add, eval_X, eval_C, Matrix.cons_val_zero,
       neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero]
     dsimp only [fy0]; ring
-  set λ₁ : ℂ := -fy0
-  set λ₂ : ℂ := (α : ℂ) * fx0 + (β : ℂ) * fy0
-  have hλ₁_ne : λ₁ ≠ 0 := neg_ne_zero.mpr hfy
-  have hdiv_re : (λ₂ / λ₁).re < 0 := by
-    have hdiv_eq : λ₂ / λ₁ = -((β : ℂ) + (α : ℂ) * (fx0 / fy0)) := by
-      dsimp only [λ₁, λ₂]
+  -- Eigenvalues of `(-B, A)` are `lam₁ = -fy0`, `lam₂ = (α : ℂ) * fx0 + (β : ℂ) * fy0`.
+  set lam₁ : ℂ := -fy0
+  set lam₂ : ℂ := (α : ℂ) * fx0 + (β : ℂ) * fy0
+  have hlam₁_ne : lam₁ ≠ 0 := neg_ne_zero.mpr hfy
+  have hdiv_re : (lam₂ / lam₁).re < 0 := by
+    have hdiv_eq : lam₂ / lam₁ = -((β : ℂ) + (α : ℂ) * (fx0 / fy0)) := by
+      dsimp only [lam₁, lam₂]
       field_simp [hfy]
       ring
     rw [hdiv_eq]
@@ -586,21 +610,21 @@ theorem christopherForm_nonDicritical_Z1_f0 {m : ℕ} (F : MvPolynomial (Fin 3) 
       rw [norm_neg, norm_mul, Complex.norm_real, Real.norm_eq_abs] at h2
       linarith
     linarith
-  have hλ₂_ne : λ₂ ≠ 0 := by
+  have hlam₂_ne : lam₂ ≠ 0 := by
     intro h0
     rw [h0, zero_div] at hdiv_re
     simp at hdiv_re
-  have htr_eq : -(fy0 - (α : ℂ) * fx0) + (β : ℂ) * fy0 = λ₁ + λ₂ := by
-    dsimp only [λ₁, λ₂]; ring
+  have htr_eq : -(fy0 - (α : ℂ) * fx0) + (β : ℂ) * fy0 = lam₁ + lam₂ := by
+    dsimp only [lam₁, lam₂]; ring
   have hdet_eq : -(fy0 - (α : ℂ) * fx0) * ((β : ℂ) * fy0) -
-      (-(-(α : ℂ) * fy0)) * ((1 + (β : ℂ)) * fx0) = λ₁ * λ₂ := by
-    dsimp only [λ₁, λ₂]; ring
+      (-(-(α : ℂ) * fy0)) * ((1 + (β : ℂ)) * fx0) = lam₁ * lam₂ := by
+    dsimp only [lam₁, lam₂]; ring
   apply lemma_2_1_nondicritical_germ _ _ hA0 hB0
   · dsimp only; rw [hAx, hAy, hBx, hBy, hdet_eq]
-    exact mul_ne_zero hλ₁_ne hλ₂_ne
+    exact mul_ne_zero hlam₁_ne hlam₂_ne
   · dsimp only; rw [hAx, hAy, hBx, hBy, htr_eq, hdet_eq]
     intro ⟨hre, _⟩
-    exact not_lt_of_ge hre (re_tauRatio_lt_four_of_re_div_neg hλ₁_ne hλ₂_ne hdiv_re)
+    exact not_lt_of_ge hre (re_tauRatio_lt_four_of_re_div_neg hlam₁_ne hlam₂_ne hdiv_re)
 
 /-- **Type 1 Non-Dicriticality (`Z = 1`, `f ≠ 0`)**:
 At any affine singularity `p = ![x₀, y₀, 1]` with `x₀ + M ≠ 0`, the trace of the linearization
@@ -616,16 +640,16 @@ theorem christopherForm_nonDicritical_Z1_fne0 {m : ℕ} (F : MvPolynomial (Fin 3
         C α * MvPolynomial.aeval ![X 0, X 1, 1] F) = 0)
     (hxM : x₀ + M ≠ 0)
     (hdet_ne :
-      let fC : MvPolynomial (Fin 2) ℂ := MvPolynomial.aeval ![X 0, X 1, 1] F
-      let PA : MvPolynomial (Fin 2) ℂ := (X 0 + C M) * pderiv 0 fC + C β * fC
-      let PB : MvPolynomial (Fin 2) ℂ := (X 0 + C M) * pderiv 1 fC - C α * fC
+      let fC : MvPolynomial (Fin 2) ℂ := MvPolynomial.aeval ![X 0, X 1, 1] F;
+      let PA : MvPolynomial (Fin 2) ℂ := (X 0 + C M) * pderiv 0 fC + C β * fC;
+      let PB : MvPolynomial (Fin 2) ℂ := (X 0 + C M) * pderiv 1 fC - C α * fC;
       -(MvPolynomial.eval ![x₀, y₀] (pderiv 0 PB)) * (MvPolynomial.eval ![x₀, y₀] (pderiv 1 PA)) -
         (-(MvPolynomial.eval ![x₀, y₀] (pderiv 1 PB))) *
           (MvPolynomial.eval ![x₀, y₀] (pderiv 0 PA)) ≠ 0)
     (htau_lt :
-      let fC : MvPolynomial (Fin 2) ℂ := MvPolynomial.aeval ![X 0, X 1, 1] F
-      let PA : MvPolynomial (Fin 2) ℂ := (X 0 + C M) * pderiv 0 fC + C β * fC
-      let PB : MvPolynomial (Fin 2) ℂ := (X 0 + C M) * pderiv 1 fC - C α * fC
+      let fC : MvPolynomial (Fin 2) ℂ := MvPolynomial.aeval ![X 0, X 1, 1] F;
+      let PA : MvPolynomial (Fin 2) ℂ := (X 0 + C M) * pderiv 0 fC + C β * fC;
+      let PB : MvPolynomial (Fin 2) ℂ := (X 0 + C M) * pderiv 1 fC - C α * fC;
       ‖-α * MvPolynomial.eval ![x₀, y₀] fC / (x₀ + M)‖ ^ 2 <
         4 * ‖-(MvPolynomial.eval ![x₀, y₀] (pderiv 0 PB)) *
             (MvPolynomial.eval ![x₀, y₀] (pderiv 1 PA)) -
@@ -653,6 +677,7 @@ theorem christopherForm_nonDicritical_Z1_fne0 {m : ℕ} (F : MvPolynomial (Fin 3
   have hBy : MvPowerSeries.coeff (Finsupp.single 1 1)
       (mvPolyToPowerSeries (translate2 x₀ y₀ PB)) = MvPolynomial.eval ![x₀, y₀] (pderiv 1 PB) := by
     rw [coeff_single_mvPolyToPowerSeries, pderiv_translate2, eval_zero_translate2]
+  -- Exact trace identity: `-PB_x + PA_y = -α * f(x₀, y₀) / (x₀ + M)`.
   have htr_id : -(MvPolynomial.eval ![x₀, y₀] (pderiv 0 PB)) +
       MvPolynomial.eval ![x₀, y₀] (pderiv 1 PA) =
       -α * MvPolynomial.eval ![x₀, y₀] fC / (x₀ + M) := by
@@ -661,14 +686,14 @@ theorem christopherForm_nonDicritical_Z1_fne0 {m : ℕ} (F : MvPolynomial (Fin 3
         MvPolynomial.eval ![x₀, y₀] (pderiv 1 fC) +
         (x₀ + M) * MvPolynomial.eval ![x₀, y₀] (pderiv 0 (pderiv 1 fC)) -
         α * MvPolynomial.eval ![x₀, y₀] (pderiv 0 fC) := by
-      simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_X, ↓reduceIte,
+      simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same, Pi.single_eq_of_ne, map_one, map_zero, ↓reduceIte,
         smul_eq_mul, map_mul, eval_sub, eval_add, eval_X, eval_C, Matrix.cons_val_zero,
         one_mul, add_zero]
       ring
     have hPAy : MvPolynomial.eval ![x₀, y₀] (pderiv 1 PA) =
         (x₀ + M) * MvPolynomial.eval ![x₀, y₀] (pderiv 1 (pderiv 0 fC)) +
         β * MvPolynomial.eval ![x₀, y₀] (pderiv 1 fC) := by
-      simp only [PA, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_X, Fin.reduceEq, ↓reduceIte,
+      simp only [PA, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), map_one, map_zero, Fin.reduceEq, ↓reduceIte,
         smul_eq_mul, map_mul, eval_add, eval_X, eval_C, Matrix.cons_val_zero,
         zero_mul, zero_add, add_zero]
       ring
@@ -705,38 +730,44 @@ lemma infChartMat_col2 (u₀ : ℂ) :
   intro i; fin_cases i <;> simp [infChartMat]
 
 lemma eval_chartLinearSubst_infChartMat (u₀ : ℂ) (v : Fin 2 → ℂ) (G : MvPolynomial (Fin 3) ℂ) :
-    MvPolynomial.eval v (chartLinearSubst (infChartMat u₀) G) =
+    MvPolynomial.eval v (MvPolynomial.aeval (chartLinearSubst (infChartMat u₀)) G) =
       MvPolynomial.eval ![v 0 + u₀, 1, v 1] G := by
   induction G using MvPolynomial.induction_on with
-  | C a => simp [chartLinearSubst]
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p i hp => rw [map_mul, map_mul, hp]; fin_cases i <;> simp [chartLinearSubst, infChartMat]
+  | C a => simp
+  | add p q hp hq => rw [map_add, map_add, map_add, hp, hq]
+  | mul_X p i hp =>
+    rw [map_mul, map_mul, map_mul, hp]
+    congr 1
+    fin_cases i <;> simp [chartLinearSubst, infChartMat]
 
 lemma pderiv0_chartLinearSubst_infChartMat (u₀ : ℂ) (G : MvPolynomial (Fin 3) ℂ) :
-    MvPolynomial.pderiv 0 (chartLinearSubst (infChartMat u₀) G) =
-      chartLinearSubst (infChartMat u₀) (MvPolynomial.pderiv 0 G) := by
+    MvPolynomial.pderiv 0 (MvPolynomial.aeval (chartLinearSubst (infChartMat u₀)) G) =
+      MvPolynomial.aeval (chartLinearSubst (infChartMat u₀)) (MvPolynomial.pderiv 0 G) := by
   induction G using MvPolynomial.induction_on with
-  | C a => simp [chartLinearSubst]
-  | add p q hp hq => simp [map_add, hp, hq]
+  | C a => simp
+  | add p q hp hq => rw [map_add, map_add, map_add, map_add, hp, hq]
   | mul_X p i hp =>
-    rw [map_mul, Derivation.leibniz, Derivation.leibniz, map_add, map_mul, map_mul, hp]
+    rw [map_mul, Derivation.leibniz, Derivation.leibniz,
+      smul_eq_mul, smul_eq_mul, smul_eq_mul, smul_eq_mul,
+      map_add, map_mul, map_mul, hp]
     fin_cases i <;> simp [chartLinearSubst, infChartMat]
 
 lemma eval_zero_pderiv0_chartLinearSubst_infChartMat (u₀ : ℂ) (G : MvPolynomial (Fin 3) ℂ) :
-    MvPolynomial.eval ![0, 0] (MvPolynomial.pderiv 0 (chartLinearSubst (infChartMat u₀) G)) =
+    MvPolynomial.eval ![0, 0]
+      (MvPolynomial.pderiv 0 (MvPolynomial.aeval (chartLinearSubst (infChartMat u₀)) G)) =
       MvPolynomial.eval ![u₀, 1, 0] (MvPolynomial.pderiv 0 G) := by
   rw [pderiv0_chartLinearSubst_infChartMat, eval_chartLinearSubst_infChartMat]
   simp
 
-/-- If `λ₁, λ₂ ≠ 0` have non-real ratio `r = λ₁ / λ₂` (`r.im ≠ 0`) with `‖r‖ ≠ 1`, then
-`(tauRatio (λ₁ + λ₂) (λ₁ * λ₂)).im ≠ 0`. -/
-lemma im_tauRatio_ne_zero_of_im_div_ne_zero {λ₁ λ₂ : ℂ} (hλ₁ : λ₁ ≠ 0) (hλ₂ : λ₂ ≠ 0)
-    (him : (λ₁ / λ₂).im ≠ 0) (hnorm : ‖λ₁ / λ₂‖ ≠ 1) :
-    (tauRatio (λ₁ + λ₂) (λ₁ * λ₂)).im ≠ 0 := by
-  set r : ℂ := λ₁ / λ₂
-  have hr_ne : r ≠ 0 := div_ne_zero hλ₁ hλ₂
-  have htau : tauRatio (λ₁ + λ₂) (λ₁ * λ₂) = r + r⁻¹ + 2 := by
-    unfold tauRatio; dsimp only [r]; field_simp [hλ₁, hλ₂]; ring
+/-- If `lam₁, lam₂ ≠ 0` have non-real ratio `r = lam₁ / lam₂` (`r.im ≠ 0`) with `‖r‖ ≠ 1`, then
+`(tauRatio (lam₁ + lam₂) (lam₁ * lam₂)).im ≠ 0`. -/
+lemma im_tauRatio_ne_zero_of_im_div_ne_zero {lam₁ lam₂ : ℂ} (hlam₁ : lam₁ ≠ 0) (hlam₂ : lam₂ ≠ 0)
+    (him : (lam₁ / lam₂).im ≠ 0) (hnorm : ‖lam₁ / lam₂‖ ≠ 1) :
+    (tauRatio (lam₁ + lam₂) (lam₁ * lam₂)).im ≠ 0 := by
+  set r : ℂ := lam₁ / lam₂
+  have hr_ne : r ≠ 0 := div_ne_zero hlam₁ hlam₂
+  have htau : tauRatio (lam₁ + lam₂) (lam₁ * lam₂) = r + r⁻¹ + 2 := by
+    unfold tauRatio; dsimp only [r]; field_simp [hlam₁, hlam₂]; ring
   rw [htau]
   have hinv_im : r⁻¹.im = -r.im / Complex.normSq r := Complex.inv_im r
   simp only [Complex.add_im, Complex.im_ofNat, add_zero, hinv_im]
@@ -769,15 +800,17 @@ theorem christopherForm_nonDicritical_Z0_nonreal {m : ℕ} (F : MvPolynomial (Fi
     (christopherForm F hF M α β).IsNonDicriticalAt ![u₀, 1, 0] := by
   refine ⟨infChartMat u₀, infChartMat_det u₀, infChartMat_col2 u₀, ?_⟩
   set PA : MvPolynomial (Fin 2) ℂ :=
-    chartLinearSubst (infChartMat u₀) (christopherForm F hF M α β).A
+    MvPolynomial.aeval (chartLinearSubst (infChartMat u₀)) (christopherForm F hF M α β).A
   set PB : MvPolynomial (Fin 2) ℂ :=
-    chartLinearSubst (infChartMat u₀) (christopherForm F hF M α β).C
+    MvPolynomial.aeval (chartLinearSubst (infChartMat u₀)) (christopherForm F hF M α β).C
   have hchA : (christopherForm F hF M α β).chartA (infChartMat u₀) = mvPolyToPowerSeries PA := by
     unfold HomogOneForm.chartA; congr 1
-    simp [PA, infChartMat]
+    simp only [PA, infChartMat, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons, map_one, map_zero, one_mul, zero_mul, add_zero]
   have hchB : (christopherForm F hF M α β).chartB (infChartMat u₀) = mvPolyToPowerSeries PB := by
     unfold HomogOneForm.chartB; congr 1
-    simp [PB, infChartMat]
+    simp only [PB, infChartMat, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons, map_one, map_zero, one_mul, zero_mul, add_zero, zero_add]
   rw [hchA, hchB]
   have hA0 : MvPowerSeries.constantCoeff (mvPolyToPowerSeries PA) = 0 := by
     rw [constantCoeff_mvPolyToPowerSeries]
@@ -786,41 +819,48 @@ theorem christopherForm_nonDicritical_Z0_nonreal {m : ℕ} (F : MvPolynomial (Fi
     rw [constantCoeff_mvPolyToPowerSeries]
     simp [PB, eval_chartLinearSubst_infChartMat, christopherForm, hF0]
   set FX0 : ℂ := MvPolynomial.eval ![u₀, 1, 0] (pderiv 0 F)
-  set λ₁ : ℂ := (((m : ℂ) + β) * u₀ - α) * FX0
-  set λ₂ : ℂ := u₀ * FX0
+  set lam₁ : ℂ := (((m : ℂ) + β) * u₀ - α) * FX0
+  set lam₂ : ℂ := u₀ * FX0
   have hAx : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries PA) = 0 := by
     rw [coeff_single_mvPolyToPowerSeries, eval_zero_pderiv0_chartLinearSubst_infChartMat]
     simp [christopherForm, Derivation.leibniz]
-  have hAy : MvPowerSeries.coeff (Finsupp.single 1 1) (mvPolyToPowerSeries PA) = λ₂ := by
+  have hAy : MvPowerSeries.coeff (Finsupp.single 1 1) (mvPolyToPowerSeries PA) = lam₂ := by
     rw [coeff_single_mvPolyToPowerSeries]
-    have hPA_eq : PA = X 1 * chartLinearSubst (infChartMat u₀)
+    have hPA_eq : PA = X 1 * MvPolynomial.aeval (chartLinearSubst (infChartMat u₀))
         ((X 0 + C M * X 2) * pderiv 0 F + C β * F) := by
-      simp [PA, christopherForm, chartLinearSubst, infChartMat]
-    rw [hPA_eq, Derivation.leibniz, pderiv_X, if_pos rfl]
-    simp [eval_chartLinearSubst_infChartMat, hF0, λ₂, FX0]
-  have hBx : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries PB) = -λ₁ := by
+      simp only [PA, christopherForm, map_mul, aeval_X, chartLinearSubst, infChartMat,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
+        Matrix.head_cons, map_zero, map_one, zero_mul, one_mul, zero_add, add_zero]
+    rw [hPA_eq, Derivation.leibniz, pderiv_X, Pi.single_eq_same, smul_eq_mul, smul_eq_mul,
+      map_add, map_mul, map_mul, eval_X, Matrix.cons_val_one, Matrix.head_cons, zero_mul,
+      add_zero, eval_one, mul_one, eval_chartLinearSubst_infChartMat]
+    simp [hF0, lam₂, FX0]
+  have hBx : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries PB) = -lam₁ := by
     rw [coeff_single_mvPolyToPowerSeries, eval_zero_pderiv0_chartLinearSubst_infChartMat]
-    simp only [christopherForm, map_sub, Derivation.leibniz, pderiv_X, Fin.reduceEq, ↓reduceIte,
-      pderiv_C_mul, smul_eq_mul, map_add, map_mul, eval_sub, eval_add, eval_mul, eval_X, eval_C,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, zero_mul, mul_zero,
+    simp only [christopherForm, map_sub, Derivation.leibniz, pderiv_X, pderiv_C,
+      Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (1 : Fin 3) ≠ 0),
+      Pi.single_eq_of_ne (by decide : (2 : Fin 3) ≠ 0),
+      map_one, map_zero, pderiv_C_mul, smul_eq_mul, map_add, map_mul, eval_sub, eval_add,
+      eval_mul, eval_X, eval_C, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons, zero_mul, mul_zero, one_mul, mul_one,
       zero_add, add_zero, hF0]
-    dsimp only [λ₁, FX0]; ring
-  have hλ₂_ne : λ₂ ≠ 0 := mul_ne_zero hu₀ hFX
-  have hdiv : λ₁ / λ₂ = ((m : ℂ) + β) - α / u₀ := by
-    dsimp only [λ₁, λ₂]
+    dsimp only [lam₁, FX0]; ring
+  have hlam₂_ne : lam₂ ≠ 0 := mul_ne_zero hu₀ hFX
+  have hdiv : lam₁ / lam₂ = ((m : ℂ) + β) - α / u₀ := by
+    dsimp only [lam₁, lam₂]
     field_simp [hu₀, hFX]
-  have hλ₁_ne : λ₁ ≠ 0 := by
+  have hlam₁_ne : lam₁ ≠ 0 := by
     intro h0; rw [h0, zero_div] at hdiv; exact hr_ne hdiv.symm
   apply lemma_2_1_nondicritical_germ _ _ hA0 hB0
   · dsimp only; rw [hAx, hAy, hBx]
-    simpa [neg_neg, mul_zero, sub_zero] using mul_ne_zero hλ₁_ne hλ₂_ne
+    simpa [neg_neg, mul_zero, sub_zero] using mul_ne_zero hlam₁_ne hlam₂_ne
   · dsimp only; rw [hAx, hAy, hBx]
     intro ⟨_, him⟩
-    have hsim : - -λ₁ * λ₂ - -MvPowerSeries.coeff (Finsupp.single 1 1) (mvPolyToPowerSeries PB) * 0 =
-        λ₁ * λ₂ := by ring
-    have hsim2 : - -λ₁ + λ₂ = λ₁ + λ₂ := by ring
+    have hsim : - -lam₁ * lam₂ - -MvPowerSeries.coeff (Finsupp.single 1 1) (mvPolyToPowerSeries PB) * 0 =
+        lam₁ * lam₂ := by ring
+    have hsim2 : - -lam₁ + lam₂ = lam₁ + lam₂ := by ring
     rw [hsim, hsim2] at him
-    exact im_tauRatio_ne_zero_of_im_div_ne_zero hλ₁_ne hλ₂_ne
+    exact im_tauRatio_ne_zero_of_im_div_ne_zero hlam₁_ne hlam₂_ne
       (hdiv.symm ▸ hr_im) (hdiv.symm ▸ hr_norm) him
 
 private lemma euler_identity_fin3 {m : ℕ} {F : MvPolynomial (Fin 3) ℂ}
@@ -828,7 +868,8 @@ private lemma euler_identity_fin3 {m : ℕ} {F : MvPolynomial (Fin 3) ℂ}
     X 0 * pderiv 0 F + X 1 * pderiv 1 F + X 2 * pderiv 2 F = C (m : ℂ) * F := by
   have h := prop_5_1_euler_homogeneous F m hF
   rw [Fin.sum_univ_three] at h
-  simpa [MvPolynomial.C_eq_natCast] using h
+  rw [map_natCast]
+  exact h
 
 /-- **Type 3b Non-Dicriticality (`Z = 0, F(u_*, 1, 0) ≠ 0, u_* = α / (m + β)`)**:
 When `β < 0 < m + β` and `|α|` is small enough that `Re((β + u_* F_X / F) / (m + β)) < 0`,
@@ -850,16 +891,21 @@ theorem christopherForm_nonDicritical_Z0_ustar {m : ℕ} (F : MvPolynomial (Fin 
   have hu₀_rel : ((m : ℂ) + (β : ℂ)) * u₀ = (α : ℂ) := mul_div_cancel₀ (α : ℂ) hmb_ne
   refine ⟨infChartMat u₀, infChartMat_det u₀, infChartMat_col2 u₀, ?_⟩
   set PA : MvPolynomial (Fin 2) ℂ :=
-    chartLinearSubst (infChartMat u₀) (christopherForm F hF M (α : ℂ) (β : ℂ)).A
+    MvPolynomial.aeval (chartLinearSubst (infChartMat u₀)) (christopherForm F hF M (α : ℂ) (β : ℂ)).A
   set PB : MvPolynomial (Fin 2) ℂ :=
-    chartLinearSubst (infChartMat u₀) (christopherForm F hF M (α : ℂ) (β : ℂ)).C
+    MvPolynomial.aeval (chartLinearSubst (infChartMat u₀)) (christopherForm F hF M (α : ℂ) (β : ℂ)).C
   have hchA : (christopherForm F hF M (α : ℂ) (β : ℂ)).chartA (infChartMat u₀) =
       mvPolyToPowerSeries PA := by
-    unfold HomogOneForm.chartA; congr 1; simp [PA, infChartMat]
+    unfold HomogOneForm.chartA; congr 1
+    simp only [PA, infChartMat, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons, map_one, map_zero, one_mul, zero_mul, add_zero]
   have hchB : (christopherForm F hF M (α : ℂ) (β : ℂ)).chartB (infChartMat u₀) =
       mvPolyToPowerSeries PB := by
-    unfold HomogOneForm.chartB; congr 1; simp [PB, infChartMat]
+    unfold HomogOneForm.chartB; congr 1
+    simp only [PB, infChartMat, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons, map_one, map_zero, one_mul, zero_mul, add_zero, zero_add]
   rw [hchA, hchB]
+  -- Euler identity for `F`: `X 0 * F_X + X 1 * F_Y + X 2 * F_Z = m * F`.
   have heul : X 0 * pderiv 0 F + X 1 * pderiv 1 F + X 2 * pderiv 2 F = C (m : ℂ) * F :=
     euler_identity_fin3 hF
   set F0 : ℂ := MvPolynomial.eval ![u₀, 1, 0] F
@@ -872,44 +918,55 @@ theorem christopherForm_nonDicritical_Z0_ustar {m : ℕ} (F : MvPolynomial (Fin 
   have heul_dx0 : FX0 + u₀ * MvPolynomial.eval ![u₀, 1, 0] (pderiv 0 (pderiv 0 F)) +
       MvPolynomial.eval ![u₀, 1, 0] (pderiv 0 (pderiv 1 F)) = (m : ℂ) * FX0 := by
     have h := congr_arg (fun P ↦ MvPolynomial.eval ![u₀, 1, 0] (pderiv 0 P)) heul
-    simp only [map_add, Derivation.leibniz, pderiv_X, ↓reduceIte, Fin.reduceEq, pderiv_C_mul,
-      smul_eq_mul, map_mul, eval_X, eval_C, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, zero_mul, mul_zero, one_mul, mul_one, add_zero] at h
-    exact h
+    simp only [map_add, Derivation.leibniz, pderiv_X, pderiv_C,
+      Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (1 : Fin 3) ≠ 0),
+      Pi.single_eq_of_ne (by decide : (2 : Fin 3) ≠ 0),
+      map_one, map_zero, pderiv_C_mul, smul_eq_mul, map_mul, eval_X, eval_C,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons, zero_mul, mul_zero, one_mul, mul_one, add_zero, zero_add] at h
+    dsimp only [FX0]
+    linear_combination h
   have hA0 : MvPowerSeries.constantCoeff (mvPolyToPowerSeries PA) = 0 := by
     rw [constantCoeff_mvPolyToPowerSeries]
     simp [PA, eval_chartLinearSubst_infChartMat, christopherForm]
   have hB0 : MvPowerSeries.constantCoeff (mvPolyToPowerSeries PB) = 0 := by
     rw [constantCoeff_mvPolyToPowerSeries]
     simp only [PB, eval_chartLinearSubst_infChartMat, christopherForm, map_sub, map_add, map_mul,
-      map_neg, eval_X, eval_C, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
-      zero_mul, mul_zero, one_mul, add_zero]
-    linear_combination -u₀ * heul0 - F0 * hu₀_rel
-  set λ₁ : ℂ := ((m : ℂ) + (β : ℂ)) * F0
-  set λ₂ : ℂ := u₀ * FX0 + (β : ℂ) * F0
+      map_neg, eval_X, eval_C, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons, zero_mul, mul_zero, one_mul, add_zero, zero_add]
+    dsimp only [F0]
+    linear_combination -F0 * hu₀_rel
+  set lam₁ : ℂ := ((m : ℂ) + (β : ℂ)) * F0
+  set lam₂ : ℂ := u₀ * FX0 + (β : ℂ) * F0
   have hAx : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries PA) = 0 := by
     rw [coeff_single_mvPolyToPowerSeries, eval_zero_pderiv0_chartLinearSubst_infChartMat]
     simp [christopherForm, Derivation.leibniz]
-  have hAy : MvPowerSeries.coeff (Finsupp.single 1 1) (mvPolyToPowerSeries PA) = λ₂ := by
+  have hAy : MvPowerSeries.coeff (Finsupp.single 1 1) (mvPolyToPowerSeries PA) = lam₂ := by
     rw [coeff_single_mvPolyToPowerSeries]
-    have hPA_eq : PA = X 1 * chartLinearSubst (infChartMat u₀)
+    have hPA_eq : PA = X 1 * MvPolynomial.aeval (chartLinearSubst (infChartMat u₀))
         ((X 0 + C M * X 2) * pderiv 0 F + C (β : ℂ) * F) := by
-      simp [PA, christopherForm, chartLinearSubst, infChartMat]
-    rw [hPA_eq, Derivation.leibniz, pderiv_X, if_pos rfl]
-    simp [eval_chartLinearSubst_infChartMat, λ₂, FX0, F0]
-  have hBx : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries PB) = -λ₁ := by
+      simp only [PA, christopherForm, map_mul, aeval_X, chartLinearSubst, infChartMat,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
+        Matrix.head_cons, map_zero, map_one, zero_mul, one_mul, zero_add, add_zero]
+    rw [hPA_eq, Derivation.leibniz, pderiv_X, Pi.single_eq_same, smul_eq_mul, smul_eq_mul,
+      map_add, map_mul, map_mul, eval_X, Matrix.cons_val_one, Matrix.head_cons, zero_mul,
+      add_zero, eval_one, mul_one, eval_chartLinearSubst_infChartMat]
+    simp [lam₂, FX0, F0]
+  have hBx : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries PB) = -lam₁ := by
     rw [coeff_single_mvPolyToPowerSeries, eval_zero_pderiv0_chartLinearSubst_infChartMat]
-    simp only [christopherForm, map_sub, map_add, map_neg, Derivation.leibniz, pderiv_X,
-      ↓reduceIte, Fin.reduceEq, pderiv_C_mul, smul_eq_mul, map_mul, eval_sub, eval_add, eval_mul,
-      eval_neg, eval_X, eval_C, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
-      zero_mul, mul_zero, one_mul, mul_one, zero_add, add_zero]
-    dsimp only [λ₁, F0, FX0]
-    linear_combination -heul0 - u₀ * heul_dx0 - FX0 * hu₀_rel
-  have hλ₁_ne : λ₁ ≠ 0 := mul_ne_zero hmb_ne hF0
-  have hdiv : λ₂ / λ₁ = ((β : ℂ) + u₀ * (FX0 / F0)) / ((m : ℂ) + (β : ℂ)) := by
-    dsimp only [λ₁, λ₂]
+    simp only [christopherForm, map_sub, map_add, map_neg, Derivation.leibniz, pderiv_X, pderiv_C,
+      Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (1 : Fin 3) ≠ 0),
+      Pi.single_eq_of_ne (by decide : (2 : Fin 3) ≠ 0),
+      map_one, map_zero, pderiv_C_mul, smul_eq_mul, map_mul, eval_sub, eval_add, eval_mul,
+      eval_neg, eval_X, eval_C, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons, zero_mul, mul_zero, one_mul, mul_one, zero_add, add_zero]
+    dsimp only [lam₁, F0, FX0]
+    linear_combination -FX0 * hu₀_rel
+  have hlam₁_ne : lam₁ ≠ 0 := mul_ne_zero hmb_ne hF0
+  have hdiv : lam₂ / lam₁ = ((β : ℂ) + u₀ * (FX0 / F0)) / ((m : ℂ) + (β : ℂ)) := by
+    dsimp only [lam₁, lam₂]
     field_simp [hmb_ne, hF0]
-  have hre_neg : (λ₂ / λ₁).re < 0 := by
+  have hre_neg : (lam₂ / lam₁).re < 0 := by
     rw [hdiv]
     have hmb_re : ((m : ℂ) + (β : ℂ)) = (((m : ℝ) + β : ℝ) : ℂ) := by push_cast; rfl
     rw [hmb_re, Complex.div_ofReal_re]
@@ -925,18 +982,18 @@ theorem christopherForm_nonDicritical_Z0_ustar {m : ℕ} (F : MvPolynomial (Fin 
     have hlt : |α| * ‖FX0 / F0‖ / ((m : ℝ) + β) < -β :=
       (div_lt_iff₀ hmb_pos).mpr hα_small
     linarith
-  have hλ₂_ne : λ₂ ≠ 0 := by
+  have hlam₂_ne : lam₂ ≠ 0 := by
     intro h0; rw [h0, zero_div, Complex.zero_re] at hre_neg; exact lt_irrefl 0 hre_neg
   apply lemma_2_1_nondicritical_germ _ _ hA0 hB0
   · dsimp only; rw [hAx, hAy, hBx]
-    simpa [neg_neg, mul_zero, sub_zero] using mul_ne_zero hλ₁_ne hλ₂_ne
+    simpa [neg_neg, mul_zero, sub_zero] using mul_ne_zero hlam₁_ne hlam₂_ne
   · dsimp only; rw [hAx, hAy, hBx]
     intro ⟨hre, _⟩
-    have hsim : - -λ₁ * λ₂ - -MvPowerSeries.coeff (Finsupp.single 1 1) (mvPolyToPowerSeries PB) * 0 =
-        λ₁ * λ₂ := by ring
-    have hsim2 : - -λ₁ + λ₂ = λ₁ + λ₂ := by ring
+    have hsim : - -lam₁ * lam₂ - -MvPowerSeries.coeff (Finsupp.single 1 1) (mvPolyToPowerSeries PB) * 0 =
+        lam₁ * lam₂ := by ring
+    have hsim2 : - -lam₁ + lam₂ = lam₁ + lam₂ := by ring
     rw [hsim, hsim2] at hre
-    have hlt4 := re_tauRatio_lt_four_of_re_div_neg hλ₁_ne hλ₂_ne hre_neg
+    have hlt4 := re_tauRatio_lt_four_of_re_div_neg hlam₁_ne hlam₂_ne hre_neg
     linarith
 
 
@@ -982,15 +1039,17 @@ lemma isNonDicriticalAt_smul {m : ℕ} (ω : HomogOneForm m) {c : ℂ} (hc : c �
         intro f Q
         induction Q using MvPolynomial.induction_on with
         | C a => simp
-        | add a b ha hb => simp [ha, hb]
-        | mul_X a i ha => simp [ha]
+        | add a b ha hb => rw [map_add, map_add, map_add, ha, hb]
+        | mul_X a i ha => rw [map_mul, map_mul, map_mul, aeval_X, eval_X, ha]
       rw [hev, hev, h1, eval_smul_isHomogeneous hP]
+    have hCmul : ∀ (a : ℂ) (Q : MvPolynomial (Fin 2) ℂ),
+        mvPolyToPowerSeries (MvPolynomial.C a * Q) =
+        MvPowerSeries.C a * mvPolyToPowerSeries Q := fun a Q ↦ by
+      ext e
+      rw [MvPowerSeries.coeff_C_mul, coeff_mvPolyToPowerSeries, coeff_mvPolyToPowerSeries,
+        MvPolynomial.coeff_C_mul]
     have hA_eq : ω.chartA (c • M) = MvPowerSeries.C (c ^ (m + 2)) * ω.chartA M := by
       unfold HomogOneForm.chartA
-      have hCmul : ∀ (a : ℂ) (Q : MvPolynomial (Fin 2) ℂ),
-          mvPolyToPowerSeries (MvPolynomial.C a * Q) =
-          MvPowerSeries.C a * mvPolyToPowerSeries Q := fun a Q ↦ by
-        ext e; simp [mvPolyToPowerSeries, MvPowerSeries.coeff_C_mul, MvPolynomial.coeff_C_mul]
       rw [← hCmul]
       congr 1
       simp only [Matrix.smul_apply, smul_eq_mul, map_mul, hhom_eval ω.A ω.homA,
@@ -998,10 +1057,6 @@ lemma isNonDicriticalAt_smul {m : ℕ} (ω : HomogOneForm m) {c : ℂ} (hc : c �
       ring
     have hB_eq : ω.chartB (c • M) = MvPowerSeries.C (c ^ (m + 2)) * ω.chartB M := by
       unfold HomogOneForm.chartB
-      have hCmul : ∀ (a : ℂ) (Q : MvPolynomial (Fin 2) ℂ),
-          mvPolyToPowerSeries (MvPolynomial.C a * Q) =
-          MvPowerSeries.C a * mvPolyToPowerSeries Q := fun a Q ↦ by
-        ext e; simp [mvPolyToPowerSeries, MvPowerSeries.coeff_C_mul, MvPolynomial.coeff_C_mul]
       rw [← hCmul]
       congr 1
       simp only [Matrix.smul_apply, smul_eq_mul, map_mul, hhom_eval ω.A ω.homA,
@@ -1011,8 +1066,7 @@ lemma isNonDicriticalAt_smul {m : ℕ} (ω : HomogOneForm m) {c : ℂ} (hc : c �
       (MvPowerSeries.isUnit_iff_constantCoeff).mpr
         (by rw [MvPowerSeries.constantCoeff_C]; exact isUnit_iff_ne_zero.mpr (pow_ne_zero _ hc))
     rw [hA_eq, hB_eq]
-    exact isNonDicriticalGerm_of_unit_mul hu.inv (by
-      rw [← mul_assoc, ← mul_assoc, Units.inv_mul, one_mul, one_mul]; exact hMnd)
+    exact isNonDicriticalGerm_of_unit_mul hu hMnd
 
 /-- **Type 2 Non-Resonant Non-Dicriticality (`Z = 1, f = 0, x = -M`)**:
 For arbitrary `M, α, β : ℂ` (including `β < 0`), at `p = ![-M, y₀, 1]` with `f(-M, y₀) = 0` and
@@ -1041,28 +1095,28 @@ theorem christopherForm_nonDicritical_Z1_f0_nonresonant {m : ℕ} (F : MvPolynom
   have hAx : MvPowerSeries.coeff (Finsupp.single 0 1)
       (mvPolyToPowerSeries (translate2 (-M) y₀ PA)) = (1 + β) * fx0 := by
     rw [coeff_single_mvPolyToPowerSeries, pderiv_translate2, eval_zero_translate2]
-    simp only [PA, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_X, ↓reduceIte,
+    simp only [PA, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same, Pi.single_eq_of_ne, map_one, map_zero, ↓reduceIte,
       smul_eq_mul, map_mul, eval_add, eval_X, eval_C, Matrix.cons_val_zero, neg_add_cancel,
       zero_mul, mul_zero, zero_add, add_zero, one_mul]
     dsimp only [fx0]; ring
   have hAy : MvPowerSeries.coeff (Finsupp.single 1 1)
       (mvPolyToPowerSeries (translate2 (-M) y₀ PA)) = β * fy0 := by
     rw [coeff_single_mvPolyToPowerSeries, pderiv_translate2, eval_zero_translate2]
-    simp only [PA, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_X, Fin.reduceEq, ↓reduceIte,
+    simp only [PA, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), map_one, map_zero, Fin.reduceEq, ↓reduceIte,
       smul_eq_mul, map_mul, eval_add, eval_X, eval_C, Matrix.cons_val_zero, neg_add_cancel,
       zero_mul, mul_zero, zero_add, add_zero]
     dsimp only [fy0]; ring
   have hBx : MvPowerSeries.coeff (Finsupp.single 0 1)
       (mvPolyToPowerSeries (translate2 (-M) y₀ PB)) = fy0 - α * fx0 := by
     rw [coeff_single_mvPolyToPowerSeries, pderiv_translate2, eval_zero_translate2]
-    simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_X, ↓reduceIte,
+    simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same, Pi.single_eq_of_ne, map_one, map_zero, ↓reduceIte,
       smul_eq_mul, map_mul, eval_sub, eval_add, eval_X, eval_C, Matrix.cons_val_zero,
       neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero, one_mul]
     dsimp only [fx0, fy0]; ring
   have hBy : MvPowerSeries.coeff (Finsupp.single 1 1)
       (mvPolyToPowerSeries (translate2 (-M) y₀ PB)) = -α * fy0 := by
     rw [coeff_single_mvPolyToPowerSeries, pderiv_translate2, eval_zero_translate2]
-    simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_X, Fin.reduceEq,
+    simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), map_one, map_zero, Fin.reduceEq,
       ↓reduceIte, smul_eq_mul, map_mul, eval_sub, eval_add, eval_X, eval_C, Matrix.cons_val_zero,
       neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero]
     dsimp only [fy0]; ring
@@ -1084,13 +1138,17 @@ theorem christopherForm_nonDicritical_Z0_root_nonresonant {m : ℕ} (F : MvPolyn
     (christopherForm F hF M α β).IsNonDicriticalAt ![u₀, 1, 0] := by
   refine ⟨infChartMat u₀, infChartMat_det u₀, infChartMat_col2 u₀, ?_⟩
   set PA : MvPolynomial (Fin 2) ℂ :=
-    chartLinearSubst (infChartMat u₀) (christopherForm F hF M α β).A
+    MvPolynomial.aeval (chartLinearSubst (infChartMat u₀)) (christopherForm F hF M α β).A
   set PB : MvPolynomial (Fin 2) ℂ :=
-    chartLinearSubst (infChartMat u₀) (christopherForm F hF M α β).C
+    MvPolynomial.aeval (chartLinearSubst (infChartMat u₀)) (christopherForm F hF M α β).C
   have hchA : (christopherForm F hF M α β).chartA (infChartMat u₀) = mvPolyToPowerSeries PA := by
-    unfold HomogOneForm.chartA; congr 1; simp [PA, infChartMat]
+    unfold HomogOneForm.chartA; congr 1
+    simp only [PA, infChartMat, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons, map_one, map_zero, one_mul, zero_mul, add_zero]
   have hchB : (christopherForm F hF M α β).chartB (infChartMat u₀) = mvPolyToPowerSeries PB := by
-    unfold HomogOneForm.chartB; congr 1; simp [PB, infChartMat]
+    unfold HomogOneForm.chartB; congr 1
+    simp only [PB, infChartMat, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons, map_one, map_zero, one_mul, zero_mul, add_zero, zero_add]
   rw [hchA, hchB]
   have hA0 : MvPowerSeries.constantCoeff (mvPolyToPowerSeries PA) = 0 := by
     rw [constantCoeff_mvPolyToPowerSeries]
@@ -1106,16 +1164,23 @@ theorem christopherForm_nonDicritical_Z0_root_nonresonant {m : ℕ} (F : MvPolyn
     simp [christopherForm, Derivation.leibniz]
   have hAy : MvPowerSeries.coeff (Finsupp.single 1 1) (mvPolyToPowerSeries PA) = μ₂ := by
     rw [coeff_single_mvPolyToPowerSeries]
-    have hPA_eq : PA = X 1 * chartLinearSubst (infChartMat u₀)
+    have hPA_eq : PA = X 1 * MvPolynomial.aeval (chartLinearSubst (infChartMat u₀))
         ((X 0 + C M * X 2) * pderiv 0 F + C β * F) := by
-      simp [PA, christopherForm, chartLinearSubst, infChartMat]
-    rw [hPA_eq, Derivation.leibniz, pderiv_X, if_pos rfl]
-    simp [eval_chartLinearSubst_infChartMat, hF0, μ₂, FX0]
+      simp only [PA, christopherForm, map_mul, aeval_X, chartLinearSubst, infChartMat,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
+        Matrix.head_cons, map_zero, map_one, zero_mul, one_mul, zero_add, add_zero]
+    rw [hPA_eq, Derivation.leibniz, pderiv_X, Pi.single_eq_same, smul_eq_mul, smul_eq_mul,
+      map_add, map_mul, map_mul, eval_X, Matrix.cons_val_one, Matrix.head_cons, zero_mul,
+      add_zero, eval_one, mul_one, eval_chartLinearSubst_infChartMat]
+    simp [hF0, μ₂, FX0]
   have hBx : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries PB) = -μ₁ := by
     rw [coeff_single_mvPolyToPowerSeries, eval_zero_pderiv0_chartLinearSubst_infChartMat]
-    simp only [christopherForm, map_sub, Derivation.leibniz, pderiv_X, Fin.reduceEq, ↓reduceIte,
-      pderiv_C_mul, smul_eq_mul, map_add, map_mul, eval_sub, eval_add, eval_mul, eval_X, eval_C,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, zero_mul, mul_zero,
+    simp only [christopherForm, map_sub, Derivation.leibniz, pderiv_X, pderiv_C,
+      Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (1 : Fin 3) ≠ 0),
+      Pi.single_eq_of_ne (by decide : (2 : Fin 3) ≠ 0),
+      map_one, map_zero, pderiv_C_mul, smul_eq_mul, map_add, map_mul, eval_sub, eval_add,
+      eval_mul, eval_X, eval_C, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons, zero_mul, mul_zero, one_mul, mul_one,
       zero_add, add_zero, hF0]
     dsimp only [μ₁, FX0]; ring
   refine isNonDicriticalGerm_of_eigenvalues _ _ hA0 hB0 μ₁ μ₂ ?_ ?_ ?_
@@ -1128,7 +1193,7 @@ theorem christopherForm_nonDicritical_Z0_root_nonresonant {m : ℕ} (F : MvPolyn
       dsimp only [μ₁, μ₂]; field_simp [hu₀, hFX]
     rw [← hdiv]
     field_simp [hμ₂]
-    exact hEq
+    rw [mul_comm μ₂]; exact hEq
 
 /-- **Global Non-Dicriticality of `christopherForm`**:
 Combines Types 1, 2, 3a, 3b and non-singularity at `![1, 0, 0]` to prove that
@@ -1180,7 +1245,8 @@ theorem christopherForm_isNonDicritical_global {m : ℕ} (F : MvPolynomial (Fin 
     exact_mod_cast this
   have hβ_ne : (β : ℂ) ≠ 0 := by exact_mod_cast ne_of_lt hβ_neg
   by_cases hp2 : p 2 ≠ 0
-  · set x₀ : ℂ := p 0 / p 2
+  · -- Affine chart `Z ≠ 0`: scale `p = p 2 • ![x₀, y₀, 1]`.
+    set x₀ : ℂ := p 0 / p 2
     set y₀ : ℂ := p 1 / p 2
     have hscale : p = p 2 • ![x₀, y₀, 1] := by
       funext i; fin_cases i
@@ -1200,25 +1266,25 @@ theorem christopherForm_isNonDicritical_global {m : ℕ} (F : MvPolynomial (Fin 
         MvPolynomial.eval ![x₀, y₀, 1] G := fun G ↦ by
       induction G using MvPolynomial.induction_on with
       | C a => simp
-      | add a b ha hb => simp [ha, hb]
+      | add a b ha hb => rw [map_add, map_add, map_add, ha, hb]
       | mul_X a i ha => rw [map_mul, map_mul, map_mul, ha]; fin_cases i <;> simp
     have hA_eq : MvPolynomial.eval ![x₀, y₀]
         ((X 0 + C M) * pderiv 0 (MvPolynomial.aeval ![X 0, X 1, 1] F) +
           C (β : ℂ) * MvPolynomial.aeval ![X 0, X 1, 1] F) = 0 := by
       rw [← hA_aff]
-      simp only [ω, christopherForm, evalZ1_pderiv_castSucc 0 F, map_add, map_mul, eval_X, eval_C,
+      simp only [ω, christopherForm, ← evalZ1_pderiv0 F, map_add, map_mul, eval_X, eval_C,
         Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_mul, mul_one, hev_z1]
     have hB_eq : MvPolynomial.eval ![x₀, y₀]
         ((X 0 + C M) * pderiv 1 (MvPolynomial.aeval ![X 0, X 1, 1] F) -
           C (α : ℂ) * MvPolynomial.aeval ![X 0, X 1, 1] F) = 0 := by
       rw [← hB_aff]
-      simp only [ω, christopherForm, evalZ1_pderiv_castSucc 1 F, map_sub, map_add, map_mul,
+      simp only [ω, christopherForm, ← evalZ1_pderiv1 F, map_sub, map_add, map_mul,
         eval_X, eval_C, Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_mul, mul_one, hev_z1]
     rw [hscale]
     refine isNonDicriticalAt_smul ω hp2 ?_
     by_cases hxM : x₀ + M = 0
     · have hx0 : x₀ = -M := eq_neg_of_add_eq_zero_left hxM
-      subst hx0
+      rw [hx0] at hA_eq ⊢
       have hf0 : MvPolynomial.eval ![-M, y₀] (MvPolynomial.aeval ![X 0, X 1, 1] F) = 0 := by
         simp only [map_add, map_mul, eval_X, eval_C, Matrix.cons_val_zero, neg_add_cancel,
           zero_mul, zero_add] at hA_eq
@@ -1226,7 +1292,8 @@ theorem christopherForm_isNonDicritical_global {m : ℕ} (F : MvPolynomial (Fin 
       exact christopherForm_nonDicritical_Z1_f0_nonresonant F hF M (α : ℂ) (β : ℂ) y₀ hf0
         (hType2 y₀ hf0)
     · exact hType1 x₀ y₀ hxM hA_eq hB_eq
-  · push Not at hp2
+  · -- Line at infinity `Z = 0`: `p 2 = 0`.
+    push Not at hp2
     by_cases hp1 : p 1 ≠ 0
     · set u₀ : ℂ := p 0 / p 1
       have hscale : p = p 1 • ![u₀, 1, 0] := by
@@ -1255,10 +1322,11 @@ theorem christopherForm_isNonDicritical_global {m : ℕ} (F : MvPolynomial (Fin 
         rw [hu_val]
         exact christopherForm_nonDicritical_Z0_ustar F hF M α β hmb_pos hβ_neg hType3b_F0 hType3b_small
       · have hu₀_ne : u₀ ≠ 0 := by
-          intro h0; subst h0; exact hF010 hF0
+          intro h0; rw [h0] at hF0; exact hF010 hF0
         exact christopherForm_nonDicritical_Z0_root_nonresonant F hF M (α : ℂ) (β : ℂ) u₀
           hF0 (hType3a_smooth u₀ hF0) hu₀_ne (hType3a_res u₀ hF0)
-    · push Not at hp1
+    · -- `p 2 = 0` and `p 1 = 0`, so `p 0 ≠ 0`: `ω.C(1, 0, 0) = -(m + β) * F(1, 0, 0) ≠ 0`!
+      push Not at hp1
       have hp0 : p 0 ≠ 0 := fun h0 ↦ hsing.1 (by funext i; fin_cases i <;> simp [h0, hp1, hp2])
       have hscale : p = p 0 • ![1, 0, 0] := by
         funext i; fin_cases i <;> simp [hp1, hp2]
@@ -1268,7 +1336,7 @@ theorem christopherForm_isNonDicritical_global {m : ℕ} (F : MvPolynomial (Fin 
         exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ hp0)
       simp only [ω, christopherForm, map_sub, map_add, map_mul, eval_X, eval_C,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, zero_mul, mul_zero,
-        one_mul, mul_one, zero_add, add_zero, sub_zero] at hC_100
+        one_mul, mul_one, zero_add, add_zero, sub_zero, zero_sub] at hC_100
       exact absurd hC_100 (neg_ne_zero.mpr (mul_ne_zero hmb_ne hF100))
 
 end LogarithmicRigidity
