@@ -1132,8 +1132,8 @@ theorem christopherVF_oval_isLimitCycle
         _ ≤ M_F * T := mul_le_mul_of_nonneg_left hlen (le_of_lt hMF_pos)
         _ = T * M_F := mul_comm _ _
     have hsplit := intervalIntegral.integral_add_adjacent_intervals
-      (hcont_Fγ₁.intervalIntegrable 0 ((m : ℝ) * T))
-      (hcont_Fγ₁.intervalIntegrable ((m : ℝ) * T) ((q : ℝ) * T₁))
+      (hcont_Fγ₁.intervalIntegrable (μ := MeasureTheory.volume) 0 ((m : ℝ) * T))
+      (hcont_Fγ₁.intervalIntegrable (μ := MeasureTheory.volume) ((m : ℝ) * T) ((q : ℝ) * T₁))
     rw [hzero_q q] at hsplit
     have htotal : (m : ℝ) * (|I_γ| / 2) - T * M_F ≤ 0 := by
       have h1 := hsum_blocks m
