@@ -497,14 +497,19 @@ lemma sylvesterMat_det_natDegree_le {dA dB : ℕ} {a b : Polynomial (Polynomial 
         rw [Equiv.sum_comp σ (fun i : Fin (dA + dB) ↦ if i.1 < dB then (0 : ℤ) else (dB : ℤ))]
         rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, Finset.sum_const, nsmul_eq_mul]
         have hcard : (Finset.univ.filter (fun i : Fin (dA + dB) ↦ ¬ i.1 < dB)).card = dA := by
+          let emb : Fin dA ↪ Fin (dA + dB) :=
+            ⟨fun k : Fin dA ↦ ⟨dB + k.1, by omega⟩, fun a b h ↦ by
+              have hv : dB + a.1 = dB + b.1 := congr_arg Fin.val h
+              exact Fin.ext (by omega)⟩
           have hbij : Finset.univ.filter (fun i : Fin (dA + dB) ↦ ¬ i.1 < dB) =
-              Finset.univ.map ⟨fun k : Fin dA ↦ ⟨dB + k.1, by omega⟩,
-                fun a b h ↦ Fin.ext (Nat.add_left_cancel (congr_arg Fin.val h))⟩ := by
-            ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
-              Function.Embedding.coeFn_mk]
+              Finset.univ.map emb := by
+            ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
             constructor
-            · intro h; refine ⟨⟨i.1 - dB, by omega⟩, Fin.ext (by dsimp; omega)⟩
-            · rintro ⟨k, rfl⟩; dsimp; omega
+            · intro h
+              refine ⟨⟨i.1 - dB, by omega⟩, Fin.ext ?_⟩
+              show dB + (i.1 - dB) = i.1; omega
+            · rintro ⟨k, rfl⟩
+              show ¬ (dB + k.1 < dB); omega
           rw [hbij, Finset.card_map, Finset.card_fin]
         rw [hcard]
       rw [hperm, sub_self, zero_add, hcount]
