@@ -49,8 +49,9 @@ private lemma mvPolyToPowerSeries_X'' (i : Fin 2) :
 private lemma mvPolyToPowerSeries_mul'' (p q : MvPolynomial (Fin 2) ℂ) :
     mvPolyToPowerSeries (p * q) = mvPolyToPowerSeries p * mvPolyToPowerSeries q := by
   ext e
-  rw [MvPowerSeries.coeff_mul]
-  exact MvPolynomial.coeff_mul e p q
+  have h1 : (mvPolyToPowerSeries (p * q)).coeff e = MvPolynomial.coeff e (p * q) := rfl
+  rw [h1, MvPolynomial.coeff_mul, MvPowerSeries.coeff_mul]
+  rfl
 
 private lemma mvPolyToPowerSeries_pow'' (p : MvPolynomial (Fin 2) ℂ) (n : ℕ) :
     mvPolyToPowerSeries (p ^ n) = (mvPolyToPowerSeries p) ^ n := by
@@ -133,7 +134,7 @@ private lemma exists_ne_zero_eval_mv2 {P : MvPolynomial (Fin 2) ℂ} (hP : P ≠
     have h1 := congr_arg
       (Polynomial.eval₂RingHom (Polynomial.eval₂RingHom MvPolynomial.C (MvPolynomial.X 0))
         (MvPolynomial.X 1)) h0
-    simpa only [hback P, map_zero] using h1
+    exact (hback P).symm.trans (by simpa using h1)
   have hex_k : ∃ k, (toY P).coeff k ≠ 0 := by
     by_contra hall; push Not at hall
     apply htoY_ne; apply Polynomial.ext; intro k; exact hall k
@@ -148,12 +149,13 @@ private lemma exists_ne_zero_eval_mv2 {P : MvPolynomial (Fin 2) ℂ} (hP : P ≠
   obtain ⟨b, hb⟩ := Infinite.exists_notMem_finset py.roots.toFinset
   have hpyb : py.eval b ≠ 0 := fun h0 ↦
     hb (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hpy_ne).mpr h0))
-  have heval : py.eval b = MvPolynomial.eval ![a, b] P := by
-    dsimp [py]
-    induction P using MvPolynomial.induction_on with
+  have heval_all : ∀ Q : MvPolynomial (Fin 2) ℂ,
+      ((toY Q).map (Polynomial.evalRingHom a)).eval b = MvPolynomial.eval ![a, b] Q := fun Q ↦ by
+    induction Q using MvPolynomial.induction_on with
     | C r => simp [toY]
     | add p q hp hq => simp [map_add, Polynomial.eval_add, hp, hq]
     | mul_X p i hp => fin_cases i <;> simp [toY, Polynomial.eval_mul, hp]
+  have heval : py.eval b = MvPolynomial.eval ![a, b] P := heval_all P
   exact ⟨a, b, Or.inl ha0, heval ▸ hpyb⟩
 
 /-- Given an irreducible homogeneous `F₁ ∈ ℂ[X, Y, Z]` of degree `d₁ ≥ 1` and a homogeneous
@@ -377,14 +379,14 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
         have hle : e 0 + e 1 ≤ a := by
           have := le_trans (MvPolynomial.le_totalDegree he) hp
           rwa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at this
-        refine MvPolynomial.isHomogeneous_monomial _ _ ?_
+        refine MvPolynomial.isHomogeneous_monomial _ ?_
         rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)]; simp [Fin.sum_univ_three]; omega
       have hq_hom : (homogZ3 b q).IsHomogeneous b := by
         refine MvPolynomial.IsHomogeneous.sum _ _ _ fun e he ↦ ?_
         have hle : e 0 + e 1 ≤ b := by
           have := le_trans (MvPolynomial.le_totalDegree he) hq
           rwa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at this
-        refine MvPolynomial.isHomogeneous_monomial _ _ ?_
+        refine MvPolynomial.isHomogeneous_monomial _ ?_
         rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)]; simp [Fin.sum_univ_three]; omega
       rw [← hhomog_dehom (a + b) (homogZ3 a p * homogZ3 b q) (hp_hom.mul hq_hom),
         map_mul, hdehom_homog, hdehom_homog]
@@ -399,7 +401,7 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
         have := le_trans (MvPolynomial.le_totalDegree he) hh
         rwa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at this
       rw [MvPolynomial.monomial_mul_monomial, one_mul]
-      congr 1
+      refine congr_arg (fun d ↦ MvPolynomial.monomial d (h.coeff e)) ?_
       ext i; fin_cases i <;> simp <;> omega
     have hdehom_deg : ∀ (k : ℕ) (P : MvPolynomial (Fin 3) ℂ), P.IsHomogeneous k → (dehom P).totalDegree ≤ k := by
       intro k P hP
@@ -411,12 +413,13 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
       dsimp only [dehom]; rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, Matrix.cons_val_fin_one,
         one_pow, mul_one, MvPolynomial.algebraMap_eq]
-      refine le_trans (MvPolynomial.totalDegree_mul _ _) ?_
-      refine le_trans (add_le_add (MvPolynomial.totalDegree_mul _ _) (MvPolynomial.totalDegree_pow _ _)) ?_
-      rw [MvPolynomial.totalDegree_C, zero_add, MvPolynomial.totalDegree_X, mul_one]
-      have h2 := MvPolynomial.totalDegree_pow (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) (e 0)
-      rw [MvPolynomial.totalDegree_X, mul_one] at h2
-      omega
+      have h0 : (MvPolynomial.C (P.coeff e) * MvPolynomial.X 0 ^ e 0 : MvPolynomial (Fin 2) ℂ).totalDegree ≤ e 0 := by
+        refine le_trans (MvPolynomial.totalDegree_mul _ _) ?_
+        rw [MvPolynomial.totalDegree_C, zero_add]
+        exact le_trans (MvPolynomial.totalDegree_pow _ _) (by simp)
+      have h1 : (MvPolynomial.X 1 ^ e 1 : MvPolynomial (Fin 2) ℂ).totalDegree ≤ e 1 :=
+        le_trans (MvPolynomial.totalDegree_pow _ _) (by simp)
+      exact le_trans (MvPolynomial.totalDegree_mul _ _) (by omega)
     have hf₁_deg : f₁.totalDegree = d₁ := by
       apply le_antisymm (hdehom_deg d₁ F₁ hF₁_hom)
       by_contra hlt; push Not at hlt
@@ -651,7 +654,7 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
         MvPowerSeries.substAlgHom hψ_has
       have hcomp1 : ∀ f, ψ (φ f) = f := fun f ↦ by
         simp only [φ, ψ, MvPowerSeries.coe_substAlgHom]
-        rw [MvPowerSeries.subst_comp_subst hφ_has hψ_has]
+        rw [← Function.comp_apply (f := MvPowerSeries.subst vψ), MvPowerSeries.subst_comp_subst hφ_has hψ_has]
         have hvec : (fun i : Fin 2 ↦ MvPowerSeries.subst vψ (vφ i)) = MvPowerSeries.X := by
           funext i; fin_cases i
           · simp only [vφ, vψ, Matrix.cons_val_zero, map_add, map_mul, MvPowerSeries.subst_C hψ_has,
@@ -663,7 +666,7 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
         rw [hvec, MvPowerSeries.subst_X_eq_id]
       have hcomp2 : ∀ f, φ (ψ f) = f := fun f ↦ by
         simp only [φ, ψ, MvPowerSeries.coe_substAlgHom]
-        rw [MvPowerSeries.subst_comp_subst hψ_has hφ_has]
+        rw [← Function.comp_apply (f := MvPowerSeries.subst vφ), MvPowerSeries.subst_comp_subst hψ_has hφ_has]
         have hvec : (fun i : Fin 2 ↦ MvPowerSeries.subst vφ (vψ i)) = MvPowerSeries.X := by
           funext i; fin_cases i
           · simp only [vφ, vψ, Matrix.cons_val_zero, map_sub, map_mul, MvPowerSeries.subst_C hφ_has,
@@ -692,7 +695,7 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
         MvPowerSeries.substAlgHom hψ_has
       have hcomp1 : ∀ f, ψ (φ f) = f := fun f ↦ by
         simp only [φ, ψ, MvPowerSeries.coe_substAlgHom]
-        rw [MvPowerSeries.subst_comp_subst hφ_has hψ_has]
+        rw [← Function.comp_apply (f := MvPowerSeries.subst vψ), MvPowerSeries.subst_comp_subst hφ_has hψ_has]
         have hvec : (fun i : Fin 2 ↦ MvPowerSeries.subst vψ (vφ i)) = MvPowerSeries.X := by
           funext i; fin_cases i
           · simp only [vφ, vψ, Matrix.cons_val_zero, map_mul, MvPowerSeries.subst_C hψ_has,
@@ -702,7 +705,7 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
         rw [hvec, MvPowerSeries.subst_X_eq_id]
       have hcomp2 : ∀ f, φ (ψ f) = f := fun f ↦ by
         simp only [φ, ψ, MvPowerSeries.coe_substAlgHom]
-        rw [MvPowerSeries.subst_comp_subst hψ_has hφ_has]
+        rw [← Function.comp_apply (f := MvPowerSeries.subst vφ), MvPowerSeries.subst_comp_subst hψ_has hφ_has]
         have hvec : (fun i : Fin 2 ↦ MvPowerSeries.subst vφ (vψ i)) = MvPowerSeries.X := by
           funext i; fin_cases i
           · simp [vφ, vψ, MvPowerSeries.subst_X hφ_has]
@@ -960,9 +963,9 @@ theorem carnicer_degree_bound {m d : ℕ}
       have he2 := congr_arg (fun q ↦ q.coeff (Finsupp.single 2 1)) hprop
       simp [L₁, L₂, MvPolynomial.coeff_X', MvPolynomial.coeff_C_mul, Finsupp.single_eq_single_iff] at he0 he1 he2
       rcases hind with h | h | h
-      · exact h (mul_left_cancel₀ hc1_ne (by linear_combination -a₁ * he0 + a₀ * he1))
-      · exact h (mul_left_cancel₀ hc1_ne (by linear_combination -a₂ * he0 + a₀ * he2))
-      · exact h (mul_left_cancel₀ hc1_ne (by linear_combination -a₂ * he1 + a₁ * he2))
+      · exact h (mul_left_cancel₀ hc1_ne (by linear_combination a₁ * he0 - a₀ * he1))
+      · exact h (mul_left_cancel₀ hc1_ne (by linear_combination a₂ * he0 - a₀ * he2))
+      · exact h (mul_left_cancel₀ hc1_ne (by linear_combination a₂ * he1 - a₁ * he2))
     rcases hex_i with hp0 | hp1 | hp2
     · by_cases h1 : F₁ ∣ (MvPolynomial.C (p 1) * MvPolynomial.X 0 + MvPolynomial.C (-p 0) * MvPolynomial.X 1 + MvPolynomial.C 0 * MvPolynomial.X 2)
       · refine ⟨p 2, 0, -p 0, Or.inr (Or.inr (neg_ne_zero.mpr hp0)), by simp; ring, fun h2 ↦ ?_⟩

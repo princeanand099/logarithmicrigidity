@@ -179,7 +179,7 @@ lemma periodicOrbit_not_on_line (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → ℝ �
         exact ⟨by linarith, by linarith⟩
       have hsu : φ s = φ u := by
         have := hper_int k u
-        simpa [u, sub_add_cancel] using this.symm
+        simpa [u, sub_add_cancel] using this
       rw [hsu]
       exact ht₀_max hu_mem
     have hloc : IsLocalMax φ t₀ := Filter.Eventually.of_forall hglob
@@ -495,7 +495,7 @@ lemma sylvesterMat_det_natDegree_le {dA dB : ℕ} {a b : Polynomial (Polynomial 
       have hcount : (∑ i : Fin (dA + dB), (if (σ i).1 < dB then (0 : ℤ) else (dB : ℤ))) =
           (dA * dB : ℤ) := by
         rw [Equiv.sum_comp σ (fun i : Fin (dA + dB) ↦ if i.1 < dB then (0 : ℤ) else (dB : ℤ))]
-        rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, Finset.sum_const, smul_eq_mul]
+        rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, Finset.sum_const, nsmul_eq_mul]
         have hcard : (Finset.univ.filter (fun i : Fin (dA + dB) ↦ ¬ i.1 < dB)).card = dA := by
           have hbij : Finset.univ.filter (fun i : Fin (dA + dB) ↦ ¬ i.1 < dB) =
               Finset.univ.map ⟨fun k : Fin dA ↦ ⟨dB + k.1, by omega⟩,
@@ -623,6 +623,9 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
           by_cases hcond : i.1 ≤ jPrev.1 ∧ jPrev.1 ≤ i.1 + dA
           · rw [if_pos hcond]
             have hjP : jPrev.1 = dA + dB - 2 := rfl
+            have hdB2 : 2 ≤ dB := by
+              have : i.1 ≠ dB - 1 := fun h ↦ hirA (Fin.ext h)
+              omega
             have hi_eq : i.1 = dB - 2 := by
               have : i.1 ≠ dB - 1 := fun h ↦ hirA (Fin.ext h)
               rw [hjP] at hcond; omega
