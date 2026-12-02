@@ -1,8 +1,3 @@
-/-
-Copyright (c) 2026 Prince Anand. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Prince Anand
--/
 import LogarithmicRigidity.Preliminaries
 import LogarithmicRigidity.RealLogarithmicCalculus
 import LogarithmicRigidity.JacobianSyzygies
@@ -48,4 +43,5 @@ import LogarithmicRigidity.Section3CarnicerFull
 import LogarithmicRigidity.Section3CarnicerDegreeBound
 import LogarithmicRigidity.Section4HarnackBoundCore
 import LogarithmicRigidity.Section4HarnackBound
+import LogarithmicRigidity.Section4UpperBoundCore
 import LogarithmicRigidity.Section6SingularSyzygy
