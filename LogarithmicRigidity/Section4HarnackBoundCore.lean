@@ -7,10 +7,26 @@ import LogarithmicRigidity.Section4Prop41Full
 import LogarithmicRigidity.ProjectiveBezout
 
 /-!
-# Section 4: Harnack's Oval Bound Core (Zero Custom Axioms)
+# Section 4: Harnack's Oval Bound for Algebraic Limit Cycles (Zero Custom Axioms)
 
-Periodic orbit geometry, zero-counting on periodic orbits, and Sylvester row-factorization
-for weighted Bézout intersection bounds with tangency.
+This module proves Harnack's classical oval bound directly for algebraic limit cycles of
+real planar polynomial vector fields `X : PlanarPolyVF`, ground-up on top of Mathlib
+and `ProjectiveBezout`, with **zero** custom axioms:
+
+1. **Periodic Orbit Geometry**:
+   - `periodicOrbit_ode_unique`: autonomous polynomial ODE uniqueness on all of `ℝ` (via
+     Gronwall `ODE_solution_unique_of_mem_Icc` + `lipschitzOnWith_evalAt_closedBall`).
+   - `periodicOrbit_injective_on_Ico`: minimal-period orbits are injective on `[0, T)`.
+   - `periodicOrbit_disjoint_of_range_ne`: distinct periodic orbits are disjoint.
+   - `periodicOrbit_infinite`: every periodic orbit has infinite image in `ℝ²`.
+   - `periodicOrbit_not_on_line`: no periodic orbit lies on a degree-1 real affine line.
+2. **Weighted Bézout Intersection Bound with Tangency** (`bezout_weighted_count_le`):
+   - For coprime real polynomials `F, G ∈ ℝ[x, y]` of degrees `dF, dG ≥ 1`, any finite set
+     `S ⊆ ℝ²` of common zeros and subset `T ⊆ S` of tangent/singular common zeros satisfies
+     `S.card + T.card ≤ dF * dG`.
+3. **Harnack's Inequality for Algebraic Limit Cycles** (`harnack_periodicOrbits_on_irred`):
+   - Any geometrically irreducible real affine curve `{g = 0}` of degree `d ≥ 1` carries
+     at most `hBound d` distinct periodic orbits of `X`.
 -/
 
 namespace LogarithmicRigidity
@@ -35,7 +51,7 @@ lemma ode_solution_unique_all (X : PlanarPolyVF) {γ₁ γ₂ : ℝ → ℝ × �
   set a := min t₀ t - 1
   set b := max t₀ t + 1
   have hab : a ≤ b := by grind
-  have ht₀ : t₀ ∈ Set.Icc a b := ⟨by grind, by grind⟩
+  have ht₀ : t₀ ∈ Set.Ioo a b := ⟨by grind, by grind⟩
   have ht : t ∈ Set.Icc a b := ⟨by grind, by grind⟩
   have hcomp : IsCompact ((γ₁ '' Set.Icc a b) ∪ (γ₂ '' Set.Icc a b)) :=
     (isCompact_Icc.image hc₁).union (isCompact_Icc.image hc₂)
@@ -57,23 +73,21 @@ lemma periodicOrbit_injective_on_Ico (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → 
     Set.InjOn γ (Set.Ico 0 T) := by
   rcases hper with ⟨hT, hdx, hdy, _, hmin⟩
   intro s₁ hs₁ s₂ hs₂ heq
+  have hstep : ∀ u v : ℝ, u ∈ Set.Ico 0 T → v ∈ Set.Ico 0 T → u < v → γ u = γ v → False := by
+    intro u v hu hv hlt huv
+    have h1 : ∀ t, HasDerivAt (fun s ↦ (γ (s + u)).1) (X.evalAt (γ (t + u))).1 t ∧
+                   HasDerivAt (fun s ↦ (γ (s + u)).2) (X.evalAt (γ (t + u))).2 t := fun t ↦
+      ⟨(hdx (t + u)).comp_add_const t u, (hdy (t + u)).comp_add_const t u⟩
+    have h2 : ∀ t, HasDerivAt (fun s ↦ (γ (s + v)).1) (X.evalAt (γ (t + v))).1 t ∧
+                   HasDerivAt (fun s ↦ (γ (s + v)).2) (X.evalAt (γ (t + v))).2 t := fun t ↦
+      ⟨(hdx (t + v)).comp_add_const t v, (hdy (t + v)).comp_add_const t v⟩
+    have hall := ode_solution_unique_all X h1 h2 (t₀ := 0) (by simpa using huv) (-u)
+    have h0 : γ 0 = γ (v - u) := by simpa [sub_eq_add_neg, add_comm] using hall
+    exact hmin (v - u) ⟨by linarith, by linarith [hu.1, hv.2]⟩ h0.symm
   by_contra hne
-  wlog hlt : s₁ < s₂ generalizing s₁ s₂
-  · exact this s₂ hs₂ s₁ hs₁ heq.symm (Ne.symm hne) (lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm hne))
-  have h1 : ∀ t, HasDerivAt (fun s ↦ (γ (s + s₁)).1) (X.evalAt (γ (t + s₁))).1 t ∧
-                 HasDerivAt (fun s ↦ (γ (s + s₁)).2) (X.evalAt (γ (t + s₁))).2 t := fun t ↦ by
-    refine ⟨?_, ?_⟩
-    · simpa [mul_one] using (hdx (t + s₁)).comp t ((hasDerivAt_id t).add_const s₁)
-    · simpa [mul_one] using (hdy (t + s₁)).comp t ((hasDerivAt_id t).add_const s₁)
-  have h2 : ∀ t, HasDerivAt (fun s ↦ (γ (s + s₂)).1) (X.evalAt (γ (t + s₂))).1 t ∧
-                 HasDerivAt (fun s ↦ (γ (s + s₂)).2) (X.evalAt (γ (t + s₂))).2 t := fun t ↦ by
-    refine ⟨?_, ?_⟩
-    · simpa [mul_one] using (hdx (t + s₂)).comp t ((hasDerivAt_id t).add_const s₂)
-    · simpa [mul_one] using (hdy (t + s₂)).comp t ((hasDerivAt_id t).add_const s₂)
-  have hall := ode_solution_unique_all X h1 h2 (t₀ := 0) (by simpa using heq) (-s₁)
-  have h0 : γ 0 = γ (s₂ - s₁) := by
-    simpa [sub_eq_add_neg, add_comm] using hall
-  exact hmin (s₂ - s₁) ⟨by linarith, by linarith [hs₁.1, hs₂.2]⟩ h0.symm
+  rcases lt_or_gt_of_ne hne with hlt | hlt
+  · exact hstep s₁ s₂ hs₁ hs₂ hlt heq
+  · exact hstep s₂ s₁ hs₂ hs₁ hlt heq.symm
 
 /-- Two periodic orbits of `X` with distinct images are disjoint. -/
 lemma periodicOrbit_disjoint_of_range_ne (X : PlanarPolyVF) {T₁ T₂ : ℝ} {γ₁ γ₂ : ℝ → ℝ × ℝ}
@@ -86,13 +100,13 @@ lemma periodicOrbit_disjoint_of_range_ne (X : PlanarPolyVF) {T₁ T₂ : ℝ} {�
   have hd₁ : ∀ t, HasDerivAt (fun s ↦ (γ₁ (s + t₁)).1) (X.evalAt (γ₁ (t + t₁))).1 t ∧
                   HasDerivAt (fun s ↦ (γ₁ (s + t₁)).2) (X.evalAt (γ₁ (t + t₁))).2 t := fun t ↦ by
     refine ⟨?_, ?_⟩
-    · simpa [mul_one] using (h₁.2.1 (t + t₁)).comp t ((hasDerivAt_id t).add_const t₁)
-    · simpa [mul_one] using (h₁.2.2.1 (t + t₁)).comp t ((hasDerivAt_id t).add_const t₁)
+    · exact (h₁.2.1 (t + t₁)).comp_add_const t t₁
+    · exact (h₁.2.2.1 (t + t₁)).comp_add_const t t₁
   have hd₂ : ∀ t, HasDerivAt (fun s ↦ (γ₂ (s + t₂)).1) (X.evalAt (γ₂ (t + t₂))).1 t ∧
                   HasDerivAt (fun s ↦ (γ₂ (s + t₂)).2) (X.evalAt (γ₂ (t + t₂))).2 t := fun t ↦ by
     refine ⟨?_, ?_⟩
-    · simpa [mul_one] using (h₂.2.1 (t + t₂)).comp t ((hasDerivAt_id t).add_const t₂)
-    · simpa [mul_one] using (h₂.2.2.1 (t + t₂)).comp t ((hasDerivAt_id t).add_const t₂)
+    · exact (h₂.2.1 (t + t₂)).comp_add_const t t₂
+    · exact (h₂.2.2.1 (t + t₂)).comp_add_const t t₂
   have hall := ode_solution_unique_all X hd₁ hd₂ (t₀ := 0) (by simpa using h2.symm)
   ext q; constructor
   · rintro ⟨s, rfl⟩
@@ -122,6 +136,7 @@ lemma periodicOrbit_not_on_line (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → ℝ �
   have hdy := hper.2.2.1
   have hshift := hper.2.2.2.1
   have hT := hper.1
+  -- Differentiate `a * (γ t).1 + b * (γ t).2 + c = 0`:
   have hlin_deriv : ∀ t, a * (X.evalAt (γ t)).1 + b * (X.evalAt (γ t)).2 = 0 := by
     intro t
     have hd : HasDerivAt (fun s ↦ a * (γ s).1 + b * (γ s).2 + c)
@@ -131,12 +146,14 @@ lemma periodicOrbit_not_on_line (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → ℝ �
       have : (fun s ↦ a * (γ s).1 + b * (γ s).2 + c) = fun _ ↦ (0 : ℝ) := funext hline
       rw [this]; exact hasDerivAt_const t 0
     exact hd.unique hd0
+  -- Any periodic C¹ function `φ : ℝ → ℝ` has a point `t₀` where `φ'(t₀) = 0`.
   have hex_crit : ∀ (φ φ' : ℝ → ℝ), (∀ t, HasDerivAt φ (φ' t) t) → (∀ t, φ (t + T) = φ t) →
       ∃ t₀, φ' t₀ = 0 := by
     intro φ φ' hφ hφp
     have hcont : Continuous φ := continuous_iff_continuousAt.mpr fun t ↦ (hφ t).continuousAt
     obtain ⟨t₀, ht₀_mem, ht₀_max⟩ := isCompact_Icc.exists_isMaxOn
       ⟨0, ⟨le_refl 0, le_of_lt hT⟩⟩ hcont.continuousOn
+    -- Since `φ` is `T`-periodic, `t₀` is a global maximum of `φ` on `ℝ`, hence a local max!
     have hglob : ∀ s : ℝ, φ s ≤ φ t₀ := by
       intro s
       have hper_int : ∀ (k : ℤ) (u : ℝ), φ (u + k * T) = φ u := by
@@ -162,7 +179,7 @@ lemma periodicOrbit_not_on_line (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → ℝ �
         exact ⟨by linarith, by linarith⟩
       have hsu : φ s = φ u := by
         have := hper_int k u
-        simpa [u, sub_add_cancel] using this.symm
+        simpa [u, sub_add_cancel] using this
       rw [hsu]
       exact ht₀_max hu_mem
     have hloc : IsLocalMax φ t₀ := Filter.Eventually.of_forall hglob
@@ -208,7 +225,7 @@ lemma periodicOrbit_weighted_zeros (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → �
   have hφ_deriv : ∀ t, HasDerivAt φ
       (MvPolynomial.eval ![(γ t).1, (γ t).2] (MvPolynomial.pderiv 0 G) * (X.evalAt (γ t)).1 +
        MvPolynomial.eval ![(γ t).1, (γ t).2] (MvPolynomial.pderiv 1 G) * (X.evalAt (γ t)).2) t :=
-    fun t ↦ hasDerivAt_mvPoly_comp G (hdx t) (hdy t)
+    fun t ↦ by convert hasDerivAt_mvPoly_comp G (hdx t) (hdy t) using 1; ring
   have hφ_cont : Continuous φ :=
     continuous_iff_continuousAt.mpr fun t ↦ (hφ_deriv t).continuousAt
   have hφ_per : ∀ t, φ (t + T) = φ t := fun t ↦ by simp [φ, hshift t]
@@ -238,66 +255,70 @@ lemma periodicOrbit_weighted_zeros (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → �
       have h1 := hshift (t + (-(n : ℝ) - 1) * T)
       rw [show t + (-(n : ℝ) - 1) * T + T = t + (-(n : ℝ)) * T by ring] at h1
       rw [← h1]; simpa using ih t
-  by_cases hsign : (∃ t₊, 0 < φ t₊) ∧ (∃ t₋, φ t₋ < 0)
+  -- Case split: does `φ` take both positive and negative values?
+  by_cases hsign : (∃ t_pos, 0 < φ t_pos) ∧ (∃ t_neg, φ t_neg < 0)
   · left
-    rcases hsign with ⟨⟨t₊, ht₊⟩, ⟨t₋, ht₋⟩⟩
-    set k : ℤ := ⌊(t₋ - t₊) / T⌋
-    set t₋' : ℝ := t₋ - (k : ℝ) * T
-    have ht₋'_ge : t₊ ≤ t₋' := by
-      have hlo : (k : ℝ) ≤ (t₋ - t₊) / T := Int.floor_le _
+    rcases hsign with ⟨⟨t_pos, ht_pos⟩, ⟨t_neg, ht_neg⟩⟩
+    -- Shift `t_neg` by an integer multiple of `T` so that `t_pos < t_neg' < t_pos + T`.
+    set k : ℤ := ⌊(t_neg - t_pos) / T⌋
+    set t_neg' : ℝ := t_neg - (k : ℝ) * T
+    have ht_neg'_ge : t_pos ≤ t_neg' := by
+      have hlo : (k : ℝ) ≤ (t_neg - t_pos) / T := Int.floor_le _
       have := (le_div_iff₀ hT).mp hlo
       linarith
-    have ht₋'_lt : t₋' < t₊ + T := by
-      have hhi : (t₋ - t₊) / T < (k : ℝ) + 1 := Int.lt_floor_add_one _
+    have ht_neg'_lt : t_neg' < t_pos + T := by
+      have hhi : (t_neg - t_pos) / T < (k : ℝ) + 1 := Int.lt_floor_add_one _
       have := (div_lt_iff₀ hT).mp hhi
       linarith
-    have hφ_t₋' : φ t₋' < 0 := by
-      have : φ t₋' = φ t₋ := by
-        have := hφ_per_int k t₋'
-        simpa [t₋', sub_add_cancel] using this.symm
+    have hφ_t_neg' : φ t_neg' < 0 := by
+      have : φ t_neg' = φ t_neg := by
+        have := hφ_per_int k t_neg'
+        simpa [t_neg', sub_add_cancel] using this.symm
       linarith
-    have ht₋'_gt : t₊ < t₋' := by
-      rcases lt_or_eq_of_le ht₋'_ge with hlt | rfl
+    have ht_neg'_gt : t_pos < t_neg' := by
+      rcases lt_or_eq_of_le ht_neg'_ge with hlt | rfl
       · exact hlt
       · linarith
-    have h0_mem1 : (0 : ℝ) ∈ Set.Icc (φ t₋') (φ t₊) := ⟨le_of_lt hφ_t₋', le_of_lt ht₊⟩
+    -- IVT on `[t_pos, t_neg']` gives `s₁ ∈ (t_pos, t_neg')` with `φ s₁ = 0`.
+    have h0_mem1 : (0 : ℝ) ∈ Set.Icc (φ t_neg') (φ t_pos) := ⟨le_of_lt hφ_t_neg', le_of_lt ht_pos⟩
     obtain ⟨s₁, hs₁_mem, hs₁_eq⟩ :=
-      intermediate_value_Icc' (le_of_lt ht₋'_gt) hφ_cont.continuousOn h0_mem1
-    have hs₁_gt : t₊ < s₁ := by
+      intermediate_value_Icc' (le_of_lt ht_neg'_gt) hφ_cont.continuousOn h0_mem1
+    have hs₁_gt : t_pos < s₁ := by
       rcases lt_or_eq_of_le hs₁_mem.1 with h | rfl
       · exact h
       · linarith
-    have hs₁_lt : s₁ < t₋' := by
+    have hs₁_lt : s₁ < t_neg' := by
       rcases lt_or_eq_of_le hs₁_mem.2 with h | rfl
       · exact h
       · linarith
-    have h0_mem2 : (0 : ℝ) ∈ Set.Icc (φ t₋') (φ (t₊ + T)) := by
-      rw [hφ_per]; exact ⟨le_of_lt hφ_t₋', le_of_lt ht₊⟩
+    -- IVT on `[t_neg', t_pos + T]` gives `s₂ ∈ (t_neg', t_pos + T)` with `φ s₂ = 0`.
+    have h0_mem2 : (0 : ℝ) ∈ Set.Icc (φ t_neg') (φ (t_pos + T)) := by
+      rw [hφ_per]; exact ⟨le_of_lt hφ_t_neg', le_of_lt ht_pos⟩
     obtain ⟨s₂, hs₂_mem, hs₂_eq⟩ :=
-      intermediate_value_Icc (le_of_lt ht₋'_lt) hφ_cont.continuousOn h0_mem2
-    have hs₂_gt : t₋' < s₂ := by
+      intermediate_value_Icc (le_of_lt ht_neg'_lt) hφ_cont.continuousOn h0_mem2
+    have hs₂_gt : t_neg' < s₂ := by
       rcases lt_or_eq_of_le hs₂_mem.1 with h | rfl
       · exact h
       · linarith
-    have hs₂_lt : s₂ < t₊ + T := by
+    have hs₂_lt : s₂ < t_pos + T := by
       rcases lt_or_eq_of_le hs₂_mem.2 with h | rfl
       · exact h
       · rw [hφ_per] at hs₂_eq; linarith
+    -- Since `0 < s₂ - s₁ < T`, `γ s₁ ≠ γ s₂`!
     have hne : γ s₁ ≠ γ s₂ := by
       intro heq
       have hd₁ : ∀ t, HasDerivAt (fun s ↦ (γ (s + s₁)).1) (X.evalAt (γ (t + s₁))).1 t ∧
                       HasDerivAt (fun s ↦ (γ (s + s₁)).2) (X.evalAt (γ (t + s₁))).2 t := fun t ↦
-        ⟨by simpa [mul_one] using (hdx (t + s₁)).comp t ((hasDerivAt_id t).add_const s₁),
-         by simpa [mul_one] using (hdy (t + s₁)).comp t ((hasDerivAt_id t).add_const s₁)⟩
+        ⟨(hdx (t + s₁)).comp_add_const t s₁, (hdy (t + s₁)).comp_add_const t s₁⟩
       have hd₂ : ∀ t, HasDerivAt (fun s ↦ (γ (s + s₂)).1) (X.evalAt (γ (t + s₂))).1 t ∧
                       HasDerivAt (fun s ↦ (γ (s + s₂)).2) (X.evalAt (γ (t + s₂))).2 t := fun t ↦
-        ⟨by simpa [mul_one] using (hdx (t + s₂)).comp t ((hasDerivAt_id t).add_const s₂),
-         by simpa [mul_one] using (hdy (t + s₂)).comp t ((hasDerivAt_id t).add_const s₂)⟩
+        ⟨(hdx (t + s₂)).comp_add_const t s₂, (hdy (t + s₂)).comp_add_const t s₂⟩
       have hall := ode_solution_unique_all X hd₁ hd₂ (t₀ := 0) (by simpa using heq) (-s₁)
       have h0 : γ 0 = γ (s₂ - s₁) := by simpa [sub_eq_add_neg, add_comm] using hall
       exact hmin (s₂ - s₁) ⟨by linarith, by linarith⟩ h0.symm
     exact ⟨γ s₁, γ s₂, ⟨s₁, rfl⟩, ⟨s₂, rfl⟩, hne, hs₁_eq, hs₂_eq⟩
-  · right
+  · -- `φ` does not change sign: at `t₀` where `φ t₀ = 0`, `t₀` is a global extremum, so `φ'(t₀) = 0`!
+    right
     rcases hG_zero with ⟨t₀, ht₀⟩
     have hφ'_zero :
         MvPolynomial.eval ![(γ t₀).1, (γ t₀).2] (MvPolynomial.pderiv 0 G) * (X.evalAt (γ t₀)).1 +
@@ -312,6 +333,7 @@ lemma periodicOrbit_weighted_zeros (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → �
           rw [show φ t₀ = 0 from ht₀]
           by_contra hlt; exact hnn ⟨t, not_le.mp hlt⟩
         exact (Filter.Eventually.of_forall hge : IsLocalMin φ t₀).hasDerivAt_eq_zero (hφ_deriv t₀)
+    -- Also `d/dt F(γ t) = 0`, so `F_x(p) X₁(p) + F_y(p) X₂(p) = 0`.
     have hF'_zero :
         MvPolynomial.eval ![(γ t₀).1, (γ t₀).2] (MvPolynomial.pderiv 0 F) * (X.evalAt (γ t₀)).1 +
         MvPolynomial.eval ![(γ t₀).1, (γ t₀).2] (MvPolynomial.pderiv 1 F) * (X.evalAt (γ t₀)).2 = 0 := by
@@ -319,7 +341,7 @@ lemma periodicOrbit_weighted_zeros (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → �
       have hd0 : HasDerivAt (fun s ↦ MvPolynomial.eval ![(γ s).1, (γ s).2] F) 0 t₀ := by
         have : (fun s ↦ MvPolynomial.eval ![(γ s).1, (γ s).2] F) = fun _ ↦ (0 : ℝ) := funext hF
         rw [this]; exact hasDerivAt_const t₀ 0
-      exact hd1.unique hd0
+      linear_combination hd1.unique hd0
     have hX_ne : (X.evalAt (γ t₀)).1 ≠ 0 ∨ (X.evalAt (γ t₀)).2 ≠ 0 := by
       by_contra h0; push Not at h0
       exact periodicOrbit_evalAt_ne_zero X hper' t₀ (Prod.ext h0.1 h0.2)
@@ -361,9 +383,8 @@ lemma mv2RealToPolyY_eval (F : MvPolynomial (Fin 2) K) (x₀ y₀ : K) :
   | C r => simp [mv2RealToPolyY]
   | add p q hp hq => simp [map_add, Polynomial.eval_add, hp, hq]
   | mul_X p i hp =>
-    fin_cases i
-    · simp [mv2RealToPolyY, Polynomial.eval_mul, hp]
-    · simp [mv2RealToPolyY, Polynomial.eval_mul, hp]
+    rw [map_mul, Polynomial.map_mul, Polynomial.eval_mul, hp, map_mul]
+    fin_cases i <;> simp [mv2RealToPolyY]
 
 /-- Each coefficient `(mv2RealToPolyY F).coeff k : Polynomial K` has degree `≤ d - k`
 whenever `F.totalDegree ≤ d`, and is `0` for `k > d`. -/
@@ -375,6 +396,7 @@ lemma mv2RealToPolyY_coeff_natDegree_le {F : MvPolynomial (Fin 2) K} {d : ℕ}
   · left
     rw [F.as_sum, map_sum, Polynomial.finsetSum_coeff] at hc0 ⊢
     have hle : (∑ x ∈ F.support, (mv2RealToPolyY (MvPolynomial.monomial x (F.coeff x))).coeff k).natDegree + k ≤ d := by
+      -- Every nonzero summand has `x 1 = k` and `x 0 + x 1 ≤ d`, so its degree is `≤ d - k`.
       have hterm : ∀ x ∈ F.support,
           ((mv2RealToPolyY (MvPolynomial.monomial x (F.coeff x))).coeff k).natDegree ≤ d - k ∧
           (k > d → (mv2RealToPolyY (MvPolynomial.monomial x (F.coeff x))).coeff k = 0) := by
@@ -419,6 +441,7 @@ lemma sylvesterMat_det_natDegree_le {dA dB : ℕ} {a b : Polynomial (Polynomial 
   refine le_trans (Polynomial.natDegree_sum_le _ _) ?_
   rw [Finset.fold_max_le]
   refine ⟨Nat.zero_le _, fun σ _ ↦ ?_⟩
+  dsimp only [Function.comp_apply]
   rw [zsmul_eq_mul]
   have hmul_le : (((Equiv.Perm.sign σ : ℤ) : Polynomial K) *
       ∏ i : Fin (dA + dB), sylvesterMat dA dB a b (σ i) i).natDegree ≤
@@ -434,6 +457,7 @@ lemma sylvesterMat_det_natDegree_le {dA dB : ℕ} {a b : Polynomial (Polynomial 
   · rw [hprod0, Polynomial.natDegree_zero]; exact Nat.zero_le _
   · have hne : ∀ i : Fin (dA + dB), sylvesterMat dA dB a b (σ i) i ≠ 0 := by
       intro i hi; apply hprod0; exact Finset.prod_eq_zero (Finset.mem_univ i) hi
+    -- For each `i`, compute the degree bound on entry `(σ i, i)`!
     have hentry : ∀ i : Fin (dA + dB),
         ((sylvesterMat dA dB a b (σ i) i).natDegree : ℤ) ≤
           (if (σ i).1 < dB then ((i.1 : ℤ) - ((σ i).1 : ℤ))
@@ -495,6 +519,7 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
     (hjac : (Polynomial.derivative (a.coeff 0)).eval x₀ * (b.coeff 1).eval x₀ -
             (a.coeff 1).eval x₀ * (Polynomial.derivative (b.coeff 0)).eval x₀ = 0) :
     (Polynomial.X - Polynomial.C x₀) ^ 2 ∣ (sylvesterMat dA dB a b).det := by
+  -- Factor `a.coeff 0 = (X - C x₀) * qa` and `b.coeff 0 = (X - C x₀) * qb`.
   obtain ⟨qa, hqa⟩ := Polynomial.dvd_iff_isRoot.mpr ha0
   obtain ⟨qb, hqb⟩ := Polynomial.dvd_iff_isRoot.mpr hb0
   have hqa_eval : qa.eval x₀ = (Polynomial.derivative (a.coeff 0)).eval x₀ := by
@@ -519,10 +544,13 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
     have := congr_arg Fin.val h; dsimp [jPrev, jLast] at this; omega
   let rA : Fin (dA + dB) := ⟨dB - 1, by omega⟩
   let rB : Fin (dA + dB) := ⟨dA + dB - 1, by omega⟩
+  -- Build `M'` by replacing the last column `jLast` of `sylvesterMat dA dB a b` with `(qa at rA, qb at rB, 0 else)`.
   let colLast' : Fin (dA + dB) → Polynomial K := fun i ↦
     if i = rA then qa else if i = rB then qb else 0
   let M' : Matrix (Fin (dA + dB)) (Fin (dA + dB)) (Polynomial K) :=
     (sylvesterMat dA dB a b).updateCol jLast colLast'
+  -- Step 1: `sylvesterMat dA dB a b = M'.updateCol jLast ((X - C x₀) • colLast')`,
+  -- so `det = (X - C x₀) * M'.det`.
   have hM_eq : sylvesterMat dA dB a b =
       M'.updateCol jLast ((Polynomial.X - Polynomial.C x₀) • colLast') := by
     ext i j
@@ -561,12 +589,14 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
     conv_lhs => rw [hM_eq]
     rw [Matrix.det_updateCol_smul]
     simp [M', Matrix.updateCol_eq_self]
+  -- Step 2: Show `(M'.det).eval x₀ = 0` because columns `jLast` and `jPrev` of `M'.map (eval x₀)` are linearly dependent!
   have hdet2 : (Polynomial.X - Polynomial.C x₀) ∣ M'.det := by
     rw [Polynomial.dvd_iff_isRoot, Polynomial.IsRoot]
     change (Polynomial.evalRingHom x₀) M'.det = 0
     rw [RingHom.map_det]
     let N : Matrix (Fin (dA + dB)) (Fin (dA + dB)) K := M'.map (Polynomial.evalRingHom x₀)
     change N.det = 0
+    -- Columns `jLast` and `jPrev` of `N` are supported ONLY on `{rA, rB}`!
     have hcolLast : ∀ i : Fin (dA + dB),
         N i jLast = if i = rA then qa.eval x₀ else if i = rB then qb.eval x₀ else 0 := by
       intro i
@@ -590,8 +620,8 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
           · rw [if_pos hcond]
             have hi_eq : i.1 = dB - 2 := by
               have : i.1 ≠ dB - 1 := fun h ↦ hirA (Fin.ext h)
-              dsimp [jPrev] at hcond; omega
-            have hidx : i.1 + dA - jPrev.1 = 0 := by dsimp [jPrev]; omega
+              simp only [jPrev] at hcond; omega
+            have hidx : i.1 + dA - jPrev.1 = 0 := by simp only [jPrev]; omega
             rw [hidx]; exact ha0
           · rw [if_neg hcond, map_zero]
       · rw [if_neg hi1]
@@ -608,10 +638,11 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
           · rw [if_pos hcond]
             have hi_eq : i.1 = dA + dB - 2 := by
               have : i.1 ≠ dA + dB - 1 := fun h ↦ hirB (Fin.ext h)
-              dsimp [jPrev] at hcond; omega
-            have hidx : i.1 - dB + dB - jPrev.1 = 0 := by dsimp [jPrev]; omega
+              simp only [jPrev] at hcond; omega
+            have hidx : i.1 - dB + dB - jPrev.1 = 0 := by simp only [jPrev]; omega
             rw [hidx]; exact hb0
           · rw [if_neg hcond, map_zero]
+    -- Show `∃ v ≠ 0, N.mulVec v = 0`, which implies `N.det = 0`!
     rw [← Matrix.exists_mulVec_eq_zero_iff]
     by_cases h0 : qa.eval x₀ = 0 ∧ qb.eval x₀ = 0
     · refine ⟨Pi.single jLast 1, fun h ↦ one_ne_zero (by simpa using congr_fun h jLast), ?_⟩
@@ -619,14 +650,15 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
       rw [Matrix.mulVec_single, Pi.smul_apply, smul_eq_mul, mul_one, hcolLast i]
       split_ifs <;> simp [h0.1, h0.2]
     · by_cases hqa_ne : qa.eval x₀ ≠ 0
-      · refine ⟨fun j ↦ if j = jLast then (a.coeff 1).eval x₀ else if j = jPrev then -(qa.eval x₀) else 0,
+      · -- `v = (a.coeff 1).eval x₀ • e_{jLast} - qa.eval x₀ • e_{jPrev}`!
+        refine ⟨fun j ↦ if j = jLast then (a.coeff 1).eval x₀ else if j = jPrev then -(qa.eval x₀) else 0,
           fun h ↦ hqa_ne (by
             have := congr_fun h jPrev
             simp [hne_col] at this
             exact this), ?_⟩
         ext i
         rw [Matrix.mulVec, dotProduct,
-          Finset.sum_eq_add jLast jPrev hne_col.symm (fun j _ hj1 hj2 ↦ by simp [hj1, hj2])
+          Finset.sum_eq_add jLast jPrev hne_col.symm (fun j _ ⟨hj1, hj2⟩ ↦ by simp [hj1, hj2])
             (fun h ↦ absurd (Finset.mem_univ _) h) (fun h ↦ absurd (Finset.mem_univ _) h)]
         simp only [↓reduceIte, hne_col, hcolLast i, hcolPrev i]
         split_ifs
@@ -641,7 +673,7 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
             exact this), ?_⟩
         ext i
         rw [Matrix.mulVec, dotProduct,
-          Finset.sum_eq_add jLast jPrev hne_col.symm (fun j _ hj1 hj2 ↦ by simp [hj1, hj2])
+          Finset.sum_eq_add jLast jPrev hne_col.symm (fun j _ ⟨hj1, hj2⟩ ↦ by simp [hj1, hj2])
             (fun h ↦ absurd (Finset.mem_univ _) h) (fun h ↦ absurd (Finset.mem_univ _) h)]
         simp only [↓reduceIte, hne_col, hcolLast i, hcolPrev i]
         split_ifs
@@ -670,7 +702,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
       change i.1 < j.1 at hij
       simp only [Φ, Matrix.of_apply]
       rw [if_neg (not_le.mpr hij)]
-    rw [Matrix.det_of_lowerTriangular htri]
+    rw [Matrix.det_of_isLowerTriangular (Φ n) htri]
     refine Finset.prod_eq_one fun i _ ↦ ?_
     simp [Φ]
   have hΦ_act : ∀ (n : ℕ) (P : Polynomial R), (∀ k, n ≤ k → P.coeff k = 0) →
