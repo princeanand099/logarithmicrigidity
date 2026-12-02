@@ -73,7 +73,7 @@ lemma prime_mvPoly_X {n : ℕ} (i : Fin n) :
             · have hprod0 : (d.prod fun j k ↦ (if j = i then (0 : MvPolynomial (Fin n) ℂ) else MvPolynomial.X j) ^ k) = 0 := by
                 rw [Finsupp.prod]
                 exact Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hdi) (by simp [zero_pow hdi])
-              rw [hprod0, mul_zero, MvPolynomial.coeff_zero]
+              simp [hprod0]
           · intro hnot
             rw [MvPolynomial.notMem_support_iff.mp hnot]
             simp [φ]
@@ -770,13 +770,16 @@ lemma squarefree_mvPolyToPowerSeries_of_not_dvd_X0 {f : MvPolynomial (Fin 2) ℂ
             rw [MvPolynomial.coeff_pderiv, MvPolynomial.coeff_zero] at h1
             have hadd : e - Finsupp.single (1 : Fin 2) 1 + Finsupp.single 1 1 = e := by
               ext i; fin_cases i <;> simp <;> omega
-            have hsub : (e - Finsupp.single (1 : Fin 2) 1) 1 + 1 = e 1 := by rw [Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+            have hsub : ((e - Finsupp.single (1 : Fin 2) 1 : Fin 2 →₀ ℕ) 1) + 1 = e 1 := by
+              rw [Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
             rw [hadd, hsub] at h1
             exact (mul_eq_zero.mp h1).resolve_right (Nat.cast_ne_zero.mpr he1)
           have hX0_p : (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ mvPolyToPowerSeries p := by
             rw [X0_dvd_iff]; intro j
             rcases j with _ | j
-            · change p.coeff 0 = 0; exact hc0
+            · rw [show evalU0 (mvPolyToPowerSeries p) 0 = p.coeff (Finsupp.single 1 0) from rfl,
+                Finsupp.single_zero]
+              exact hc0
             · exact h0 (Finsupp.single 1 (j + 1)) (by simp)
           apply hnd_h
           rw [hq, show mvPolyToPowerSeries (p * q) =
@@ -1501,7 +1504,7 @@ private lemma exists_valuationSubring_of_proper_ideal {K : Type*} [Field K]
                     dsimp only at heq; omega
                   · intro r hr
                     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_range, Finset.mem_Icc] at hr
-                    exact ⟨l - r - 1, Finset.mem_coe.mpr (Finset.mem_range.mpr (by omega)), by omega⟩
+                    exact ⟨l - r - 1, Finset.mem_coe.mpr (Finset.mem_range.mpr (by omega)), by dsimp only; omega⟩
                   · intro i hi
                     rw [Finset.mem_range] at hi
                     have : l - (l - (i + 1)) = i + 1 := by omega
@@ -1582,10 +1585,10 @@ lemma monic_poly_of_forall_valuationSubring {K : Type*} [Field K] [Algebra ℂ K
               calc (Polynomial.C (q.coeff i) * Polynomial.X ^ (N - 1 - i)).degree
                   ≤ (Polynomial.C (q.coeff i)).degree + (Polynomial.X ^ (N - 1 - i)).degree :=
                     Polynomial.degree_mul_le _ _
-                _ ≤ 0 + (N - 1 - i : ℕ) := add_le_add Polynomial.degree_C_le (by simp [Polynomial.degree_X_pow])
+                _ ≤ 0 + (N - 1 - i : ℕ) := add_le_add Polynomial.degree_C_le (by simp)
                 _ = ((N - 1 - i : ℕ) : WithBot ℕ) := zero_add _
-                _ ≤ ((N - 1 : ℕ) : WithBot ℕ) := WithBot.coe_le_coe.mpr (by omega)
-          _ < (N : WithBot ℕ) := WithBot.coe_lt_coe.mpr (by omega)
+                _ ≤ ((N - 1 : ℕ) : WithBot ℕ) := by exact_mod_cast (show N - 1 - i ≤ N - 1 by omega)
+          _ < (N : WithBot ℕ) := by exact_mod_cast (show N - 1 < N by omega)
       have hP₀_eval : Polynomial.eval₂ (Subring.subtype A) r P₀ = 0 := by
         have hw1 : (1 : K) = r⁻¹ * Polynomial.eval₂ (Subring.subtype A) r⁻¹ q := by
           have h : (1 : K) = r⁻¹ * (w : K) := congr_arg Subtype.val hw
@@ -1727,7 +1730,7 @@ lemma curve_field_algebraic_over_gen {K : Type*} [Field K] [Algebra ℂ K]
     apply Polynomial.ext; intro j
     have hj := congr_arg (fun P : Polynomial L ↦ P.coeff j) h0
     rw [Polynomial.coeff_map, Polynomial.coeff_zero] at hj
-    exact htoL_inj (by rw [hj, map_zero])
+    exact htoL_inj (by rw [hj, Polynomial.coeff_zero, map_zero])
   have hgL_eval : Polynomial.aeval v gL = 0 := by
     have h1 : ∀ P : MvPolynomial (Fin 2) ℂ,
         Polynomial.aeval v ((mv2ToPolyY P).map toL) = π P := by
