@@ -225,16 +225,7 @@ private lemma chart_invariant_of_isInvariantCurve {m : ℕ} (ω : HomogOneForm m
     MvPolynomial.C (M 1 0 * M 2 1 - M 2 0 * M 1 1) * MvPolynomial.aeval (chartLinearSubst M) Q12 +
     MvPolynomial.C (M 2 0 * M 0 1 - M 0 0 * M 2 1) * MvPolynomial.aeval (chartLinearSubst M) Q20, ?_⟩
   rw [hpd0, hpd1]
-  have hc01 : MvPolynomial.C (M 0 0 * M 1 1 - M 1 0 * M 0 1) =
-      MvPolynomial.C (M 0 0) * MvPolynomial.C (M 1 1) - MvPolynomial.C (M 1 0) * MvPolynomial.C (M 0 1) := by
-    simp only [map_sub, map_mul]
-  have hc12 : MvPolynomial.C (M 1 0 * M 2 1 - M 2 0 * M 1 1) =
-      MvPolynomial.C (M 1 0) * MvPolynomial.C (M 2 1) - MvPolynomial.C (M 2 0) * MvPolynomial.C (M 1 1) := by
-    simp only [map_sub, map_mul]
-  have hc20 : MvPolynomial.C (M 2 0 * M 0 1 - M 0 0 * M 2 1) =
-      MvPolynomial.C (M 2 0) * MvPolynomial.C (M 0 1) - MvPolynomial.C (M 0 0) * MvPolynomial.C (M 2 1) := by
-    simp only [map_sub, map_mul]
-  rw [hc01, hc12, hc20]
+  simp only [map_sub, map_mul]
   dsimp only [aM, bM]
   linear_combination
     (MvPolynomial.C (M 0 0) * MvPolynomial.C (M 1 1) - MvPolynomial.C (M 1 0) * MvPolynomial.C (M 0 1)) * h01 +
@@ -256,7 +247,7 @@ private lemma transcendental_gen_of_var1 {K : Type*} [Field K] [Algebra ℂ K]
     have hcomp : π (Polynomial.aeval (MvPolynomial.X (0 : Fin 2)) (p - q)) =
         Polynomial.aeval u (p - q) := by
       induction (p - q) using Polynomial.induction_on with
-      | C a => simp only [Polynomial.aeval_C, MvPolynomial.algebraMap_eq, MvPolynomial.C_eq_algebraMap, AlgHom.commutes]
+      | C a => simp only [Polynomial.aeval_C, AlgHom.commutes]
       | add a b iha ihb => simp [map_add, iha, ihb]
       | monomial n a _ => simp [u]
     rwa [hcomp]
@@ -268,7 +259,7 @@ private lemma transcendental_gen_of_var1 {K : Type*} [Field K] [Algebra ℂ K]
     apply hne; apply sub_eq_zero.mp
     ext n
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 n)) hr
-    rw [MvPolynomial.coeff_zero] at hc
+    rw [show (0 : MvPolynomial (Fin 2) ℂ).coeff (Finsupp.single 0 n) = 0 from rfl] at hc
     have haev : (Polynomial.aeval (MvPolynomial.X (0 : Fin 2)) (p - q)).coeff
         (Finsupp.single 0 n) = (p - q).coeff n := by
       rw [Polynomial.aeval_def, Polynomial.eval₂_eq_sum_range, MvPolynomial.coeff_sum]
@@ -378,7 +369,7 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
   have hg_irr : Irreducible g := dehomogZ_irreducible hG_hom hdG hG_irr hndX2
   have hg_prime : Prime g := UniqueFactorizationMonoid.irreducible_iff_prime.mp hg_irr
   have hg_deg : g.totalDegree = dG := dehomogZ_totalDegree_eq_of_not_dvd_X2 hG_hom hndX2
-  haveI : (Ideal.span ({g} : Set (MvPolynomial (Fin 2) ℂ))).IsPrime :=
+  have : (Ideal.span ({g} : Set (MvPolynomial (Fin 2) ℂ))).IsPrime :=
     (Ideal.span_singleton_prime hg_irr.ne_zero).mpr hg_prime
   let R := MvPolynomial (Fin 2) ℂ ⧸ Ideal.span ({g} : Set (MvPolynomial (Fin 2) ℂ))
   let K := FractionRing R
@@ -468,21 +459,23 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
         by_contra hne0
         let e' : Fin 2 →₀ ℕ := e - Finsupp.single (0 : Fin 2) 1
         have h1 := congr_arg (fun q ↦ q.coeff e') hpd0
-        rw [MvPolynomial.coeff_pderiv, AddMonoidAlgebra.coeff_zero] at h1
+        rw [MvPolynomial.coeff_pderiv, show (0 : MvPolynomial (Fin 2) ℂ).coeff e' = 0 from rfl] at h1
         have hsub : e' + Finsupp.single (0 : Fin 2) 1 = e := by
           ext i; fin_cases i <;> simp [e'] <;> omega
         have hsub0 : e' 0 + 1 = e 0 := by simp [e']; omega
-        rw [hsub, ← Nat.cast_one, ← Nat.cast_add, hsub0] at h1
+        have hsub0C : ((e' 0 : ℂ) + 1) = (e 0 : ℂ) := by exact_mod_cast hsub0
+        rw [hsub, hsub0C] at h1
         exact (mul_ne_zero hce (Nat.cast_ne_zero.mpr hne0)) h1
       have he1 : e 1 = 0 := by
         by_contra hne1
         let e' : Fin 2 →₀ ℕ := e - Finsupp.single (1 : Fin 2) 1
         have h1 := congr_arg (fun q ↦ q.coeff e') hpd1
-        rw [MvPolynomial.coeff_pderiv, AddMonoidAlgebra.coeff_zero] at h1
+        rw [MvPolynomial.coeff_pderiv, show (0 : MvPolynomial (Fin 2) ℂ).coeff e' = 0 from rfl] at h1
         have hsub : e' + Finsupp.single (1 : Fin 2) 1 = e := by
           ext i; fin_cases i <;> simp [e'] <;> omega
         have hsub1 : e' 1 + 1 = e 1 := by simp [e']; omega
-        rw [hsub, ← Nat.cast_one, ← Nat.cast_add, hsub1] at h1
+        have hsub1C : ((e' 1 : ℂ) + 1) = (e 1 : ℂ) := by exact_mod_cast hsub1
+        rw [hsub, hsub1C] at h1
         exact (mul_ne_zero hce (Nat.cast_ne_zero.mpr hne1)) h1
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two, he0, he1]
     omega
@@ -901,12 +894,12 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
         have haux : ∀ P : MvPolynomial (Fin 3) ℂ,
             MvPolynomial.aeval (chartLinearSubst M) P = dehomogZ (linAlgHom3 M P) := fun P ↦ by
           induction P using MvPolynomial.induction_on with
-          | C c => simp [chartLinearSubst, linAlgHom3, linSubst3, dehomogZ, Fin.sum_univ_three]
+          | C c => simp [linAlgHom3, dehomogZ]
           | add a b iha ihb => rw [map_add, map_add, map_add, iha, ihb]
           | mul_X a j ih =>
             rw [map_mul, map_mul, map_mul, ih, MvPolynomial.aeval_X]
             congr 1
-            simp [chartLinearSubst, linAlgHom3, linSubst3, dehomogZ, Fin.sum_univ_three]
+            simp [chartLinearSubst, linAlgHom3, linSubst3, dehomogZ]
         exact haux F
       rw [hfM_de]
       have hlin_sqf : Squarefree (linAlgHom3 M F) := by
