@@ -179,7 +179,7 @@ lemma periodicOrbit_not_on_line (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → ℝ �
         exact ⟨by linarith, by linarith⟩
       have hsu : φ s = φ u := by
         have := hper_int k u
-        simpa [u, sub_add_cancel] using this
+        simpa [u, sub_add_cancel] using this.symm
       rw [hsu]
       exact ht₀_max hu_mem
     have hloc : IsLocalMax φ t₀ := Filter.Eventually.of_forall hglob
@@ -276,9 +276,9 @@ lemma periodicOrbit_weighted_zeros (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → �
         simpa [t_neg', sub_add_cancel] using this.symm
       linarith
     have ht_neg'_gt : t_pos < t_neg' := by
-      rcases lt_or_eq_of_le ht_neg'_ge with hlt | rfl
+      rcases lt_or_eq_of_le ht_neg'_ge with hlt | h
       · exact hlt
-      · linarith
+      · rw [← h] at hφ_t_neg'; linarith
     -- IVT on `[t_pos, t_neg']` gives `s₁ ∈ (t_pos, t_neg')` with `φ s₁ = 0`.
     have h0_mem1 : (0 : ℝ) ∈ Set.Icc (φ t_neg') (φ t_pos) := ⟨le_of_lt hφ_t_neg', le_of_lt ht_pos⟩
     obtain ⟨s₁, hs₁_mem, hs₁_eq⟩ :=
@@ -307,6 +307,7 @@ lemma periodicOrbit_weighted_zeros (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → �
     -- Since `0 < s₂ - s₁ < T`, `γ s₁ ≠ γ s₂`!
     have hne : γ s₁ ≠ γ s₂ := by
       intro heq
+      -- Reduce `s₁, s₂` modulo `T` into `[0, T)`? Even simpler: shift by `-s₁` via `ode_solution_unique_all`!
       have hd₁ : ∀ t, HasDerivAt (fun s ↦ (γ (s + s₁)).1) (X.evalAt (γ (t + s₁))).1 t ∧
                       HasDerivAt (fun s ↦ (γ (s + s₁)).2) (X.evalAt (γ (t + s₁))).2 t := fun t ↦
         ⟨(hdx (t + s₁)).comp_add_const t s₁, (hdy (t + s₁)).comp_add_const t s₁⟩
@@ -328,11 +329,11 @@ lemma periodicOrbit_weighted_zeros (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → �
       · have hle : ∀ t, φ t ≤ φ t₀ := fun t ↦ by
           rw [show φ t₀ = 0 from ht₀]
           by_contra hgt; exact hnp ⟨t, not_le.mp hgt⟩
-        exact (Filter.Eventually.of_forall hle : IsLocalMax φ t₀).hasDerivAt_eq_zero (hφ_deriv t₀)
+        exact IsLocalMax.hasDerivAt_eq_zero (Filter.Eventually.of_forall hle) (hφ_deriv t₀)
       · have hge : ∀ t, φ t₀ ≤ φ t := fun t ↦ by
           rw [show φ t₀ = 0 from ht₀]
           by_contra hlt; exact hnn ⟨t, not_le.mp hlt⟩
-        exact (Filter.Eventually.of_forall hge : IsLocalMin φ t₀).hasDerivAt_eq_zero (hφ_deriv t₀)
+        exact IsLocalMin.hasDerivAt_eq_zero (Filter.Eventually.of_forall hge) (hφ_deriv t₀)
     -- Also `d/dt F(γ t) = 0`, so `F_x(p) X₁(p) + F_y(p) X₂(p) = 0`.
     have hF'_zero :
         MvPolynomial.eval ![(γ t₀).1, (γ t₀).2] (MvPolynomial.pderiv 0 F) * (X.evalAt (γ t₀)).1 +
@@ -442,7 +443,10 @@ lemma sylvesterMat_det_natDegree_le {dA dB : ℕ} {a b : Polynomial (Polynomial 
   rw [Finset.fold_max_le]
   refine ⟨Nat.zero_le _, fun σ _ ↦ ?_⟩
   dsimp only [Function.comp_apply]
-  rw [zsmul_eq_mul]
+  have hsmul : Equiv.Perm.sign σ • (∏ i : Fin (dA + dB), sylvesterMat dA dB a b (σ i) i) =
+      (((Equiv.Perm.sign σ : ℤ) : Polynomial K) * ∏ i : Fin (dA + dB), sylvesterMat dA dB a b (σ i) i) := by
+    rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
+  rw [hsmul]
   have hmul_le : (((Equiv.Perm.sign σ : ℤ) : Polynomial K) *
       ∏ i : Fin (dA + dB), sylvesterMat dA dB a b (σ i) i).natDegree ≤
       (∏ i : Fin (dA + dB), sylvesterMat dA dB a b (σ i) i).natDegree := by
@@ -618,10 +622,11 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
           simp only [hirA, hirB, ↓reduceIte]
           by_cases hcond : i.1 ≤ jPrev.1 ∧ jPrev.1 ≤ i.1 + dA
           · rw [if_pos hcond]
+            have hjP : jPrev.1 = dA + dB - 2 := rfl
             have hi_eq : i.1 = dB - 2 := by
               have : i.1 ≠ dB - 1 := fun h ↦ hirA (Fin.ext h)
-              simp only [jPrev] at hcond; omega
-            have hidx : i.1 + dA - jPrev.1 = 0 := by simp only [jPrev]; omega
+              rw [hjP] at hcond; omega
+            have hidx : i.1 + dA - jPrev.1 = 0 := by rw [hjP]; omega
             rw [hidx]; exact ha0
           · rw [if_neg hcond, map_zero]
       · rw [if_neg hi1]
@@ -636,10 +641,11 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
         · simp only [hirA, hirB, ↓reduceIte]
           by_cases hcond : i.1 - dB ≤ jPrev.1 ∧ jPrev.1 ≤ i.1 - dB + dB
           · rw [if_pos hcond]
+            have hjP : jPrev.1 = dA + dB - 2 := rfl
             have hi_eq : i.1 = dA + dB - 2 := by
               have : i.1 ≠ dA + dB - 1 := fun h ↦ hirB (Fin.ext h)
-              simp only [jPrev] at hcond; omega
-            have hidx : i.1 - dB + dB - jPrev.1 = 0 := by simp only [jPrev]; omega
+              rw [hjP] at hcond; omega
+            have hidx : i.1 - dB + dB - jPrev.1 = 0 := by rw [hjP]; omega
             rw [hidx]; exact hb0
           · rw [if_neg hcond, map_zero]
     -- Show `∃ v ≠ 0, N.mulVec v = 0`, which implies `N.det = 0`!
@@ -660,7 +666,7 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
         rw [Matrix.mulVec, dotProduct,
           Finset.sum_eq_add jLast jPrev hne_col.symm (fun j _ ⟨hj1, hj2⟩ ↦ by simp [hj1, hj2])
             (fun h ↦ absurd (Finset.mem_univ _) h) (fun h ↦ absurd (Finset.mem_univ _) h)]
-        simp only [↓reduceIte, hne_col, hcolLast i, hcolPrev i]
+        simp only [↓reduceIte, hne_col, hcolLast i, hcolPrev i, Pi.zero_apply]
         split_ifs
         · ring
         · rw [hqa_eval, hqb_eval]; linear_combination -hjac
@@ -675,9 +681,9 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
         rw [Matrix.mulVec, dotProduct,
           Finset.sum_eq_add jLast jPrev hne_col.symm (fun j _ ⟨hj1, hj2⟩ ↦ by simp [hj1, hj2])
             (fun h ↦ absurd (Finset.mem_univ _) h) (fun h ↦ absurd (Finset.mem_univ _) h)]
-        simp only [↓reduceIte, hne_col, hcolLast i, hcolPrev i]
+        simp only [↓reduceIte, hne_col, hcolLast i, hcolPrev i, Pi.zero_apply]
         split_ifs
-        · rw [hqa_eval, hqb_eval]; linear_combination -hjac
+        · rw [hqa_eval, hqb_eval]; linear_combination hjac
         · ring
         · ring
   rcases hdet2 with ⟨Q, hQ⟩
@@ -692,6 +698,10 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
     (sylvesterMat dA dB (a.comp (Polynomial.X + Polynomial.C c))
       (b.comp (Polynomial.X + Polynomial.C c))).det =
     (sylvesterMat dA dB a b).det := by
+  -- Descending-degree upper-triangular shift matrix `Φ n c` of size `n × n`:
+  -- column `j` is the expansion of `(X + C c)^(n - 1 - j)` in the descending basis `X^(n-1), ..., 1`!
+  -- Specifically, `(Φ n c) i j = if j ≤ i then C(n - 1 - j, i - j) * c^(i - j) else 0` (lower triangular,
+  -- diagonal entries = `1`, so `det = 1`!).
   let Φ : (n : ℕ) → Matrix (Fin n) (Fin n) R := fun n ↦
     Matrix.of fun i j ↦
       if j.1 ≤ i.1 then ((Nat.choose (n - 1 - j.1) (i.1 - j.1) : ℕ) : R) * c ^ (i.1 - j.1) else 0
@@ -705,6 +715,8 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
     rw [Matrix.det_of_isLowerTriangular (Φ n) htri]
     refine Finset.prod_eq_one fun i _ ↦ ?_
     simp [Φ]
+  -- Action of `Φ n` on descending coefficient vector of `P` (degree `< n`):
+  -- `(P.comp (X + C c)).coeff (n - 1 - i) = ∑ j, Φ n i j * P.coeff (n - 1 - j)`.
   have hΦ_act : ∀ (n : ℕ) (P : Polynomial R), (∀ k, n ≤ k → P.coeff k = 0) →
       ∀ i : Fin n,
         (P.comp (Polynomial.X + Polynomial.C c)).coeff (n - 1 - i.1) =
@@ -741,7 +753,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
             rw [show n - 1 - j.1 - (n - 1 - i.1) = i.1 - j.1 by omega]
             simp only [map_mul, map_natCast]; ring]
         rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_pos rfl, mul_one,
-          Nat.choose_symm (by omega : n - 1 - i.1 ≤ n - 1 - j.1),
+          ← Nat.choose_symm (by omega : n - 1 - i.1 ≤ n - 1 - j.1),
           show n - 1 - j.1 - (n - 1 - i.1) = i.1 - j.1 by omega]
       · intro k hk hne
         rw [Finset.mem_range] at hk
@@ -763,6 +775,14 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
             c ^ (n - 1 - j.1 - k)) * Polynomial.X ^ k by
           simp only [map_mul, map_natCast]; ring]
       rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
+  -- Build block-diagonal left matrix `M_L = diag(Φ dB, Φ dA)` (det = 1) and right matrix `M_R = (Φ (dA + dB))ᵀ` (det = 1):
+  -- `sylvesterMat dA dB a b * M_R = M_L * sylvesterMat dA dB (a.comp L) (b.comp L)`!
+  -- Wait: check orientation!
+  -- Row `i < dB` of `sylvesterMat dA dB a b` is the descending coeff vector of `X^(dB - 1 - i) * a`.
+  -- Multiplying on the right by `(Φ (dA + dB))ᵀ` applies `comp (X + C c)` to `X^(dB - 1 - i) * a`:
+  -- `((X^(dB - 1 - i) * a).comp (X + C c)) = (X + C c)^(dB - 1 - i) * (a.comp (X + C c))`
+  -- `= ∑_k (Φ dB) k i * (X^(dB - 1 - k) * a.comp (X + C c))`!
+  -- So `sylvesterMat dA dB a b * (Φ (dA + dB))ᵀ = M_Lᵀ * sylvesterMat dA dB (a.comp L) (b.comp L)`!
   let L : Polynomial R := Polynomial.X + Polynomial.C c
   let M_L : Matrix (Fin (dA + dB)) (Fin (dA + dB)) R :=
     Matrix.of fun i k ↦
@@ -788,7 +808,8 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
       M_L * sylvesterMat dA dB (a.comp L) (b.comp L) := by
     ext i j
     by_cases hi : i.1 < dB
-    · have hLHS : (sylvesterMat dA dB a b * (Φ (dA + dB)).transpose) i j =
+    · -- First block (`i < dB`): both sides equal `((X^(dB - 1 - i) * a).comp L).coeff (dA + dB - 1 - j)`.
+      have hLHS : (sylvesterMat dA dB a b * (Φ (dA + dB)).transpose) i j =
           ((Polynomial.X ^ (dB - 1 - i.1) * a).comp L).coeff (dA + dB - 1 - j.1) := by
         rw [hΦ_act (dA + dB) (Polynomial.X ^ (dB - 1 - i.1) * a) (fun k hk ↦ by
           rw [Polynomial.coeff_X_pow_mul']
@@ -824,16 +845,15 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
               rw [h1, Finset.sum_eq_single (⟨i.1, hi⟩ : Fin dB)]
               · simp [Polynomial.coeff_X_pow]
               · intro s _ hs; simp [Polynomial.coeff_X_pow,
-                  show dB - 1 - s.1 ≠ dB - 1 - i.1 by intro h; apply hs; ext; omega]
+                  show dB - 1 - s.1 ≠ dB - 1 - i.1 by intro h; apply hs; ext; change s.1 = i.1; omega]
               · intro hnot; exact absurd (Finset.mem_univ _) hnot
             · intro k _ hk; simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
-                show r ≠ dB - 1 - k.1 by intro h; apply hk; ext; dsimp; omega]
+                show r ≠ dB - 1 - k.1 by intro h; apply hk; ext; change k.1 = dB - 1 - r; omega]
             · intro hnot; exact absurd (Finset.mem_univ _) hnot
           · have hLdeg : (L ^ (dB - 1 - i.1)).natDegree ≤ dB - 1 - i.1 := by
               refine le_trans Polynomial.natDegree_pow_le ?_
-              have h1 : L.natDegree ≤ 1 := by
-                refine le_trans (Polynomial.natDegree_add_le _ _) ?_
-                simp
+              have h1 : L.natDegree ≤ 1 :=
+                le_trans (Polynomial.natDegree_add_le _ _) (max_le Polynomial.natDegree_X_le (by simp))
               exact le_trans (Nat.mul_le_mul_left _ h1) (by omega)
             rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
             symm; refine Finset.sum_eq_zero fun k _ ↦ ?_
@@ -866,18 +886,20 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
         · rw [if_neg hcond]
           by_cases hle : dB - 1 - k.1 ≤ dA + dB - 1 - j.1
           · rw [if_pos hle]
+            -- `(a.comp L).coeff s = 0` for `s > dA`!
             have haL : ∀ s, dA < s → (a.comp L).coeff s = 0 := fun s hs ↦ by
               by_cases ha0 : a = 0
               · simp [ha0]
               · have ha_deg : a.natDegree ≤ dA := by
                   by_contra hgt; exact Polynomial.leadingCoeff_ne_zero.mpr ha0 (ha _ (not_le.mp hgt))
-                have hL1 : L.natDegree ≤ 1 := le_trans (Polynomial.natDegree_add_le _ _) (by simp)
+                have hL1 : L.natDegree ≤ 1 := le_trans (Polynomial.natDegree_add_le _ _) (max_le Polynomial.natDegree_X_le (by simp))
                 exact Polynomial.coeff_eq_zero_of_natDegree_lt
                   (lt_of_le_of_lt Polynomial.natDegree_comp_le (by nlinarith))
             symm; exact haL _ (by omega)
           · rw [if_neg hle]
       rw [hLHS, hRHS]
-    · set m := i.1 - dB
+    · -- Second block (`dB ≤ i`): symmetric with `b`, `dA`.
+      set m := i.1 - dB
       have hm : m < dA := by omega
       have hLHS : (sylvesterMat dA dB a b * (Φ (dA + dB)).transpose) i j =
           ((Polynomial.X ^ (dA - 1 - m) * b).comp L).coeff (dA + dB - 1 - j.1) := by
@@ -915,14 +937,15 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
               rw [h1, Finset.sum_eq_single (⟨m, hm⟩ : Fin dA)]
               · simp [Polynomial.coeff_X_pow]
               · intro s _ hs; simp [Polynomial.coeff_X_pow,
-                  show dA - 1 - s.1 ≠ dA - 1 - m by intro h; apply hs; ext; omega]
+                  show dA - 1 - s.1 ≠ dA - 1 - m by intro h; apply hs; ext; change s.1 = m; omega]
               · intro hnot; exact absurd (Finset.mem_univ _) hnot
             · intro k _ hk; simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
-                show r ≠ dA - 1 - k.1 by intro h; apply hk; ext; dsimp; omega]
+                show r ≠ dA - 1 - k.1 by intro h; apply hk; ext; change k.1 = dA - 1 - r; omega]
             · intro hnot; exact absurd (Finset.mem_univ _) hnot
           · have hLdeg : (L ^ (dA - 1 - m)).natDegree ≤ dA - 1 - m := by
               refine le_trans Polynomial.natDegree_pow_le ?_
-              have h1 : L.natDegree ≤ 1 := le_trans (Polynomial.natDegree_add_le _ _) (by simp)
+              have h1 : L.natDegree ≤ 1 :=
+                le_trans (Polynomial.natDegree_add_le _ _) (max_le Polynomial.natDegree_X_le (by simp))
               exact le_trans (Nat.mul_le_mul_left _ h1) (by omega)
             rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
             symm; refine Finset.sum_eq_zero fun k _ ↦ ?_
@@ -942,7 +965,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
             simp [M_L, hi, hlt]
           rw [h1, zero_add]
           refine Finset.sum_congr rfl fun k _ ↦ ?_
-          have hek : e (Sum.inr k) = ⟨dB + k.1, by omega⟩ := by ext; simp [e]
+          have hek : e (Sum.inr k) = ⟨dB + k.1, by omega⟩ := by ext; simp [e]; omega
           rw [hek]
           have hge : ¬ (dB + k.1 < dB) := by omega
           simp [M_L, hi, hge, m]
@@ -963,7 +986,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
               · simp [hb0]
               · have hb_deg : b.natDegree ≤ dB := by
                   by_contra hgt; exact Polynomial.leadingCoeff_ne_zero.mpr hb0 (hb _ (not_le.mp hgt))
-                have hL1 : L.natDegree ≤ 1 := le_trans (Polynomial.natDegree_add_le _ _) (by simp)
+                have hL1 : L.natDegree ≤ 1 := le_trans (Polynomial.natDegree_add_le _ _) (max_le Polynomial.natDegree_X_le (by simp))
                 exact Polynomial.coeff_eq_zero_of_natDegree_lt
                   (lt_of_le_of_lt Polynomial.natDegree_comp_le (by nlinarith))
             symm; exact hbL _ (by omega)
@@ -972,6 +995,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
   have hdet := congr_arg Matrix.det hmat
   rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hΦ_det, hML_det, mul_one, one_mul] at hdet
   exact hdet.symm
+
 
 end FieldBezout
 
