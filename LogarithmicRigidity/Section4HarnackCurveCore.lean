@@ -13,8 +13,9 @@ Provides the reusable analytic building blocks for Harnack's M-curve induction:
    family of `SmoothOval f₀`s inside an open set `U` persists as a pairwise-disjoint family
    of `SmoothOval (f₀ + C ε * g)`s inside `U` for all sufficiently small `|ε| < ε₀`.
 2. `smoothOval_pullback_reflY`: reflection of a `SmoothOval` across `y = 0`.
-3. `mobiusX` & `mobiusXInv`: Möbius-reparametrized horizontal coordinate map, allowing exact
-   centering at any peak `x₀ ∈ (x_L, x_R)` of an asymmetric unimodal arch.
+3. `mobiusParam` & `smoothOval_of_mobius_annulus`: Möbius-reparametrized star-shaped annulus
+   oval construction, allowing exact centering at any peak `x₀ ∈ (x_L, x_R)` of an asymmetric
+   unimodal arch.
 -/
 
 namespace LogarithmicRigidity
@@ -25,7 +26,7 @@ open MvPolynomial
 lemma smoothOval_range_compact {f : MvPolynomial (Fin 2) ℝ} (O : SmoothOval f) :
     IsCompact (Set.range O.γ) := by
   have hcont : Continuous O.γ :=
-    continuous_iff_continuousAt.mpr fun t ↦ (O.hγ_deriv t).continuousAt
+    continuous_iff_continuousAt.mpr fun t ↦ (O.hderiv t).continuousAt
   have heq : Set.range O.γ = O.γ '' Set.Icc (0 : ℝ) O.T := by
     ext p
     constructor
@@ -112,7 +113,7 @@ theorem smoothOvals_persist_disjoint {N : ℕ} (f₀ g : MvPolynomial (Fin 2) �
     fun i ↦ by
       obtain ⟨εi, hεi, h⟩ := smoothOval_persist f₀ g (O i) hr_pos
       exact ⟨εi, hεi, fun ε hε ↦ by
-        obtain ⟨O₁, hT, hclose, _⟩ := h ε hε
+        obtain ⟨O₁, hT, hclose⟩ := h ε hε
         exact ⟨O₁, hT, hclose⟩⟩
   choose εi hεi_pos hεi using hpers
   let S_ε : Finset ℝ := insert 1 (Finset.univ.image εi)
@@ -193,14 +194,16 @@ noncomputable def smoothOval_pullback_reflY {f : MvPolynomial (Fin 2) ℝ}
   hT := O.hT
   γ := fun t ↦ ((O.γ t).1, -(O.γ t).2)
   γ' := fun t ↦ ((O.γ' t).1, -(O.γ' t).2)
-  hγ_deriv := fun t ↦ by
-    have h := O.hγ_deriv t
-    have hx : HasDerivAt (fun s ↦ (O.γ s).1) (O.γ' t).1 t := (hasDerivAt_fst.comp t h)
+  hper := fun t ↦ by simp [O.hper t]
+  hderiv := fun t ↦ by
+    have h := O.hderiv t
+    have hx : HasDerivAt (fun s ↦ (O.γ s).1) (O.γ' t).1 t := hasDerivAt_fst.comp t h
     have hy : HasDerivAt (fun s ↦ -(O.γ s).2) (-(O.γ' t).2) t := (hasDerivAt_snd.comp t h).neg
     exact hx.prodMk hy
-  hγ'_cont := (continuous_fst.comp O.hγ'_cont).prodMk (continuous_snd.comp O.hγ'_cont).neg
-  hper := fun t ↦ by simp [O.hper t]
-  hinj := fun s t hs ht hEq ↦ O.hinj s t hs ht (Prod.ext (congr_arg Prod.fst hEq) (neg_inj.mp (congr_arg Prod.snd hEq)))
+  hcont' := (continuous_fst.comp O.hcont').prodMk (continuous_snd.comp O.hcont').neg
+  hγ'_ne := fun t h0 ↦ O.hγ'_ne t (Prod.ext (congr_arg Prod.fst h0) (neg_eq_zero.mp (congr_arg Prod.snd h0)))
+  hinj := fun s hs t ht hEq ↦
+    O.hinj hs ht (Prod.ext (congr_arg Prod.fst hEq) (neg_inj.mp (congr_arg Prod.snd hEq)))
   hon := fun t ↦ by
     have h := O.hon t
     rwa [eval_reflYPoly] at h
@@ -212,27 +215,24 @@ noncomputable def smoothOval_pullback_reflY {f : MvPolynomial (Fin 2) ℝ}
     · right
       rw [pderiv1_reflYPoly, map_neg, eval_reflYPoly] at h1
       exact neg_ne_zero.mp h1
-  hvel := fun t ↦ by
-    rcases O.hvel t with h0 | h1
-    · left; exact h0
-    · right; exact neg_ne_zero.mpr h1
   harea := by
-    have heq : (fun t ↦ -(O.γ t).2 * deriv (fun u ↦ (O.γ u).1) t) =
-        fun t ↦ -((O.γ t).2 * deriv (fun u ↦ (O.γ u).1) t) := by ext t; ring
+    have heq : (fun t ↦ -(O.γ t).2 * (O.γ' t).1) = fun t ↦ -((O.γ t).2 * (O.γ' t).1) := by
+      ext t; ring
     dsimp only
     rw [heq, intervalIntegral.integral_neg]
     exact neg_ne_zero.mpr O.harea
   W := (fun p : ℝ × ℝ ↦ (p.1, -p.2)) ⁻¹' O.W
   hW_open := O.hW_open.preimage (continuous_fst.prodMk continuous_snd.neg)
-  hγ_W := fun t ↦ by
+  hγW := fun p hp ↦ by
+    rcases hp with ⟨t, rfl⟩
     change ((O.γ t).1, -(-(O.γ t).2)) ∈ O.W
     rw [neg_neg]
-    exact O.hγ_W t
-  hW_uniq := fun p hp hf0 ↦ by
+    exact O.hγW ⟨t, rfl⟩
+  hW_isol := fun p hp hf0 ↦ by
     change (p.1, -p.2) ∈ O.W at hp
     have hf0' : MvPolynomial.eval ![(p.1, -p.2).1, (p.1, -p.2).2] (reflYPoly f) = 0 := by
       dsimp only; rw [eval_reflYPoly, neg_neg]; exact hf0
-    obtain ⟨t, ht⟩ := O.hW_uniq (p.1, -p.2) hp hf0'
+    obtain ⟨t, ht⟩ := O.hW_isol (p.1, -p.2) hp hf0'
     refine ⟨t, Prod.ext (congr_arg Prod.fst ht) ?_⟩
     have h2 := congr_arg Prod.snd ht
     dsimp only at h2 ⊢

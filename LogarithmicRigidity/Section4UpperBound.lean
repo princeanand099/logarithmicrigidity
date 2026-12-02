@@ -130,7 +130,7 @@ lemma irreducible_factor_isInvariant (X : PlanarPolyVF) {f g K : MvPolynomial (F
     have hpow : f ^ (e - 1) * f = f ^ e := by
       rw [← pow_succ, Nat.sub_add_cancel he]
     simp only [smul_eq_mul, nsmul_eq_mul, map_natCast]
-    linear_combination (X.P * MvPolynomial.pderiv 0 h + X.Q * MvPolynomial.pderiv 1 h) * hpow
+    rw [← hpow]; ring
   rw [hder, hgh] at hinv
   have hpow : f ^ e = f ^ (e - 1) * f := by rw [← pow_succ, Nat.sub_add_cancel he]
   rw [hpow] at hinv
@@ -1128,7 +1128,7 @@ theorem theorem_1_2_standard_upper_bound {m : ℕ} (hm : 1 ≤ m)
           refine Finset.prod_congr rfl fun i _ ↦ ?_
           simp [F_i, i.2]
         rw [h1]
-        show MvPolynomial.X 2 * (∏ a ∈ R, F_fam a) = MvPolynomial.X 2 * ∏ i : Fin R.card, F_fam (eR i).1
+        change MvPolynomial.X 2 * (∏ a ∈ R, F_fam a) = MvPolynomial.X 2 * ∏ i : Fin R.card, F_fam (eR i).1
         congr 1
         exact (Finset.prod_coe_sort R F_fam).symm.trans (Fintype.prod_equiv eR _ _ fun _ ↦ rfl).symm
       have hsum_eq : ∑ i : Fin k, d_i i = D + 1 := by
