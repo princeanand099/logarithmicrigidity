@@ -991,8 +991,8 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
                 have := congr_arg (MvPowerSeries.coeff (Finsupp.single (0 : Fin 2) 1)) h0
                 rw [MvPowerSeries.X, MvPowerSeries.coeff_monomial_same, map_zero] at this
                 exact this),
-              fun hu ↦ zero_ne_one (isUnit_zero_iff.mp (by
-                have := (MvPowerSeries.isUnit_iff_constantCoeff).mp hu; simp at this)),
+              fun hu ↦ not_isUnit_zero (show IsUnit (0 : ℂ) by
+                have := (MvPowerSeries.isUnit_iff_constantCoeff).mp hu; simpa using this),
               fun a b hab ↦ ?_⟩
             by_contra hnor; push Not at hnor
             exact hnor.2 (by simpa using X0_pow_dvd_mul_of_not_dvd (k := 1) hnor.1 (by simpa using hab))
