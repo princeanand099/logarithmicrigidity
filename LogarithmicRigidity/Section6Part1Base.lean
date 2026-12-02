@@ -130,52 +130,53 @@ lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG
   refine Finset.dvd_sum fun σ _ ↦ ?_
   rw [Units.smul_def, zsmul_eq_mul]
   refine dvd_mul_of_dvd_right ?_ _
-  set N := dF + dG
-  let jLast : Fin N := ⟨N - 1, by omega⟩
-  let jPrev : Fin N := ⟨N - 2, by omega⟩
+  let jLast : Fin (dF + dG) := ⟨dF + dG - 1, by omega⟩
+  let jPrev : Fin (dF + dG) := ⟨dF + dG - 2, by omega⟩
   have hjne : jLast ≠ jPrev := fun h ↦ by
     have := congr_arg Fin.val h; dsimp [jLast, jPrev] at this; omega
-  -- Inspect `σ jLast` in the last column `jLast = dG + dF - 1`:
+  -- Inspect `σ jLast` in the last column `jLast = dF + dG - 1`:
   by_cases h1 : (σ jLast).1 = dG - 1
   · -- Entry `(σ jLast, jLast)` is `f.coeff 0`, divisible by `X^3`!
     refine dvd_trans hf0 ?_
     have hent : sylvesterMat dF dG f g (σ jLast) jLast = f.coeff 0 := by
       simp only [sylvesterMat, h1, show dG - 1 < dG by omega, ↓reduceIte]
-      have hcond : dG - 1 ≤ jLast.1 ∧ jLast.1 ≤ (dG - 1) + dF := by dsimp only [jLast, N]; omega
-      rw [if_pos hcond]; congr 1; dsimp only [jLast, N]; omega
+      have hcond : dG - 1 ≤ jLast.1 ∧ jLast.1 ≤ (dG - 1) + dF := by dsimp only [jLast]; omega
+      rw [if_pos hcond]; congr 1; dsimp only [jLast]; omega
     rw [← hent]
     exact Finset.dvd_prod_of_mem (fun j : Fin (dF + dG) ↦ sylvesterMat dF dG f g (σ j) j)
       (Finset.mem_univ jLast)
-  · by_cases h2 : (σ jLast).1 = N - 1
+  · by_cases h2 : (σ jLast).1 = dF + dG - 1
     · -- Entry `(σ jLast, jLast)` is `g.coeff 0` (divisible by `X^2`), AND `σ jPrev ≠ σ jLast`!
       have hentLast : sylvesterMat dF dG f g (σ jLast) jLast = g.coeff 0 := by
-        simp only [sylvesterMat, h2, show ¬ (N - 1 < dG) by omega, ↓reduceIte]
-        have hcond : N - 1 - dG ≤ jLast.1 ∧ jLast.1 ≤ (N - 1 - dG) + dG := by
-          dsimp only [jLast, N]; omega
-        rw [if_pos hcond]; congr 1; dsimp only [jLast, N]; omega
-      -- Entry `(σ jPrev, jPrev)` is divisible by `X^2` (since `(σ jPrev).1 ≠ N - 1`)!
+        simp only [sylvesterMat, h2, show ¬ (dF + dG - 1 < dG) by omega, ↓reduceIte]
+        have hcond : dF + dG - 1 - dG ≤ jLast.1 ∧ jLast.1 ≤ (dF + dG - 1 - dG) + dG := by
+          dsimp only [jLast]; omega
+        rw [if_pos hcond]; congr 1; dsimp only [jLast]; omega
+      -- Entry `(σ jPrev, jPrev)` is divisible by `X^2` (since `(σ jPrev).1 ≠ dF + dG - 1`)!
       have hdvdPrev : (Polynomial.X : Polynomial ℂ) ^ 2 ∣
           sylvesterMat dF dG f g (σ jPrev) jPrev := by
-        have hneN : (σ jPrev).1 ≠ N - 1 := fun heq ↦ hjne (σ.injective (Fin.ext (by omega)))
+        have hneN : (σ jPrev).1 ≠ dF + dG - 1 := fun heq ↦ hjne (σ.injective (Fin.ext (by omega)))
         unfold sylvesterMat
-        split_ifs with hlt hrange hrange2
-        · -- `r < dG`, `r ≤ N - 2 ≤ dF + r`, so `r ∈ {dG - 2, dG - 1}`
-          have hsub : dF + (σ jPrev).1 - jPrev.1 = 0 ∨ dF + (σ jPrev).1 - jPrev.1 = 1 := by
-            dsimp [jPrev] at hrange ⊢; omega
-          rcases hsub with hs | hs
-          · rw [hs]; exact dvd_trans (pow_dvd_pow _ (by omega : 2 ≤ 3)) hf0
-          · rw [hs]; exact hf1
-        · exact dvd_zero _
-        · -- `dG ≤ r < N - 1`, `r - dG ≤ N - 2 ≤ dG + (r - dG)`, so `r = N - 2`
-          have hsub : dG + ((σ jPrev).1 - dG) - jPrev.1 = 0 := by
-            dsimp [jPrev] at hrange2 ⊢; omega
-          rw [hsub]; exact hg0
-        · exact dvd_zero _
+        by_cases hlt : (σ jPrev).1 < dG
+        · simp only [hlt, ↓reduceIte]
+          split_ifs with hrange
+          · have hsub : (σ jPrev).1 + dF - jPrev.1 = 0 ∨ (σ jPrev).1 + dF - jPrev.1 = 1 := by
+              dsimp [jPrev] at hrange ⊢; omega
+            rcases hsub with hs | hs
+            · rw [hs]; exact dvd_trans (pow_dvd_pow _ (by omega : 2 ≤ 3)) hf0
+            · rw [hs]; exact hf1
+          · exact dvd_zero _
+        · simp only [hlt, ↓reduceIte]
+          split_ifs with hrange2
+          · have hsub : (σ jPrev).1 - dG + dG - jPrev.1 = 0 := by
+              dsimp [jPrev] at hrange2 ⊢; omega
+            rw [hsub]; exact hg0
+          · exact dvd_zero _
       -- Product of `jLast` and `jPrev` factors is divisible by `X^2 * X^2 = X^4`, hence `X^3`!
       have hpair_dvd : sylvesterMat dF dG f g (σ jLast) jLast *
           sylvesterMat dF dG f g (σ jPrev) jPrev ∣
-          ∏ j : Fin N, sylvesterMat dF dG f g (σ j) j := by
-        have hmem : jPrev ∈ (Finset.univ : Finset (Fin N)).erase jLast :=
+          ∏ j : Fin (dF + dG), sylvesterMat dF dG f g (σ j) j := by
+        have hmem : jPrev ∈ (Finset.univ : Finset (Fin (dF + dG))).erase jLast :=
           Finset.mem_erase.mpr ⟨hjne.symm, Finset.mem_univ jPrev⟩
         rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ jLast),
           ← Finset.mul_prod_erase _ _ hmem, ← mul_assoc]
@@ -187,11 +188,15 @@ lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG
     · -- Otherwise entry `(σ jLast, jLast) = 0`!
       have hzero : sylvesterMat dF dG f g (σ jLast) jLast = 0 := by
         unfold sylvesterMat
-        split_ifs with hlt hrange hrange2
-        · exfalso; dsimp [jLast] at hrange; omega
-        · rfl
-        · exfalso; dsimp [jLast] at hrange2; omega
-        · rfl
+        by_cases hlt : (σ jLast).1 < dG
+        · simp only [hlt, ↓reduceIte]
+          split_ifs with hrange
+          · exfalso; dsimp [jLast] at hrange; omega
+          · rfl
+        · simp only [hlt, ↓reduceIte]
+          split_ifs with hrange2
+          · exfalso; dsimp [jLast] at hrange2; omega
+          · rfl
       rw [Finset.prod_eq_zero (Finset.mem_univ jLast) hzero]
       exact dvd_zero _
 
@@ -211,45 +216,53 @@ lemma X_cube_dvd_sylvesterMat_det_field {K : Type*} [Field K] {dF dG : ℕ}
   refine Finset.dvd_sum fun σ _ ↦ ?_
   rw [Units.smul_def, zsmul_eq_mul]
   refine dvd_mul_of_dvd_right ?_ _
-  set N := dF + dG
-  let jLast : Fin N := ⟨N - 1, by omega⟩
-  let jPrev : Fin N := ⟨N - 2, by omega⟩
+  let jLast : Fin (dF + dG) := ⟨dF + dG - 1, by omega⟩
+  let jPrev : Fin (dF + dG) := ⟨dF + dG - 2, by omega⟩
   have hjne : jLast ≠ jPrev := fun h ↦ by
     have := congr_arg Fin.val h; dsimp [jLast, jPrev] at this; omega
+  -- Inspect `σ jLast` in the last column `jLast = dF + dG - 1`:
   by_cases h1 : (σ jLast).1 = dG - 1
-  · refine dvd_trans hf0 ?_
+  · -- Entry `(σ jLast, jLast)` is `f.coeff 0`, divisible by `X^3`!
+    refine dvd_trans hf0 ?_
     have hent : sylvesterMat dF dG f g (σ jLast) jLast = f.coeff 0 := by
       simp only [sylvesterMat, h1, show dG - 1 < dG by omega, ↓reduceIte]
-      have hcond : dG - 1 ≤ jLast.1 ∧ jLast.1 ≤ (dG - 1) + dF := by dsimp only [jLast, N]; omega
-      rw [if_pos hcond]; congr 1; dsimp only [jLast, N]; omega
+      have hcond : dG - 1 ≤ jLast.1 ∧ jLast.1 ≤ (dG - 1) + dF := by dsimp only [jLast]; omega
+      rw [if_pos hcond]; congr 1; dsimp only [jLast]; omega
     rw [← hent]
     exact Finset.dvd_prod_of_mem (fun j : Fin (dF + dG) ↦ sylvesterMat dF dG f g (σ j) j)
       (Finset.mem_univ jLast)
-  · by_cases h2 : (σ jLast).1 = N - 1
-    · have hentLast : sylvesterMat dF dG f g (σ jLast) jLast = g.coeff 0 := by
-        simp only [sylvesterMat, h2, show ¬ (N - 1 < dG) by omega, ↓reduceIte]
-        have hcond : N - 1 - dG ≤ jLast.1 ∧ jLast.1 ≤ (N - 1 - dG) + dG := by
-          dsimp only [jLast, N]; omega
-        rw [if_pos hcond]; congr 1; dsimp only [jLast, N]; omega
+  · by_cases h2 : (σ jLast).1 = dF + dG - 1
+    · -- Entry `(σ jLast, jLast)` is `g.coeff 0` (divisible by `X^2`), AND `σ jPrev ≠ σ jLast`!
+      have hentLast : sylvesterMat dF dG f g (σ jLast) jLast = g.coeff 0 := by
+        simp only [sylvesterMat, h2, show ¬ (dF + dG - 1 < dG) by omega, ↓reduceIte]
+        have hcond : dF + dG - 1 - dG ≤ jLast.1 ∧ jLast.1 ≤ (dF + dG - 1 - dG) + dG := by
+          dsimp only [jLast]; omega
+        rw [if_pos hcond]; congr 1; dsimp only [jLast]; omega
+      -- Entry `(σ jPrev, jPrev)` is divisible by `X^2` (since `(σ jPrev).1 ≠ dF + dG - 1`)!
       have hdvdPrev : (Polynomial.X : Polynomial K) ^ 2 ∣
           sylvesterMat dF dG f g (σ jPrev) jPrev := by
-        have hneN : (σ jPrev).1 ≠ N - 1 := fun heq ↦ hjne (σ.injective (Fin.ext (by omega)))
+        have hneN : (σ jPrev).1 ≠ dF + dG - 1 := fun heq ↦ hjne (σ.injective (Fin.ext (by omega)))
         unfold sylvesterMat
-        split_ifs with hlt hrange hrange2
-        · have hsub : dF + (σ jPrev).1 - jPrev.1 = 0 ∨ dF + (σ jPrev).1 - jPrev.1 = 1 := by
-            dsimp [jPrev] at hrange ⊢; omega
-          rcases hsub with hs | hs
-          · rw [hs]; exact dvd_trans (pow_dvd_pow _ (by omega : 2 ≤ 3)) hf0
-          · rw [hs]; exact hf1
-        · exact dvd_zero _
-        · have hsub : dG + ((σ jPrev).1 - dG) - jPrev.1 = 0 := by
-            dsimp [jPrev] at hrange2 ⊢; omega
-          rw [hsub]; exact hg0
-        · exact dvd_zero _
+        by_cases hlt : (σ jPrev).1 < dG
+        · simp only [hlt, ↓reduceIte]
+          split_ifs with hrange
+          · have hsub : (σ jPrev).1 + dF - jPrev.1 = 0 ∨ (σ jPrev).1 + dF - jPrev.1 = 1 := by
+              dsimp [jPrev] at hrange ⊢; omega
+            rcases hsub with hs | hs
+            · rw [hs]; exact dvd_trans (pow_dvd_pow _ (by omega : 2 ≤ 3)) hf0
+            · rw [hs]; exact hf1
+          · exact dvd_zero _
+        · simp only [hlt, ↓reduceIte]
+          split_ifs with hrange2
+          · have hsub : (σ jPrev).1 - dG + dG - jPrev.1 = 0 := by
+              dsimp [jPrev] at hrange2 ⊢; omega
+            rw [hsub]; exact hg0
+          · exact dvd_zero _
+      -- Product of `jLast` and `jPrev` factors is divisible by `X^2 * X^2 = X^4`, hence `X^3`!
       have hpair_dvd : sylvesterMat dF dG f g (σ jLast) jLast *
           sylvesterMat dF dG f g (σ jPrev) jPrev ∣
-          ∏ j : Fin N, sylvesterMat dF dG f g (σ j) j := by
-        have hmem : jPrev ∈ (Finset.univ : Finset (Fin N)).erase jLast :=
+          ∏ j : Fin (dF + dG), sylvesterMat dF dG f g (σ j) j := by
+        have hmem : jPrev ∈ (Finset.univ : Finset (Fin (dF + dG))).erase jLast :=
           Finset.mem_erase.mpr ⟨hjne.symm, Finset.mem_univ jPrev⟩
         rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ jLast),
           ← Finset.mul_prod_erase _ _ hmem, ← mul_assoc]
@@ -258,13 +271,18 @@ lemma X_cube_dvd_sylvesterMat_det_field {K : Type*} [Field K] {dF dG : ℕ}
           (Polynomial.X : Polynomial K) ^ 2 * (Polynomial.X : Polynomial K) ^ 2 := by
         rw [← pow_add]; exact pow_dvd_pow _ (by omega)
       exact dvd_trans hX4 (dvd_trans (mul_dvd_mul (hentLast ▸ hg0) hdvdPrev) hpair_dvd)
-    · have hzero : sylvesterMat dF dG f g (σ jLast) jLast = 0 := by
+    · -- Otherwise entry `(σ jLast, jLast) = 0`!
+      have hzero : sylvesterMat dF dG f g (σ jLast) jLast = 0 := by
         unfold sylvesterMat
-        split_ifs with hlt hrange hrange2
-        · exfalso; dsimp [jLast] at hrange; omega
-        · rfl
-        · exfalso; dsimp [jLast] at hrange2; omega
-        · rfl
+        by_cases hlt : (σ jLast).1 < dG
+        · simp only [hlt, ↓reduceIte]
+          split_ifs with hrange
+          · exfalso; dsimp [jLast] at hrange; omega
+          · rfl
+        · simp only [hlt, ↓reduceIte]
+          split_ifs with hrange2
+          · exfalso; dsimp [jLast] at hrange2; omega
+          · rfl
       rw [Finset.prod_eq_zero (Finset.mem_univ jLast) hzero]
       exact dvd_zero _
 
@@ -556,11 +574,11 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
                 ∑ k ∈ Finset.range dG, if hk : k < dG then
                   sylvesterMat dF dG fL gL ⟨k, by omega⟩ col * v ⟨k, by omega⟩ else 0 := by
               rw [← Fin.sum_univ_eq_sum_range]
-              exact Finset.sum_congr rfl fun i _ ↦ (dif_pos i.2).symm
+              exact Finset.sum_congr rfl fun i _ ↦ by simp only [i.2, ↓reduceDIte]
             rw [hstep1]
             refine Finset.sum_congr rfl fun k hk ↦ ?_
             rw [Finset.mem_range] at hk
-            simp only [hk, true_and, ↓reduceDIte, sylvesterMat, col]
+            simp only [hk, true_and, ↓reduceDIte, sylvesterMat, col, ↓reduceIte]
             split_ifs with h1 h2
             · congr 1; congr 1; omega
             · exfalso; omega
@@ -576,7 +594,7 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
                 ∑ k ∈ Finset.range dF, if hk : k < dF then
                   sylvesterMat dF dG fL gL ⟨dG + k, by omega⟩ col * v ⟨dG + k, by omega⟩ else 0 := by
               rw [← Fin.sum_univ_eq_sum_range]
-              exact Finset.sum_congr rfl fun i _ ↦ (dif_pos i.2).symm
+              exact Finset.sum_congr rfl fun i _ ↦ by simp only [i.2, ↓reduceDIte]
             rw [hstep2]
             refine Finset.sum_congr rfl fun k hk ↦ ?_
             rw [Finset.mem_range] at hk
