@@ -95,89 +95,6 @@ lemma isHomogeneous_of_mul_homog {d : ℕ} {A B : MvPolynomial (Fin 3) ℂ}
   obtain ⟨b, hBb⟩ := isHomogeneous_of_dvd_homogeneous hAB (mul_ne_zero hA hB) ⟨A, mul_comm A B⟩
   exact ⟨a, b, hAa, hBb, (hAa.mul hBb).inj_right hAB (mul_ne_zero hA hB)⟩
 
-private lemma prime_mvPoly_X {n : ℕ} (i : Fin n) :
-    Prime (MvPolynomial.X i : MvPolynomial (Fin n) ℂ) := by
-  let φ : MvPolynomial (Fin n) ℂ →+* MvPolynomial (Fin n) ℂ :=
-    MvPolynomial.aeval (fun j : Fin n ↦ if j = i then (0 : MvPolynomial (Fin n) ℂ) else MvPolynomial.X j)
-  have hker : ∀ p : MvPolynomial (Fin n) ℂ, MvPolynomial.X i ∣ p ↔ φ p = 0 := by
-    intro p
-    constructor
-    · rintro ⟨q, rfl⟩; simp [φ]
-    · intro h0
-      have hzero : ∀ e : Fin n →₀ ℕ, e i = 0 → p.coeff e = 0 := by
-        intro e hei
-        have hc := congr_arg (fun q ↦ q.coeff e) h0
-        rw [MvPolynomial.coeff_zero] at hc
-        have hφ_c : (φ p).coeff e = p.coeff e := by
-          conv_lhs => rw [p.as_sum, map_sum, MvPolynomial.coeff_sum]
-          rw [Finset.sum_eq_single e]
-          · rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
-            have hprod : (e.prod fun j k ↦ (if j = i then (0 : MvPolynomial (Fin n) ℂ) else MvPolynomial.X j) ^ k) =
-                MvPolynomial.monomial e 1 := by
-              rw [Finsupp.prod, MvPolynomial.monomial_eq, map_one, one_mul, Finsupp.prod]
-              refine Finset.prod_congr rfl fun j hj ↦ ?_
-              have hji : j ≠ i := fun h ↦ by subst h; exact Finsupp.mem_support_iff.mp hj hei
-              simp [hji]
-            rw [hprod, ← MvPolynomial.smul_eq_C_mul, MvPolynomial.smul_monomial, smul_eq_mul, mul_one,
-              MvPolynomial.coeff_monomial, if_pos rfl]
-          · intro d hd hne
-            rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
-            by_cases hdi : d i = 0
-            · have hprod : (d.prod fun j k ↦ (if j = i then (0 : MvPolynomial (Fin n) ℂ) else MvPolynomial.X j) ^ k) =
-                  MvPolynomial.monomial d 1 := by
-                rw [Finsupp.prod, MvPolynomial.monomial_eq, map_one, one_mul, Finsupp.prod]
-                refine Finset.prod_congr rfl fun j hj ↦ ?_
-                have hji : j ≠ i := fun h ↦ by subst h; exact Finsupp.mem_support_iff.mp hj hdi
-                simp [hji]
-              rw [hprod, ← MvPolynomial.smul_eq_C_mul, MvPolynomial.smul_monomial, smul_eq_mul, mul_one,
-                MvPolynomial.coeff_monomial, if_neg hne]
-            · have hprod0 : (d.prod fun j k ↦ (if j = i then (0 : MvPolynomial (Fin n) ℂ) else MvPolynomial.X j) ^ k) = 0 := by
-                rw [Finsupp.prod]
-                exact Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hdi) (by simp [zero_pow hdi])
-              rw [hprod0, mul_zero, MvPolynomial.coeff_zero]
-          · intro hnot
-            rw [MvPolynomial.notMem_support_iff.mp hnot]
-            simp [φ]
-        rw [← hφ_c]; exact hc
-      refine ⟨∑ e ∈ p.support, MvPolynomial.monomial (e - Finsupp.single i 1) (p.coeff e), ?_⟩
-      ext e; rw [MvPolynomial.coeff_X_mul']
-      split_ifs with hle
-      · rw [MvPolynomial.coeff_sum]
-        have hge1 : 1 ≤ e i := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hle)
-        by_cases hmem : e ∈ p.support
-        · rw [Finset.sum_eq_single e]
-          · rw [MvPolynomial.coeff_monomial, if_pos rfl]
-          · intro b hb hne
-            rw [MvPolynomial.coeff_monomial, if_neg]
-            intro heq; apply hne
-            have hbi : 1 ≤ b i := Nat.pos_of_ne_zero (fun h0 ↦ MvPolynomial.mem_support_iff.mp hb (hzero b h0))
-            ext j
-            have hj := congr_arg (fun d : Fin n →₀ ℕ ↦ d j) heq
-            by_cases hji : j = i
-            · subst hji; simp only [Finsupp.tsub_apply, Finsupp.single_eq_same] at hj; omega
-            · simp only [Finsupp.tsub_apply, Finsupp.single_eq_of_ne (Ne.symm hji), tsub_zero] at hj; exact hj
-          · intro hnot; exact absurd hmem hnot
-        · rw [MvPolynomial.notMem_support_iff.mp hmem]; symm
-          refine Finset.sum_eq_zero fun b hb ↦ ?_
-          rw [MvPolynomial.coeff_monomial, if_neg]
-          intro heq
-          have hbi : 1 ≤ b i := Nat.pos_of_ne_zero (fun h0 ↦ MvPolynomial.mem_support_iff.mp hb (hzero b h0))
-          have hbe : b = e := by
-            ext j
-            have hj := congr_arg (fun d : Fin n →₀ ℕ ↦ d j) heq
-            by_cases hji : j = i
-            · subst hji; simp only [Finsupp.tsub_apply, Finsupp.single_eq_same] at hj; omega
-            · simp only [Finsupp.tsub_apply, Finsupp.single_eq_of_ne (Ne.symm hji), tsub_zero] at hj; exact hj
-          exact hmem (hbe ▸ hb)
-      · exact hzero e (by by_contra hne; exact hle (Finsupp.mem_support_iff.mpr hne))
-  refine ⟨MvPolynomial.X_ne_zero i, fun hu ↦ ?_, fun a b hab ↦ ?_⟩
-  · have h1 := (hker 1).mp (hu.dvd)
-    rw [map_one] at h1; exact one_ne_zero h1
-  · have h0 := (hker (a * b)).mp hab
-    rw [map_mul] at h0
-    exact (mul_eq_zero.mp h0).imp (hker a).mpr (hker b).mpr
-
-
 /-! ## 1. Finite Cardinality Reduction -/
 
 /-- If every injective `Fin N → S` satisfies `N ≤ B`, then `S` is finite and `S.ncard ≤ B`. -/
@@ -229,7 +146,8 @@ lemma homogenizeC_eval_one (d : ℕ) (f : MvPolynomial (Fin 2) ℝ) (x y : ℝ) 
     MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1] (homogenizeC d f) =
       ((MvPolynomial.eval ![x, y] f : ℝ) : ℂ) := by
   unfold homogenizeC
-  rw [map_sum, f.as_sum, map_sum, Complex.ofReal_sum]
+  rw [map_sum]
+  conv_rhs => rw [f.as_sum, map_sum, Complex.ofReal_sum]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   rw [MvPolynomial.eval_monomial, MvPolynomial.eval_monomial,
     Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
@@ -316,11 +234,11 @@ lemma eq_of_isHomogeneous_dehomogC_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) ℂ}
     have hc := congr_arg (fun q ↦ q.coeff e2) hde
     simp only [MvPolynomial.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hc
     have hde_coeff : (dehomogC R).coeff e2 = R.coeff e := by
-      rw [R.as_sum, map_sum, MvPolynomial.coeff_sum]
+      conv_lhs => rw [R.as_sum, map_sum, MvPolynomial.coeff_sum]
       by_cases he : e ∈ R.support
       · rw [Finset.sum_eq_single e]
-        · simp only [dehomogC, MvPolynomial.aeval_monomial, Algebra.algebraMap_self,
-            RingHom.id_apply, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+        · simp only [dehomogC, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
+            Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
             Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_pow, mul_one]
           rw [MvPolynomial.coeff_C_mul]
           have hmon : MvPolynomial.X (0 : Fin 2) ^ e 0 * MvPolynomial.X 1 ^ e 1 =
@@ -329,8 +247,8 @@ lemma eq_of_isHomogeneous_dehomogC_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) ℂ}
               MvPolynomial.monomial_mul_monomial, mul_one]
           rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl, mul_one]
         · intro m hm hme
-          simp only [dehomogC, MvPolynomial.aeval_monomial, Algebra.algebraMap_self,
-            RingHom.id_apply, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+          simp only [dehomogC, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
+            Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
             Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_pow, mul_one]
           rw [MvPolynomial.coeff_C_mul]
           have hmon : MvPolynomial.X (0 : Fin 2) ^ m 0 * MvPolynomial.X 1 ^ m 1 =
@@ -349,8 +267,8 @@ lemma eq_of_isHomogeneous_dehomogC_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) ℂ}
         · intro hnot; exact absurd he hnot
       · rw [MvPolynomial.notMem_support_iff.mp he]
         refine Finset.sum_eq_zero fun m hm ↦ ?_
-        simp only [dehomogC, MvPolynomial.aeval_monomial, Algebra.algebraMap_self,
-          RingHom.id_apply, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+        simp only [dehomogC, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
+          Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
           Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_pow, mul_one]
         rw [MvPolynomial.coeff_C_mul]
         have hmon : MvPolynomial.X (0 : Fin 2) ^ m 0 * MvPolynomial.X 1 ^ m 1 =
@@ -408,7 +326,7 @@ lemma dehomogC_homogenizeCC (d : ℕ) (g : MvPolynomial (Fin 2) ℂ) :
   rw [map_sum]
   conv_rhs => rw [g.as_sum]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  simp only [dehomogC, MvPolynomial.aeval_monomial, Algebra.algebraMap_self, RingHom.id_apply,
+  simp only [dehomogC, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
     Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
     Finsupp.add_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne (by decide : (0 : Fin 3) ≠ 1),
@@ -462,7 +380,23 @@ private lemma eval_zero_of_ev_ne_zero {f : ℝ → ℝ} (hf : Continuous f)
   have hconst : (fun n : ℕ ↦ f (1 / ((n : ℝ) + 1))) = fun _ ↦ 0 := by
     ext n; exact h0 _ (by positivity)
   rw [hconst] at htend
-  exact (tendsto_nhds_unique htend tendsto_const_nhds).symm
+  exact tendsto_nhds_unique htend tendsto_const_nhds
+
+private lemma eval_zero_of_vertical_ev_zero (P : MvPolynomial (Fin 2) ℝ) (x₀ y₀ : ℝ)
+    (h0 : ∀ ε : ℝ, ε ≠ 0 → MvPolynomial.eval ![x₀, y₀ + ε] P = 0) :
+    MvPolynomial.eval ![x₀, y₀] P = 0 := by
+  have hcont : Continuous (fun ε : ℝ ↦ MvPolynomial.eval ![x₀, y₀ + ε] P) :=
+    (continuous_mvPoly_eval P).comp (continuous_const.prodMk (continuous_const.add continuous_id))
+  have h := eval_zero_of_ev_ne_zero hcont h0
+  rw [add_zero] at h; exact h
+
+private lemma eval_zero_of_horiz_ev_zero (P : MvPolynomial (Fin 2) ℝ) (x₀ y₀ : ℝ)
+    (h0 : ∀ ε : ℝ, ε ≠ 0 → MvPolynomial.eval ![x₀ + ε, y₀] P = 0) :
+    MvPolynomial.eval ![x₀, y₀] P = 0 := by
+  have hcont : Continuous (fun ε : ℝ ↦ MvPolynomial.eval ![x₀ + ε, y₀] P) :=
+    (continuous_mvPoly_eval P).comp ((continuous_const.add continuous_id).prodMk continuous_const)
+  have h := eval_zero_of_ev_ne_zero hcont h0
+  rw [add_zero] at h; exact h
 
 set_option maxHeartbeats 800000 in
 /-- A saturated projective foliation of degree `m' = 0` is a radial pencil of lines and admits
@@ -591,13 +525,22 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
     exact zero_ne_one (isUnit_zero_iff.mp hu)
   -- Along `γ`, `(a₁ y + a₂) P + (-a₁ x + b₂) Q = 0` (since `H * A = Q` and `H * B = -P` at `Z = 1`).
   rcases hind with ⟨_, H, _, _, hbr⟩
+  have hbr' : (MvPolynomial.X 2 * (H * ω.A) = MvPolynomial.X 2 * homogenizeC (m + 1) X.Q ∧
+      MvPolynomial.X 2 * (H * ω.B) = -(MvPolynomial.X 2 * homogenizeC (m + 1) X.P) ∧
+      H * ω.C = MvPolynomial.X 1 * homogenizeC m X.P - MvPolynomial.X 0 * homogenizeC m X.Q) ∨
+      (∃ (p q r : MvPolynomial (Fin 2) ℝ),
+        p.totalDegree ≤ m ∧ q.totalDegree ≤ m ∧ (r = 0 ∨ r.IsHomogeneous m) ∧
+        X.P = p + MvPolynomial.X 0 * r ∧ X.Q = q + MvPolynomial.X 1 * r ∧
+        H * ω.A = MvPolynomial.X 2 * homogenizeC m q + MvPolynomial.X 1 * homogenizeC m r ∧
+        H * ω.B = -(MvPolynomial.X 2 * homogenizeC m p + MvPolynomial.X 0 * homogenizeC m r) ∧
+        H * ω.C = MvPolynomial.X 1 * homogenizeC m p - MvPolynomial.X 0 * homogenizeC m q) := hbr
   have hde_rel : ∀ x y : ℝ,
       (a₁ * (y : ℂ) + a₂) * ((MvPolynomial.eval ![x, y] X.P : ℝ) : ℂ) +
       (-a₁ * (x : ℂ) + b₂) * ((MvPolynomial.eval ![x, y] X.Q : ℝ) : ℂ) = 0 := by
     intro x y
     have hHA : MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1] (H * ω.A) =
         ((MvPolynomial.eval ![x, y] X.Q : ℝ) : ℂ) := by
-      rcases hbr with ⟨h1, _, _⟩ | ⟨p, q, r, _, _, _, _, hQ, h1, _, _⟩
+      rcases hbr' with ⟨h1, _, _⟩ | ⟨p, q, r, _, _, _, _, hQ, h1, _, _⟩
       · have he := congr_arg (MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1]) h1
         simp only [map_mul, MvPolynomial.eval_X, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_mul] at he
         rw [he, homogenizeC_eval_one]
@@ -607,7 +550,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
         rw [he, hQ]; simp [Complex.ofReal_add, Complex.ofReal_mul]
     have hHB : MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1] (H * ω.B) =
         -((MvPolynomial.eval ![x, y] X.P : ℝ) : ℂ) := by
-      rcases hbr with ⟨_, h2, _⟩ | ⟨p, q, r, _, _, _, hP, _, _, h2, _⟩
+      rcases hbr' with ⟨_, h2, _⟩ | ⟨p, q, r, _, _, _, hP, _, _, h2, _⟩
       · have he := congr_arg (MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1]) h2
         simp only [map_neg, map_mul, MvPolynomial.eval_X, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_mul] at he
         rw [he, homogenizeC_eval_one]
@@ -700,10 +643,8 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
       by_contra hle
       have hx : (γ t).1 = x₀ := by nlinarith [sq_nonneg ((γ t).1 - x₀), sq_nonneg ((γ t).2 - y₀)]
       have hy : (γ t).2 = y₀ := by nlinarith [sq_nonneg ((γ t).1 - x₀), sq_nonneg ((γ t).2 - y₀)]
-      have hP0 : MvPolynomial.eval ![x₀, y₀] X.P = 0 := by
-        have hcont : Continuous (fun ε : ℝ ↦ MvPolynomial.eval ![x₀, y₀ + ε] X.P) :=
-          (continuous_mvPoly_eval X.P).comp (continuous_const.prodMk (continuous_const.add continuous_id))
-        have h0 := eval_zero_of_ev_ne_zero hcont fun ε hε ↦ by
+      have hP0 : MvPolynomial.eval ![x₀, y₀] X.P = 0 :=
+        eval_zero_of_vertical_ev_zero X.P x₀ y₀ fun ε hε ↦ by
           have h1 := hrel_r x₀ (y₀ + ε)
           have hx0' : -u₁ * x₀ + v₂ = 0 := by
             have : u₁ * x₀ = v₂ := mul_div_cancel₀ v₂ hu1; linarith
@@ -712,11 +653,8 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
             linarith
           rw [hx0', zero_mul, add_zero, hy0'] at h1
           exact (mul_eq_zero.mp h1).resolve_left (mul_ne_zero hu1 hε)
-        dsimp only at h0; rw [add_zero] at h0; exact h0
-      have hQ0 : MvPolynomial.eval ![x₀, y₀] X.Q = 0 := by
-        have hcont : Continuous (fun ε : ℝ ↦ MvPolynomial.eval ![x₀ + ε, y₀] X.Q) :=
-          (continuous_mvPoly_eval X.Q).comp ((continuous_const.add continuous_id).prodMk continuous_const)
-        have h0 := eval_zero_of_ev_ne_zero hcont fun ε hε ↦ by
+      have hQ0 : MvPolynomial.eval ![x₀, y₀] X.Q = 0 :=
+        eval_zero_of_horiz_ev_zero X.Q x₀ y₀ fun ε hε ↦ by
           have h1 := hrel_r (x₀ + ε) y₀
           have hy0' : u₁ * y₀ + u₂ = 0 := by
             have : u₁ * y₀ = -u₂ := by dsimp [y₀]; rw [mul_neg, mul_div_cancel₀ u₂ hu1]
@@ -725,7 +663,6 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
             have : u₁ * x₀ = v₂ := mul_div_cancel₀ v₂ hu1; linarith
           rw [hy0', zero_mul, zero_add, hx0'] at h1
           exact (mul_eq_zero.mp h1).resolve_left (neg_ne_zero.mpr (mul_ne_zero hu1 hε))
-        dsimp only at h0; rw [add_zero] at h0; exact h0
       exact periodicOrbit_evalAt_ne_zero X hper t (by
         rw [Prod.ext_iff]; dsimp [PlanarPolyVF.evalAt]; rw [hx, hy]; exact ⟨hP0, hQ0⟩)
     -- Now `r(t) = √((x(t) - x₀)² + (y(t) - y₀)²) > 0`, and `((x(t) - x₀)/r(t), (y(t) - y₀)/r(t))` is constant!
