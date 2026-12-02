@@ -36,7 +36,7 @@ with zero custom axioms:
 
 namespace LogarithmicRigidity
 
-lemma isHomogeneous_pderiv_fin3 {d : ℕ} {P : MvPolynomial (Fin 3) ℂ}
+lemma realDescent_isHomogeneous_pderiv_fin3 {d : ℕ} {P : MvPolynomial (Fin 3) ℂ}
     (hP : P.IsHomogeneous d) (s : Fin 3) : (MvPolynomial.pderiv s P).IsHomogeneous (d - 1) := by
   intro e he
   rw [MvPolynomial.coeff_pderiv] at he
@@ -106,7 +106,7 @@ lemma totalDegree_eq_zero_of_homog_mul_eq_homog {d : ℕ} {H Q : MvPolynomial (F
   rw [hzero] at hHQ_comp
   exact mul_ne_zero hH_ne hQk_ne hHQ_comp.symm
 
-lemma eq_zero_of_homog_dvd_lt {dA dB : ℕ} {A B : MvPolynomial (Fin 3) ℂ}
+lemma realDescent_eq_zero_of_homog_dvd_lt {dA dB : ℕ} {A B : MvPolynomial (Fin 3) ℂ}
     (hA : A.IsHomogeneous dA) (hB : B.IsHomogeneous dB) (hlt : dB < dA) (hdvd : A ∣ B) :
     B = 0 := by
   classical
@@ -637,7 +637,7 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
       by_contra hall
       push Not at hall
       have hzero_pd : ∀ r : Fin 3, MvPolynomial.pderiv r (F_i i) = 0 := fun r ↦
-        eq_zero_of_homog_dvd_lt (h_hom i) (isHomogeneous_pderiv_fin3 (h_hom i) r)
+        realDescent_eq_zero_of_homog_dvd_lt (h_hom i) (realDescent_isHomogeneous_pderiv_fin3 (h_hom i) r)
           (by have := h_deg_pos i; omega) (hall r)
       have heul := prop_5_1_euler_homogeneous (F_i i) (d_i i) (h_hom i)
       simp only [Fin.sum_univ_three, hzero_pd 0, hzero_pd 1, hzero_pd 2, mul_zero, add_zero] at heul
