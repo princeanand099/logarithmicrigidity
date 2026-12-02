@@ -132,16 +132,20 @@ lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG
   refine dvd_mul_of_dvd_right ?_ _
   let jLast : Fin (dF + dG) := ⟨dF + dG - 1, by omega⟩
   let jPrev : Fin (dF + dG) := ⟨dF + dG - 2, by omega⟩
+  have hjLast : jLast.1 = dF + dG - 1 := rfl
+  have hjPrev : jPrev.1 = dF + dG - 2 := rfl
+  have hσL_lt : (σ jLast).1 < dF + dG := (σ jLast).2
+  have hσP_lt : (σ jPrev).1 < dF + dG := (σ jPrev).2
   have hjne : jLast ≠ jPrev := fun h ↦ by
-    have := congr_arg Fin.val h; dsimp [jLast, jPrev] at this; omega
+    have := congr_arg Fin.val h; omega
   -- Inspect `σ jLast` in the last column `jLast = dF + dG - 1`:
   by_cases h1 : (σ jLast).1 = dG - 1
   · -- Entry `(σ jLast, jLast)` is `f.coeff 0`, divisible by `X^3`!
     refine dvd_trans hf0 ?_
     have hent : sylvesterMat dF dG f g (σ jLast) jLast = f.coeff 0 := by
       simp only [sylvesterMat, h1, show dG - 1 < dG by omega, ↓reduceIte]
-      have hcond : dG - 1 ≤ jLast.1 ∧ jLast.1 ≤ (dG - 1) + dF := by dsimp only [jLast]; omega
-      rw [if_pos hcond]; congr 1; dsimp only [jLast]; omega
+      have hcond : dG - 1 ≤ jLast.1 ∧ jLast.1 ≤ (dG - 1) + dF := by omega
+      rw [if_pos hcond]; congr 1; omega
     rw [← hent]
     exact Finset.dvd_prod_of_mem (fun j : Fin (dF + dG) ↦ sylvesterMat dF dG f g (σ j) j)
       (Finset.mem_univ jLast)
@@ -149,9 +153,8 @@ lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG
     · -- Entry `(σ jLast, jLast)` is `g.coeff 0` (divisible by `X^2`), AND `σ jPrev ≠ σ jLast`!
       have hentLast : sylvesterMat dF dG f g (σ jLast) jLast = g.coeff 0 := by
         simp only [sylvesterMat, h2, show ¬ (dF + dG - 1 < dG) by omega, ↓reduceIte]
-        have hcond : dF + dG - 1 - dG ≤ jLast.1 ∧ jLast.1 ≤ (dF + dG - 1 - dG) + dG := by
-          dsimp only [jLast]; omega
-        rw [if_pos hcond]; congr 1; dsimp only [jLast]; omega
+        have hcond : dF + dG - 1 - dG ≤ jLast.1 ∧ jLast.1 ≤ (dF + dG - 1 - dG) + dG := by omega
+        rw [if_pos hcond]; congr 1; omega
       -- Entry `(σ jPrev, jPrev)` is divisible by `X^2` (since `(σ jPrev).1 ≠ dF + dG - 1`)!
       have hdvdPrev : (Polynomial.X : Polynomial ℂ) ^ 2 ∣
           sylvesterMat dF dG f g (σ jPrev) jPrev := by
@@ -160,16 +163,14 @@ lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG
         by_cases hlt : (σ jPrev).1 < dG
         · simp only [hlt, ↓reduceIte]
           split_ifs with hrange
-          · have hsub : (σ jPrev).1 + dF - jPrev.1 = 0 ∨ (σ jPrev).1 + dF - jPrev.1 = 1 := by
-              dsimp [jPrev] at hrange ⊢; omega
+          · have hsub : (σ jPrev).1 + dF - jPrev.1 = 0 ∨ (σ jPrev).1 + dF - jPrev.1 = 1 := by omega
             rcases hsub with hs | hs
             · rw [hs]; exact dvd_trans (pow_dvd_pow _ (by omega : 2 ≤ 3)) hf0
             · rw [hs]; exact hf1
           · exact dvd_zero _
         · simp only [hlt, ↓reduceIte]
           split_ifs with hrange2
-          · have hsub : (σ jPrev).1 - dG + dG - jPrev.1 = 0 := by
-              dsimp [jPrev] at hrange2 ⊢; omega
+          · have hsub : (σ jPrev).1 - dG + dG - jPrev.1 = 0 := by omega
             rw [hsub]; exact hg0
           · exact dvd_zero _
       -- Product of `jLast` and `jPrev` factors is divisible by `X^2 * X^2 = X^4`, hence `X^3`!
@@ -191,13 +192,14 @@ lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG
         by_cases hlt : (σ jLast).1 < dG
         · simp only [hlt, ↓reduceIte]
           split_ifs with hrange
-          · exfalso; dsimp [jLast] at hrange; omega
+          · exfalso; omega
           · rfl
         · simp only [hlt, ↓reduceIte]
           split_ifs with hrange2
-          · exfalso; dsimp [jLast] at hrange2; omega
+          · exfalso; omega
           · rfl
-      rw [Finset.prod_eq_zero (Finset.mem_univ jLast) hzero]
+      rw [Finset.prod_eq_zero (f := fun j : Fin (dF + dG) ↦ sylvesterMat dF dG f g (σ j) j)
+        (Finset.mem_univ jLast) hzero]
       exact dvd_zero _
 
 
@@ -218,16 +220,20 @@ lemma X_cube_dvd_sylvesterMat_det_field {K : Type*} [Field K] {dF dG : ℕ}
   refine dvd_mul_of_dvd_right ?_ _
   let jLast : Fin (dF + dG) := ⟨dF + dG - 1, by omega⟩
   let jPrev : Fin (dF + dG) := ⟨dF + dG - 2, by omega⟩
+  have hjLast : jLast.1 = dF + dG - 1 := rfl
+  have hjPrev : jPrev.1 = dF + dG - 2 := rfl
+  have hσL_lt : (σ jLast).1 < dF + dG := (σ jLast).2
+  have hσP_lt : (σ jPrev).1 < dF + dG := (σ jPrev).2
   have hjne : jLast ≠ jPrev := fun h ↦ by
-    have := congr_arg Fin.val h; dsimp [jLast, jPrev] at this; omega
+    have := congr_arg Fin.val h; omega
   -- Inspect `σ jLast` in the last column `jLast = dF + dG - 1`:
   by_cases h1 : (σ jLast).1 = dG - 1
   · -- Entry `(σ jLast, jLast)` is `f.coeff 0`, divisible by `X^3`!
     refine dvd_trans hf0 ?_
     have hent : sylvesterMat dF dG f g (σ jLast) jLast = f.coeff 0 := by
       simp only [sylvesterMat, h1, show dG - 1 < dG by omega, ↓reduceIte]
-      have hcond : dG - 1 ≤ jLast.1 ∧ jLast.1 ≤ (dG - 1) + dF := by dsimp only [jLast]; omega
-      rw [if_pos hcond]; congr 1; dsimp only [jLast]; omega
+      have hcond : dG - 1 ≤ jLast.1 ∧ jLast.1 ≤ (dG - 1) + dF := by omega
+      rw [if_pos hcond]; congr 1; omega
     rw [← hent]
     exact Finset.dvd_prod_of_mem (fun j : Fin (dF + dG) ↦ sylvesterMat dF dG f g (σ j) j)
       (Finset.mem_univ jLast)
@@ -235,9 +241,8 @@ lemma X_cube_dvd_sylvesterMat_det_field {K : Type*} [Field K] {dF dG : ℕ}
     · -- Entry `(σ jLast, jLast)` is `g.coeff 0` (divisible by `X^2`), AND `σ jPrev ≠ σ jLast`!
       have hentLast : sylvesterMat dF dG f g (σ jLast) jLast = g.coeff 0 := by
         simp only [sylvesterMat, h2, show ¬ (dF + dG - 1 < dG) by omega, ↓reduceIte]
-        have hcond : dF + dG - 1 - dG ≤ jLast.1 ∧ jLast.1 ≤ (dF + dG - 1 - dG) + dG := by
-          dsimp only [jLast]; omega
-        rw [if_pos hcond]; congr 1; dsimp only [jLast]; omega
+        have hcond : dF + dG - 1 - dG ≤ jLast.1 ∧ jLast.1 ≤ (dF + dG - 1 - dG) + dG := by omega
+        rw [if_pos hcond]; congr 1; omega
       -- Entry `(σ jPrev, jPrev)` is divisible by `X^2` (since `(σ jPrev).1 ≠ dF + dG - 1`)!
       have hdvdPrev : (Polynomial.X : Polynomial K) ^ 2 ∣
           sylvesterMat dF dG f g (σ jPrev) jPrev := by
@@ -246,16 +251,14 @@ lemma X_cube_dvd_sylvesterMat_det_field {K : Type*} [Field K] {dF dG : ℕ}
         by_cases hlt : (σ jPrev).1 < dG
         · simp only [hlt, ↓reduceIte]
           split_ifs with hrange
-          · have hsub : (σ jPrev).1 + dF - jPrev.1 = 0 ∨ (σ jPrev).1 + dF - jPrev.1 = 1 := by
-              dsimp [jPrev] at hrange ⊢; omega
+          · have hsub : (σ jPrev).1 + dF - jPrev.1 = 0 ∨ (σ jPrev).1 + dF - jPrev.1 = 1 := by omega
             rcases hsub with hs | hs
             · rw [hs]; exact dvd_trans (pow_dvd_pow _ (by omega : 2 ≤ 3)) hf0
             · rw [hs]; exact hf1
           · exact dvd_zero _
         · simp only [hlt, ↓reduceIte]
           split_ifs with hrange2
-          · have hsub : (σ jPrev).1 - dG + dG - jPrev.1 = 0 := by
-              dsimp [jPrev] at hrange2 ⊢; omega
+          · have hsub : (σ jPrev).1 - dG + dG - jPrev.1 = 0 := by omega
             rw [hsub]; exact hg0
           · exact dvd_zero _
       -- Product of `jLast` and `jPrev` factors is divisible by `X^2 * X^2 = X^4`, hence `X^3`!
@@ -277,13 +280,14 @@ lemma X_cube_dvd_sylvesterMat_det_field {K : Type*} [Field K] {dF dG : ℕ}
         by_cases hlt : (σ jLast).1 < dG
         · simp only [hlt, ↓reduceIte]
           split_ifs with hrange
-          · exfalso; dsimp [jLast] at hrange; omega
+          · exfalso; omega
           · rfl
         · simp only [hlt, ↓reduceIte]
           split_ifs with hrange2
-          · exfalso; dsimp [jLast] at hrange2; omega
+          · exfalso; omega
           · rfl
-      rw [Finset.prod_eq_zero (Finset.mem_univ jLast) hzero]
+      rw [Finset.prod_eq_zero (f := fun j : Fin (dF + dG) ↦ sylvesterMat dF dG f g (σ j) j)
+        (Finset.mem_univ jLast) hzero]
       exact dvd_zero _
 
 /-- Helper: `X ^ n ∣ P` in `Polynomial K` iff `P.coeff k = 0` for all `k < n`. -/
