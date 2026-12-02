@@ -341,7 +341,9 @@ lemma dehomogC_homogenizeCC (d : ℕ) (g : MvPolynomial (Fin 2) ℂ) :
     one_pow, mul_one]
   rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
     MvPolynomial.monomial_mul_monomial, mul_one, MvPolynomial.C_mul_monomial, mul_one]
-  congr 1; refine Finsupp.ext fun i ↦ ?_; fin_cases i <;> simp
+  have heq : Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single 1 (e 1) = e := by
+    ext i; fin_cases i <;> simp
+  rw [heq]
 
 /-- Lifting affine divisibility to homogeneous divisibility when `F` is prime and `Z ∤ F`. -/
 lemma dvd_homog_of_dehomogC_dvd {dF dP : ℕ} {F P : MvPolynomial (Fin 3) ℂ}
@@ -388,13 +390,18 @@ private lemma continuous_eval_line (P : MvPolynomial (Fin 2) ℝ) (fx fy : ℝ �
     (hfx : Continuous fx) (hfy : Continuous fy) :
     Continuous (fun t : ℝ ↦ MvPolynomial.eval ![fx t, fy t] P) := by
   induction P using MvPolynomial.induction_on with
-  | C r => simpa using continuous_const
-  | add p q hp hq => simpa [map_add] using hp.add hq
+  | C r =>
+    simp only [MvPolynomial.eval_C]
+    exact continuous_const
+  | add p q hp hq =>
+    simp only [map_add]
+    exact hp.add hq
   | mul_X p i hp =>
-    simp only [map_mul, MvPolynomial.eval_X]
     fin_cases i
-    · simpa using hp.mul hfx
-    · simpa using hp.mul hfy
+    · simp only [map_mul, MvPolynomial.eval_X, Matrix.cons_val_zero]
+      exact hp.mul hfx
+    · simp only [map_mul, MvPolynomial.eval_X, Matrix.cons_val_one, Matrix.head_cons]
+      exact hp.mul hfy
 
 private lemma eval_zero_of_vertical_ev_zero (P : MvPolynomial (Fin 2) ℝ) (x₀ y₀ : ℝ)
     (h0 : ∀ ε : ℝ, ε ≠ 0 → MvPolynomial.eval ![x₀, y₀ + ε] P = 0) :
