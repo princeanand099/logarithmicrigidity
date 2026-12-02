@@ -119,6 +119,7 @@ lemma rNonZeroBound_ge_four {m : ℕ} (hm : 4 ≤ m) :
 
 /-- If `f, g ∈ (ℂ[X])[Y]` satisfy `X^3 ∣ f.coeff 0`, `X^2 ∣ f.coeff 1`, and `X^2 ∣ g.coeff 0`,
 with `2 ≤ dF` and `1 ≤ dG`, then `X^3 ∣ (sylvesterMat dF dG f g).det`. -/
+set_option maxHeartbeats 800000 in
 lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG)
     (f g : Polynomial (Polynomial ℂ))
     (hf0 : (Polynomial.X : Polynomial ℂ) ^ 3 ∣ f.coeff 0)
@@ -142,10 +143,10 @@ lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG
       unfold sylvesterMat
       have hlt : (σ jLast).1 < dG := by omega
       simp only [hlt, ↓reduceIte, h1]
-      have hle1 : dG - 1 ≤ jLast.1 := by dsimp [jLast]; omega
-      have hle2 : jLast.1 ≤ dF + (dG - 1) := by dsimp [jLast]; omega
+      have hle1 : dG - 1 ≤ jLast.1 := by dsimp only [jLast, N]; omega
+      have hle2 : jLast.1 ≤ dF + (dG - 1) := by dsimp only [jLast, N]; omega
       simp only [hle1, hle2, and_self, ↓reduceIte]
-      congr 1; dsimp [jLast]; omega
+      congr 1; dsimp only [jLast, N]; omega
     rw [← hent]
     exact Finset.dvd_prod_of_mem _ (Finset.mem_univ jLast)
   · by_cases h2 : (σ jLast).1 = N - 1
@@ -154,10 +155,10 @@ lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG
         unfold sylvesterMat
         have hnotlt : ¬ ((σ jLast).1 < dG) := by omega
         simp only [hnotlt, ↓reduceIte, h2]
-        have hle1 : N - 1 - dG ≤ jLast.1 := by dsimp [jLast]; omega
-        have hle2 : jLast.1 ≤ dG + (N - 1 - dG) := by dsimp [jLast]; omega
+        have hle1 : N - 1 - dG ≤ jLast.1 := by dsimp only [jLast, N]; omega
+        have hle2 : jLast.1 ≤ dG + (N - 1 - dG) := by dsimp only [jLast, N]; omega
         simp only [hle1, hle2, and_self, ↓reduceIte]
-        congr 1; dsimp [jLast]; omega
+        congr 1; dsimp only [jLast, N]; omega
       -- Entry `(σ jPrev, jPrev)` is divisible by `X^2` (since `(σ jPrev).1 ≠ N - 1`)!
       have hdvdPrev : (Polynomial.X : Polynomial ℂ) ^ 2 ∣
           sylvesterMat dF dG f g (σ jPrev) jPrev := by
@@ -204,6 +205,7 @@ lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG
 /-! ## 2b. Weighted Bézout Bound with a Degenerate Singularity (`bezout_weighted_count_with_cusp`) -/
 
 /-- Polymorphic version of `X_cube_dvd_sylvesterMat_det` over any field `K`. -/
+set_option maxHeartbeats 800000 in
 lemma X_cube_dvd_sylvesterMat_det_field {K : Type*} [Field K] {dF dG : ℕ}
     (hdF : 2 ≤ dF) (hdG : 1 ≤ dG)
     (f g : Polynomial (Polynomial K))
@@ -226,10 +228,10 @@ lemma X_cube_dvd_sylvesterMat_det_field {K : Type*} [Field K] {dF dG : ℕ}
       unfold sylvesterMat
       have hlt : (σ jLast).1 < dG := by omega
       simp only [hlt, ↓reduceIte, h1]
-      have hle1 : dG - 1 ≤ jLast.1 := by dsimp [jLast]; omega
-      have hle2 : jLast.1 ≤ dF + (dG - 1) := by dsimp [jLast]; omega
+      have hle1 : dG - 1 ≤ jLast.1 := by dsimp only [jLast, N]; omega
+      have hle2 : jLast.1 ≤ dF + (dG - 1) := by dsimp only [jLast, N]; omega
       simp only [hle1, hle2, and_self, ↓reduceIte]
-      congr 1; dsimp [jLast]; omega
+      congr 1; dsimp only [jLast, N]; omega
     rw [← hent]
     exact Finset.dvd_prod_of_mem _ (Finset.mem_univ jLast)
   · by_cases h2 : (σ jLast).1 = N - 1
@@ -237,10 +239,10 @@ lemma X_cube_dvd_sylvesterMat_det_field {K : Type*} [Field K] {dF dG : ℕ}
         unfold sylvesterMat
         have hnotlt : ¬ ((σ jLast).1 < dG) := by omega
         simp only [hnotlt, ↓reduceIte, h2]
-        have hle1 : N - 1 - dG ≤ jLast.1 := by dsimp [jLast]; omega
-        have hle2 : jLast.1 ≤ dG + (N - 1 - dG) := by dsimp [jLast]; omega
+        have hle1 : N - 1 - dG ≤ jLast.1 := by dsimp only [jLast, N]; omega
+        have hle2 : jLast.1 ≤ dG + (N - 1 - dG) := by dsimp only [jLast, N]; omega
         simp only [hle1, hle2, and_self, ↓reduceIte]
-        congr 1; dsimp [jLast]; omega
+        congr 1; dsimp only [jLast, N]; omega
       have hdvdPrev : (Polynomial.X : Polynomial K) ^ 2 ∣
           sylvesterMat dF dG f g (σ jPrev) jPrev := by
         have hneN : (σ jPrev).1 ≠ N - 1 := fun heq ↦ hjne (σ.injective (Fin.ext (by omega)))
@@ -280,13 +282,8 @@ lemma X_cube_dvd_sylvesterMat_det_field {K : Type*} [Field K] {dF dG : ℕ}
 
 /-- Helper: `X ^ n ∣ P` in `Polynomial K` iff `P.coeff k = 0` for all `k < n`. -/
 private lemma X_pow_dvd_of_coeff_zero {K : Type*} [Field K] {P : Polynomial K} {n : ℕ}
-    (h : ∀ k < n, P.coeff k = 0) : (Polynomial.X : Polynomial K) ^ n ∣ P := by
-  refine ⟨Polynomial.divXPow P n, ?_⟩
-  ext k
-  rw [Polynomial.coeff_X_pow_mul']
-  split_ifs with hk
-  · rw [Polynomial.coeff_divXPow, Nat.sub_add_cancel hk]
-  · exact (h k (by omega)).symm
+    (h : ∀ k < n, P.coeff k = 0) : (Polynomial.X : Polynomial K) ^ n ∣ P :=
+  Polynomial.X_pow_dvd_iff.mpr h
 
 /-- Helper: coefficient `(k, 0)` of `mv2RealToPolyY (shearMv2 c F)` equals `F.coeff (k, 0)`. -/
 private lemma mv2RealToPolyY_shearMv2_coeff0 {K : Type*} [Field K] (c : K)
@@ -301,8 +298,9 @@ private lemma mv2RealToPolyY_shearMv2_coeff0 {K : Type*} [Field K] (c : K)
       · intro r; simp [mv2RealToPolyY, shearMv2]
       · intro i; fin_cases i <;> simp [mv2RealToPolyY, shearMv2]
     have := RingHom.congr_fun hcomp F
-    simpa [Polynomial.eval_zero] using this
-  rw [h0, F.as_sum, map_sum, Polynomial.finsetSum_coeff]
+    simpa only [RingHom.comp_apply, Polynomial.coe_evalRingHom, Polynomial.eval_zero,
+      MvPolynomial.coe_eval₂Hom] using this
+  rw [h0, F.as_sum, MvPolynomial.eval₂_sum, Polynomial.finsetSum_coeff]
   by_cases hmem : Finsupp.single (0 : Fin 2) k ∈ F.support
   · rw [Finset.sum_eq_single (Finsupp.single 0 k)]
     · rw [MvPolynomial.eval₂_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
@@ -349,19 +347,23 @@ private lemma mv2RealToPolyY_shearMv2_coeff1 {K : Type*} [Field K] (c : K)
         | add p q hp hq => simp [map_add, Polynomial.coeff_add, hp, hq]
         | mul_X p i hp =>
           fin_cases i
-          · simp only [Derivation.leibniz, MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1),
-              smul_eq_mul, mul_zero, add_zero, map_mul, mv2RealToPolyY,
-              MvPolynomial.eval₂Hom_X', ↓reduceIte, Polynomial.coeff_mul_C,
-              Polynomial.coeff_C_mul, hp]
-            ring
-          · have hev0 : ∀ Q : MvPolynomial (Fin 2) K,
+          · change (mv2RealToPolyY (MvPolynomial.pderiv 1 (p * MvPolynomial.X 0))).coeff 0 =
+              (mv2RealToPolyY (p * MvPolynomial.X 0)).coeff 1
+            rw [Derivation.leibniz, MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1),
+              smul_eq_mul, smul_eq_mul, mul_zero, zero_add, map_mul, map_mul]
+            have hX0 : mv2RealToPolyY (MvPolynomial.X (0 : Fin 2) : MvPolynomial (Fin 2) K) =
+                Polynomial.C Polynomial.X := by simp [mv2RealToPolyY]
+            rw [hX0, Polynomial.coeff_C_mul, Polynomial.coeff_mul_C, hp, mul_comm]
+          · change (mv2RealToPolyY (MvPolynomial.pderiv 1 (p * MvPolynomial.X 1))).coeff 0 =
+              (mv2RealToPolyY (p * MvPolynomial.X 1)).coeff 1
+            have hev0 : ∀ Q : MvPolynomial (Fin 2) K,
                 (mv2RealToPolyY (Q * MvPolynomial.X 1)).coeff 1 = (mv2RealToPolyY Q).coeff 0 := by
               intro Q; rw [map_mul]; simp [mv2RealToPolyY]
             have hev0' : ∀ Q : MvPolynomial (Fin 2) K,
                 (mv2RealToPolyY (Q * MvPolynomial.X 1)).coeff 0 = 0 := by
               intro Q; rw [map_mul]; simp [mv2RealToPolyY]
             rw [Derivation.leibniz, MvPolynomial.pderiv_X_self, smul_eq_mul, smul_eq_mul, mul_one,
-              map_add, Polynomial.coeff_add, hev0', zero_add, hev0]
+              mul_comm (MvPolynomial.X 1), map_add, Polynomial.coeff_add, hev0', add_zero, hev0]
       exact (hstep (shearMv2 c F)).symm
     rw [hpd, shearMv2_pderiv1]
     have hcomp : (Polynomial.evalRingHom (0 : Polynomial K)).comp
@@ -371,7 +373,8 @@ private lemma mv2RealToPolyY_shearMv2_coeff1 {K : Type*} [Field K] (c : K)
       · intro r; simp [mv2RealToPolyY, shearMv2]
       · intro i; fin_cases i <;> simp [mv2RealToPolyY, shearMv2]
     have h0 := RingHom.congr_fun hcomp (MvPolynomial.C c * MvPolynomial.pderiv 0 F + MvPolynomial.pderiv 1 F)
-    simpa [Polynomial.eval_zero, map_add, map_mul, shearMv2] using h0
+    simpa only [RingHom.comp_apply, Polynomial.coe_evalRingHom, Polynomial.eval_zero,
+      MvPolynomial.coe_eval₂Hom] using h0
   rw [h1]
   have hev_coeff : ∀ G : MvPolynomial (Fin 2) K,
       (MvPolynomial.eval₂ Polynomial.C ![Polynomial.X, 0] G).coeff k =
@@ -385,14 +388,16 @@ private lemma mv2RealToPolyY_shearMv2_coeff1 {K : Type*} [Field K] (c : K)
         apply MvPolynomial.ringHom_ext
         · intro r; simp [mv2RealToPolyY, shearMv2]
         · intro i; fin_cases i <;> simp [mv2RealToPolyY, shearMv2]
-      simpa [Polynomial.eval_zero] using RingHom.congr_fun hc G
+      simpa only [RingHom.comp_apply, Polynomial.coe_evalRingHom, Polynomial.eval_zero,
+        MvPolynomial.coe_eval₂Hom] using RingHom.congr_fun hc G
     rwa [hcomp] at hG
-  rw [hev_coeff, MvPolynomial.coeff_add, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_pderiv,
-    MvPolynomial.coeff_pderiv]
+  rw [hev_coeff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C_mul,
+    MvPolynomial.coeff_pderiv, MvPolynomial.coeff_pderiv]
   have hsingle0 : Finsupp.single (0 : Fin 2) k + Finsupp.single 0 1 = Finsupp.single 0 (k + 1) := by
     rw [← Finsupp.single_add]
   rw [hsingle0]
-  simp [mul_comm, mul_left_comm]
+  push_cast
+  ring
 
 /-- **Weighted Bézout Bound with a Degenerate Singularity**:
 If `F, G ∈ K[x, y]` (`F` irreducible, `2 ≤ deg F`, `1 ≤ deg G`, `G ≠ 0`, `¬ F ∣ G`) have
@@ -400,6 +405,7 @@ If `F, G ∈ K[x, y]` (`F` irreducible, `2 ≤ deg F`, `1 ≤ deg G`, `G ≠ 0`,
 (`F.coeff (0,0) = F.coeff (1,0) = F.coeff (0,1) = F.coeff (2,0) = F.coeff (1,1) = 0`) and
 `G` tangent to `{y = 0}` at `(0, 0)` (`G.coeff (0,0) = G.coeff (1,0) = 0`), then
 `S.card + T.card + 1 ≤ F.totalDegree * G.totalDegree`. -/
+set_option maxHeartbeats 1200000 in
 theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
     {F G : MvPolynomial (Fin 2) K}
     (hF_irr : Irreducible F) (hG_ne : G ≠ 0) (hnot_dvd : ¬ (F ∣ G))
@@ -440,7 +446,8 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
       refine Finset.mem_image.mpr ⟨(p, q), Finset.mem_product.mpr ⟨hp, hq⟩, ?_⟩
       rw [if_pos hy]
       have hsub : p.2 - q.2 ≠ 0 := sub_ne_zero.mpr hy
-      field_simp [hsub]; linear_combination -heq
+      have h1 : p.1 - q.1 = c * (p.2 - q.2) := by linear_combination heq
+      exact (div_eq_iff hsub).mpr h1
   set F₁ := shearMv2 c F
   set G₁ := shearMv2 c G
   have hF₁_deg : F₁.totalDegree = dF := shearMv2_totalDegree c F
@@ -457,9 +464,13 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
   have hg_top : g.coeff dG = Polynomial.C ((topHomPoly G dG).eval c) :=
     mv2RealToPolyY_shearMv2_coeff_top (le_refl dG) c
   have hf_zero : ∀ k, dF < k → f.coeff k = 0 := fun k hk ↦ by
-    rcases hf_bound k with h | h; · omega; · exact h
+    rcases hf_bound k with h | h
+    · omega
+    · exact h
   have hg_zero : ∀ k, dG < k → g.coeff k = 0 := fun k hk ↦ by
-    rcases hg_bound k with h | h; · omega; · exact h
+    rcases hg_bound k with h | h
+    · omega
+    · exact h
   have hR_deg : R.natDegree ≤ dF * dG := sylvesterMat_det_natDegree_le hf_bound hg_bound
   have hR_ne : R ≠ 0 := by
     intro hR0
@@ -483,21 +494,27 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
     have hker : ∃ v : Fin (dF + dG) → L, v ≠ 0 ∧ (sylvesterMat dF dG fL gL).transpose.mulVec v = 0 :=
       Matrix.exists_mulVec_eq_zero_iff.mpr (by rw [Matrix.det_transpose]; exact hdetL)
     obtain ⟨v, hv_ne, hv_ker⟩ := hker
-    let B_L : Polynomial L := ∑ k ∈ Finset.range dG, Polynomial.C (v ⟨k, by omega⟩) * Polynomial.X ^ (dG - 1 - k)
-    let A_L : Polynomial L := ∑ k ∈ Finset.range dF, Polynomial.C (v ⟨dG + k, by omega⟩) * Polynomial.X ^ (dF - 1 - k)
+    let B_L : Polynomial L := ∑ k ∈ Finset.range dG,
+      if hk : k < dG then Polynomial.C (v ⟨k, by omega⟩) * Polynomial.X ^ (dG - 1 - k) else 0
+    let A_L : Polynomial L := ∑ k ∈ Finset.range dF,
+      if hk : k < dF then Polynomial.C (v ⟨dG + k, by omega⟩) * Polynomial.X ^ (dF - 1 - k) else 0
     have hdegB : B_L.natDegree < dG := by
       by_cases h0 : B_L = 0
       · rw [h0, Polynomial.natDegree_zero]; omega
       · refine lt_of_le_of_lt (Polynomial.natDegree_sum_le _ _) ?_
-        rw [Finset.sup_lt_iff (by omega : 0 < dG)]
-        intro k hk; rw [Finset.mem_range] at hk
+        rw [Finset.fold_max_lt]
+        refine ⟨by omega, fun k hk ↦ ?_⟩
+        rw [Finset.mem_range] at hk
+        simp only [Function.comp_apply, hk, ↓reduceDIte]
         exact lt_of_le_of_lt (Polynomial.natDegree_C_mul_X_pow_le _ _) (by omega)
     have hdegA : A_L.natDegree < dF := by
       by_cases h0 : A_L = 0
       · rw [h0, Polynomial.natDegree_zero]; omega
       · refine lt_of_le_of_lt (Polynomial.natDegree_sum_le _ _) ?_
-        rw [Finset.sup_lt_iff (by omega : 0 < dF)]
-        intro k hk; rw [Finset.mem_range] at hk
+        rw [Finset.fold_max_lt]
+        refine ⟨by omega, fun k hk ↦ ?_⟩
+        rw [Finset.mem_range] at hk
+        simp only [Function.comp_apply, hk, ↓reduceDIte]
         exact lt_of_le_of_lt (Polynomial.natDegree_C_mul_X_pow_le _ _) (by omega)
     have hcomb : B_L * fL + A_L * gL = 0 := by
       ext j
@@ -507,19 +524,19 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
         have hcol0 := congr_fun hv_ker col
         simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.zero_apply] at hcol0
         have hsplit : ∑ i : Fin (dF + dG), sylvesterMat dF dG fL gL i col * v i =
-            (∑ k ∈ Finset.range dG, fL.coeff (j - (dG - 1 - k)) * (if dG - 1 - k ≤ j then v ⟨k, by omega⟩ else 0)) +
-            (∑ k ∈ Finset.range dF, gL.coeff (j - (dF - 1 - k)) * (if dF - 1 - k ≤ j then v ⟨dG + k, by omega⟩ else 0)) := by
-          rw [← Fin.sum_univ_add (a := dG) (b := dF)]
-          have heq_f : ∀ i : Fin (dF + dG), sylvesterMat dF dG fL gL i col * v i =
-              sylvesterMat dF dG fL gL (Fin.cast (add_comm dG dF) i) col * v (Fin.cast (add_comm dG dF) i) := by
-            intro i; rfl
+            (∑ k ∈ Finset.range dG, fL.coeff (j - (dG - 1 - k)) *
+              (if hk : k < dG ∧ dG - 1 - k ≤ j then v ⟨k, by omega⟩ else 0)) +
+            (∑ k ∈ Finset.range dF, gL.coeff (j - (dF - 1 - k)) *
+              (if hk : k < dF ∧ dF - 1 - k ≤ j then v ⟨dG + k, by omega⟩ else 0)) := by
           rw [← Finset.sum_equiv (finCongr (add_comm dF dG)) (fun _ ↦ by simp) (fun i _ ↦ rfl)]
           rw [Fin.sum_univ_add]
           congr 1
-          · rw [Fin.sum_univ_eq_sum_range (fun k ↦ if hk : k < dG then _ else 0)]
+          · rw [Fin.sum_univ_eq_sum_range (fun k ↦ if hk : k < dG then
+                sylvesterMat dF dG fL gL ((finCongr (add_comm dF dG)) (Fin.castAdd dF ⟨k, hk⟩)) col *
+                  v ((finCongr (add_comm dF dG)) (Fin.castAdd dF ⟨k, hk⟩)) else 0)]
             refine Finset.sum_congr rfl fun k hk ↦ ?_
             rw [Finset.mem_range] at hk
-            simp only [hk, ↓reduceIte, Fin.castAdd, Fin.cast, finCongr, Equiv.coe_fn_mk,
+            simp only [hk, true_and, ↓reduceDIte, Fin.castAdd, Fin.cast, finCongr, Equiv.coe_fn_mk,
               sylvesterMat, col]
             split_ifs with h1 h2
             · congr 1; congr 1; omega
@@ -529,10 +546,12 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
                 rw [Polynomial.coeff_map, hf_zero _ hlt, map_zero]
               rw [hfL0, zero_mul]
             · simp
-          · rw [Fin.sum_univ_eq_sum_range (fun k ↦ if hk : k < dF then _ else 0)]
+          · rw [Fin.sum_univ_eq_sum_range (fun k ↦ if hk : k < dF then
+                sylvesterMat dF dG fL gL ((finCongr (add_comm dF dG)) (Fin.natAdd dG ⟨k, hk⟩)) col *
+                  v ((finCongr (add_comm dF dG)) (Fin.natAdd dG ⟨k, hk⟩)) else 0)]
             refine Finset.sum_congr rfl fun k hk ↦ ?_
             rw [Finset.mem_range] at hk
-            simp only [hk, ↓reduceIte, Fin.natAdd, Fin.cast, finCongr, Equiv.coe_fn_mk,
+            simp only [hk, true_and, ↓reduceDIte, Fin.natAdd, Fin.cast, finCongr, Equiv.coe_fn_mk,
               sylvesterMat, col]
             have hnot : ¬ (dG + k < dG) := by omega
             simp only [hnot, ↓reduceIte, Nat.add_sub_cancel_left]
@@ -545,27 +564,33 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
               rw [hgL0, zero_mul]
             · simp
         have hBf : (B_L * fL).coeff j = ∑ k ∈ Finset.range dG,
-            fL.coeff (j - (dG - 1 - k)) * (if dG - 1 - k ≤ j then v ⟨k, by omega⟩ else 0) := by
+            fL.coeff (j - (dG - 1 - k)) *
+              (if hk : k < dG ∧ dG - 1 - k ≤ j then v ⟨k, by omega⟩ else 0) := by
           simp only [B_L, Finset.sum_mul, Polynomial.finsetSum_coeff]
-          refine Finset.sum_congr rfl fun k _ ↦ ?_
+          refine Finset.sum_congr rfl fun k hk ↦ ?_
+          rw [Finset.mem_range] at hk
+          simp only [hk, true_and, ↓reduceDIte]
           rw [mul_assoc, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul']
           split_ifs <;> ring
         have hAg : (A_L * gL).coeff j = ∑ k ∈ Finset.range dF,
-            gL.coeff (j - (dF - 1 - k)) * (if dF - 1 - k ≤ j then v ⟨dG + k, by omega⟩ else 0) := by
+            gL.coeff (j - (dF - 1 - k)) *
+              (if hk : k < dF ∧ dF - 1 - k ≤ j then v ⟨dG + k, by omega⟩ else 0) := by
           simp only [A_L, Finset.sum_mul, Polynomial.finsetSum_coeff]
-          refine Finset.sum_congr rfl fun k _ ↦ ?_
+          refine Finset.sum_congr rfl fun k hk ↦ ?_
+          rw [Finset.mem_range] at hk
+          simp only [hk, true_and, ↓reduceDIte]
           rw [mul_assoc, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul']
           split_ifs <;> ring
         rw [hBf, hAg, ← hsplit, hcol0]
       · have hB0 : (B_L * fL).coeff j = 0 := by
           apply Polynomial.coeff_eq_zero_of_natDegree_lt
           refine lt_of_le_of_lt Polynomial.natDegree_mul_le ?_
-          have hfL_le : fL.natDegree ≤ dF := (Polynomial.natDegree_map_le ι f).trans (le_of_eq hfg_deg.1)
+          have hfL_le : fL.natDegree ≤ dF := Polynomial.natDegree_map_le.trans (le_of_eq hfg_deg.1)
           omega
         have hA0 : (A_L * gL).coeff j = 0 := by
           apply Polynomial.coeff_eq_zero_of_natDegree_lt
           refine lt_of_le_of_lt Polynomial.natDegree_mul_le ?_
-          have hgL_le : gL.natDegree ≤ dG := (Polynomial.natDegree_map_le ι g).trans (le_of_eq hfg_deg.2)
+          have hgL_le : gL.natDegree ≤ dG := Polynomial.natDegree_map_le.trans (le_of_eq hfg_deg.2)
           omega
         rw [hB0, hA0, add_zero]
     have hAB_ne : A_L ≠ 0 ∨ B_L ≠ 0 := by
@@ -575,17 +600,24 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
       · have hc := congr_arg (fun P : Polynomial L ↦ P.coeff (dG - 1 - i.1)) hB0
         rw [Polynomial.coeff_zero, Polynomial.finsetSum_coeff] at hc
         rw [Finset.sum_eq_single i.1] at hc
-        · simp at hc; exact hc
+        · simp only [hi, ↓reduceDIte, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
+            ↓reduceIte, mul_one] at hc
+          exact hc
         · intro k hk hne; rw [Finset.mem_range] at hk
-          rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
+          simp only [hk, ↓reduceDIte, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
+            ite_eq_right (by omega), mul_zero]
         · intro hnot; exact absurd (Finset.mem_range.mpr hi) hnot
       · have hc := congr_arg (fun P : Polynomial L ↦ P.coeff (dF - 1 - (i.1 - dG))) hA0
         rw [Polynomial.coeff_zero, Polynomial.finsetSum_coeff] at hc
         rw [Finset.sum_eq_single (i.1 - dG)] at hc
-        · simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ↓reduceIte, mul_one] at hc
-          convert hc; ext; omega
+        · have hi' : i.1 - dG < dF := by omega
+          simp only [hi', ↓reduceDIte, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
+            ↓reduceIte, mul_one] at hc
+          convert hc using 1
+          congr 1; exact Fin.ext (by omega)
         · intro k hk hne; rw [Finset.mem_range] at hk
-          rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
+          simp only [hk, ↓reduceDIte, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
+            ite_eq_right (by omega), mul_zero]
         · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
     have hA_ne : A_L ≠ 0 := by
       rcases hAB_ne with hA | hB
@@ -594,7 +626,9 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
         have hfL_ne : fL ≠ 0 := fun hf0 ↦ by
           have := congr_arg (fun P : Polynomial L ↦ P.coeff dF) hf0
           rw [Polynomial.coeff_map, hf_top, Polynomial.coeff_zero] at this
-          exact hc_F (by simpa [ι] using (IsFractionRing.injective (Polynomial K) L) (by simpa using this))
+          have h0 : Polynomial.C (Polynomial.eval c (topHomPoly F dF)) = 0 :=
+            (IsFractionRing.injective (Polynomial K) L) (by simpa [ι] using this)
+          exact hc_F (Polynomial.C_eq_zero.mp h0)
         exact (mul_eq_zero.mp hcomb).elim hB hfL_ne
     have hclear : ∀ P : Polynomial L, ∃ (q : Polynomial K) (P₀ : Polynomial (Polynomial K)),
         q ≠ 0 ∧ P₀.natDegree ≤ P.natDegree ∧ P.map (RingHom.id L) * Polynomial.C (ι q) = P₀.map ι := by
@@ -612,7 +646,8 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
       · by_cases hP₀ : P₀ = 0
         · rw [hP₀, Polynomial.natDegree_zero]; exact Nat.zero_le _
         · refine le_trans (Polynomial.natDegree_sum_le _ _) ?_
-          rw [Finset.sup_le_iff]; intro k _
+          rw [Finset.fold_max_le]
+          refine ⟨Nat.zero_le _, fun k _ ↦ ?_⟩
           exact le_trans (Polynomial.natDegree_C_mul_X_pow_le _ _)
             (Polynomial.le_natDegree_of_mem_supp k.1 k.2)
       · ext j
@@ -620,7 +655,7 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
           Polynomial.finsetSum_coeff]
         by_cases hj : j ∈ P.support
         · rw [Finset.sum_eq_single ⟨j, hj⟩]
-          · simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ↓reduceIte, mul_one,
+          · rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_pos rfl, mul_one,
               map_mul, map_prod]
             have hq_split : ι q = ι (dfn j hj) * ∏ x ∈ P.support.attach.erase ⟨j, hj⟩, ι (dfn x.1 x.2) := by
               dsimp only [q]
@@ -628,9 +663,9 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
             rw [hq_split, ← mul_assoc, hnd j hj]
           · intro k _ hne
             have hne' : j ≠ k.1 := fun h ↦ hne (Subtype.ext h.symm)
-            rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg hne', mul_zero, map_zero]
+            rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg hne', mul_zero]
           · intro hnot; exact absurd (Finset.mem_attach _ ⟨j, hj⟩) hnot
-        · rw [Polynomial.notMem_support_iff.mp hj, zero_mul]
+        · rw [Polynomial.notMem_support_iff.mp hj, zero_mul, map_sum]
           symm; refine Finset.sum_eq_zero fun k _ ↦ ?_
           have hne : j ≠ k.1 := fun h ↦ hj (h ▸ k.2)
           rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg hne, mul_zero, map_zero]
@@ -680,14 +715,16 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
       induction Q using Polynomial.induction_on' with
       | add p q hp hq => simp [map_add, hp, hq]
       | monomial n a =>
-        simp only [toMv, Polynomial.eval₂RingHom_monomial, map_mul, map_pow]
-        have ha : mv2RealToPolyY (Polynomial.eval₂RingHom
+        simp only [toMv, Polynomial.eval₂RingHom_apply, Polynomial.eval₂_monomial, map_mul, map_pow]
+        have ha : mv2RealToPolyY (Polynomial.eval₂
             (MvPolynomial.C : K →+* MvPolynomial (Fin 2) K) (MvPolynomial.X 0) a) = Polynomial.C a := by
           induction a using Polynomial.induction_on' with
-          | add p q hp hq => simp [map_add, hp, hq]
-          | monomial m r => simp [mv2RealToPolyY, Polynomial.monomial_eq_C_mul_X]
-        rw [ha]; simp [mv2RealToPolyY, Polynomial.monomial_eq_C_mul_X]
-    have hF₁_irr : Irreducible F₁ := (shearMv2Equiv c).toMulEquiv.irreducible_iff.mpr hF_irr
+          | add p q hp hq => rw [Polynomial.eval₂_add, map_add, hp, hq, map_add]
+          | monomial m r =>
+            rw [Polynomial.eval₂_monomial, map_mul, map_pow]
+            simp [mv2RealToPolyY, Polynomial.C_mul_X_pow_eq_monomial]
+        rw [ha]; simp [mv2RealToPolyY, Polynomial.C_mul_X_pow_eq_monomial]
+    have hF₁_irr : Irreducible F₁ := (MulEquiv.irreducible_iff (shearMv2Equiv c).toMulEquiv).mpr hF_irr
     have hF₁_prime : Prime F₁ := UniqueFactorizationMonoid.irreducible_iff_prime.mp hF₁_irr
     have hmul0 : toMv B₁ * F₁ + toMv A₁ * G₁ = 0 := by
       have h := congr_arg toMv hcomb1
@@ -697,7 +734,7 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
       rcases h with ⟨Q, hQ⟩
       refine ⟨shearMv2 (-c) Q, ?_⟩
       have h' := congr_arg (shearMv2 (-c)) hQ
-      rw [map_mul, shearMv2_comp, shearMv2_comp, neg_add_cancel, shearMv2_zero, shearMv2_zero] at h'
+      rw [map_mul, shearMv2_comp, shearMv2_comp, add_neg_cancel, shearMv2_zero, shearMv2_zero] at h'
       exact h')
     have hF₁_dvd_A₁ : F₁ ∣ toMv A₁ := (hF₁_prime.dvd_or_dvd hF₁_dvd).resolve_right hF₁_ndvd_G₁
     rcases hF₁_dvd_A₁ with ⟨Q, hQ⟩
@@ -762,7 +799,8 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
             (MvPolynomial.pderiv 0 F₁ * MvPolynomial.pderiv 1 G₁ -
              MvPolynomial.pderiv 1 F₁ * MvPolynomial.pderiv 0 G₁) = 0 := by
           rw [shearMv2_jacobian, shearMv2_eval]
-          simpa [u₀, u] using hT p hpT
+          have hxy : u₀ + c * y₀ = p.1 := by dsimp only [u₀, u, y₀]; ring
+          simpa [hxy, y₀] using hT p hpT
         have hjac_eq : (Polynomial.derivative (fs.coeff 0)).eval u₀ * (gs.coeff 1).eval u₀ -
             (fs.coeff 1).eval u₀ * (Polynomial.derivative (gs.coeff 0)).eval u₀ = 0 := by
           rw [hfs_dx, hgs_dy, hgs_dx, hfs_dy]
