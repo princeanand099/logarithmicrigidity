@@ -363,10 +363,9 @@ theorem X0_X1_mem_ideal_of_simple_node {fx fy fz : MvPolynomial (Fin 2) ℂ}
                 exact le_sup_right
   have hrad : ∀ i : Fin 2, MvPolynomial.X i ∈ I₃.radical := by
     intro i
-    have hrad_eq : MvPolynomial.vanishingIdeal (MvPolynomial.zeroLocus ℂ I₃) = I₃.radical :=
+    have hrad_eq : MvPolynomial.vanishingIdeal ℂ (MvPolynomial.zeroLocus ℂ I₃) = I₃.radical :=
       MvPolynomial.vanishingIdeal_zeroLocus_eq_radical I₃
     rw [← hrad_eq]
-    rw [MvPolynomial.mem_vanishingIdeal]
     intro q hq
     have hfx0 : MvPolynomial.eval q fx = 0 := hq fx (Ideal.subset_span (by simp))
     have hfy0 : MvPolynomial.eval q fy = 0 := hq fy (Ideal.subset_span (by simp))
@@ -461,7 +460,7 @@ private lemma X2_dvd_iff_evalZ0_eq_zero (P : MvPolynomial (Fin 3) ℂ) :
           have hne : d ≠ e := fun h ↦ hd2 (by rw [h, he2])
           rw [if_neg hne]; simp
       | add p q hp hq =>
-        rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+        rw [map_add evalZ0, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
           AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq]
     have hcoeff : ∀ e : Fin 3 →₀ ℕ, e 2 = 0 → P.coeff e = 0 := fun e he2 ↦ by
       rw [hcoeff_eq P e he2, h0]; simp
@@ -1287,15 +1286,16 @@ lemma X1_sub_embedX0_dvd_of_evalCurve_eq_zero {φ : PowerSeries ℂ}
     rw [mul_comm, coeff_mul_X_eq]
     by_cases h1 : Finsupp.single (1 : Fin 2) 1 ≤ e
     · rw [if_pos h1]
+      have he_eq : e = (e - Finsupp.single (1 : Fin 2) 1) + Finsupp.single (1 : Fin 2) 1 := by
+        refine Finsupp.ext fun i ↦ ?_
+        fin_cases i
+        · simp
+        · have he1 : 1 ≤ e 1 := by simpa using h1 1
+          simp; omega
       change MvPowerSeries.coeff e (MvPowerSeries.subst Ψ h) =
         MvPowerSeries.coeff ((e - Finsupp.single (1 : Fin 2) 1) + Finsupp.single (1 : Fin 2) 1)
           (MvPowerSeries.subst Ψ h)
-      congr 1
-      refine Finsupp.ext fun i ↦ ?_
-      fin_cases i
-      · simp
-      · have he1 : 1 ≤ e 1 := by simpa using h1 1
-        simp; omega
+      rw [← he_eq]
     · rw [if_neg h1]
       have he1 : e 1 = 0 := by
         by_contra hne; apply h1; intro i; fin_cases i
@@ -1313,7 +1313,7 @@ lemma X1_sub_embedX0_dvd_of_evalCurve_eq_zero {φ : PowerSeries ℂ}
   have hcomp : MvPowerSeries.subst Ψinv (MvPowerSeries.subst Ψ h) = h := by
     rw [MvPowerSeries.subst_comp_subst_apply hΨ hΨinv]
     have hid : (fun i : Fin 2 ↦ MvPowerSeries.subst Ψinv (Ψ i)) = MvPowerSeries.X := by
-      ext i; fin_cases i
+      funext i; fin_cases i
       · change MvPowerSeries.subst Ψinv (MvPowerSeries.X 0) = MvPowerSeries.X 0
         rw [MvPowerSeries.subst_X hΨinv]; rfl
       · change MvPowerSeries.subst Ψinv (MvPowerSeries.X 1 + embedX0 φ) = MvPowerSeries.X 1
@@ -1503,9 +1503,9 @@ theorem nodal_tangent_line_dicritical (g : MvPolynomial (Fin 2) ℂ)
             PowerSeries.C ((MvPolynomial.pderiv 1 g).coeff e) *
               (PowerSeries.X ^ (e 0 + e 1) * u ^ e 1) := by
           rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-            Fin.prod_univ_two, map_mul, map_mul, map_pow, map_pow,
+            Fin.prod_univ_two, map_mul, map_mul, map_mul, map_mul,
+            map_pow, map_pow, map_pow, map_pow,
             mvPolyToPSAlgHom_C, mvPolyToPSAlgHom_X, mvPolyToPSAlgHom_X,
-            map_mul, map_mul, map_pow, map_pow,
             evalCurveHom_C, evalCurveHom_X0, evalCurveHom_X1]
           simp only [φ, mul_pow]
           rw [pow_add]; ring
