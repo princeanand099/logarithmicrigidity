@@ -680,8 +680,9 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
         convert (hdx.pow 2).add (hdy.pow 2) using 1; ring
       have hrt := hsq.sqrt (ne_of_gt (hrad_pos t))
       convert hrt using 1
-      have hrne : r t ≠ 0 := ne_of_gt (hr_pos t)
-      field_simp [hrne]; ring
+      have hrne : Real.sqrt (((γ t).1 - x₀) ^ 2 + ((γ t).2 - y₀) ^ 2) ≠ 0 := ne_of_gt (hr_pos t)
+      dsimp only [r]
+      field_simp [hrne]
     have hux_const : ∀ t, ((γ t).1 - x₀) / r t = ((γ 0).1 - x₀) / r 0 := by
       have hd : ∀ t, HasDerivAt (fun s ↦ ((γ s).1 - x₀) / r s) 0 t := fun t ↦ by
         have hq := ((hper.2.1 t).sub_const x₀).div (hr_deriv t) (ne_of_gt (hr_pos t))
@@ -691,7 +692,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
           Real.sq_sqrt (le_of_lt (hrad_pos t))
         have hcr := hcross t
         field_simp [hrne]
-        nlinarith [hrsq, hcr]
+        linear_combination -(X.evalAt (γ t)).1 * hrsq - ((γ t).2 - y₀) * hcr
       intro t
       exact is_const_of_deriv_eq_zero (fun s ↦ (hd s).differentiableAt) (fun s ↦ (hd s).deriv) t 0
     have huy_const : ∀ t, ((γ t).2 - y₀) / r t = ((γ 0).2 - y₀) / r 0 := by
@@ -703,7 +704,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
           Real.sq_sqrt (le_of_lt (hrad_pos t))
         have hcr := hcross t
         field_simp [hrne]
-        nlinarith [hrsq, hcr]
+        linear_combination -(X.evalAt (γ t)).2 * hrsq + ((γ t).1 - x₀) * hcr
       intro t
       exact is_const_of_deriv_eq_zero (fun s ↦ (hd s).differentiableAt) (fun s ↦ (hd s).deriv) t 0
     -- Therefore `((γ t).1 - x₀) * ((γ 0).2 - y₀) - ((γ t).2 - y₀) * ((γ 0).1 - x₀) = 0` for all `t`!
@@ -728,7 +729,8 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
         · exact le_trans (MvPolynomial.totalDegree_mul _ _) (by simp)
       · rcases hαβ with hα | hβ
         · have hmem : Finsupp.single (0 : Fin 2) 1 ∈
-              (MvPolynomial.C α * MvPolynomial.X 0 + MvPolynomial.C β * MvPolynomial.X 1 -
+              (MvPolynomial.C α * (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℝ) +
+                MvPolynomial.C β * MvPolynomial.X 1 -
                 MvPolynomial.C (α * x₀ + β * y₀)).support := by
             rw [MvPolynomial.mem_support_iff]
             have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)
@@ -736,7 +738,8 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
           have := MvPolynomial.le_totalDegree hmem
           simpa [Finsupp.sum_single_index] using this
         · have hmem : Finsupp.single (1 : Fin 2) 1 ∈
-              (MvPolynomial.C α * MvPolynomial.X 0 + MvPolynomial.C β * MvPolynomial.X 1 -
+              (MvPolynomial.C α * (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℝ) +
+                MvPolynomial.C β * MvPolynomial.X 1 -
                 MvPolynomial.C (α * x₀ + β * y₀)).support := by
             rw [MvPolynomial.mem_support_iff]
             have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 1 := Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)
