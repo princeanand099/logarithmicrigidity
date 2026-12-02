@@ -34,13 +34,40 @@ private lemma continuous_eval_mvPoly2 {α : Type*} [TopologicalSpace α]
     (p : MvPolynomial (Fin 2) ℝ) {x y : α → ℝ} (hx : Continuous x) (hy : Continuous y) :
     Continuous (fun t ↦ MvPolynomial.eval ![x t, y t] p) := by
   induction p using MvPolynomial.induction_on with
-  | C r => simpa only [MvPolynomial.eval_C] using continuous_const
-  | add p q hp hq => simpa only [map_add] using hp.add hq
+  | C r => simp only [MvPolynomial.eval_C]; exact continuous_const
+  | add p q hp hq => simp only [map_add]; exact hp.add hq
   | mul_X p i hp =>
     simp only [map_mul, MvPolynomial.eval_X]
     fin_cases i
     · exact hp.mul hx
     · exact hp.mul hy
+
+/-- Chain rule for evaluating a bivariate polynomial along differentiable coordinate curves. -/
+private lemma hasDerivAt_eval_mvPoly2 (p : MvPolynomial (Fin 2) ℝ) {x y : ℝ → ℝ}
+    {x' y' t : ℝ} (hx : HasDerivAt x x' t) (hy : HasDerivAt y y' t) :
+    HasDerivAt (fun s ↦ MvPolynomial.eval ![x s, y s] p)
+      (x' * MvPolynomial.eval ![x t, y t] (pderiv 0 p) +
+       y' * MvPolynomial.eval ![x t, y t] (pderiv 1 p)) t := by
+  induction p using MvPolynomial.induction_on with
+  | C r =>
+    simp only [MvPolynomial.eval_C, pderiv_C, map_zero, mul_zero, add_zero]
+    exact hasDerivAt_const t r
+  | add p q hp hq =>
+    have h := hp.add hq
+    convert h using 1
+    · ext s; simp [map_add]
+    · simp only [map_add]; ring
+  | mul_X p i hp =>
+    have hX : HasDerivAt (fun s ↦ MvPolynomial.eval ![x s, y s] (MvPolynomial.X i))
+        (if i = 0 then x' else y') t := by
+      fin_cases i
+      · simpa using hx
+      · simpa using hy
+    have h := hp.mul hX
+    convert h using 1
+    · ext s; simp [map_mul]
+    · simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, MvPolynomial.eval_X]
+      fin_cases i <;> simp [MvPolynomial.pderiv_X] <;> ring
 
 /-- Christopher's degree-`m` real planar polynomial vector field associated to a curve `f(x, y) = 0`,
 horizontal shift `M : ℝ`, and real parameters `α, β : ℝ`:
@@ -117,7 +144,9 @@ lemma christopherVF_isStandardDeg {m : ℕ} (hm : 1 ≤ m)
         have hsum : (Finsupp.single (0 : Fin 2) m + Finsupp.single 0 1).sum (fun _ k ↦ k) = m + 1 := by
           rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]; simp
         omega
-      rw [hsub, h0_val, hhi]
+      have h0_cast : (((Finsupp.single (0 : Fin 2) m - Finsupp.single 0 1 : Fin 2 →₀ ℕ) 0 : ℕ) : ℝ) + 1 = (m : ℝ) := by
+        exact_mod_cast h0_val
+      rw [hsub, h0_cast, hhi]
       ring
     have hmem : Finsupp.single (0 : Fin 2) m ∈ ((X 0 + C M) * pderiv 0 f + C β * f).support := by
       rw [mem_support_iff, hcoeff]; exact hlead
@@ -242,7 +271,7 @@ lemma christopherVF_zero_or_ne_zero_on_orbit
   have hE_deriv : ∀ t, HasDerivAt E (-(a t) * E t) t := by
     intro t
     have h1 := ((hI_deriv t).neg).exp
-    convert h1 using 1; dsimp only [E]; ring
+    convert h1 using 1; dsimp only [E, Pi.neg_apply]; ring
   have hEg_deriv : ∀ t, HasDerivAt (fun s ↦ E s * g s) 0 t := by
     intro t
     have h1 := (hE_deriv t).mul (hg_deriv t)
@@ -563,16 +592,20 @@ theorem hamiltonian_reparam_isPeriodicOrbit
   refine ⟨T, γ, ⟨hT_pos, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · intro t
     have h1 := (hdxH (σ t)).comp t (hσ_deriv t)
-    convert h1 using 1
-    dsimp only [PlanarPolyVF.evalAt, christopherVF, γ]
-    simp only [map_add, map_mul, map_neg, eval_X, eval_C, Matrix.cons_val_zero, honf (σ t)]
-    ring
+    have hval : ((christopherVF f M α β).evalAt (γ t)).1 =
+        -eval ![(γ_H (σ t)).1, (γ_H (σ t)).2] (pderiv 1 f) * ((γ_H (σ t)).1 + M) := by
+      simp only [PlanarPolyVF.evalAt, christopherVF, γ, map_add, map_mul, map_neg, eval_X, eval_C,
+        Matrix.cons_val_zero, honf (σ t)]
+      ring
+    rw [hval]; exact h1
   · intro t
     have h1 := (hdyH (σ t)).comp t (hσ_deriv t)
-    convert h1 using 1
-    dsimp only [PlanarPolyVF.evalAt, christopherVF, γ]
-    simp only [map_add, map_mul, eval_X, eval_C, Matrix.cons_val_zero, honf (σ t)]
-    ring
+    have hval : ((christopherVF f M α β).evalAt (γ t)).2 =
+        eval ![(γ_H (σ t)).1, (γ_H (σ t)).2] (pderiv 0 f) * ((γ_H (σ t)).1 + M) := by
+      simp only [PlanarPolyVF.evalAt, christopherVF, γ, map_add, map_mul, eval_X, eval_C,
+        Matrix.cons_val_zero, honf (σ t)]
+      ring
+    rw [hval]; exact h1
   · intro t
     dsimp only [γ]
     rw [hσ_shift t, hshiftH]
@@ -632,16 +665,16 @@ private lemma ode_dist_le_gronwall (X : PlanarPolyVF) {p₀ : ℝ × ℝ} {R : �
   have hdx_d : ∀ v, HasDerivAt dx ((X.evalAt (γ₁ (t₀ + v))).1 - (X.evalAt (γ₂ (s₀ + v))).1) v := by
     intro v
     have h1 : HasDerivAt (fun w ↦ (γ₁ (t₀ + w)).1) (X.evalAt (γ₁ (t₀ + v))).1 v := by
-      simpa [mul_one] using (h₁ (t₀ + v)).1.comp v ((hasDerivAt_id v).const_add t₀)
+      simpa [Function.comp_def, mul_one] using (h₁ (t₀ + v)).1.comp v ((hasDerivAt_id v).const_add t₀)
     have h2 : HasDerivAt (fun w ↦ (γ₂ (s₀ + w)).1) (X.evalAt (γ₂ (s₀ + v))).1 v := by
-      simpa [mul_one] using (h₂ (s₀ + v)).1.comp v ((hasDerivAt_id v).const_add s₀)
+      simpa [Function.comp_def, mul_one] using (h₂ (s₀ + v)).1.comp v ((hasDerivAt_id v).const_add s₀)
     exact h1.sub h2
   have hdy_d : ∀ v, HasDerivAt dy ((X.evalAt (γ₁ (t₀ + v))).2 - (X.evalAt (γ₂ (s₀ + v))).2) v := by
     intro v
     have h1 : HasDerivAt (fun w ↦ (γ₁ (t₀ + w)).2) (X.evalAt (γ₁ (t₀ + v))).2 v := by
-      simpa [mul_one] using (h₁ (t₀ + v)).2.comp v ((hasDerivAt_id v).const_add t₀)
+      simpa [Function.comp_def, mul_one] using (h₁ (t₀ + v)).2.comp v ((hasDerivAt_id v).const_add t₀)
     have h2 : HasDerivAt (fun w ↦ (γ₂ (s₀ + w)).2) (X.evalAt (γ₂ (s₀ + v))).2 v := by
-      simpa [mul_one] using (h₂ (s₀ + v)).2.comp v ((hasDerivAt_id v).const_add s₀)
+      simpa [Function.comp_def, mul_one] using (h₂ (s₀ + v)).2.comp v ((hasDerivAt_id v).const_add s₀)
     exact h1.sub h2
   let d' : ℝ → ℝ := fun v ↦
     2 * dx v * ((X.evalAt (γ₁ (t₀ + v))).1 - (X.evalAt (γ₂ (s₀ + v))).1) +
@@ -706,7 +739,7 @@ private lemma ode_dist_le_gronwall (X : PlanarPolyVF) {p₀ : ℝ × ℝ} {R : �
       have hlin : HasDerivAt (fun w ↦ -(2 * C * w)) (-(2 * C)) v := by
         have h := (hasDerivAt_id v).const_mul (-(2 * C))
         convert h using 1
-        · ext w; ring
+        · ext w; simp only [id_eq]; ring
         · ring
       exact hlin.exp
     convert he.mul (hd_d v) using 1
@@ -753,12 +786,12 @@ private lemma ode_dist_le_gronwall (X : PlanarPolyVF) {p₀ : ℝ × ℝ} {R : �
   nlinarith [sq_nonneg (dist (γ₁ (t₀ + u)) (γ₂ (s₀ + u)) -
     2 * dist (γ₁ t₀) (γ₂ s₀) * Real.exp (C * u)), dist_nonneg (x := γ₁ (t₀ + u)) (y := γ₂ (s₀ + u))]
 
+set_option maxHeartbeats 800000 in
 /-- **Oval Isolation Theorem (Christopher 2001, Zero Custom Axioms)**:
 If `(T, γ)` is a periodic orbit of `christopherVF f M α β` (`α ≠ 0`) lying on an isolated
 component of `{f = 0}` inside `{x + M > 0}` with non-zero weighted line integral
 `∫_0^T y'(t) / (x(t) + M) dt ≠ 0`, then `(T, γ)` is an **isolated limit cycle** of
 `christopherVF f M α β`. -/
-set_option maxHeartbeats 800000 in
 theorem christopherVF_oval_isLimitCycle
     (f : MvPolynomial (Fin 2) ℝ) (M α β : ℝ) (hα : α ≠ 0)
     {T : ℝ} {γ : ℝ → ℝ × ℝ}
@@ -1043,10 +1076,12 @@ theorem christopherVF_oval_isLimitCycle
           _ = |I_γ| / 2 := by field_simp [ne_of_gt hT]
       have hsub_eq : (∫ u in (0 : ℝ)..T, F (γ₁ (t₀ + u))) - I_γ =
           ∫ u in (0 : ℝ)..T, (F (γ₁ (t₀ + u)) - F (γ (s₀ + u))) := by
-        rw [← hshift_I, intervalIntegral.integral_sub
-          ((hcont_Fγ₁.comp (continuous_const.add continuous_id)).intervalIntegrable 0 T)
-          ((hcont_Fγ.comp (continuous_const.add continuous_id)).intervalIntegrable 0 T)]
-      have hdiff_sgn : |sgn * (∫ u in (0 : ℝ)..T, F (γ₁ (t₀ + u))) - |I_γ| | ≤ |I_γ| / 2 := by
+        have hi1 : IntervalIntegrable (fun u ↦ F (γ₁ (t₀ + u))) MeasureTheory.volume 0 T :=
+          (hcont_Fγ₁.comp (continuous_const.add continuous_id)).intervalIntegrable 0 T
+        have hi2 : IntervalIntegrable (fun u ↦ F (γ (s₀ + u))) MeasureTheory.volume 0 T :=
+          (hcont_Fγ.comp (continuous_const.add continuous_id)).intervalIntegrable 0 T
+        rw [← hshift_I, intervalIntegral.integral_sub hi1 hi2]
+      have hdiff_sgn : abs (sgn * (∫ u in (0 : ℝ)..T, F (γ₁ (t₀ + u))) - |I_γ|) ≤ |I_γ| / 2 := by
         rw [← hsgn_I, ← mul_sub, abs_mul, hsgn_abs, one_mul, hsub_eq]
         exact hdiff_le
       linarith [(abs_le.mp hdiff_sgn).1]
