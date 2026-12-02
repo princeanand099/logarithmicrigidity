@@ -95,7 +95,7 @@ private lemma prime_mvPoly_X {n : ℕ} (i : Fin n) :
             · have hprod0 : (d.prod fun j k ↦ (if j = i then (0 : MvPolynomial (Fin n) ℂ) else MvPolynomial.X j) ^ k) = 0 := by
                 rw [Finsupp.prod]
                 exact Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hdi) (by simp [zero_pow hdi])
-              rw [hprod0, mul_zero, MvPolynomial.coeff_zero]
+              rw [hprod0, mul_zero]; simp
           · intro hnot
             rw [MvPolynomial.notMem_support_iff.mp hnot]
             simp [φ]
@@ -363,8 +363,7 @@ theorem X0_X1_mem_ideal_of_simple_node {fx fy fz : MvPolynomial (Fin 2) ℂ}
                 exact le_sup_right
   have hrad : ∀ i : Fin 2, MvPolynomial.X i ∈ I₃.radical := by
     intro i
-    have hrad_eq : MvPolynomial.vanishingIdeal
-        (MvPolynomial.zeroLocus ℂ (I₃ : Set (MvPolynomial (Fin 2) ℂ))) = I₃.radical :=
+    have hrad_eq : MvPolynomial.vanishingIdeal (MvPolynomial.zeroLocus ℂ I₃) = I₃.radical :=
       MvPolynomial.vanishingIdeal_zeroLocus_eq_radical I₃
     rw [← hrad_eq]
     rw [MvPolynomial.mem_vanishingIdeal]
@@ -458,11 +457,12 @@ private lemma X2_dvd_iff_evalZ0_eq_zero (P : MvPolynomial (Fin 3) ℂ) :
           by_cases hde : d = e
           · subst hde; simp
           · rw [if_neg (mt hiff.mp hde), if_neg hde]
-        · rw [if_neg hd2, MvPolynomial.coeff_zero]
+        · rw [if_neg hd2]
           have hne : d ≠ e := fun h ↦ hd2 (by rw [h, he2])
-          rw [if_neg hne]
+          rw [if_neg hne]; simp
       | add p q hp hq =>
-        rw [map_add, MvPolynomial.coeff_add, MvPolynomial.coeff_add, hp, hq]
+        rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+          AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq]
     have hcoeff : ∀ e : Fin 3 →₀ ℕ, e 2 = 0 → P.coeff e = 0 := fun e he2 ↦ by
       rw [hcoeff_eq P e he2, h0]; simp
     refine ⟨∑ e ∈ P.support, MvPolynomial.monomial (e - Finsupp.single 2 1) (P.coeff e), ?_⟩
@@ -765,9 +765,12 @@ theorem nodal_quartic_syzygy_koszul {F P₁ P₂ P₃ : MvPolynomial (Fin 3) ℂ
   have hFZ_hom : FZ.IsHomogeneous 3 := hpd_hom 2
   have hFY_ne : FY ≠ 0 := fun h ↦ hFY0_ne (by rw [h, map_zero])
   have hcop : IsRelPrime FX FY := isRelPrime_of_evalZ0 hFY_hom hFY0_ne hcop0
+  -- Step 1: `X 0, X 1 ∈ (evalZ1 FX, evalZ1 FY, evalZ1 FZ)` by Nullstellensatz + idempotent maximal ideal.
   obtain ⟨hX0_aff, hX1_aff⟩ := X0_X1_mem_ideal_of_simple_node hV hfx_lin hfy_lin
+  -- Step 2: Homogenize to get `X 2 ^ k * X 0 ∈ (FX, FY, FZ)` and `X 2 ^ l * X 1 ∈ (FX, FY, FZ)`.
   obtain ⟨k₀, hk₀⟩ := X2_pow_mul_X_mem_ideal_of_evalZ1 hFX_hom hFY_hom hFZ_hom 0 hX0_aff
   obtain ⟨k₁, hk₁⟩ := X2_pow_mul_X_mem_ideal_of_evalZ1 hFX_hom hFY_hom hFZ_hom 1 hX1_aff
+  -- Step 3: Multiply by `P₃` and use `P₃ * FZ = -(P₁ * FX + P₂ * FY)` to land in `(FX, FY)`.
   have hmul_P3 : ∀ (Q : MvPolynomial (Fin 3) ℂ),
       Q ∈ Ideal.span ({FX, FY, FZ} : Set (MvPolynomial (Fin 3) ℂ)) →
       Q * P₃ ∈ Ideal.span ({FX, FY} : Set (MvPolynomial (Fin 3) ℂ)) := by
@@ -791,7 +794,9 @@ theorem nodal_quartic_syzygy_koszul {F P₁ P₂ P₃ : MvPolynomial (Fin 3) ℂ
   have hX1_mem : MvPolynomial.X 1 * P₃ ∈ Ideal.span ({FX, FY} : Set (MvPolynomial (Fin 3) ℂ)) :=
     mem_ideal_of_X2_pow_mul_mem_ideal hFY0_ne hcop0 k₁
       (by simpa [mul_assoc] using hmul_P3 _ hk₁)
+  -- Step 4: `P₃ = C c * FX + C d * FY` by `mem_span_of_X0_X1_mul_mem_ideal`.
   obtain ⟨c, d, hP₃⟩ := mem_span_of_X0_X1_mul_mem_ideal hFX_hom hFY_hom hP₃_hom hFY_ne hcop hX0_mem hX1_mem
+  -- Step 5: Substitute `P₃` into `hsyz` to obtain `(P₁ + c FZ) * FX = -(P₂ + d FZ) * FY`.
   have hrel : (P₁ + MvPolynomial.C c * FZ) * FX = -(P₂ + MvPolynomial.C d * FZ) * FY := by
     unfold IsJacobianSyzygy at hsyz
     linear_combination hsyz - hP₃ * FZ
@@ -824,7 +829,7 @@ theorem nodal_quartic_syzygy_koszul {F P₁ P₂ P₃ : MvPolynomial (Fin 3) ℂ
     linear_combination h0
 
 /-- Every Koszul degree-3 syzygy of a homogeneous degree-4 polynomial `F` induces the rational
-first-integral 1-form `L dF - 4 F dL` for `L = d X - c Y - e Z`. -/
+first-integral 1-form `L dF - 4 F dL` for `L = (-d) X + c Y + e Z`. -/
 theorem formOfSyzygy_of_koszul_quartic {F P₁ P₂ P₃ : MvPolynomial (Fin 3) ℂ}
     (hF_hom : F.IsHomogeneous 4)
     {c d e : ℂ}
@@ -1200,7 +1205,7 @@ private lemma evalCurveHom_X1 {φ : PowerSeries ℂ}
     (hφ0 : PowerSeries.constantCoeff φ = 0) :
     evalCurveHom hφ0 (MvPowerSeries.X 1) = φ := by
   simp only [evalCurveHom, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    MvPowerSeries.substAlgHom_X, Matrix.cons_val_one, projX0_embedX0]
+    MvPowerSeries.substAlgHom_X, Matrix.cons_val_one, Matrix.cons_val_zero, projX0_embedX0]
 
 private lemma evalCurveHom_embedX0 {φ : PowerSeries ℂ}
     (hφ0 : PowerSeries.constantCoeff φ = 0) (ψ : PowerSeries ℂ) :
@@ -1227,6 +1232,7 @@ lemma X1_sub_embedX0_dvd_of_evalCurve_eq_zero {φ : PowerSeries ℂ}
     fin_cases i <;> simp [Ψinv, hcc_emb]
   have hΨ₀ : MvPowerSeries.HasSubst Ψ₀ := MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦ by
     fin_cases i <;> simp [Ψ₀, hcc_emb]
+  -- Show `X 1 ∣ subst Ψ h`, i.e., `∀ n, coeff (single 0 n) (subst Ψ h) = 0`.
   have hX1_dvd : (MvPowerSeries.X 1 : MvPowerSeries (Fin 2) ℂ) ∣ MvPowerSeries.subst Ψ h := by
     have hcoeff : ∀ n : ℕ, MvPowerSeries.coeff (Finsupp.single 0 n) (MvPowerSeries.subst Ψ h) = 0 := by
       intro n
@@ -1275,14 +1281,15 @@ lemma X1_sub_embedX0_dvd_of_evalCurve_eq_zero {φ : PowerSeries ℂ}
         rw [hzero, add_zero]
       rw [h1, hev, map_zero]
     let q0 : MvPowerSeries (Fin 2) ℂ :=
-      fun e ↦ MvPowerSeries.coeff (e + Finsupp.single 1 1) (MvPowerSeries.subst Ψ h)
+      fun e ↦ MvPowerSeries.coeff (e + Finsupp.single (1 : Fin 2) 1) (MvPowerSeries.subst Ψ h)
     refine ⟨q0, ?_⟩
     ext e
     rw [mul_comm, coeff_mul_X_eq]
     by_cases h1 : Finsupp.single (1 : Fin 2) 1 ≤ e
     · rw [if_pos h1]
       change MvPowerSeries.coeff e (MvPowerSeries.subst Ψ h) =
-        MvPowerSeries.coeff ((e - Finsupp.single 1 1) + Finsupp.single 1 1) (MvPowerSeries.subst Ψ h)
+        MvPowerSeries.coeff ((e - Finsupp.single (1 : Fin 2) 1) + Finsupp.single (1 : Fin 2) 1)
+          (MvPowerSeries.subst Ψ h)
       congr 1
       refine Finsupp.ext fun i ↦ ?_
       fin_cases i
@@ -1294,7 +1301,7 @@ lemma X1_sub_embedX0_dvd_of_evalCurve_eq_zero {φ : PowerSeries ℂ}
         by_contra hne; apply h1; intro i; fin_cases i
         · simp
         · simp; omega
-      have hfmt : e = Finsupp.single 0 (e 0) :=
+      have hfmt : e = Finsupp.single (0 : Fin 2) (e 0) :=
         Finsupp.ext fun i ↦ by fin_cases i <;> simp [he1]
       rw [hfmt]; exact hcoeff (e 0)
   rcases hX1_dvd with ⟨q, hq⟩
@@ -1302,16 +1309,17 @@ lemma X1_sub_embedX0_dvd_of_evalCurve_eq_zero {φ : PowerSeries ℂ}
   have h1 := congr_arg (MvPowerSeries.substAlgHom (R := ℂ) hΨinv) hq
   rw [map_mul, MvPowerSeries.substAlgHom_X, MvPowerSeries.substAlgHom_apply,
     MvPowerSeries.substAlgHom_apply] at h1
-  simp only [Ψinv, Matrix.cons_val_one] at h1
+  simp only [Ψinv, Matrix.cons_val_one, Matrix.cons_val_zero] at h1
   have hcomp : MvPowerSeries.subst Ψinv (MvPowerSeries.subst Ψ h) = h := by
     rw [MvPowerSeries.subst_comp_subst_apply hΨ hΨinv]
     have hid : (fun i : Fin 2 ↦ MvPowerSeries.subst Ψinv (Ψ i)) = MvPowerSeries.X := by
       ext i; fin_cases i
-      · simp [Ψ, Ψinv, MvPowerSeries.subst_X hΨinv]
-      · simp only [Ψ, Matrix.cons_val_one, ← MvPowerSeries.substAlgHom_apply hΨinv, map_add,
-          MvPowerSeries.substAlgHom_X, MvPowerSeries.substAlgHom_apply]
-        rw [subst_embedX0_of_X0 hΨinv rfl φ]
-        simp only [Ψinv, Matrix.cons_val_one]
+      · change MvPowerSeries.subst Ψinv (MvPowerSeries.X 0) = MvPowerSeries.X 0
+        rw [MvPowerSeries.subst_X hΨinv]; rfl
+      · change MvPowerSeries.subst Ψinv (MvPowerSeries.X 1 + embedX0 φ) = MvPowerSeries.X 1
+        rw [← MvPowerSeries.substAlgHom_apply hΨinv, map_add, MvPowerSeries.substAlgHom_X,
+          MvPowerSeries.substAlgHom_apply, subst_embedX0_of_X0 hΨinv rfl φ]
+        change (MvPowerSeries.X 1 - embedX0 φ) + embedX0 φ = MvPowerSeries.X 1
         ring
     rw [hid]
     ext e
@@ -1490,17 +1498,19 @@ theorem nodal_tangent_line_dicritical (g : MvPolynomial (Fin 2) ℂ)
           have hne : g.coeff (e + Finsupp.single 1 1) ≠ 0 := fun h ↦ he (by rw [h, zero_mul])
           have h3 := hg (e + Finsupp.single 1 1) (MvPolynomial.mem_support_iff.mpr hne)
           simp at h3; omega
-        rw [MvPolynomial.monomial_eq, map_mul, map_mul,
-          Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two,
-          map_mul, map_pow, map_pow, mvPolyToPSAlgHom_X, mvPolyToPSAlgHom_X,
-          mvPolyToPSAlgHom_C, map_mul, map_pow, map_pow,
-          evalCurveHom_C, evalCurveHom_X0, evalCurveHom_X1]
-        simp only [φ, mul_pow]
-        rw [show PowerSeries.C ((MvPolynomial.pderiv 1 g).coeff e) *
-            (PowerSeries.X ^ e 0 * (PowerSeries.X ^ e 1 * u ^ e 1)) =
+        have hterm : E (mvPolyToPSAlgHom
+            (MvPolynomial.monomial e ((MvPolynomial.pderiv 1 g).coeff e))) =
             PowerSeries.C ((MvPolynomial.pderiv 1 g).coeff e) *
-              (PowerSeries.X ^ (e 0 + e 1) * u ^ e 1) by rw [pow_add]; ring,
-          PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul', if_neg (by omega), mul_zero]
+              (PowerSeries.X ^ (e 0 + e 1) * u ^ e 1) := by
+          rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+            Fin.prod_univ_two, map_mul, map_mul, map_pow, map_pow,
+            mvPolyToPSAlgHom_C, mvPolyToPSAlgHom_X, mvPolyToPSAlgHom_X,
+            map_mul, map_mul, map_pow, map_pow,
+            evalCurveHom_C, evalCurveHom_X0, evalCurveHom_X1]
+          simp only [φ, mul_pow]
+          rw [pow_add]; ring
+        rw [hterm, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul',
+          if_neg (by omega), mul_zero]
       rw [hg1_coeff1, add_zero] at hc1
       exact one_ne_zero hc1
     have hinv_ev : evalCurve (A * psDeriv 1 pt - B * psDeriv 0 pt) φ = 0 :=
