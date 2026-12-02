@@ -887,11 +887,11 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
         dsimp only [fM]
         induction F using MvPolynomial.induction_on with
         | C c => simp [linAlgHom3, dehomogZ]
-        | add a b iha ihb => simp [map_add, iha, ihb]
+        | add a b iha ihb => rw [map_add, map_add, map_add, iha, ihb]
         | mul_X a j ih =>
-          simp only [map_mul, ih, MvPolynomial.aeval_X]
+          rw [map_mul, map_mul, map_mul, ih, MvPolynomial.aeval_X]
           congr 1
-          simp [chartLinearSubst, linAlgHom3, dehomogZ, Fin.sum_univ_three]
+          simp [linAlgHom3, dehomogZ]
       rw [hfM_de]
       have hlin_sqf : Squarefree (linAlgHom3 M F) := by
         have hinv : ∀ Q, linAlgHom3 M⁻¹ (linAlgHom3 M Q) = Q := fun Q ↦ by
@@ -927,48 +927,18 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
         have hndX0_f₁ : ¬ (MvPolynomial.X (0 : Fin 2) ∣ f₁) := by
           rintro ⟨q, hq⟩
           exact (prime_mvPoly_X (0 : Fin 2)).not_isUnit (hsq' _ ⟨q, by rw [hf₁, hq]; ring⟩)
-        have hndX0_ps : ¬ ((X 0 : MvPowerSeries (Fin 2) ℂ) ∣ mvPolyToPowerSeries f₁) := fun hd ↦ by
+        have hndX0_ps : ¬ ((MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ) ∣ mvPolyToPowerSeries f₁) := fun hd ↦ by
           apply hndX0_f₁
           have h0 := (X0_dvd_iff (mvPolyToPowerSeries f₁)).mp hd
           refine ⟨∑ e ∈ f₁.support, MvPolynomial.monomial (e - Finsupp.single 0 1) (f₁.coeff e), ?_⟩
-          ext e
-          rw [MvPolynomial.coeff_X_mul']
-          split_ifs with hle
-          · rw [MvPolynomial.coeff_sum]
-            by_cases he : e ∈ f₁.support
-            · rw [Finset.sum_eq_single e]
-              · rw [MvPolynomial.coeff_monomial, if_pos rfl]
-              · intro d hd hde
-                rw [MvPolynomial.coeff_monomial]
-                have hne' : d - Finsupp.single (0 : Fin 2) 1 ≠ e - Finsupp.single 0 1 := by
-                  intro hEq; apply hde
-                  have hd0 : 1 ≤ d 0 := by
-                    by_contra hlt; have hd00 : d 0 = 0 := by omega
-                    have hfmt : d = Finsupp.single 1 (d 1) := by ext i; fin_cases i <;> simp [hd00]
-                    exact MvPolynomial.mem_support_iff.mp hd (by rw [hfmt]; exact h0 (d 1))
-                  ext i; fin_cases i
-                  · have := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 0) hEq; simp at this; omega
-                  · have := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 1) hEq; simpa using this
-                rw [if_neg hne']
-              · intro hnot; exact absurd he hnot
-            · rw [MvPolynomial.notMem_support_iff.mp he]
-              symm; refine Finset.sum_eq_zero fun d hd ↦ ?_
-              rw [MvPolynomial.coeff_monomial]
-              have hne' : d - Finsupp.single (0 : Fin 2) 1 ≠ e - Finsupp.single 0 1 := by
-                intro hEq; apply he
-                have hd0 : 1 ≤ d 0 := by
-                  by_contra hlt; have hd00 : d 0 = 0 := by omega
-                  have hfmt : d = Finsupp.single 1 (d 1) := by ext i; fin_cases i <;> simp [hd00]
-                  exact MvPolynomial.mem_support_iff.mp hd (by rw [hfmt]; exact h0 (d 1))
-                have hde : d = e := by
-                  ext i; fin_cases i
-                  · have := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 0) hEq; simp at this; omega
-                  · have := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 1) hEq; simpa using this
-                rwa [← hde]
-              rw [if_neg hne']
-          · have he0 : e 0 = 0 := by omega
-            have hfmt : e = Finsupp.single 1 (e 1) := by ext i; fin_cases i <;> simp [he0]
-            rw [hfmt]; exact h0 (e 1)
+          rw [f₁.as_sum, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun e he ↦ ?_
+          have he0 : 1 ≤ e 0 := by
+            by_contra hlt; have he00 : e 0 = 0 := by omega
+            have hfmt : e = Finsupp.single 1 (e 1) := by ext i; fin_cases i <;> simp [he00]
+            exact MvPolynomial.mem_support_iff.mp he (by rw [hfmt]; exact h0 (e 1))
+          rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
+          congr 1; ext i; match i with | 0 => simp; omega | 1 => simp
         have hf₁_xy : MvPolynomial.aeval ![x', y'] f₁ = 0 := by
           rw [hf₁, map_mul, MvPolynomial.aeval_X, Matrix.cons_val_zero] at hf'0
           exact (mul_eq_zero.mp hf'0).resolve_left hx'0
@@ -980,7 +950,7 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
               MvPolynomial.X 0 * (A' * MvPolynomial.pderiv 1 f₁ - B' * MvPolynomial.pderiv 0 f₁) -
               B' * f₁ := by
             rw [hf₁, Derivation.leibniz, Derivation.leibniz, smul_eq_mul, smul_eq_mul,
-              MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)]
+              MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]
             ring
           rw [hid] at h1
           have h2 : MvPolynomial.X (0 : Fin 2) ∣ B' * f₁ := (dvd_sub_right (dvd_mul_right _ _)).mp h1
@@ -1002,10 +972,10 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
         have hsq_ps : Squarefree (mvPolyToPowerSeries (eDivPoly true false * f₁)) := by
           have h1 : Squarefree (mvPolyToPowerSeries f₁) :=
             squarefree_mvPolyToPowerSeries_of_not_dvd_X0 hf₁_ne hf₁_sqf hndX0_ps
-          have hX0_prime_ps : Prime (X 0 : MvPowerSeries (Fin 2) ℂ) := by
+          have hX0_prime_ps : Prime (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ) := by
             refine ⟨fun h0 ↦ (one_ne_zero (α := ℂ)) (by
-                have := congr_arg (coeff (Finsupp.single (0 : Fin 2) 1)) h0
-                rw [coeff_X_eq, map_zero] at this; simpa using this),
+                have := congr_arg (MvPowerSeries.coeff (Finsupp.single (0 : Fin 2) 1)) h0
+                rw [MvPowerSeries.coeff_X_eq, map_zero] at this; simpa using this),
               fun hu ↦ zero_ne_one (isUnit_zero_iff.mp (by
                 have := (MvPowerSeries.isUnit_iff_constantCoeff).mp hu; simpa using this)),
               fun a b hab ↦ ?_⟩
@@ -1013,16 +983,16 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
             exact hnor.2 (by simpa using X0_pow_dvd_mul_of_not_dvd (k := 1) hnor.1 (by simpa using hab))
           have hed : eDivPoly true false = MvPolynomial.X 0 := by simp [eDivPoly]
           rw [hed, show mvPolyToPowerSeries (MvPolynomial.X 0 * f₁) =
-            X 0 * mvPolyToPowerSeries f₁ from by
+            MvPowerSeries.X 0 * mvPolyToPowerSeries f₁ from by
               rw [show mvPolyToPowerSeries _ = mvPolyToPSAlgHom _ from rfl, map_mul]; rfl]
           intro q ⟨r, hr⟩
-          by_cases hqX0 : (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ q
+          by_cases hqX0 : (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ) ∣ q
           · rcases hqX0 with ⟨q', rfl⟩
-            have h2 : mvPolyToPowerSeries f₁ = X 0 * (q' * q' * r) :=
+            have h2 : mvPolyToPowerSeries f₁ = MvPowerSeries.X 0 * (q' * q' * r) :=
               mul_left_cancel₀ hX0_prime_ps.ne_zero (by linear_combination hr)
             exact absurd ⟨q' * q' * r, h2⟩ hndX0_ps
-          · have hX0_r : (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ r := by
-              have h2 : (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ q * (q * r) :=
+          · have hX0_r : (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ) ∣ r := by
+              have h2 : (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ) ∣ q * (q * r) :=
                 ⟨mvPolyToPowerSeries f₁, by linear_combination -hr⟩
               exact (hX0_prime_ps.dvd_or_dvd ((hX0_prime_ps.dvd_or_dvd h2).resolve_left hqX0)).resolve_left hqX0
             rcases hX0_r with ⟨r', rfl⟩
@@ -1041,56 +1011,26 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
         have hρA₁ : MvPolynomial.aeval ![x', y'] A' =
             ρ * MvPolynomial.aeval ![x', y'] (eDivPoly true false * MvPolynomial.pderiv 0 f₁) := by
           rw [hρA', hf₁, hed, Derivation.leibniz, smul_eq_mul, smul_eq_mul,
-            MvPolynomial.pderiv_X_self, one_mul, map_add, map_mul, hf₁_xy, add_zero, mul_comm]
+            MvPolynomial.pderiv_X_self, mul_one, map_add, hf₁_xy, add_zero]
         have hρB₁ : MvPolynomial.aeval ![x', y'] B' =
             ρ * MvPolynomial.aeval ![x', y'] (eDivPoly true false * MvPolynomial.pderiv 1 f₁) := by
           rw [hρB', hf₁, hed, Derivation.leibniz, smul_eq_mul, smul_eq_mul,
-            MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0), zero_mul, zero_add]
+            MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1), mul_zero, add_zero]
         exact residue_mem_valuationSubring hC hres (yOrder (mvPolyToPowerSeries f₁)) hyord_pos
           x' y' ρ A' B' f₁ true false hx' hy' hx'0 (fun h ↦ by cases h) hnd'
           (fun _ ↦ hX0_B') (fun h ↦ by cases h) hsq_ps hndX0_ps rfl hf₁_xy hinv_ps hρA₁ hρB₁
-      · have hndX0_ps : ¬ ((X 0 : MvPowerSeries (Fin 2) ℂ) ∣ mvPolyToPowerSeries f') := fun hd ↦ by
+      · have hndX0_ps : ¬ ((MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ) ∣ mvPolyToPowerSeries f') := fun hd ↦ by
           apply hX0_dvd
           have h0 := (X0_dvd_iff (mvPolyToPowerSeries f')).mp hd
           refine ⟨∑ e ∈ f'.support, MvPolynomial.monomial (e - Finsupp.single 0 1) (f'.coeff e), ?_⟩
-          ext e
-          rw [MvPolynomial.coeff_X_mul']
-          split_ifs with hle
-          · rw [MvPolynomial.coeff_sum]
-            by_cases he : e ∈ f'.support
-            · rw [Finset.sum_eq_single e]
-              · rw [MvPolynomial.coeff_monomial, if_pos rfl]
-              · intro d hd hde
-                rw [MvPolynomial.coeff_monomial]
-                have hne' : d - Finsupp.single (0 : Fin 2) 1 ≠ e - Finsupp.single 0 1 := by
-                  intro hEq; apply hde
-                  have hd0 : 1 ≤ d 0 := by
-                    by_contra hlt; have hd00 : d 0 = 0 := by omega
-                    have hfmt : d = Finsupp.single 1 (d 1) := by ext i; fin_cases i <;> simp [hd00]
-                    exact MvPolynomial.mem_support_iff.mp hd (by rw [hfmt]; exact h0 (d 1))
-                  ext i; fin_cases i
-                  · have := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 0) hEq; simp at this; omega
-                  · have := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 1) hEq; simpa using this
-                rw [if_neg hne']
-              · intro hnot; exact absurd he hnot
-            · rw [MvPolynomial.notMem_support_iff.mp he]
-              symm; refine Finset.sum_eq_zero fun d hd ↦ ?_
-              rw [MvPolynomial.coeff_monomial]
-              have hne' : d - Finsupp.single (0 : Fin 2) 1 ≠ e - Finsupp.single 0 1 := by
-                intro hEq; apply he
-                have hd0 : 1 ≤ d 0 := by
-                  by_contra hlt; have hd00 : d 0 = 0 := by omega
-                  have hfmt : d = Finsupp.single 1 (d 1) := by ext i; fin_cases i <;> simp [hd00]
-                  exact MvPolynomial.mem_support_iff.mp hd (by rw [hfmt]; exact h0 (d 1))
-                have hde : d = e := by
-                  ext i; fin_cases i
-                  · have := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 0) hEq; simp at this; omega
-                  · have := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 1) hEq; simpa using this
-                rwa [← hde]
-              rw [if_neg hne']
-          · have he0 : e 0 = 0 := by omega
-            have hfmt : e = Finsupp.single 1 (e 1) := by ext i; fin_cases i <;> simp [he0]
-            rw [hfmt]; exact h0 (e 1)
+          rw [f'.as_sum, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun e he ↦ ?_
+          have he0 : 1 ≤ e 0 := by
+            by_contra hlt; have he00 : e 0 = 0 := by omega
+            have hfmt : e = Finsupp.single 1 (e 1) := by ext i; fin_cases i <;> simp [he00]
+            exact MvPolynomial.mem_support_iff.mp he (by rw [hfmt]; exact h0 (e 1))
+          rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
+          congr 1; ext i; match i with | 0 => simp; omega | 1 => simp
         have hf'_cc : f'.coeff 0 = 0 := by
           have h1 := aeval_mem_and_sub_coeff_zero_inMaxIdeal hC hx' hy' f'
           rw [hf'0, zero_sub] at h1
@@ -1105,7 +1045,7 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
           have hne := hreg.2
           rw [coeff_sliceX, Finsupp.single_zero, zero_add] at hne
           exact hne hf'_cc
-        have hed : eDivPoly false false = 1 := rfl
+        have hed : eDivPoly false false = 1 := by simp [eDivPoly]
         have hsq_ps : Squarefree (mvPolyToPowerSeries (eDivPoly false false * f')) := by
           rw [hed, one_mul]
           exact squarefree_mvPolyToPowerSeries_of_not_dvd_X0 hf'_ne hsq' hndX0_ps
@@ -1248,12 +1188,14 @@ private lemma chartAB_swap02 {m : ℕ} (ω ω' : HomogOneForm m)
     ω'.chartA M' = ω.chartA M ∧ ω'.chartB M' = ω.chartB M := by
   have hcs := aeval_chartLinearSubst_swap02 M M' h0 h1 h2
   constructor
-  · dsimp only [HomogOneForm.chartA]
+  · unfold HomogOneForm.chartA
+    apply congr_arg mvPolyToPowerSeries
     rw [hA, hB, hC, hcs, hcs, hcs, h0, h1, h2]
-    congr 1; ring
-  · dsimp only [HomogOneForm.chartB]
+    ring
+  · unfold HomogOneForm.chartB
+    apply congr_arg mvPolyToPowerSeries
     rw [hA, hB, hC, hcs, hcs, hcs, h0, h1, h2]
-    congr 1; ring
+    ring
 
 /-- **Constant Poincaré Residue (General Case)**:
 Removes the `¬ X 2 ∣ G` restriction by applying `swap02Mv3` when `X 2 ∣ G`. -/
@@ -1280,9 +1222,9 @@ theorem constant_residue_of_nonDicritical {m : ℕ} (ω : HomogOneForm m)
         simp only [map_add, map_mul, map_zero, swap02Mv3, MvPolynomial.renameEquiv_apply,
           MvPolynomial.rename_X, Equiv.swap_apply_left, Equiv.swap_apply_right,
           show Equiv.swap (0 : Fin 3) 2 1 = 1 by decide] at h1
-        change MvPolynomial.X 0 * MvPolynomial.rename _ ω.C +
-          MvPolynomial.X 1 * MvPolynomial.rename _ ω.B +
-          MvPolynomial.X 2 * MvPolynomial.rename _ ω.A = 0
+        change MvPolynomial.X 0 * MvPolynomial.rename (Equiv.swap (0 : Fin 3) 2) ω.C +
+          MvPolynomial.X 1 * MvPolynomial.rename (Equiv.swap (0 : Fin 3) 2) ω.B +
+          MvPolynomial.X 2 * MvPolynomial.rename (Equiv.swap (0 : Fin 3) 2) ω.A = 0
         linear_combination h1
     }
     have hsw_inv : ∀ P : MvPolynomial (Fin 3) ℂ, swap02Mv3 (swap02Mv3 P) = P := fun P ↦ by
