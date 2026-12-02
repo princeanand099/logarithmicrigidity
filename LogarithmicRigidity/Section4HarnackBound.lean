@@ -30,9 +30,8 @@ lemma shearMv2_eval (c : K) (F : MvPolynomial (Fin 2) K) (u v : K) :
   | C r => simp [shearMv2]
   | add p q hp hq => simp [map_add, hp, hq]
   | mul_X p i hp =>
-    fin_cases i
-    · simp [shearMv2, hp]
-    · simp [shearMv2, hp]
+    rw [map_mul, map_mul, hp]
+    fin_cases i <;> simp [shearMv2]
 
 lemma shearMv2_comp (c₁ c₂ : K) (F : MvPolynomial (Fin 2) K) :
     shearMv2 c₂ (shearMv2 c₁ F) = shearMv2 (c₁ + c₂) F := by
@@ -40,30 +39,38 @@ lemma shearMv2_comp (c₁ c₂ : K) (F : MvPolynomial (Fin 2) K) :
   | C r => simp [shearMv2]
   | add p q hp hq => simp [map_add, hp, hq]
   | mul_X p i hp =>
+    rw [map_mul, map_mul, map_mul, hp]
     fin_cases i
-    · simp only [map_mul, hp, shearMv2, MvPolynomial.aeval_X, ↓reduceIte, map_add,
+    · simp only [shearMv2, MvPolynomial.aeval_X, ↓reduceIte, map_add, map_mul,
         MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
-      congr 1; ring
-    · simp [shearMv2, hp]
+      ring
+    · simp [shearMv2]
 
 lemma shearMv2_zero (F : MvPolynomial (Fin 2) K) : shearMv2 0 F = F := by
   induction F using MvPolynomial.induction_on with
   | C r => simp [shearMv2]
   | add p q hp hq => simp [map_add, hp, hq]
   | mul_X p i hp =>
-    fin_cases i <;> simp [shearMv2, hp]
+    rw [map_mul, hp]
+    fin_cases i <;> simp [shearMv2]
 
 /-- `shearMv2 c` as an `K`-algebra equivalence with inverse `shearMv2 (-c)`. -/
-noncomputable def shearMv2Equiv (c : K) : MvPolynomial (Fin 2) K ≃ₐ[K] MvPolynomial (Fin 2) K where
-  toAlgHom := shearMv2 c
-  invFun := shearMv2 (-c)
-  left_inv F := by rw [shearMv2_comp, add_neg_cancel, shearMv2_zero]
-  right_inv F := by rw [shearMv2_comp, neg_add_cancel, shearMv2_zero]
+noncomputable def shearMv2Equiv (c : K) : MvPolynomial (Fin 2) K ≃ₐ[K] MvPolynomial (Fin 2) K :=
+  AlgEquiv.ofAlgHom (shearMv2 c) (shearMv2 (-c))
+    (by
+      ext F
+      change shearMv2 c (shearMv2 (-c) F) = F
+      rw [shearMv2_comp, neg_add_cancel, shearMv2_zero])
+    (by
+      ext F
+      change shearMv2 (-c) (shearMv2 c F) = F
+      rw [shearMv2_comp, add_neg_cancel, shearMv2_zero])
 
 lemma shearMv2_totalDegree_le (c : K) (F : MvPolynomial (Fin 2) K) :
     (shearMv2 c F).totalDegree ≤ F.totalDegree := by
-  rw [F.as_sum, map_sum]
-  refine le_trans (MvPolynomial.totalDegree_finset_sum _ _) ?_
+  conv_lhs => rw [F.as_sum]
+  rw [map_sum]
+  refine le_trans (MvPolynomial.totalDegree_finsetSum _ _) ?_
   rw [Finset.sup_le_iff]
   intro m hm
   have hm_deg : m 0 + m 1 ≤ F.totalDegree := by
@@ -104,18 +111,15 @@ lemma shearMv2_pderiv0 (c : K) (F : MvPolynomial (Fin 2) K) :
   | C r => simp [shearMv2]
   | add p q hp hq => simp [map_add, hp, hq]
   | mul_X p i hp =>
+    rw [map_mul, Derivation.leibniz, Derivation.leibniz, map_add, map_mul, map_mul, hp]
     fin_cases i
-    · simp only [map_mul, Derivation.leibniz, MvPolynomial.pderiv_X, ↓reduceIte,
-        shearMv2, MvPolynomial.aeval_X, map_add, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
-        MvPolynomial.pderiv_C, zero_mul, add_zero, smul_eq_mul]
-      rw [hp]
-      simp only [shearMv2, MvPolynomial.aeval_X, ↓reduceIte, map_add, MvPolynomial.aeval_C,
-        MvPolynomial.algebraMap_eq]
+    · simp only [shearMv2, MvPolynomial.aeval_X, ↓reduceIte, map_add, map_mul,
+        MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, MvPolynomial.pderiv_X,
+        MvPolynomial.pderiv_C, Derivation.leibniz, zero_mul, add_zero, smul_eq_mul,
+        Fin.one_eq_zero_iff, OfNat.one_ne_ofNat, mul_zero]
       ring
-    · simp only [map_mul, Derivation.leibniz, MvPolynomial.pderiv_X, Fin.one_eq_zero_iff,
-        OfNat.one_ne_ofNat, ↓reduceIte, shearMv2, MvPolynomial.aeval_X, smul_eq_mul, mul_zero,
-        add_zero]
-      rw [hp]; rfl
+    · simp only [shearMv2, MvPolynomial.aeval_X, Fin.one_eq_zero_iff, OfNat.one_ne_ofNat,
+        ↓reduceIte, MvPolynomial.pderiv_X, smul_eq_mul, mul_zero, add_zero]
 
 lemma shearMv2_pderiv1 (c : K) (F : MvPolynomial (Fin 2) K) :
     MvPolynomial.pderiv 1 (shearMv2 c F) =
@@ -125,21 +129,16 @@ lemma shearMv2_pderiv1 (c : K) (F : MvPolynomial (Fin 2) K) :
   | C r => simp [shearMv2]
   | add p q hp hq => simp only [map_add, hp, hq]; ring
   | mul_X p i hp =>
+    rw [map_mul, Derivation.leibniz, Derivation.leibniz, Derivation.leibniz,
+      map_add, map_add, map_mul, map_mul, map_mul, map_mul, hp]
     fin_cases i
-    · simp only [map_mul, Derivation.leibniz, MvPolynomial.pderiv_X, Fin.zero_eq_one_iff,
-        OfNat.zero_ne_ofNat, ↓reduceIte, shearMv2, MvPolynomial.aeval_X, map_add,
-        MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, MvPolynomial.pderiv_C, zero_mul,
-        zero_add, smul_eq_mul]
-      rw [hp]
-      simp only [shearMv2, MvPolynomial.aeval_X, ↓reduceIte, map_add, MvPolynomial.aeval_C,
-        MvPolynomial.algebraMap_eq]
+    · simp only [shearMv2, MvPolynomial.aeval_X, ↓reduceIte, map_add, map_mul,
+        MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, MvPolynomial.pderiv_X,
+        MvPolynomial.pderiv_C, Derivation.leibniz, Fin.zero_eq_one_iff, OfNat.zero_ne_ofNat,
+        zero_mul, zero_add, add_zero, smul_eq_mul, mul_zero, mul_one]
       ring
-    · simp only [map_mul, Derivation.leibniz, MvPolynomial.pderiv_X, Fin.one_eq_zero_iff,
-        OfNat.one_ne_ofNat, ↓reduceIte, shearMv2, MvPolynomial.aeval_X, smul_eq_mul, mul_zero,
-        add_zero, map_add]
-      rw [hp]
-      simp only [shearMv2, MvPolynomial.aeval_X, Fin.one_eq_zero_iff, OfNat.one_ne_ofNat,
-        ↓reduceIte]
+    · simp only [shearMv2, MvPolynomial.aeval_X, Fin.one_eq_zero_iff, OfNat.one_ne_ofNat,
+        ↓reduceIte, MvPolynomial.pderiv_X, smul_eq_mul, mul_zero, add_zero, mul_one]
       ring
 
 lemma shearMv2_jacobian (c : K) (F G : MvPolynomial (Fin 2) K) :
@@ -180,7 +179,7 @@ lemma topHomPoly_ne_zero {F : MvPolynomial (Fin 2) K} (hF : F ≠ 0) :
       intro heq
       apply hne_m; ext i; fin_cases i
       · exact heq.symm
-      · omega
+      · change m₀ 1 = m 1; omega
     simp [hneq]
   · intro hnot; exact absurd hm₀_filt hnot
 
@@ -190,7 +189,8 @@ lemma mv2RealToPolyY_shearMv2_coeff_top {F : MvPolynomial (Fin 2) K} {d : ℕ}
     (hF : F.totalDegree ≤ d) (c : K) :
     (mv2RealToPolyY (shearMv2 c F)).coeff d = Polynomial.C ((topHomPoly F d).eval c) := by
   classical
-  rw [F.as_sum, map_sum, map_sum, Polynomial.finsetSum_coeff, topHomPoly, Polynomial.eval_finset_sum,
+  conv_lhs => rw [F.as_sum]
+  rw [map_sum, map_sum, Polynomial.finsetSum_coeff, topHomPoly, Polynomial.eval_finset_sum,
     map_sum]
   rw [← Finset.sum_filter_add_sum_filter_not F.support (fun m ↦ m 0 + m 1 = d)]
   have hzero : ∑ m ∈ F.support.filter (fun m ↦ ¬ m 0 + m 1 = d),
@@ -204,7 +204,7 @@ lemma mv2RealToPolyY_shearMv2_coeff_top {F : MvPolynomial (Fin 2) K} {d : ℕ}
     have hlt : m 0 + m 1 < d := lt_of_le_of_ne hm_le hm_ne
     have hmon_deg : (shearMv2 c (MvPolynomial.monomial m (F.coeff m))).totalDegree ≤ m 0 + m 1 := by
       refine le_trans (shearMv2_totalDegree_le c _) ?_
-      refine le_trans MvPolynomial.totalDegree_monomial_le ?_
+      refine le_trans (MvPolynomial.totalDegree_monomial_le m (F.coeff m)) ?_
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
     rcases mv2RealToPolyY_coeff_natDegree_le (le_trans hmon_deg (le_refl _)) d with hle | h0
     · omega
@@ -260,14 +260,19 @@ lemma mv2RealToPolyY_shift_eval (F : MvPolynomial (Fin 2) K) (x₀ y₀ : K) :
     rcases hp with ⟨hp0, hpx, hpy⟩
     fin_cases i
     · -- `p * X 0`
-      simp only [map_mul, Polynomial.mul_comp, mv2RealToPolyY, MvPolynomial.eval₂Hom_X',
-        ↓reduceIte, Polynomial.C_comp, Polynomial.coeff_mul_C, Polynomial.eval_mul,
-        Polynomial.eval_X, Polynomial.derivative_mul, Polynomial.derivative_X,
-        Polynomial.eval_add, Polynomial.eval_one, mul_one, Derivation.leibniz,
-        MvPolynomial.pderiv_X, MvPolynomial.eval_X, Matrix.cons_val_zero, smul_eq_mul,
-        Fin.zero_eq_one_iff, OfNat.zero_ne_ofNat, mul_zero, zero_add]
-      change ((mv2RealToPolyY p).comp (Polynomial.X + Polynomial.C (Polynomial.C y₀))).coeff 0
-        |>.eval x₀ * x₀ = _ ∧ _ ∧ _
+      have hmul : (mv2RealToPolyY (p * MvPolynomial.X 0)).comp
+          (Polynomial.X + Polynomial.C (Polynomial.C y₀)) =
+          ((mv2RealToPolyY p).comp (Polynomial.X + Polynomial.C (Polynomial.C y₀))) *
+            Polynomial.C Polynomial.X := by
+        simp [mv2RealToPolyY, Polynomial.mul_comp, Polynomial.C_comp]
+      change (((mv2RealToPolyY (p * MvPolynomial.X 0)).comp
+          (Polynomial.X + Polynomial.C (Polynomial.C y₀))).coeff 0).eval x₀ = _ ∧ _ ∧ _
+      rw [hmul, Polynomial.coeff_mul_C, Polynomial.coeff_mul_C, Polynomial.eval_mul,
+        Polynomial.eval_mul, Polynomial.eval_X, Polynomial.derivative_mul, Polynomial.derivative_X,
+        Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_one, mul_one]
+      simp only [map_mul, Derivation.leibniz, MvPolynomial.pderiv_X, ↓reduceIte,
+        Fin.zero_eq_one_iff, OfNat.zero_ne_ofNat, MvPolynomial.eval_X, Matrix.cons_val_zero,
+        smul_eq_mul, mul_zero, zero_add, map_add]
       refine ⟨by rw [hp0], ?_, ?_⟩
       · rw [hpx, hp0]; ring
       · rw [hpy]; ring
@@ -336,8 +341,9 @@ theorem bezout_weighted_count_le [Infinite K] {F G : MvPolynomial (Fin 2) K}
       refine Finset.mem_image.mpr ⟨(p, q), Finset.mem_product.mpr ⟨hp, hq⟩, ?_⟩
       rw [if_pos hy]
       have hsub : p.2 - q.2 ≠ 0 := sub_ne_zero.mpr hy
-      field_simp [hsub]
-      linear_combination -heq
+      dsimp only at heq
+      rw [div_eq_iff hsub]
+      linear_combination heq
   -- Step 2: Apply `shearMv2 c` to `F` and `G` and form the Sylvester resultant `R ∈ ℝ[x]`.
   set F₁ := shearMv2 c F
   set G₁ := shearMv2 c G
@@ -374,8 +380,8 @@ theorem bezout_weighted_count_le [Infinite K] {F G : MvPolynomial (Fin 2) K}
     let fK : Polynomial KF := f.map ι
     let gK : Polynomial KF := g.map ι
     have hdetK : (sylvesterMat dF dG fK gK).det = 0 := by
-      have hmap : (sylvesterMat dF dG f g).map ι = sylvesterMat dF dG fK gK := by
-        ext i j; simp only [Matrix.map_apply, sylvesterMat]
+      have hmap : ι.mapMatrix (sylvesterMat dF dG f g) = sylvesterMat dF dG fK gK := by
+        ext i j; simp only [RingHom.mapMatrix_apply, Matrix.map_apply, sylvesterMat]
         split_ifs <;> simp [fK, gK, Polynomial.coeff_map]
       rw [← hmap, ← RingHom.map_det, hR0, map_zero]
     -- Transpose has det 0, so there is a nonzero row vector `v` with `v * sylvesterMat = 0`.
@@ -420,6 +426,7 @@ theorem bezout_weighted_count_le [Infinite K] {F G : MvPolynomial (Fin 2) K}
               _ (fun _ ↦ rfl), Fintype.sum_sum_type]
           rfl
         rw [hsplit] at hvj
+        simp only [Pi.zero_apply] at hvj
         rw [← hvj, Finset.sum_mul, Finset.sum_mul, Polynomial.finsetSum_coeff,
           Polynomial.finsetSum_coeff]
         congr 1
@@ -553,24 +560,30 @@ theorem bezout_weighted_count_le [Infinite K] {F G : MvPolynomial (Fin 2) K}
     have hmv_back : ∀ P : Polynomial (Polynomial K), mv2RealToPolyY (back P) = P := by
       intro P
       induction P using Polynomial.induction_on' with
-      | add p q hp hq => simp [map_add, hp, hq]
+      | add p q hp hq => rw [map_add, map_add, hp, hq]
       | monomial n a =>
-        simp only [back, Polynomial.eval₂RingHom_monomial, map_mul, map_pow,
-          mv2RealToPolyY, MvPolynomial.eval₂Hom_X', Fin.one_eq_zero_iff, OfNat.one_ne_ofNat,
-          ↓reduceIte]
-        have ha : mv2RealToPolyY (Polynomial.eval₂RingHom MvPolynomial.C (MvPolynomial.X 0) a) =
-            Polynomial.C a := by
+        have ha : mv2RealToPolyY
+            (Polynomial.eval₂RingHom (MvPolynomial.C : K →+* MvPolynomial (Fin 2) K)
+              (MvPolynomial.X 0) a) = Polynomial.C a := by
           induction a using Polynomial.induction_on' with
-          | add p q hp hq => simp [map_add, hp, hq]
+          | add p q hp hq => rw [map_add, map_add, hp, hq, map_add]
           | monomial k r =>
-            simp [Polynomial.eval₂RingHom_monomial, mv2RealToPolyY, Polynomial.C_mul,
-              Polynomial.C_pow, Polynomial.monomial_eq_C_mul_X]
-        rw [ha, Polynomial.monomial_eq_C_mul_X]
+            rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow,
+              Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C, Polynomial.eval₂_X,
+              map_mul, map_pow]
+            simp [mv2RealToPolyY, Polynomial.C_mul, Polynomial.C_pow]
+        rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow,
+          show back (Polynomial.C a) =
+            Polynomial.eval₂RingHom (MvPolynomial.C : K →+* MvPolynomial (Fin 2) K)
+              (MvPolynomial.X 0) a from Polynomial.eval₂_C _ _,
+          show back Polynomial.X = MvPolynomial.X 1 from Polynomial.eval₂_X _ _,
+          map_mul, map_pow, ha]
+        simp [mv2RealToPolyY]
     have hrel_mv : back A₀ * F₁ + back B₀ * G₁ = 0 := by
       have := congr_arg back hrel0
       simpa [map_add, map_mul, map_zero, f, g, hback_mv] using this
     have hF₁_irr : Irreducible F₁ :=
-      (shearMv2Equiv c).toMulEquiv.irreducible_iff.mpr hF_irr
+      (MulEquiv.irreducible_iff (shearMv2Equiv c).toMulEquiv).mpr hF_irr
     have hF₁_prime : Prime F₁ := UniqueFactorizationMonoid.irreducible_iff_prime.mp hF₁_irr
     have hF₁_not_dvd_G₁ : ¬ (F₁ ∣ G₁) := fun ⟨Q, hQ⟩ ↦ hnot_dvd ⟨shearMv2 (-c) Q, by
       have := congr_arg (shearMv2 (-c)) hQ
@@ -599,9 +612,9 @@ theorem bezout_weighted_count_le [Infinite K] {F G : MvPolynomial (Fin 2) K}
     set u₀ := u p
     set y₀ := p.2
     have hF₁_0 : MvPolynomial.eval ![u₀, y₀] F₁ = 0 := by
-      rw [shearMv2_eval]; simpa [u₀, u] using hFp
+      rw [shearMv2_eval]; simpa [u₀, u, y₀] using hFp
     have hG₁_0 : MvPolynomial.eval ![u₀, y₀] G₁ = 0 := by
-      rw [shearMv2_eval]; simpa [u₀, u] using hGp
+      rw [shearMv2_eval]; simpa [u₀, u, y₀] using hGp
     -- Shift `y ↦ y + y₀`: `R = det(sylvesterMat dF dG fs gs)` by `sylvesterMat_det_comp_add_C`!
     set fs := f.comp (Polynomial.X + Polynomial.C (Polynomial.C y₀))
     set gs := g.comp (Polynomial.X + Polynomial.C (Polynomial.C y₀))
@@ -618,7 +631,7 @@ theorem bezout_weighted_count_le [Infinite K] {F G : MvPolynomial (Fin 2) K}
           (MvPolynomial.pderiv 0 F₁ * MvPolynomial.pderiv 1 G₁ -
            MvPolynomial.pderiv 1 F₁ * MvPolynomial.pderiv 0 G₁) = 0 := by
         rw [shearMv2_jacobian, shearMv2_eval]
-        simpa [u₀, u] using hT p hpT
+        simpa [u₀, u, y₀] using hT p hpT
       have hjac_eq : (Polynomial.derivative (fs.coeff 0)).eval u₀ * (gs.coeff 1).eval u₀ -
           (fs.coeff 1).eval u₀ * (Polynomial.derivative (gs.coeff 0)).eval u₀ = 0 := by
         rw [hfs_dx, hgs_dy, hgs_dx, hfs_dy]
@@ -631,7 +644,7 @@ theorem bezout_weighted_count_le [Infinite K] {F G : MvPolynomial (Fin 2) K}
       rw [RingHom.map_det]
       apply Matrix.det_eq_zero_of_column_eq_zero (⟨dF + dG - 1, by omega⟩ : Fin (dF + dG))
       intro i
-      simp only [Matrix.map_apply, sylvesterMat]
+      simp only [RingHom.mapMatrix_apply, Matrix.map_apply, sylvesterMat]
       by_cases hi : i.1 < dG
       · rw [if_pos hi]
         by_cases hcond : i.1 ≤ dF + dG - 1 ∧ dF + dG - 1 ≤ i.1 + dF
@@ -670,7 +683,8 @@ theorem bezout_weighted_count_le [Infinite K] {F G : MvPolynomial (Fin 2) K}
     have hdeg_p : ∀ p ∈ S, (P_fac p).natDegree = 1 + if p ∈ T then 1 else 0 := fun p _ ↦ by
       dsimp only [P_fac]; split_ifs <;> simp [Polynomial.natDegree_X_sub_C]
     rw [Finset.sum_congr rfl hdeg_p, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul,
-      mul_one, Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hTS]
+      mul_one, Finset.sum_boole, Nat.cast_id, Finset.filter_mem_eq_inter,
+      Finset.inter_eq_right.mpr hTS]
   have hle := Polynomial.natDegree_le_of_dvd hprod_dvd hR_ne
   omega
 
@@ -705,7 +719,8 @@ lemma periodicOrbit_not_on_deg1 (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → ℝ �
   have hF_eq : F = MvPolynomial.C a * MvPolynomial.X 0 + MvPolynomial.C b * MvPolynomial.X 1 +
       MvPolynomial.C c := by
     ext e
-    simp only [map_add, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X', MvPolynomial.coeff_C]
+    simp only [MvPolynomial.coeff_add, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
+      MvPolynomial.coeff_C]
     by_cases hsum : e 0 + e 1 ≤ 1
     · have hcases : e = 0 ∨ e = Finsupp.single 0 1 ∨ e = Finsupp.single 1 1 := by
         have : (e 0 = 0 ∧ e 1 = 0) ∨ (e 0 = 1 ∧ e 1 = 0) ∨ (e 0 = 0 ∧ e 1 = 1) := by omega
@@ -752,13 +767,13 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
     fun i j hij ↦ periodicOrbit_disjoint_of_range_ne X (hper i) (hper j) (hdist i j hij)
   -- Case 1: `d = 1` (`hBound 1 = 0`).
   by_cases hd1 : d = 1
-  · rw [hd1]; simp only [hBound]
+  · rw [hd1]; simp only [hBound, aVal]
     by_contra hN
     have hpos : 0 < N := by omega
-    exact periodicOrbit_not_on_deg1 X (hper ⟨0, hpos⟩) (by rw [hd1]) (hon ⟨0, hpos⟩)
+    exact periodicOrbit_not_on_deg1 X (hper ⟨0, hpos⟩) hd1 (hon ⟨0, hpos⟩)
   -- Case 2: `d = 2` (`hBound 2 = 1`).
   by_cases hd2 : d = 2
-  · rw [hd2]; simp only [hBound]
+  · rw [hd2]; simp only [hBound, aVal]
     by_contra hN
     have h2 : 2 ≤ N := by omega
     set p₀ := γ ⟨0, by omega⟩ 0
@@ -842,8 +857,12 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
         rw [hprod, Polynomial.natDegree_mul hF₁_ne hQ₁_ne, hF₁_deg] at hG₁_deg
         omega
       omega
-    have hGp₀ : MvPolynomial.eval ![p₀.1, p₀.2] G = 0 := by simp [G, c₀]; ring
-    have hGp₁ : MvPolynomial.eval ![p₁.1, p₁.2] G = 0 := by simp [G, a, b, c₀]; ring
+    have hGp₀ : MvPolynomial.eval ![p₀.1, p₀.2] G = 0 := by
+      simp only [G, c₀, map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X,
+        Matrix.cons_val_zero, Matrix.cons_val_one]; ring
+    have hGp₁ : MvPolynomial.eval ![p₁.1, p₁.2] G = 0 := by
+      simp only [G, a, b, c₀, map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X,
+        Matrix.cons_val_zero, Matrix.cons_val_one]; ring
     have hG_nzero : ∀ i : Fin 2, ∃ t, MvPolynomial.eval ![(γ ⟨i.1, by omega⟩ t).1, (γ ⟨i.1, by omega⟩ t).2] G ≠ 0 := by
       intro i; by_contra hall; push Not at hall
       exact not_eval_eq_zero_on_periodicOrbit (hper ⟨i.1, by omega⟩) hF_irr hd hG_ne
@@ -856,8 +875,10 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
         (∃ p₁ p₂, p₁ ∈ Set.range (γ ⟨i.1, by omega⟩) ∧ p₂ ∈ Set.range (γ ⟨i.1, by omega⟩) ∧ p₁ ≠ p₂ ∧
           MvPolynomial.eval ![p₁.1, p₁.2] G = 0 ∧ MvPolynomial.eval ![p₂.1, p₂.2] G = 0) ∨
         (∃ p, p ∈ Set.range (γ ⟨i.1, by omega⟩) ∧ MvPolynomial.eval ![p.1, p.2] G = 0 ∧
-          MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 F * MvPolynomial.pderiv 1 G -
-            MvPolynomial.pderiv 1 F * MvPolynomial.pderiv 0 G) = 0) →
+          MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 F) *
+            MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 G) -
+          MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 1 F) *
+            MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 G) = 0) →
         ∃ (Si Ti : Finset (ℝ × ℝ)), Ti ⊆ Si ∧ (∀ p ∈ Si, p ∈ Set.range (γ ⟨i.1, by omega⟩)) ∧
           (∀ p ∈ Si, MvPolynomial.eval ![p.1, p.2] G = 0) ∧
           (∀ p ∈ Ti, MvPolynomial.eval ![p.1, p.2] (MvPolynomial.pderiv 0 F * MvPolynomial.pderiv 1 G -
@@ -876,7 +897,8 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
       · refine ⟨{q}, {q}, Finset.Subset.refl _, ?_, ?_, ?_, by simp⟩
         · intro p hp; rw [Finset.mem_singleton.mp hp]; exact hq
         · intro p hp; rw [Finset.mem_singleton.mp hp]; exact hg
-        · intro p hp; rw [Finset.mem_singleton.mp hp]; exact hjac
+        · intro p hp; rw [Finset.mem_singleton.mp hp]
+          simpa [map_sub, map_mul] using hjac
     obtain ⟨S₀, T₀, hT₀S₀, hS₀r, hS₀G, hT₀J, hc₀⟩ := hbuild 0 h0
     obtain ⟨S₁, T₁, hT₁S₁, hS₁r, hS₁G, hT₁J, hc₁⟩ := hbuild 1 h1
     have hS_disj : Disjoint S₀ S₁ := Finset.disjoint_left.mpr fun p hp₀ hp₁ ↦
@@ -900,8 +922,11 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
   by_contra hN
   have hM_le_N : M ≤ N := by
     have hhB : hBound d = (d - 1) * (d - 2) / 2 + (if d % 2 = 0 then 1 else 0) := by
-      unfold hBound
-      split_ifs <;> omega
+      cases hd_eq : d with
+      | zero => omega
+      | succ k =>
+        simp only [hBound, aVal]
+        split_ifs <;> omega
     rw [hhB] at hN
     split_ifs at hN <;> omega
   -- Construct the finite set `E` of exponents `(a, b)` with `a + b ≤ d - 2`:
@@ -919,7 +944,6 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
       simp at h0 h1
       exact Prod.ext h0 h1
     rw [Finset.card_image_of_injOn hinj]
-    -- Count `{(a, b) | a + b ≤ d - 2} = ∑ a ∈ range (d - 1), (d - 1 - a) = d * (d - 1) / 2`.
     have hcount : ∀ n : ℕ,
         (((Finset.range n) ×ˢ (Finset.range n)).filter (fun ab ↦ ab.1 + ab.2 < n)).card =
           n * (n + 1) / 2 := by
@@ -972,8 +996,11 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
     by_cases hpar : d % 2 = 0
     · have hNM : M + 1 ≤ N := by
         have hhB : hBound d = M := by
-          unfold hBound
-          split_ifs <;> omega
+          cases hd_eq : d with
+          | zero => omega
+          | succ k =>
+            simp only [hBound, aVal, M]
+            rw [if_pos (by omega)]
         omega
       obtain ⟨S_last, hS_last_sub, hS_last_card⟩ :=
         (periodicOrbit_infinite X (hper ⟨M, by omega⟩)).exists_subset_card_eq (d - 3)
@@ -1012,13 +1039,16 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
           | zero => intro s; simp
           | succ k ih =>
             intro s
-            have : s + ((k + 1 : ℤ) : ℝ) * Ti = (s + (k : ℝ) * Ti) + Ti := by push_cast; ring
-            rw [this, hpi.2.2.2.1, ih]
+            have hstep : s + ((k + 1 : ℤ) : ℝ) * Ti = (s + (k : ℝ) * Ti) + Ti := by push_cast; ring
+            have hper1 : γi ((s + (k : ℝ) * Ti) + Ti) = γi (s + (k : ℝ) * Ti) := hpi.2.2.2.1 _
+            rw [hstep, hper1, ih]
           | pred k ih =>
             intro s
-            have : s + ((-((k : ℤ) + 1) : ℤ) : ℝ) * Ti + Ti = s + (-(k : ℤ) : ℝ) * Ti := by
+            have hstep : s + ((-((k : ℤ) + 1) : ℤ) : ℝ) * Ti + Ti = s + (-(k : ℤ) : ℝ) * Ti := by
               push_cast; ring
-            rw [← hpi.2.2.2.1 (s + ((-((k : ℤ) + 1) : ℤ) : ℝ) * Ti), this, ih]
+            have hper1 : γi (s + ((-((k : ℤ) + 1) : ℤ) : ℝ) * Ti + Ti) =
+                γi (s + ((-((k : ℤ) + 1) : ℤ) : ℝ) * Ti) := hpi.2.2.2.1 _
+            rw [← hper1, hstep, ih]
         set n : ℤ := ⌊t / Ti⌋
         set s : ℝ := t - (n : ℝ) * Ti
         have hs0 : 0 ≤ s := by
@@ -1113,7 +1143,7 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
         have hpk_eval : ∀ v : ℝ, pk.eval v = MvPolynomial.eval ![uk + c * v, v] F := by
           intro v
           rw [← shearMv2_eval c F uk v]
-          simp only [pk, Polynomial.eval_map, Polynomial.eval₂_eq_eval_map]
+          dsimp only [pk]
           have hmv : ∀ K : MvPolynomial (Fin 2) ℝ,
               Polynomial.eval v ((mv2RealToPolyY K).map (Polynomial.evalRingHom uk)) =
                 MvPolynomial.eval ![uk, v] K := fun K ↦ by
@@ -1187,7 +1217,7 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
     change (d - 1) * (d - 2) / 2 + 1 + (d - 3) < d * (d - 1) / 2
     rw [ha, hb, Nat.mul_div_right _ (by decide : 0 < 2), Nat.mul_div_right _ (by decide : 0 < 2)]
     have hdiff : d * (d - 1) = (d - 1) * (d - 2) + 2 * (d - 1) := by
-      rw [mul_comm d (d - 1), ← mul_add, show d - 2 + 2 = d by omega]
+      rw [mul_comm d (d - 1), mul_comm 2 (d - 1), ← mul_add, show d - 2 + 2 = d by omega]
     omega
   -- By rank-nullity, `evalMap` has a nonzero kernel vector `v ≠ 0`!
   have hker_ne : LinearMap.ker evalMap ≠ ⊥ := by
@@ -1209,10 +1239,10 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
     · intro m' _ hne; simp [MvPolynomial.coeff_monomial, Subtype.coe_ne_coe.mpr hne]
     · intro hnot; exact absurd (Finset.mem_univ _) hnot
   have hG_deg_le : G.totalDegree ≤ d - 2 := by
-    refine le_trans (MvPolynomial.totalDegree_finset_sum _ _) ?_
+    refine le_trans (MvPolynomial.totalDegree_finsetSum _ _) ?_
     rw [Finset.sup_le_iff]
     intro m _
-    refine le_trans MvPolynomial.totalDegree_monomial_le ?_
+    refine le_trans (MvPolynomial.totalDegree_monomial_le m.1 (v m)) ?_
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
     rcases Finset.mem_image.mp m.2 with ⟨⟨a, b⟩, hab, heq⟩
     have hle := (Finset.mem_filter.mp hab).2
@@ -1310,14 +1340,16 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
     · refine ⟨{q}, {q}, Finset.Subset.refl _, ?_, ?_, ?_, by simp⟩
       · intro p hp; rw [Finset.mem_singleton.mp hp]; exact hq
       · intro p hp; rw [Finset.mem_singleton.mp hp]; exact hg
-      · intro p hp; rw [Finset.mem_singleton.mp hp]; exact hjac
+      · intro p hp; rw [Finset.mem_singleton.mp hp]
+        simpa [map_sub, map_mul] using hjac
   choose S_fam T_fam hTS_fam hSr_fam hSG_fam hTJ_fam hcard_fam using hpiece
   -- Take disjoint union over `Fin M` plus `S_last` on `γ M`!
   let S_all : Finset (ℝ × ℝ) := (Finset.univ.biUnion S_fam) ∪ S_last
   let T_all : Finset (ℝ × ℝ) := Finset.univ.biUnion T_fam
   have hS_pair : Set.PairwiseDisjoint (Finset.univ : Finset (Fin M)) S_fam := fun i _ j _ hij ↦
     Finset.disjoint_left.mpr fun p hpi hpj ↦
-      Set.disjoint_left.mp (hdisj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ (fun h ↦ hij (Fin.ext (congr_arg Fin.val h))))
+      Set.disjoint_left.mp (hdisj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩
+        (fun h ↦ hij (Fin.ext (congr_arg (Fin.val : Fin N → ℕ) h))))
         (hSr_fam i p hpi) (hSr_fam j p hpj)
   have hT_pair : Set.PairwiseDisjoint (Finset.univ : Finset (Fin M)) T_fam :=
     fun i hi j hj hij ↦ (hS_pair hi hj hij).mono (hTS_fam i) (hTS_fam j)
@@ -1361,6 +1393,9 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
       calc (d - 1) * (d - 2) + (d - 2) = ((d - 1) + 1) * (d - 2) := by ring
         _ = d * (d - 2) := by rw [this]
     omega
+  rw [hcard_S, hcard_T] at hbez
+  change ((∑ i : Fin M, (S_fam i).card) + (d - 3)) + (∑ i : Fin M, (T_fam i).card) ≤
+    d * G.totalDegree at hbez
   omega
 
 end LogarithmicRigidity
