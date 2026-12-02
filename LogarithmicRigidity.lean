@@ -45,4 +45,5 @@ import LogarithmicRigidity.Section4HarnackBoundCore
 import LogarithmicRigidity.Section4HarnackBound
 import LogarithmicRigidity.Section4UpperBoundCore
 import LogarithmicRigidity.Section4UpperBound
+import LogarithmicRigidity.Section4ChristopherDynamics
 import LogarithmicRigidity.Section6SingularSyzygy
