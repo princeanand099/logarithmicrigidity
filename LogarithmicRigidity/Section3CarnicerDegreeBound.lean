@@ -564,7 +564,7 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
           (Polynomial.eval₂RingHom (MvPolynomial.C : ℂ →+* MvPolynomial (Fin 2) ℂ)
             (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ))
           (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ)) hf_x
-        rw [hback, Polynomial.eval₂RingHom_apply, Polynomial.eval₂_C] at h1
+        rw [hback, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C] at h1
         rw [h1]; rfl
       have hfx_deg_pos : 1 ≤ fx.natDegree := by
         by_contra h0
@@ -628,8 +628,8 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
             (Polynomial.eval₂RingHom (MvPolynomial.C : ℂ →+* MvPolynomial (Fin 2) ℂ)
               (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ))
             (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ)) htoY_eq
-          rw [hback, map_mul, Polynomial.eval₂RingHom_apply, Polynomial.eval₂_C] at h1
-          simp only [Polynomial.eval₂RingHom_apply, Polynomial.eval₂_sub, Polynomial.eval₂_X,
+          rw [hback, map_mul, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C] at h1
+          simp only [Polynomial.coe_eval₂RingHom, Polynomial.eval₂_sub, Polynomial.eval₂_X,
             Polynomial.eval₂_C] at h1
           exact ⟨_, h1⟩
         rcases hlin_dvd with ⟨u, hu⟩
@@ -688,10 +688,10 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
           funext i; fin_cases i
           · change MvPowerSeries.subst vψ (MvPowerSeries.C a * MvPowerSeries.X 0 + MvPowerSeries.C b * MvPowerSeries.X 1) = MvPowerSeries.X 0
             rw [← MvPowerSeries.coe_substAlgHom hψ_has, map_add, map_mul, map_mul]
-            simp only [MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C hψ_has, MvPowerSeries.subst_X hψ_has]
+            simp only [MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C, MvPowerSeries.subst_X hψ_has]
             simp only [vψ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
-            rw [mul_sub, ← mul_assoc, ← MvPowerSeries.C_mul, mul_inv_cancel₀ ha, map_one, one_mul,
-              ← mul_assoc, ← MvPowerSeries.C_mul, ← mul_assoc, mul_inv_cancel₀ ha, one_mul]
+            rw [mul_sub, ← mul_assoc, ← map_mul MvPowerSeries.C, mul_inv_cancel₀ ha, map_one, one_mul,
+              ← mul_assoc, ← map_mul MvPowerSeries.C, ← mul_assoc, mul_inv_cancel₀ ha, one_mul]
             ring
           · change MvPowerSeries.subst vψ (MvPowerSeries.X 1) = MvPowerSeries.X 1
             rw [MvPowerSeries.subst_X hψ_has]; rfl
@@ -703,10 +703,10 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
           funext i; fin_cases i
           · change MvPowerSeries.subst vφ (MvPowerSeries.C a⁻¹ * MvPowerSeries.X 0 - MvPowerSeries.C (a⁻¹ * b) * MvPowerSeries.X 1) = MvPowerSeries.X 0
             rw [← MvPowerSeries.coe_substAlgHom hφ_has, map_sub, map_mul, map_mul]
-            simp only [MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C hφ_has, MvPowerSeries.subst_X hφ_has]
+            simp only [MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C, MvPowerSeries.subst_X hφ_has]
             simp only [vφ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
-            rw [mul_add, ← mul_assoc, ← MvPowerSeries.C_mul, inv_mul_cancel₀ ha, map_one, one_mul,
-              ← mul_assoc, ← MvPowerSeries.C_mul]
+            rw [mul_add, ← mul_assoc, ← map_mul MvPowerSeries.C, inv_mul_cancel₀ ha, map_one, one_mul,
+              ← mul_assoc, ← map_mul MvPowerSeries.C]
             ring
           · change MvPowerSeries.subst vφ (MvPowerSeries.X 1) = MvPowerSeries.X 1
             rw [MvPowerSeries.subst_X hφ_has]; rfl
@@ -735,9 +735,9 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
           funext i; fin_cases i
           · change MvPowerSeries.subst vψ (MvPowerSeries.C b * MvPowerSeries.X 1) = MvPowerSeries.X 0
             rw [← MvPowerSeries.coe_substAlgHom hψ_has, map_mul]
-            simp only [MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C hψ_has, MvPowerSeries.subst_X hψ_has]
-            simp only [vψ, Matrix.cons_val_one, Matrix.head_cons]
-            rw [← mul_assoc, ← MvPowerSeries.C_mul, mul_inv_cancel₀ hb, map_one, one_mul]
+            simp only [MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C, MvPowerSeries.subst_X hψ_has]
+            simp only [vψ, Matrix.cons_val_one, Matrix.cons_val_zero]
+            rw [← mul_assoc, ← map_mul MvPowerSeries.C, mul_inv_cancel₀ hb, map_one, one_mul]
           · change MvPowerSeries.subst vψ (MvPowerSeries.X 0) = MvPowerSeries.X 1
             rw [MvPowerSeries.subst_X hψ_has]; rfl
         rw [hvec, MvPowerSeries.subst_self]; rfl
@@ -750,9 +750,9 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
             rw [MvPowerSeries.subst_X hφ_has]; rfl
           · change MvPowerSeries.subst vφ (MvPowerSeries.C b⁻¹ * MvPowerSeries.X 0) = MvPowerSeries.X 1
             rw [← MvPowerSeries.coe_substAlgHom hφ_has, map_mul]
-            simp only [MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C hφ_has, MvPowerSeries.subst_X hφ_has]
+            simp only [MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C, MvPowerSeries.subst_X hφ_has]
             simp only [vφ, Matrix.cons_val_zero]
-            rw [← mul_assoc, ← MvPowerSeries.C_mul, inv_mul_cancel₀ hb, map_one, one_mul]
+            rw [← mul_assoc, ← map_mul MvPowerSeries.C, inv_mul_cancel₀ hb, map_one, one_mul]
         rw [hvec, MvPowerSeries.subst_self]; rfl
       refine ⟨RingEquiv.mk (Equiv.mk φ ψ hcomp1 hcomp2) (map_mul φ) (map_add φ), ?_⟩
       show φ (MvPowerSeries.X 0) = l; rw [show φ = MvPowerSeries.substAlgHom hφ_has from rfl, MvPowerSeries.coe_substAlgHom]
