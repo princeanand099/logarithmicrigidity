@@ -453,7 +453,7 @@ lemma homogenizeC_irreducible_of_periodicOrbit (X : PlanarPolyVF) {f : MvPolynom
             induction P using MvPolynomial.induction_on with
             | C z => simp
             | add p q hp hq => simp [map_add, hp, hq]
-            | mul_X p i hp => rw [map_mul, map_mul, map_mul, hp]; fin_cases i <;> simp
+            | mul_X p i hp => rw [MvPolynomial.eval₂_mul, map_mul, map_mul, hp]; fin_cases i <;> simp
           exact this G
         rw [hG'_val] at hmul0
         rcases mul_eq_zero.mp hmul0 with h1 | h2
@@ -608,17 +608,15 @@ lemma homogenizeC_isInvariantCurve {m m' : ℕ} (X : PlanarPolyVF) (ω : HomogOn
   rcases hind with ⟨_, H, hH_ne, hH_hom, hbr⟩
   rcases hbr with ⟨p, q, r, _, _, _, hP, hQ, h1, h2, _⟩
   have hde_HA : dehomogC (H * ω.A) = MvPolynomial.map (algebraMap ℝ ℂ) X.Q := by
-    have := congr_arg dehomogC h1
+    rw [h1, hQ]
     simp only [map_add, map_mul, show dehomogC (MvPolynomial.X 2) = 1 by simp [dehomogC],
       show dehomogC (MvPolynomial.X 1) = MvPolynomial.X 1 by simp [dehomogC],
-      one_mul, dehomogC_homogenizeC] at this
-    rw [this, hQ]; simp
+      one_mul, dehomogC_homogenizeC, MvPolynomial.map_X]
   have hde_HB : dehomogC (H * ω.B) = -(MvPolynomial.map (algebraMap ℝ ℂ) X.P) := by
-    have := congr_arg dehomogC h2
+    rw [h2, hP]
     simp only [map_neg, map_add, map_mul, show dehomogC (MvPolynomial.X 2) = 1 by simp [dehomogC],
       show dehomogC (MvPolynomial.X 0) = MvPolynomial.X 0 by simp [dehomogC],
-      one_mul, dehomogC_homogenizeC] at this
-    rw [this, hP]; simp
+      one_mul, dehomogC_homogenizeC, MvPolynomial.map_X]
   -- Step 1: `F ∣ H * (ω.A * F_Y - ω.B * F_X)` by `dvd_homog_of_dehomogC_dvd`.
   have hdvd_H : F ∣ H * (ω.A * MvPolynomial.pderiv 1 F - ω.B * MvPolynomial.pderiv 0 F) := by
     have hP_hom : (H * (ω.A * MvPolynomial.pderiv 1 F - ω.B * MvPolynomial.pderiv 0 F)).IsHomogeneous
@@ -882,6 +880,8 @@ lemma squarefree_finset_prod_of_irred {ι : Type*} [DecidableEq ι]
 affine degree `m ≥ 1` whose saturated projective foliation `ω` of degree `m' ≤ m` has only
 non-dicritical invariant algebraic curves has finitely many algebraic limit cycles, and at most
 `Hnodal m` of them. -/
+set_option maxHeartbeats 800000 in
+-- Large assembly theorem combining Carnicer bound, Theorem 1.1, Prop 4.1, and Harnack bound
 theorem theorem_1_2_standard_upper_bound {m : ℕ} (hm : 1 ≤ m)
     (X : PlanarPolyVF) (m' : ℕ) (ω : HomogOneForm m')
     (hstd : X.IsStandardDeg m) (hm' : m' ≤ m)
@@ -975,23 +975,23 @@ theorem theorem_1_2_standard_upper_bound {m : ℕ} (hm : 1 ≤ m)
           exact ⟨rep b, Finset.mem_image_of_mem rep (Finset.mem_univ b), rfl⟩
         rw [hunion, Finset.card_univ, Fintype.card_fin]
       · intro a _ b _ hab
+        dsimp only [Function.onFun]
         rw [Finset.disjoint_left]
         intro x hx1 hx2
         rw [Finset.mem_filter] at hx1 hx2
         exact hab (hx1.2.symm.trans hx2.2)
-    have hsum_le : N ≤ ∑ a ∈ R, hBound (f a).totalDegree := by
-      rw [hpart]; exact Finset.sum_le_sum hfiber_le
+    have hsum_le : N ≤ ∑ a ∈ R, hBound (f a).totalDegree :=
+      hpart.trans_le (Finset.sum_le_sum hfiber_le)
     have hsup : ∑ a ∈ R, hBound (f a).totalDegree ≤ hBound D := by
-      let l : List ℕ := R.toList.map (fun a ↦ (f a).totalDegree)
-      have h1 : (l.map hBound).sum = ∑ a ∈ R, hBound (f a).totalDegree := by
-        simp only [l, List.map_map]
-        rw [← Finset.sum_toList R (fun a ↦ hBound (f a).totalDegree)]
-        rfl
-      have h2 : l.sum = D := by
-        simp only [l, D]
-        rw [← Finset.sum_toList R (fun a ↦ (f a).totalDegree)]
-      rw [← h1, ← h2]
-      exact lemma_2_4_hBound_mono_superadd.2.2 l
+      have hgen : ∀ S : Finset (Fin N),
+          ∑ a ∈ S, hBound (f a).totalDegree ≤ hBound (∑ a ∈ S, (f a).totalDegree) := by
+        intro S
+        induction S using Finset.induction_on with
+        | empty => simp [hBound]
+        | @insert a S ha ih =>
+          rw [Finset.sum_insert ha, Finset.sum_insert ha]
+          exact le_trans (Nat.add_le_add_left ih _) (lemma_2_4_hBound_mono_superadd.2.1 _ _)
+      exact hgen R
     exact le_trans hsum_le hsup
   -- Helper: `D ≤ m → N ≤ Hnodal m`.
   have hdone_of_le_m : D ≤ m → N ≤ Hnodal m := fun hDm ↦ by
@@ -1028,18 +1028,23 @@ theorem theorem_1_2_standard_upper_bound {m : ℕ} (hm : 1 ≤ m)
     have hsupp := MvPolynomial.support_nonempty.mpr (hf_irr a).ne_zero
     obtain ⟨e0, he0⟩ := hsupp
     have hce0 := congr_arg (fun q ↦ q.coeff e0) hde
-    simp only [MvPolynomial.coeff_mul_C, MvPolynomial.coeff_map, Algebra.algebraMap_eq_smul_one] at hce0
+    rw [mul_comm _ (MvPolynomial.C c), MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map,
+      MvPolynomial.coeff_map] at hce0
     have hc_real : c.im = 0 := by
       have ha0 : (f a).coeff e0 ≠ 0 := MvPolynomial.mem_support_iff.mp he0
       have him := congr_arg Complex.im hce0
-      simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero] at him
-      exact (mul_eq_zero.mp him).resolve_left ha0
+      simp only [Complex.algebraMap_ofReal, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+        mul_zero, zero_add] at him
+      exact (mul_eq_zero.mp him).resolve_right ha0
     have hfa_fb : f a * MvPolynomial.C c.re = f b := by
       ext e
       have hce' := congr_arg (fun q ↦ q.coeff e) hde
+      rw [mul_comm _ (MvPolynomial.C c), MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map,
+        MvPolynomial.coeff_map] at hce'
       have hre := congr_arg Complex.re hce'
-      simpa [MvPolynomial.coeff_mul_C, MvPolynomial.coeff_map, Complex.mul_re,
-        Complex.ofReal_re, Complex.ofReal_im, hc_real] using hre
+      rw [mul_comm (f a) (MvPolynomial.C c.re), MvPolynomial.coeff_C_mul]
+      simpa [Complex.algebraMap_ofReal, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+        hc_real] using hre
     have hcre_ne : c.re ≠ 0 := fun h0 ↦ hc.ne_zero (Complex.ext h0 hc_real)
     exact hR_na a ha b hb hab ⟨((isUnit_iff_ne_zero.mpr hcre_ne).map MvPolynomial.C).unit, hfa_fb⟩
   have hF_real : ∀ a ∈ R, IsRealUpToScalar (F_fam a) := fun a _ ↦
@@ -1098,13 +1103,13 @@ theorem theorem_1_2_standard_upper_bound {m : ℕ} (hm : 1 ≤ m)
         exact hp_irr.not_isUnit (hFfull_sqf p (mul_dvd_mul (dvd_trans hp_dvd h1) (dvd_trans hp_dvd h2))))
     have hFfull_nd : ω.IsNonDicriticalCurve F_full :=
       hnd_all F_full (D + 1) hFfull_hom hFfull_ne hFfull_sqf hFfull_inv
-    -- By Carnicer's degree bound, `D + 1 ≤ m + 2`, i.e., `D ≤ m + 1`.
-    have hD1_le : D + 1 ≤ m + 2 := carnicer_degree_bound ω hind.1 F_full hFfull_hom hFfull_nd
-    by_cases hDm : D ≤ m
+    -- By Carnicer's degree bound, `D + 1 ≤ m' + 2`, i.e., `D ≤ m' + 1`.
+    have hD1_le : D + 1 ≤ m' + 2 := carnicer_degree_bound ω hind.1 F_full hFfull_hom hFfull_nd
+    by_cases hDm : D ≤ m'
     · exact hdone_of_le_m hDm
-    · -- `D = m + 1`, so `D + 1 = m + 2`! Apply Theorem 1.1 + Proposition 4.1 for contradiction!
+    · -- `D = m' + 1`, so `D + 1 = m' + 2`! Apply Theorem 1.1 + Proposition 4.1 for contradiction!
       exfalso
-      have hD_eq : D + 1 = m + 2 := by omega
+      have hD_eq : D + 1 = m' + 2 := by omega
       -- Package the `R.card + 1` factors as `Fin (R.card + 1) → MvPolynomial (Fin 3) ℂ`.
       let eR : Fin R.card ≃ R := R.equivFin.symm
       let k := R.card + 1
@@ -1146,7 +1151,7 @@ theorem theorem_1_2_standard_upper_bound {m : ℕ} (hm : 1 ≤ m)
         · exact hf_deg _
         · exact Nat.one_pos
       have hlog : ω.IsLogarithmic k F_i d_i :=
-        (theorem_1_1_logarithmic_rigidity_full hm ω hind.1 F_full (hD_eq ▸ hFfull_hom) hFfull_nd
+        (theorem_1_1_logarithmic_rigidity_full hm'_pos ω hind.1 F_full (hD_eq ▸ hFfull_hom) hFfull_nd
           k F_i d_i hi_irr hi_hom hi_pos hprod_eq).1
       have hprod_real : IsRealUpToScalar (∏ i : Fin k, F_i i) := by
         rw [← hprod_eq]
