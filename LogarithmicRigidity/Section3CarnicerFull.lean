@@ -100,7 +100,6 @@ private lemma dehomogZ_squarefree_of_homog {d : ℕ} {F : MvPolynomial (Fin 3) �
     (hF : F.IsHomogeneous d) (hsq : Squarefree F) :
     Squarefree (dehomogZ F) := by
   intro q hq
-  -- Factor `F = X 2 ^ e * F'` with `¬ X 2 ∣ F'`; since `F` is squarefree, `e ≤ 1` and `dehomogZ F = dehomogZ F'`.
   by_cases hX2 : MvPolynomial.X (2 : Fin 3) ∣ F
   · rcases hX2 with ⟨F', hF'⟩
     have hF'_hom : F'.IsHomogeneous (d - 1) := by
@@ -127,7 +126,6 @@ private lemma dehomogZ_squarefree_of_homog {d : ℕ} {F : MvPolynomial (Fin 3) �
     have hde_eq : dehomogZ F = dehomogZ F' := by
       rw [hF', map_mul, show dehomogZ (MvPolynomial.X (2 : Fin 3)) = 1 by simp [dehomogZ], one_mul]
     rw [hde_eq] at hq
-    -- Now reduce to `¬ X 2 ∣ F'`.
     rcases hq with ⟨r, hr⟩
     by_cases hq0 : q = 0
     · rw [hq0, zero_mul, zero_mul] at hr
@@ -135,7 +133,6 @@ private lemma dehomogZ_squarefree_of_homog {d : ℕ} {F : MvPolynomial (Fin 3) �
       have hdeg := dehomogZ_totalDegree_eq_of_not_dvd_X2 hF'_hom hndX2
       rw [h0, MvPolynomial.totalDegree_zero] at hdeg
       have hF'_ne : F' ≠ 0 := hF'_sq.ne_zero
-      -- If `d - 1 = 0`, `F'` is a nonzero constant, so `dehomogZ F' ≠ 0`.
       have hconst : F' = MvPolynomial.C (F'.coeff 0) := by
         ext e
         by_cases he : e = 0
@@ -152,7 +149,6 @@ private lemma dehomogZ_squarefree_of_homog {d : ℕ} {F : MvPolynomial (Fin 3) �
     · by_contra hnu
       obtain ⟨p, hp_irr, hp_dvd⟩ := WfDvdMonoid.exists_irreducible_factor hnu hq0
       have hp_ne : p ≠ 0 := hp_irr.ne_zero
-      -- Homogenize `p` to `P` of degree `p.totalDegree`; `P * P ∣ F'`, contradiction!
       let P : MvPolynomial (Fin 3) ℂ := homogC3 p.totalDegree p
       have hP_hom : P.IsHomogeneous p.totalDegree := homogC3_isHomogeneous p.totalDegree p le_rfl
       have hP_de : dehomogZ P = p := dehomogZ_homogC3 p.totalDegree p
@@ -358,6 +354,7 @@ private lemma aeval_smul_of_isHomogeneous {K : Type*} [CommRing K] [Algebra ℂ 
     Fin.prod_univ_three, Pi.smul_apply, smul_eq_mul, mul_pow]
   rw [← hdeg, pow_add, pow_add]; ring
 
+set_option maxHeartbeats 800000 in
 /-- **Constant Poincaré Residue (when `¬ X 2 ∣ G`)**:
 For an irreducible homogeneous factor `G` (not divisible by `X 2`) of a reduced non-dicritical
 invariant curve `F = G * H` of degree `m + 2` for a degree-`m` foliation `ω`, the Poincaré
@@ -384,7 +381,6 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
     have h2 := hF_hom (MvPolynomial.mem_support_iff.mp he)
     have h3 := h1 (MvPolynomial.mem_support_iff.mp he)
     omega
-  -- Dehomogenize at `Z = 1`.
   let g : MvPolynomial (Fin 2) ℂ := dehomogZ G
   let h : MvPolynomial (Fin 2) ℂ := dehomogZ H
   have hg_irr : Irreducible g := dehomogZ_irreducible hG_hom hdG hG_irr hndX2
@@ -436,10 +432,9 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
     induction P using MvPolynomial.induction_on with
     | C c => simp [dehomogZ, MvPolynomial.C_eq_algebraMap]
     | add p q ihp ihq => simp [map_add, ihp, ihq]
-    | mul_X p j ih => fin_cases j <;> simp [dehomogZ, map_mul, ih, u, v]
+    | mul_X p j ih => fin_cases j <;> simp [dehomogZ, map_mul, u, v]
   have hπh_ne : π h ≠ 0 := fun h0 ↦
     hG_nd_H (dehomogZ_dvd_iff_of_homog hG_hom hH_hom hndX2 ((hπ_zero_iff h).mp h0))
-  -- At least one partial derivative of `g` is nonzero mod `g`.
   have hex_pd : ∃ s₀ : Fin 2, π (MvPolynomial.pderiv s₀ g) ≠ 0 := by
     by_contra hboth; push Not at hboth
     have hpd_zero : ∀ j : Fin 2, g ∣ MvPolynomial.pderiv j g → MvPolynomial.pderiv j g = 0 := by
@@ -491,7 +486,6 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two, he0, he1]
     omega
   obtain ⟨s₀, hs₀_ne⟩ := hex_pd
-  -- Invariance of `G` under `ω`.
   have hG_inv : ∀ i j : Fin 3,
       G ∣ (ω.comp i * MvPolynomial.pderiv j G - ω.comp j * MvPolynomial.pderiv i G) := by
     have hG_prime : Prime G := UniqueFactorizationMonoid.irreducible_iff_prime.mp hG_irr
@@ -510,17 +504,16 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
         (dvd_add_left (dvd_mul_right G _)).mp hGij
       exact (hG_prime.dvd_or_dvd hGH).resolve_left hG_nd_H
     intro i j
-    fin_cases i <;> fin_cases j
-    · simp
-    · exact hstep 0 1 hnd.2.2.1.2.2
-    · rcases hstep 2 0 hnd.2.2.1.2.1 with ⟨q, hq⟩; exact ⟨-q, by linear_combination -hq⟩
-    · rcases hstep 0 1 hnd.2.2.1.2.2 with ⟨q, hq⟩; exact ⟨-q, by linear_combination -hq⟩
-    · simp
-    · exact hstep 1 2 hnd.2.2.1.1
-    · exact hstep 2 0 hnd.2.2.1.2.1
-    · rcases hstep 1 2 hnd.2.2.1.1 with ⟨q, hq⟩; exact ⟨-q, by linear_combination -hq⟩
-    · simp
-  -- Define the Poincaré residue `ρ : K`.
+    match i, j with
+    | 0, 0 => simp
+    | 0, 1 => exact hstep 0 1 hnd.2.2.1.2.2
+    | 0, 2 => rcases hstep 2 0 hnd.2.2.1.2.1 with ⟨q, hq⟩; exact ⟨-q, by linear_combination -hq⟩
+    | 1, 0 => rcases hstep 0 1 hnd.2.2.1.2.2 with ⟨q, hq⟩; exact ⟨-q, by linear_combination -hq⟩
+    | 1, 1 => simp
+    | 1, 2 => exact hstep 1 2 hnd.2.2.1.1
+    | 2, 0 => exact hstep 2 0 hnd.2.2.1.2.1
+    | 2, 1 => rcases hstep 1 2 hnd.2.2.1.1 with ⟨q, hq⟩; exact ⟨-q, by linear_combination -hq⟩
+    | 2, 2 => simp
   let ρ : K := π (dehomogZ (ω.comp s₀.castSucc)) / (π h * π (MvPolynomial.pderiv s₀ g))
   have hρ_all : ∀ s : Fin 3,
       π (dehomogZ (ω.comp s)) = ρ * π h * π (dehomogZ (MvPolynomial.pderiv s G)) := by
@@ -538,10 +531,10 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
     have hmul_eq : π (dehomogZ (ω.comp s)) * π (MvPolynomial.pderiv s₀ g) =
         π (dehomogZ (ω.comp s₀.castSucc)) * π (dehomogZ (MvPolynomial.pderiv s G)) :=
       sub_eq_zero.mp h0
+    have hden : π h * π (MvPolynomial.pderiv s₀ g) ≠ 0 := mul_ne_zero hπh_ne hs₀_ne
     dsimp only [ρ]
-    field_simp [hπh_ne, hs₀_ne]
-    linear_combination hmul_eq
-  -- Choose a transcendental generator `t ∈ {u, v}` over which `K` is algebraic.
+    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, eq_div_iff hden]
+    linear_combination π h * hmul_eq
   have htrans : ∃ t : K,
       Function.Injective (Polynomial.aeval t : Polynomial ℂ →ₐ[ℂ] K) ∧
       (∀ z : K, ∃ P : Polynomial (Polynomial ℂ), P ≠ 0 ∧
@@ -563,7 +556,9 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
       let g' : MvPolynomial (Fin 2) ℂ := swapMv2 g
       have hπ'_X0 : π' (MvPolynomial.X 0) = v := by simp [π', swapMv2, v]
       have hsw_inv : ∀ P : MvPolynomial (Fin 2) ℂ, swapMv2 (swapMv2 P) = P := fun P ↦ by
-        simp [swapMv2, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_rename]
+        simp only [swapMv2, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_rename]
+        rw [show (Equiv.swap (0 : Fin 2) 1 ∘ Equiv.swap 0 1) = id by
+          funext i; fin_cases i <;> decide, MvPolynomial.rename_id, AlgHom.id_apply]
       have hπ'_zero_iff : ∀ P : MvPolynomial (Fin 2) ℂ, π' P = 0 ↔ g' ∣ P := fun P ↦ by
         rw [show π' P = π (swapMv2 P) from rfl, hπ_zero_iff]
         constructor
@@ -573,7 +568,7 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
         intro z
         obtain ⟨a, b, hb, rfl⟩ := hsurj_frac z
         exact ⟨swapMv2 a, swapMv2 b, by simpa [π', hsw_inv] using hb, by simp [π', hsw_inv]⟩
-      have hg'_ne : g' ≠ 0 := fun h0 ↦ hg_irr.ne_zero (by rw [← hsw_inv g, h0, map_zero])
+      have hg'_ne : g' ≠ 0 := fun h0 ↦ hg_irr.ne_zero (by dsimp only [g'] at h0; rw [← hsw_inv g, h0, map_zero])
       have hg'_var1 : ∃ e ∈ g'.support, 0 < e 1 := by
         rcases hv0 with ⟨e, he, he0⟩
         let e' : Fin 2 →₀ ℕ := Finsupp.mapDomain (Equiv.swap (0 : Fin 2) 1) e
@@ -585,9 +580,8 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
             exact MvPolynomial.coeff_rename_mapDomain _ (Equiv.swap (0 : Fin 2) 1).injective g e
           rwa [hc]
         · have h1 : e' 1 = e 0 := by
-            dsimp only [e']
-            rw [show (1 : Fin 2) = Equiv.swap (0 : Fin 2) 1 0 from rfl,
-              Finsupp.mapDomain_apply (Equiv.swap (0 : Fin 2) 1).injective]
+            change (Finsupp.mapDomain (Equiv.swap (0 : Fin 2) 1) e) ((Equiv.swap (0 : Fin 2) 1) 0) = e 0
+            exact Finsupp.mapDomain_apply (Equiv.swap (0 : Fin 2) 1).injective e 0
           omega
       have hv_inj : Function.Injective (Polynomial.aeval (π' (MvPolynomial.X 0)) : Polynomial ℂ →ₐ[ℂ] K) :=
         transcendental_gen_of_var1 π' hg'_ne hπ'_zero_iff hg'_var1
@@ -595,44 +589,62 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
       simpa only [hπ'_X0] using curve_field_algebraic_over_gen π' hsurj' g' hg'_ne
         ((hπ'_zero_iff g').mpr dvd_rfl) hg'_var1 hv_inj
   obtain ⟨t, ht_inj, hK_alg⟩ := htrans
-  -- **Core Valuation Theorem**: `ρ ∈ V` for EVERY valuation subring `V ⊇ ℂ` of `K`.
   have hρ_mem : ∀ V : ValuationSubring K, (∀ c : ℂ, algebraMap ℂ K c ∈ V) → ρ ∈ V := by
     intro V hC
     by_cases hV_top : V = ⊤
     · rw [hV_top]; exact ValuationSubring.mem_top ρ
     have hres : ∀ z ∈ V, ∃ c : ℂ, InMaxIdeal V (z - algebraMap ℂ K c) :=
       valuationSubring_complex_residue_field hC hV_top ht_inj hK_alg
-    -- Scale `w = ![u, v, 1]` into `V^3` with at least one coordinate equal to `1`.
     have hscale : ∃ (lam₀ : K) (w' : Fin 3 → K),
         lam₀ ≠ 0 ∧ w' = lam₀ • ![u, v, (1 : K)] ∧
         (∀ i : Fin 3, w' i ∈ V) ∧ (∃ i₀ : Fin 3, w' i₀ = 1) := by
       by_cases huV : u ∈ V
       · by_cases hvV : v ∈ V
-        · exact ⟨1, ![u, v, 1], one_ne_zero, (one_smul _ _).symm,
-            fun i ↦ by fin_cases i <;> simp [huV, hvV, V.toSubring.one_mem], ⟨2, rfl⟩⟩
-        · have hv0 : v ≠ 0 := fun h0 ↦ hvV (h0 ▸ V.toSubring.zero_mem)
+        · refine ⟨1, ![u, v, 1], one_ne_zero, (one_smul _ _).symm, fun i ↦ ?_, ⟨2, rfl⟩⟩
+          match i with
+          | 0 => exact huV
+          | 1 => exact hvV
+          | 2 => exact one_mem V
+        · have hv0 : v ≠ 0 := fun h0 ↦ hvV (h0 ▸ zero_mem V)
           have hvinv : v⁻¹ ∈ V := (V.mem_or_inv_mem v).resolve_left hvV
-          exact ⟨v⁻¹, ![v⁻¹ * u, 1, v⁻¹], inv_ne_zero hv0,
-            by funext i; fin_cases i <;> simp [inv_mul_cancel₀ hv0],
-            fun i ↦ by fin_cases i <;> simp [V.toSubring.mul_mem hvinv huV, V.toSubring.one_mem, hvinv], ⟨1, rfl⟩⟩
-      · have hu0 : u ≠ 0 := fun h0 ↦ huV (h0 ▸ V.toSubring.zero_mem)
+          refine ⟨v⁻¹, ![v⁻¹ * u, 1, v⁻¹], inv_ne_zero hv0, ?_, fun i ↦ ?_, ⟨1, rfl⟩⟩
+          · funext i; match i with
+            | 0 => rfl
+            | 1 => exact (inv_mul_cancel₀ hv0).symm
+            | 2 => exact (mul_one v⁻¹).symm
+          · match i with
+            | 0 => exact mul_mem hvinv huV
+            | 1 => exact one_mem V
+            | 2 => exact hvinv
+      · have hu0 : u ≠ 0 := fun h0 ↦ huV (h0 ▸ zero_mem V)
         have huinv : u⁻¹ ∈ V := (V.mem_or_inv_mem u).resolve_left huV
         by_cases hvuV : u⁻¹ * v ∈ V
-        · exact ⟨u⁻¹, ![1, u⁻¹ * v, u⁻¹], inv_ne_zero hu0,
-            by funext i; fin_cases i <;> simp [inv_mul_cancel₀ hu0],
-            fun i ↦ by fin_cases i <;> simp [V.toSubring.one_mem, hvuV, huinv], ⟨0, rfl⟩⟩
-        · have hv0 : v ≠ 0 := fun h0 ↦ hvuV (by rw [h0, mul_zero]; exact V.toSubring.zero_mem)
+        · refine ⟨u⁻¹, ![1, u⁻¹ * v, u⁻¹], inv_ne_zero hu0, ?_, fun i ↦ ?_, ⟨0, rfl⟩⟩
+          · funext i; match i with
+            | 0 => exact (inv_mul_cancel₀ hu0).symm
+            | 1 => rfl
+            | 2 => exact (mul_one u⁻¹).symm
+          · match i with
+            | 0 => exact one_mem V
+            | 1 => exact hvuV
+            | 2 => exact huinv
+        · have hv0 : v ≠ 0 := fun h0 ↦ hvuV (by rw [h0, mul_zero]; exact zero_mem V)
           have huvV : v⁻¹ * u ∈ V := by
             have h1 := (V.mem_or_inv_mem (u⁻¹ * v)).resolve_left hvuV
-            simpa [mul_inv, inv_inv, mul_comm] using h1
+            rwa [mul_inv_rev, inv_inv] at h1
           have hvinv : v⁻¹ ∈ V := by
-            have : v⁻¹ = (v⁻¹ * u) * u⁻¹ := by field_simp [hu0]
-            rw [this]; exact V.toSubring.mul_mem huvV huinv
-          exact ⟨v⁻¹, ![v⁻¹ * u, 1, v⁻¹], inv_ne_zero hv0,
-            by funext i; fin_cases i <;> simp [inv_mul_cancel₀ hv0],
-            fun i ↦ by fin_cases i <;> simp [huvV, V.toSubring.one_mem, hvinv], ⟨1, rfl⟩⟩
+            have h1 : v⁻¹ = (v⁻¹ * u) * u⁻¹ := by rw [mul_assoc, mul_inv_cancel₀ hu0, mul_one]
+            rw [h1]; exact mul_mem huvV huinv
+          refine ⟨v⁻¹, ![v⁻¹ * u, 1, v⁻¹], inv_ne_zero hv0, ?_, fun i ↦ ?_, ⟨1, rfl⟩⟩
+          · funext i; match i with
+            | 0 => rfl
+            | 1 => exact (inv_mul_cancel₀ hv0).symm
+            | 2 => exact (mul_one v⁻¹).symm
+          · match i with
+            | 0 => exact huvV
+            | 1 => exact one_mem V
+            | 2 => exact hvinv
     obtain ⟨lam₀, w', hlam₀_ne, hw'_eq, hw'_V, i₀, hi₀_one⟩ := hscale
-    -- Residue center `p : Fin 3 → ℂ` with `w' i - p i ∈ m_V`.
     have hex_p : ∀ i : Fin 3, ∃ c : ℂ, InMaxIdeal V (w' i - algebraMap ℂ K c) :=
       fun i ↦ hres (w' i) (hw'_V i)
     choose p hp_max using hex_p
@@ -640,14 +652,12 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
       intro hp0
       have h1 := hp_max i₀
       rw [hi₀_one, hp0, Pi.zero_apply, map_zero, sub_zero] at h1
-      exact h1.2 one_ne_zero (by rw [inv_one]; exact V.toSubring.one_mem)
-    -- `aeval w' G = 0`, hence `eval p G = 0`, hence `eval p F = 0`.
+      exact h1.2 one_ne_zero (by rw [inv_one]; exact one_mem V)
     have hGp : MvPolynomial.eval p G = 0 := by
       have hwG : MvPolynomial.aeval w' G = 0 := by
         rw [hw'_eq, aeval_smul_of_isHomogeneous hG_hom, ← hπ_dehomogZ G]
         rw [(hπ_zero_iff g).mpr dvd_rfl, mul_zero]
       have hdiff : InMaxIdeal V (MvPolynomial.aeval w' G - algebraMap ℂ K (MvPolynomial.eval p G)) := by
-        -- Prove by induction on any `P : MvPolynomial (Fin 3) ℂ`!
         have hind : ∀ P : MvPolynomial (Fin 3) ℂ,
             InMaxIdeal V (MvPolynomial.aeval w' P - algebraMap ℂ K (MvPolynomial.eval p P)) := by
           intro P
@@ -675,9 +685,7 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
       by_contra hne
       exact not_inMaxIdeal_algebraMap hC hne hneg
     have hFp : MvPolynomial.eval p F = 0 := by rw [hprod, map_mul, hGp, zero_mul]
-    -- Obtain invertible chart matrix `M` at `p` with non-dicritical germ `(ω.chartA M, ω.chartB M)`.
     obtain ⟨M, hMdet, hMcol, hMnd⟩ := exists_nonDicritical_chart_at ω hnd hp_ne hFp
-    -- Local coordinates `z = M⁻¹ *ᵥ w'`, `x = z 0 / z 2`, `y = z 1 / z 2`.
     let MinvK : Matrix (Fin 3) (Fin 3) K := M⁻¹.map (algebraMap ℂ K)
     let MK : Matrix (Fin 3) (Fin 3) K := M.map (algebraMap ℂ K)
     have hMK_mul : MK * MinvK = 1 := by
@@ -705,20 +713,19 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
     have hz2_sub : InMaxIdeal V (z 2 - 1) := by simpa using hz_diff 2
     have hz2_V : z 2 ∈ V := by
       have : z 2 = (z 2 - 1) + 1 := by ring
-      rw [this]; exact V.toSubring.add_mem hz2_sub.1 V.toSubring.one_mem
+      rw [this]; exact add_mem hz2_sub.1 (one_mem V)
     have hz2_not_max : ¬ InMaxIdeal V (z 2) := by
       intro h2
       have h1 : InMaxIdeal V (1 : K) := by
         have : (1 : K) = z 2 - (z 2 - 1) := by ring
         rw [this]; exact inMaxIdeal_sub h2 hz2_sub
-      exact h1.2 one_ne_zero (by rw [inv_one]; exact V.toSubring.one_mem)
+      exact h1.2 one_ne_zero (by rw [inv_one]; exact one_mem V)
     have hz2_ne : z 2 ≠ 0 := fun h0 ↦ hz2_not_max (h0 ▸ inMaxIdeal_zero V)
     have hz2_inv_V : (z 2)⁻¹ ∈ V := inv_mem_of_not_inMaxIdeal hz2_V hz2_not_max
     let x : K := z 0 / z 2
     let y : K := z 1 / z 2
     have hx_max : InMaxIdeal V x := inMaxIdeal_mul_right hz0_max hz2_inv_V
     have hy_max : InMaxIdeal V y := inMaxIdeal_mul_right hz1_max hz2_inv_V
-    -- Scaling identity: `MK *ᵥ ![x, y, 1] = μ • ![u, v, 1]` with `μ = (z 2)⁻¹ * lam₀ ≠ 0`.
     let μ : K := (z 2)⁻¹ * lam₀
     have hμ_ne : μ ≠ 0 := mul_ne_zero (inv_ne_zero hz2_ne) hlam₀_ne
     have hMxy : Matrix.mulVec MK ![x, y, 1] = μ • ![u, v, (1 : K)] := by
@@ -728,7 +735,6 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
       have hMz : Matrix.mulVec MK z = w' := by
         dsimp only [z]; rw [Matrix.mulVec_mulVec, hMK_mul, Matrix.one_mulVec]
       rw [hMz, hw'_eq, smul_smul]
-    -- `(x, y) ≠ (0, 0)` because `u` or `v` is transcendental over `ℂ`.
     have hxy_ne : x ≠ 0 ∨ y ≠ 0 := by
       by_contra hboth; push Not at hboth
       rcases hboth with ⟨hx0, hy0⟩
@@ -744,7 +750,6 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
         rw [map_div₀, h2]; exact eq_div_of_mul_eq hμ_ne (by linear_combination -h0)
       have hv_C : v = algebraMap ℂ K (p 1 / p 2) := by
         rw [map_div₀, h2]; exact eq_div_of_mul_eq hμ_ne (by linear_combination -h1)
-      -- Contradiction: `aeval t` cannot be injective when both `u, v ∈ ℂ` (every `z ∈ K` is in `ℂ`!).
       have hsub_C : ∀ P : MvPolynomial (Fin 2) ℂ, ∃ c : ℂ, π P = algebraMap ℂ K c := fun P ↦ by
         refine ⟨MvPolynomial.eval ![p 0 / p 2, p 1 / p 2] P, ?_⟩
         rw [hπ_eq_aeval]
@@ -760,7 +765,6 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
       have hpoly : Polynomial.aeval t (Polynomial.X - Polynomial.C (ca / cb)) =
           Polynomial.aeval t (0 : Polynomial ℂ) := by simp [ht_C]
       exact Polynomial.X_sub_C_ne_zero (ca / cb) (ht_inj hpoly)
-    -- Define the chart-`M` polynomials `aM, bM, fM, gM, hM`.
     let aM : MvPolynomial (Fin 2) ℂ :=
       MvPolynomial.C (M 0 0) * MvPolynomial.aeval (chartLinearSubst M) ω.A +
       MvPolynomial.C (M 1 0) * MvPolynomial.aeval (chartLinearSubst M) ω.B +
@@ -775,7 +779,6 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
     have hchartA_eq : ω.chartA M = mvPolyToPowerSeries aM := rfl
     have hchartB_eq : ω.chartB M = mvPolyToPowerSeries bM := rfl
     have hfM_eq : fM = gM * hM := by dsimp only [fM, gM, hM]; rw [hprod, map_mul]
-    -- Evaluation of `aeval (chartLinearSubst M) P` at `![x, y]` equals `aeval (μ • ![u, v, 1]) P`!
     have haeval_chart : ∀ P : MvPolynomial (Fin 3) ℂ,
         MvPolynomial.aeval ![x, y] (MvPolynomial.aeval (chartLinearSubst M) P) =
           MvPolynomial.aeval (μ • ![u, v, (1 : K)]) P := by
@@ -792,7 +795,6 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
       rw [show gM = MvPolynomial.aeval (chartLinearSubst M) G from rfl, haeval_chart,
         aeval_smul_of_isHomogeneous hG_hom, ← hπ_dehomogZ G, (hπ_zero_iff g).mpr dvd_rfl, mul_zero]
     have hfM_xy : MvPolynomial.aeval ![x, y] fM = 0 := by rw [hfM_eq, map_mul, hgM_xy, zero_mul]
-    -- Homogeneity cancellation: `aM(x, y) = ρ * (fM)_x(x, y)` and `bM(x, y) = ρ * (fM)_y(x, y)`!
     have hρ_aM : MvPolynomial.aeval ![x, y] aM =
         ρ * MvPolynomial.aeval ![x, y] (MvPolynomial.pderiv 0 fM) := by
       have hpd_fM : MvPolynomial.aeval ![x, y] (MvPolynomial.pderiv 0 fM) =
@@ -871,7 +873,6 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
       linear_combination -(ρ * π h * (algebraMap ℂ K (M 0 1) * π (dehomogZ (MvPolynomial.pderiv 0 G)) +
         algebraMap ℂ K (M 1 1) * π (dehomogZ (MvPolynomial.pderiv 1 G)) +
         algebraMap ℂ K (M 2 1) * π (dehomogZ (MvPolynomial.pderiv 2 G)))) * hpow
-    -- `fM` is squarefree and invariant under `(aM, bM)`.
     have hfM_sqf : Squarefree fM := by
       have hfM_de : fM = dehomogZ (linAlgHom3 M F) := by
         dsimp only [fM]
@@ -898,8 +899,6 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
       exact dehomogZ_squarefree_of_homog (isHomogeneous_linAlgHom3 M hF_hom) hlin_sqf
     have hfM_inv : fM ∣ (aM * MvPolynomial.pderiv 1 fM - bM * MvPolynomial.pderiv 0 fM) :=
       chart_invariant_of_isInvariantCurve ω hF_hom hnd.2.2.1 M
-    -- Helper: given `(x', y', A', B', f')` with `x' ≠ 0`, `x', y' ∈ m_V`, `f'` squarefree & invariant,
-    -- `A'(x', y') = ρ f'_x(x', y')`, `B'(x', y') = ρ f'_y(x', y')`, conclude `ρ ∈ V` via `residue_mem_valuationSubring`.
     have hfinish : ∀ (x' y' : K) (A' B' f' : MvPolynomial (Fin 2) ℂ),
         InMaxIdeal V x' → InMaxIdeal V y' → x' ≠ 0 →
         IsNonDicriticalGerm (mvPolyToPowerSeries A') (mvPolyToPowerSeries B') →
@@ -911,7 +910,6 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
         ρ ∈ V := by
       intro x' y' A' B' f' hx' hy' hx'0 hnd' hsq' hf'0 hinv' hρA' hρB'
       have hf'_ne : f' ≠ 0 := hsq'.ne_zero
-      -- Peel `MvPolynomial.X 0` into `eX0 = true` if `X 0 ∣ f'`.
       by_cases hX0_dvd : MvPolynomial.X (0 : Fin 2) ∣ f'
       · rcases hX0_dvd with ⟨f₁, hf₁⟩
         have hf₁_ne : f₁ ≠ 0 := fun h0 ↦ hf'_ne (by rw [hf₁, h0, mul_zero])
@@ -922,7 +920,6 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
           exact (prime_mvPoly_X (0 : Fin 2)).not_isUnit (hsq' _ ⟨q, by rw [hf₁, hq]; ring⟩)
         have hndX0_ps : ¬ ((X 0 : MvPowerSeries (Fin 2) ℂ) ∣ mvPolyToPowerSeries f₁) := fun hd ↦ by
           apply hndX0_f₁
-          -- `X 0 ∣ mvPolyToPowerSeries f₁` implies `∀ j, f₁.coeff (single 1 j) = 0`, so `MvPolynomial.X 0 ∣ f₁`!
           have h0 := (X0_dvd_iff (mvPolyToPowerSeries f₁)).mp hd
           refine ⟨∑ e ∈ f₁.support, MvPolynomial.monomial (e - Finsupp.single 0 1) (f₁.coeff e), ?_⟩
           ext e
@@ -1043,8 +1040,7 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
         exact residue_mem_valuationSubring hC hres (yOrder (mvPolyToPowerSeries f₁)) hyord_pos
           x' y' ρ A' B' f₁ true false hx' hy' hx'0 (fun h ↦ by cases h) hnd'
           (fun _ ↦ hX0_B') (fun h ↦ by cases h) hsq_ps hndX0_ps rfl hf₁_xy hinv_ps hρA₁ hρB₁
-      · -- `¬ X 0 ∣ f'`: apply `residue_mem_valuationSubring` with `eX0 = false, eX1 = false`!
-        have hndX0_ps : ¬ ((X 0 : MvPowerSeries (Fin 2) ℂ) ∣ mvPolyToPowerSeries f') := fun hd ↦ by
+      · have hndX0_ps : ¬ ((X 0 : MvPowerSeries (Fin 2) ℂ) ∣ mvPolyToPowerSeries f') := fun hd ↦ by
           apply hX0_dvd
           have h0 := (X0_dvd_iff (mvPolyToPowerSeries f')).mp hd
           refine ⟨∑ e ∈ f'.support, MvPolynomial.monomial (e - Finsupp.single 0 1) (f'.coeff e), ?_⟩
@@ -1116,7 +1112,6 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
           x' y' ρ A' B' f' false false hx' hy' hx'0 (fun h ↦ by cases h) hnd'
           (fun h ↦ by cases h) (fun h ↦ by cases h) hsq_ps hndX0_ps rfl hf'0 hinv_ps
           (by simpa [hed] using hρA') (by simpa [hed] using hρB')
-    -- Apply `hfinish` directly if `x ≠ 0`, or after swapping `(x, y)` if `y ≠ 0`.
     rcases hxy_ne with hx0 | hy0
     · exact hfinish x y aM bM fM hx_max hy_max hx0 hMnd hfM_sqf hfM_xy hfM_inv hρ_aM hρ_bM
     · have haeval_sw : ∀ P : MvPolynomial (Fin 2) ℂ,
@@ -1131,7 +1126,9 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
         exact isNonDicriticalGerm_swapXY hMnd
       have hsq_sw : Squarefree (swapMv2 fM) := by
         have hinv : ∀ P, swapMv2 (swapMv2 P) = P := fun P ↦ by
-          simp [swapMv2, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_rename]
+          simp only [swapMv2, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_rename]
+          rw [show (Equiv.swap (0 : Fin 2) 1 ∘ Equiv.swap 0 1) = id by
+            funext i; fin_cases i <;> decide, MvPolynomial.rename_id, AlgHom.id_apply]
         intro q ⟨r, hr⟩
         have h1 := congr_arg swapMv2 hr
         rw [hinv, map_mul, map_mul] at h1
@@ -1158,7 +1155,6 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
         exact hρ_aM
       exact hfinish y x (swapMv2 bM) (swapMv2 aM) (swapMv2 fM) hy_max hx_max hy0 hnd_sw hsq_sw
         (by rw [haeval_sw]; exact hfM_xy) hinv_sw hρA_sw hρB_sw
-  -- Conclude `∃ lam : ℂ, algebraMap ℂ K lam = ρ`!
   obtain ⟨lam, hlam⟩ := exists_eq_algebraMap_of_isIntegral_poly_and_inv ht_inj
     (monic_poly_of_forall_valuationSubring (t := t) hρ_mem)
     (monic_poly_of_forall_valuationSubring (t := t⁻¹) hρ_mem)
@@ -1179,7 +1175,71 @@ private theorem constant_residue_of_nonDicritical_not_dvd_X2 {m : ℕ} (ω : Hom
     MvPolynomial.C_eq_algebraMap, AlgHom.commutes, hlam]
   rw [hρ_all s]; ring
 
-set_option maxHeartbeats 400000 in
+private lemma isHomogeneous_swap02Mv3 {d : ℕ} {P : MvPolynomial (Fin 3) ℂ}
+    (hP : P.IsHomogeneous d) : (swap02Mv3 P).IsHomogeneous d := by
+  intro e he
+  have hsw2 : (Equiv.swap (0 : Fin 3) 2 : Fin 3 → Fin 3) ∘ Equiv.swap (0 : Fin 3) 2 = id := by
+    funext i; fin_cases i <;> decide
+  have he' : P.coeff (Finsupp.mapDomain (Equiv.swap (0 : Fin 3) 2) e) ≠ 0 := by
+    have h1 : (swap02Mv3 P).coeff e = P.coeff (Finsupp.mapDomain (Equiv.swap (0 : Fin 3) 2) e) := by
+      change (MvPolynomial.rename (Equiv.swap (0 : Fin 3) 2) P).coeff e = _
+      have heeq : e = Finsupp.mapDomain (Equiv.swap (0 : Fin 3) 2)
+          (Finsupp.mapDomain (Equiv.swap (0 : Fin 3) 2) e) := by
+        rw [Finsupp.mapDomain_comp, hsw2, Finsupp.mapDomain_id]
+      conv_lhs => rw [heeq]
+      exact MvPolynomial.coeff_rename_mapDomain _ (Equiv.swap (0 : Fin 3) 2).injective P _
+    rwa [← h1]
+  have hdeg := hP he'
+  rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)] at hdeg ⊢
+  simp only [Fin.sum_univ_three] at hdeg ⊢
+  have h0 : (Finsupp.mapDomain (Equiv.swap (0 : Fin 3) 2) e) 0 = e 2 := by
+    change (Finsupp.mapDomain (Equiv.swap (0 : Fin 3) 2) e) (Equiv.swap (0 : Fin 3) 2 2) = e 2
+    exact Finsupp.mapDomain_apply (Equiv.swap (0 : Fin 3) 2).injective e 2
+  have h1 : (Finsupp.mapDomain (Equiv.swap (0 : Fin 3) 2) e) 1 = e 1 := by
+    change (Finsupp.mapDomain (Equiv.swap (0 : Fin 3) 2) e) (Equiv.swap (0 : Fin 3) 2 1) = e 1
+    exact Finsupp.mapDomain_apply (Equiv.swap (0 : Fin 3) 2).injective e 1
+  have h2 : (Finsupp.mapDomain (Equiv.swap (0 : Fin 3) 2) e) 2 = e 0 := by
+    change (Finsupp.mapDomain (Equiv.swap (0 : Fin 3) 2) e) (Equiv.swap (0 : Fin 3) 2 0) = e 0
+    exact Finsupp.mapDomain_apply (Equiv.swap (0 : Fin 3) 2).injective e 0
+  rw [h0, h1, h2] at hdeg; omega
+
+private lemma eval_swap02Mv3 (p' : Fin 3 → ℂ) (P : MvPolynomial (Fin 3) ℂ) :
+    MvPolynomial.eval p' (swap02Mv3 P) =
+      MvPolynomial.eval (fun i ↦ p' (Equiv.swap (0 : Fin 3) 2 i)) P := by
+  induction P using MvPolynomial.induction_on with
+  | C c => simp [swap02Mv3]
+  | add a b iha ihb => rw [map_add, map_add, map_add, iha, ihb]
+  | mul_X a j ih => rw [map_mul, map_mul, map_mul, ih]; simp [swap02Mv3]
+
+private lemma aeval_chartLinearSubst_swap02 (M M' : Matrix (Fin 3) (Fin 3) ℂ)
+    (h0 : ∀ k : Fin 3, M' 0 k = M 2 k)
+    (h1 : ∀ k : Fin 3, M' 1 k = M 1 k)
+    (h2 : ∀ k : Fin 3, M' 2 k = M 0 k)
+    (P : MvPolynomial (Fin 3) ℂ) :
+    MvPolynomial.aeval (chartLinearSubst M') (swap02Mv3 P) =
+      MvPolynomial.aeval (chartLinearSubst M) P := by
+  change ((MvPolynomial.aeval (chartLinearSubst M')).comp swap02Mv3.toAlgHom) P =
+    MvPolynomial.aeval (chartLinearSubst M) P
+  congr 1
+  apply MvPolynomial.algHom_ext
+  intro j
+  match j with
+  | 0 =>
+    change MvPolynomial.aeval (chartLinearSubst M') (swap02Mv3 (MvPolynomial.X 0)) =
+      chartLinearSubst M 0
+    simp only [swap02Mv3, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X,
+      Equiv.swap_apply_left, MvPolynomial.aeval_X, chartLinearSubst, h2]
+  | 1 =>
+    change MvPolynomial.aeval (chartLinearSubst M') (swap02Mv3 (MvPolynomial.X 1)) =
+      chartLinearSubst M 1
+    simp only [swap02Mv3, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X,
+      show Equiv.swap (0 : Fin 3) 2 1 = 1 by decide, MvPolynomial.aeval_X, chartLinearSubst, h1]
+  | 2 =>
+    change MvPolynomial.aeval (chartLinearSubst M') (swap02Mv3 (MvPolynomial.X 2)) =
+      chartLinearSubst M 2
+    simp only [swap02Mv3, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X,
+      Equiv.swap_apply_right, MvPolynomial.aeval_X, chartLinearSubst, h0]
+
 /-- **Constant Poincaré Residue (General Case)**:
 Removes the `¬ X 2 ∣ G` restriction by applying `swap02Mv3` when `X 2 ∣ G`. -/
 theorem constant_residue_of_nonDicritical {m : ℕ} (ω : HomogOneForm m)
@@ -1191,8 +1251,7 @@ theorem constant_residue_of_nonDicritical {m : ℕ} (ω : HomogOneForm m)
     ∃ lam : ℂ, ∀ s : Fin 3,
       G ∣ (ω.comp s - MvPolynomial.C lam * H * MvPolynomial.pderiv s G) := by
   by_cases hX2 : MvPolynomial.X (2 : Fin 3) ∣ G
-  · -- Swap coordinates `0 ↔ 2` using `swap02Mv3`!
-    let P₀₂ : Matrix (Fin 3) (Fin 3) ℂ := !![0, 0, 1; 0, 1, 0; 1, 0, 0]
+  · let P₀₂ : Matrix (Fin 3) (Fin 3) ℂ := !![0, 0, 1; 0, 1, 0; 1, 0, 0]
     have hP_det : P₀₂.det ≠ 0 := by rw [Matrix.det_fin_three]; norm_num [P₀₂]
     let ω' : HomogOneForm m := {
       A := swap02Mv3 ω.C
@@ -1219,7 +1278,6 @@ theorem constant_residue_of_nonDicritical {m : ℕ} (ω : HomogOneForm m)
       intro s; fin_cases s <;> rfl
     have hndX2' : ¬ (MvPolynomial.X (2 : Fin 3) ∣ swap02Mv3 G) := by
       intro hd
-      -- `X 2 ∣ G` and `X 0 ∣ G`, contradicting irreducibility of `G` and `X 0, X 2`.
       have hX0 : MvPolynomial.X (0 : Fin 3) ∣ G := by
         rcases hd with ⟨q, hq⟩
         refine ⟨swap02Mv3 q, ?_⟩
@@ -1249,16 +1307,13 @@ theorem constant_residue_of_nonDicritical {m : ℕ} (ω : HomogOneForm m)
       · right; simpa [hsw_inv] using hu.map swap02Mv3.toRingHom
     have hnd' : ω'.IsNonDicriticalCurve (swap02Mv3 F) := by
       refine ⟨?_, ?_, ?_, ?_⟩
-      · -- `swap02Mv3 F ≠ 0`
-        intro h0; exact hnd.1 (by rw [← hsw_inv F, h0, map_zero])
-      · -- `Squarefree (swap02Mv3 F)`
-        intro q ⟨r, hr⟩
+      · intro h0; exact hnd.1 (by rw [← hsw_inv F, h0, map_zero])
+      · intro q ⟨r, hr⟩
         have h1 := congr_arg swap02Mv3 hr
         rw [hsw_inv, map_mul, map_mul] at h1
         have hu := hnd.2.1 (swap02Mv3 q) ⟨swap02Mv3 r, h1⟩
         simpa [hsw_inv] using hu.map swap02Mv3.toRingHom
-      · -- `ω'.IsInvariantCurve (swap02Mv3 F)`
-        have hstep : ∀ i j : Fin 3,
+      · have hstep : ∀ i j : Fin 3,
             F ∣ (ω.comp i * MvPolynomial.pderiv j F - ω.comp j * MvPolynomial.pderiv i F) →
             swap02Mv3 F ∣ (ω'.comp (Equiv.swap 0 2 i) * MvPolynomial.pderiv (Equiv.swap 0 2 j) (swap02Mv3 F) -
               ω'.comp (Equiv.swap 0 2 j) * MvPolynomial.pderiv (Equiv.swap 0 2 i) (swap02Mv3 F)) := by
@@ -1286,74 +1341,45 @@ theorem constant_residue_of_nonDicritical {m : ℕ} (ω : HomogOneForm m)
           simp only [HomogOneForm.comp, show Equiv.swap (0 : Fin 3) 2 1 = 1 by decide,
             Equiv.swap_apply_right] at h1
           exact h1
-      · -- `∀ p', eval p' (swap02Mv3 F) = 0 → ω'.IsSingularAt p' → ω'.IsNonDicriticalAt p'`
-        exact fun p' hFp' hsing' ↦ by
-          let p : Fin 3 → ℂ := fun i ↦ p' (Equiv.swap (0 : Fin 3) 2 i)
-          have hev_sw : ∀ P : MvPolynomial (Fin 3) ℂ,
-              MvPolynomial.eval p' (swap02Mv3 P) = MvPolynomial.eval p P := fun P ↦ by
-            induction P using MvPolynomial.induction_on with
-            | C c => simp [swap02Mv3]
-            | add a b iha ihb => rw [map_add, map_add, map_add, iha, ihb]
-            | mul_X a j ih => rw [map_mul, map_mul, map_mul, ih]; simp [swap02Mv3, p]
-          have hFp : MvPolynomial.eval p F = 0 := by rwa [← hev_sw]
-          have hp_ne : p ≠ 0 := fun h0 ↦ hsing'.1 (funext fun i ↦ by
-            have := congr_fun h0 (Equiv.swap (0 : Fin 3) 2 i)
-            simpa [p] using this)
-          have hsing : ω.IsSingularAt p :=
-            ⟨hp_ne, by rw [← hev_sw]; exact hsing'.2.2.2,
-              by rw [← hev_sw]; exact hsing'.2.2.1,
-              by rw [← hev_sw]; exact hsing'.2.1⟩
-          obtain ⟨M, hMdet, hMcol, hMnd⟩ := hnd.2.2.2 p hFp hsing
-          obtain ⟨M', hM'_def⟩ : ∃ M' : Matrix (Fin 3) (Fin 3) ℂ, M' = P₀₂ * M := ⟨P₀₂ * M, rfl⟩
-          have hM'det : IsUnit M'.det := by
-            rw [hM'_def, Matrix.det_mul]; exact (isUnit_iff_ne_zero.mpr hP_det).mul hMdet
-          have hM'_row0 : ∀ k : Fin 3, M' 0 k = M 2 k := fun k ↦ by
-            rw [hM'_def, Matrix.mul_apply, Fin.sum_univ_three]; simp [P₀₂]
-          have hM'_row1 : ∀ k : Fin 3, M' 1 k = M 1 k := fun k ↦ by
-            rw [hM'_def, Matrix.mul_apply, Fin.sum_univ_three]; simp [P₀₂]
-          have hM'_row2 : ∀ k : Fin 3, M' 2 k = M 0 k := fun k ↦ by
-            rw [hM'_def, Matrix.mul_apply, Fin.sum_univ_three]; simp [P₀₂]
-          have hM'col : ∀ i : Fin 3, M' i 2 = p' i := fun i ↦ by
-            fin_cases i
-            · change M' 0 2 = p' 0; rw [hM'_row0, hMcol]; simp [p]
-            · change M' 1 2 = p' 1; rw [hM'_row1, hMcol]
-              simp [p, show Equiv.swap (0 : Fin 3) 2 1 = 1 by decide]
-            · change M' 2 2 = p' 2; rw [hM'_row2, hMcol]; simp [p]
-          have hcs_X : ∀ j : Fin 3,
-              chartLinearSubst M' (Equiv.swap (0 : Fin 3) 2 j) = chartLinearSubst M j := fun j ↦ by
-            fin_cases j
-            · change chartLinearSubst M' (Equiv.swap (0 : Fin 3) 2 0) = chartLinearSubst M 0
-              rw [Equiv.swap_apply_left]; simp only [chartLinearSubst, hM'_row2]
-            · change chartLinearSubst M' (Equiv.swap (0 : Fin 3) 2 1) = chartLinearSubst M 1
-              rw [show Equiv.swap (0 : Fin 3) 2 1 = 1 by decide]
-              simp only [chartLinearSubst, hM'_row1]
-            · change chartLinearSubst M' (Equiv.swap (0 : Fin 3) 2 2) = chartLinearSubst M 2
-              rw [Equiv.swap_apply_right]; simp only [chartLinearSubst, hM'_row0]
-          have hcs_eq : ∀ P : MvPolynomial (Fin 3) ℂ,
-              MvPolynomial.aeval (chartLinearSubst M') (swap02Mv3 P) =
-                MvPolynomial.aeval (chartLinearSubst M) P := fun P ↦ by
-            induction P using MvPolynomial.induction_on with
-            | C c => simp [swap02Mv3]
-            | add a b iha ihb => rw [map_add, map_add, map_add, iha, ihb]
-            | mul_X a j ih =>
-              rw [map_mul, map_mul, map_mul, ih]
-              congr 1
-              simp only [swap02Mv3, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X,
-                MvPolynomial.aeval_X]
-              exact hcs_X j
-          have hchartA' : ω'.chartA M' = ω.chartA M := by
-            unfold HomogOneForm.chartA
-            congr 1
-            dsimp only [ω']
-            rw [hcs_eq, hcs_eq, hcs_eq, hM'_row0, hM'_row1, hM'_row2]
-            ring
-          have hchartB' : ω'.chartB M' = ω.chartB M := by
-            unfold HomogOneForm.chartB
-            congr 1
-            dsimp only [ω']
-            rw [hcs_eq, hcs_eq, hcs_eq, hM'_row0, hM'_row1, hM'_row2]
-            ring
-          exact ⟨M', hM'det, hM'col, by rw [hchartA', hchartB']; exact hMnd⟩
+      · intro p' hFp' hsing'
+        let p : Fin 3 → ℂ := fun i ↦ p' (Equiv.swap (0 : Fin 3) 2 i)
+        have hFp : MvPolynomial.eval p F = 0 := by rwa [← eval_swap02Mv3 p' F]
+        have hp_ne : p ≠ 0 := fun h0 ↦ hsing'.1 (funext fun i ↦ by
+          have := congr_fun h0 (Equiv.swap (0 : Fin 3) 2 i)
+          simpa [p] using this)
+        have hsing : ω.IsSingularAt p :=
+          ⟨hp_ne, by rw [← eval_swap02Mv3 p']; exact hsing'.2.2.2,
+            by rw [← eval_swap02Mv3 p']; exact hsing'.2.2.1,
+            by rw [← eval_swap02Mv3 p']; exact hsing'.2.1⟩
+        obtain ⟨M, hMdet, hMcol, hMnd⟩ := hnd.2.2.2 p hFp hsing
+        obtain ⟨M', hM'_def⟩ : ∃ M' : Matrix (Fin 3) (Fin 3) ℂ, M' = P₀₂ * M := ⟨P₀₂ * M, rfl⟩
+        have hM'det : IsUnit M'.det := by
+          rw [hM'_def, Matrix.det_mul]; exact (isUnit_iff_ne_zero.mpr hP_det).mul hMdet
+        have hM'_row0 : ∀ k : Fin 3, M' 0 k = M 2 k := fun k ↦ by
+          rw [hM'_def, Matrix.mul_apply, Fin.sum_univ_three]; simp [P₀₂]
+        have hM'_row1 : ∀ k : Fin 3, M' 1 k = M 1 k := fun k ↦ by
+          rw [hM'_def, Matrix.mul_apply, Fin.sum_univ_three]; simp [P₀₂]
+        have hM'_row2 : ∀ k : Fin 3, M' 2 k = M 0 k := fun k ↦ by
+          rw [hM'_def, Matrix.mul_apply, Fin.sum_univ_three]; simp [P₀₂]
+        have hM'col : ∀ i : Fin 3, M' i 2 = p' i := fun i ↦ by
+          match i with
+          | 0 => rw [hM'_row0, hMcol]; simp [p]
+          | 1 => rw [hM'_row1, hMcol]; simp [p, show Equiv.swap (0 : Fin 3) 2 1 = 1 by decide]
+          | 2 => rw [hM'_row2, hMcol]; simp [p]
+        have hcs_eq := aeval_chartLinearSubst_swap02 M M' hM'_row0 hM'_row1 hM'_row2
+        have hchartA' : ω'.chartA M' = ω.chartA M := by
+          unfold HomogOneForm.chartA
+          congr 1
+          dsimp only [ω']
+          rw [hcs_eq, hcs_eq, hcs_eq, hM'_row0, hM'_row1, hM'_row2]
+          ring
+        have hchartB' : ω'.chartB M' = ω.chartB M := by
+          unfold HomogOneForm.chartB
+          congr 1
+          dsimp only [ω']
+          rw [hcs_eq, hcs_eq, hcs_eq, hM'_row0, hM'_row1, hM'_row2]
+          ring
+        exact ⟨M', hM'det, hM'col, by rw [hchartA', hchartB']; exact hMnd⟩
     obtain ⟨lam, hlam⟩ := constant_residue_of_nonDicritical_not_dvd_X2 ω'
       (isHomogeneous_swap02Mv3 hF_hom) hnd' hG'_irr (isHomogeneous_swap02Mv3 hG_hom) hdG
       (isHomogeneous_swap02Mv3 hH_hom) (by rw [hprod, map_mul]) hndX2'
