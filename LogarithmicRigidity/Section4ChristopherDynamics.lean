@@ -572,9 +572,8 @@ theorem hamiltonian_reparam_isPeriodicOrbit
   have hστ : ∀ s, σ (τ s) = s := fun s ↦ e.symm_apply_apply s
   have hσ_cont : Continuous σ := e.symm.continuous
   have hσ_strict : StrictMono σ := e.symm.strictMono
-  have hσ0 : σ 0 = 0 := by
-    calc σ 0 = σ (τ 0) := by rw [hτ0]
-      _ = 0 := hστ 0
+  have hσ0 : σ 0 = 0 := by calc σ 0 = σ (τ 0) := by rw [hτ0]
+    _ = 0 := hστ 0
   have hσT : σ T = T_H := by exact hστ T_H
   have hσ_shift : ∀ t, σ (t + T) = σ t + T_H := by
     intro t
@@ -1082,7 +1081,10 @@ theorem christopherVF_oval_isLimitCycle
           (hcont_Fγ.comp (continuous_const.add continuous_id)).intervalIntegrable 0 T
         rw [← hshift_I, intervalIntegral.integral_sub hi1 hi2]
       have hdiff_sgn : abs (sgn * (∫ u in (0 : ℝ)..T, F (γ₁ (t₀ + u))) - |I_γ|) ≤ |I_γ| / 2 := by
-        rw [← hsgn_I, ← mul_sub, abs_mul, hsgn_abs, one_mul, hsub_eq]
+        have h1 : abs (sgn * (∫ u in (0 : ℝ)..T, F (γ₁ (t₀ + u))) - |I_γ|) =
+            abs (∫ u in (0 : ℝ)..T, (F (γ₁ (t₀ + u)) - F (γ (s₀ + u)))) := by
+          rw [← hsgn_I, ← mul_sub, abs_mul, hsgn_abs, one_mul, hsub_eq]
+        rw [h1]
         exact hdiff_le
       linarith [(abs_le.mp hdiff_sgn).1]
     -- Choose `q : ℕ` large enough that `m := ⌊(q : ℝ) * T₁ / T⌋₊` satisfies `m * (|I_γ| / 2) > T * M_F`.
@@ -1112,7 +1114,8 @@ theorem christopherVF_oval_isLimitCycle
       | zero => simp
       | succ n ih =>
         push_cast
-        rw [add_mul, one_mul, ← intervalIntegral.integral_add_adjacent_intervals
+        have hmul : ((n : ℝ) + 1) * T = (n : ℝ) * T + T := by ring
+        rw [add_mul, one_mul, hmul, ← intervalIntegral.integral_add_adjacent_intervals
           (hcont_Fγ₁.intervalIntegrable 0 ((n : ℝ) * T))
           (hcont_Fγ₁.intervalIntegrable ((n : ℝ) * T) ((n : ℝ) * T + T)), mul_add]
         have hb := hblock ((n : ℝ) * T)
