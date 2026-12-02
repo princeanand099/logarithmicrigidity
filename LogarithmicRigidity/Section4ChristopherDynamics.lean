@@ -29,17 +29,18 @@ namespace LogarithmicRigidity
 
 open MvPolynomial
 
-private lemma continuous_eval_mvPoly2 (f : MvPolynomial (Fin 2) ℝ) {x y : ℝ → ℝ}
-    (hx : Continuous x) (hy : Continuous y) :
-    Continuous (fun t ↦ MvPolynomial.eval ![x t, y t] f) :=
-  (continuous_mvPoly_eval f).comp (hx.prodMk hy)
-
-private lemma hasDerivAt_eval_mvPoly2 (f : MvPolynomial (Fin 2) ℝ) {x y : ℝ → ℝ} {t vx vy : ℝ}
-    (hx : HasDerivAt x vx t) (hy : HasDerivAt y vy t) :
-    HasDerivAt (fun s ↦ MvPolynomial.eval ![x s, y s] f)
-      (vx * MvPolynomial.eval ![x t, y t] (MvPolynomial.pderiv 0 f) +
-       vy * MvPolynomial.eval ![x t, y t] (MvPolynomial.pderiv 1 f)) t :=
-  hasDerivAt_mvPoly_comp f (α := fun s ↦ (x s, y s)) hx hy
+/-- Continuity of evaluating a bivariate polynomial along continuous coordinate curves. -/
+private lemma continuous_eval_mvPoly2 {α : Type*} [TopologicalSpace α]
+    (p : MvPolynomial (Fin 2) ℝ) {x y : α → ℝ} (hx : Continuous x) (hy : Continuous y) :
+    Continuous (fun t ↦ MvPolynomial.eval ![x t, y t] p) := by
+  induction p using MvPolynomial.induction_on with
+  | C r => simpa only [MvPolynomial.eval_C] using continuous_const
+  | add p q hp hq => simpa only [map_add] using hp.add hq
+  | mul_X p i hp =>
+    simp only [map_mul, MvPolynomial.eval_X]
+    fin_cases i
+    · exact hp.mul hx
+    · exact hp.mul hy
 
 /-- Christopher's degree-`m` real planar polynomial vector field associated to a curve `f(x, y) = 0`,
 horizontal shift `M : ℝ`, and real parameters `α, β : ℝ`:
@@ -99,8 +100,8 @@ lemma christopherVF_isStandardDeg {m : ℕ} (hm : 1 ≤ m)
   have hQ_ge : m ≤ ((X 0 + C M) * pderiv 0 f + C β * f).totalDegree := by
     have hcoeff : ((X 0 + C M) * pderiv 0 f + C β * f).coeff (Finsupp.single 0 m) =
         (m : ℝ) * f.coeff (Finsupp.single 0 m) + β * f.coeff (Finsupp.single 0 m) := by
-      rw [add_mul, MvPolynomial.coeff_add, MvPolynomial.coeff_add,
-        coeff_C_mul, coeff_C_mul, coeff_X_mul']
+      rw [add_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add,
+        Finsupp.add_apply, coeff_C_mul, coeff_C_mul, coeff_X_mul']
       have hmem0 : (0 : Fin 2) ∈ (Finsupp.single (0 : Fin 2) m).support := by
         rw [Finsupp.mem_support_iff, Finsupp.single_eq_same]; omega
       rw [if_pos hmem0, coeff_pderiv, coeff_pderiv]
@@ -108,7 +109,7 @@ lemma christopherVF_isStandardDeg {m : ℕ} (hm : 1 ≤ m)
           Finsupp.single 0 m := by
         refine Finsupp.ext fun i ↦ ?_
         fin_cases i <;> simp; omega
-      have h0_val : (Finsupp.single (0 : Fin 2) m - Finsupp.single 0 1) 0 + 1 = m := by
+      have h0_val : ((Finsupp.single (0 : Fin 2) m - Finsupp.single 0 1 : Fin 2 →₀ ℕ) 0) + 1 = m := by
         simp; omega
       have hhi : f.coeff (Finsupp.single 0 m + Finsupp.single 0 1) = 0 := by
         by_contra hne
@@ -138,13 +139,15 @@ theorem christopherVF_integral_zero_off_curve
   rcases hper with ⟨hT₁, hx_d, hy_d, hshift, _⟩
   let x : ℝ → ℝ := fun t ↦ (γ₁ t).1
   let y : ℝ → ℝ := fun t ↦ (γ₁ t).2
+  have hx_d' : ∀ t, HasDerivAt x (eval ![x t, y t] (christopherVF f M α β).P) t := hx_d
+  have hy_d' : ∀ t, HasDerivAt y (eval ![x t, y t] (christopherVF f M α β).Q) t := hy_d
   let g : ℝ → ℝ := fun t ↦ eval ![x t, y t] f
   let gx : ℝ → ℝ := fun t ↦ eval ![x t, y t] (pderiv 0 f)
   let gy : ℝ → ℝ := fun t ↦ eval ![x t, y t] (pderiv 1 f)
   -- Derivative of `g(t) = f(x(t), y(t))` along the orbit: `g'(t) = (α gx(t) + β gy(t)) * g(t)`.
   have hg_deriv : ∀ t, HasDerivAt g ((α * gx t + β * gy t) * g t) t := by
     intro t
-    have hchain := hasDerivAt_eval_mvPoly2 f (hx_d t) (hy_d t)
+    have hchain := hasDerivAt_eval_mvPoly2 f (hx_d' t) (hy_d' t)
     have hinv : eval ![x t, y t] (christopherVF f M α β).P * gx t +
         eval ![x t, y t] (christopherVF f M α β).Q * gy t =
         (α * gx t + β * gy t) * g t := by
@@ -160,42 +163,42 @@ theorem christopherVF_integral_zero_off_curve
     have hxm : x t + M ≠ 0 := ne_of_gt (hposM t)
     rw [eq_div_iff hxm]
     dsimp only [christopherVF, gx, gy, g, x, y]
-    simp only [map_add, map_mul, map_neg, eval_X, eval_C, Matrix.cons_val_zero, Matrix.cons_val_one]
+    simp only [map_add, map_mul, map_neg, eval_X, eval_C, Matrix.cons_val_zero]
     ring
-  -- Define `Φ(t) = log |g(t)| + β * log (x(t) + M)`; then `Φ'(t) = α * (y'(t) / (x(t) + M))`.
-  let Φ : ℝ → ℝ := fun t ↦ Real.log (|g t|) + β * Real.log (x t + M)
+  -- Define `Φ(t) = log (g(t)) + β * log (x(t) + M)`; then `Φ'(t) = α * (y'(t) / (x(t) + M))`.
+  let Φ : ℝ → ℝ := fun t ↦ Real.log (g t) + β * Real.log (x t + M)
   have hΦ_deriv : ∀ t, HasDerivAt Φ (α * (deriv y t / (x t + M))) t := by
     intro t
     have hg_ne : g t ≠ 0 := hnef t
     have hxm_pos : 0 < x t + M := hposM t
     have hxm_ne : x t + M ≠ 0 := ne_of_gt hxm_pos
-    have hlogg : HasDerivAt (fun s ↦ Real.log |g s|) (((α * gx t + β * gy t) * g t) / g t) t := by
-      simpa using (hg_deriv t).log_abs hg_ne
-    have hlogg' : HasDerivAt (fun s ↦ Real.log |g s|) (α * gx t + β * gy t) t := by
+    have hlogg : HasDerivAt (fun s ↦ Real.log (g s)) (((α * gx t + β * gy t) * g t) / g t) t :=
+      (hg_deriv t).log hg_ne
+    have hlogg' : HasDerivAt (fun s ↦ Real.log (g s)) (α * gx t + β * gy t) t := by
       rwa [mul_div_cancel_right₀ _ hg_ne] at hlogg
-    have hxm_d : HasDerivAt (fun s ↦ x s + M) (eval ![x t, y t] (christopherVF f M α β).P) t := by
-      simpa using (hx_d t).add_const M
+    have hxm_d : HasDerivAt (fun s ↦ x s + M) (eval ![x t, y t] (christopherVF f M α β).P) t :=
+      (hx_d' t).add_const M
     have hlogxm : HasDerivAt (fun s ↦ β * Real.log (x s + M))
         (β * (eval ![x t, y t] (christopherVF f M α β).P / (x t + M))) t :=
       (hxm_d.log hxm_ne).const_mul β
     have hsum := hlogg'.add hlogxm
-    have hy'_eq : deriv y t = eval ![x t, y t] (christopherVF f M α β).Q := (hy_d t).deriv
+    have hy'_eq : deriv y t = eval ![x t, y t] (christopherVF f M α β).Q := (hy_d' t).deriv
     convert hsum using 1
     rw [hcancel t, hy'_eq]
     field_simp [hxm_ne]
     ring
   -- Continuous integrand `t ↦ α * (deriv y t / (x t + M))`.
-  have hcont_x : Continuous x := continuous_iff_continuousAt.mpr fun t ↦ (hx_d t).continuousAt
-  have hcont_y : Continuous y := continuous_iff_continuousAt.mpr fun t ↦ (hy_d t).continuousAt
+  have hcont_x : Continuous x := continuous_iff_continuousAt.mpr fun t ↦ (hx_d' t).continuousAt
+  have hcont_y : Continuous y := continuous_iff_continuousAt.mpr fun t ↦ (hy_d' t).continuousAt
   have hcont_int : Continuous (fun t ↦ α * (deriv y t / (x t + M))) := by
-    have hdy_eq : (fun t ↦ deriv y t) = fun t ↦ eval ![x t, y t] (christopherVF f M α β).Q :=
-      funext fun t ↦ (hy_d t).deriv
-    rw [hdy_eq]
+    have hdy_eq : ∀ t, deriv y t = eval ![x t, y t] (christopherVF f M α β).Q :=
+      fun t ↦ (hy_d' t).deriv
+    simp_rw [hdy_eq]
     refine continuous_const.mul (Continuous.div ?_ (hcont_x.add continuous_const)
       (fun t ↦ ne_of_gt (hposM t)))
     exact continuous_eval_mvPoly2 (christopherVF f M α β).Q hcont_x hcont_y
   have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun t _ ↦ hΦ_deriv t) hcont_int.intervalIntegrable
+    (fun t _ ↦ hΦ_deriv t) (hcont_int.intervalIntegrable 0 T₁)
   have hΦ_per : Φ T₁ = Φ 0 := by
     have h0 := hshift 0
     rw [zero_add] at h0
@@ -239,7 +242,7 @@ lemma christopherVF_zero_or_ne_zero_on_orbit
   have hE_deriv : ∀ t, HasDerivAt E (-(a t) * E t) t := by
     intro t
     have h1 := ((hI_deriv t).neg).exp
-    convert h1 using 1; ring
+    convert h1 using 1; dsimp only [E]; ring
   have hEg_deriv : ∀ t, HasDerivAt (fun s ↦ E s * g s) 0 t := by
     intro t
     have h1 := (hE_deriv t).mul (hg_deriv t)
@@ -257,7 +260,7 @@ lemma christopherVF_zero_or_ne_zero_on_orbit
     exact (mul_eq_zero.mp hmul).resolve_left (ne_of_gt (Real.exp_pos _))
   · right
     intro t ht
-    have hmul : g 0 = 0 := by rw [← hEg_const t, ht, mul_zero]
+    have hmul : g 0 = 0 := by rw [← hEg_const t]; dsimp only [g]; rw [ht, mul_zero]
     exact hg0 hmul
 
 /-- Integration by parts on any `T`-periodic `C¹` curve `γ` in `{x + M > 0}`:
@@ -290,15 +293,15 @@ lemma periodic_weighted_integral_eq_ibp {T M : ℝ} {γ : ℝ → ℝ × ℝ} {d
         (fun t ↦ pow_ne_zero 2 (ne_of_gt (hposM t)))
     exact h1.sub h2
   have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun t _ ↦ hF_deriv t) hG_cont.intervalIntegrable
+    (fun t _ ↦ hF_deriv t) (hG_cont.intervalIntegrable 0 T)
   have hFT : F T = F 0 := by simp [F, hper]
   rw [hFT, sub_self] at hftc
   have h1_int : IntervalIntegrable (fun t ↦ dy t / ((γ t).1 + M)) MeasureTheory.volume 0 T :=
-    (hdy_cont.div (hcont_x.add continuous_const) (fun t ↦ ne_of_gt (hposM t))).intervalIntegrable
+    (hdy_cont.div (hcont_x.add continuous_const) (fun t ↦ ne_of_gt (hposM t))).intervalIntegrable 0 T
   have h2_int : IntervalIntegrable (fun t ↦ (γ t).2 * dx t / ((γ t).1 + M) ^ 2)
       MeasureTheory.volume 0 T :=
     ((hcont_y.mul hdx_cont).div ((hcont_x.add continuous_const).pow 2)
-      (fun t ↦ pow_ne_zero 2 (ne_of_gt (hposM t)))).intervalIntegrable
+      (fun t ↦ pow_ne_zero 2 (ne_of_gt (hposM t)))).intervalIntegrable 0 T
   rw [intervalIntegral.integral_sub h1_int h2_int] at hftc
   linarith
 
@@ -316,6 +319,7 @@ theorem exists_large_M_all_integrals_ne_zero {N : ℕ}
     ∃ M₀ : ℝ, 0 < M₀ ∧ ∀ M ≥ M₀, ∀ j : Fin N,
       (∀ t, 0 < (γ j t).1 + M) ∧
       ∫ t in (0 : ℝ)..(T j), dy j t / ((γ j t).1 + M) ≠ 0 := by
+  -- For each `j`, obtain uniform bounds on `|x_j|` and `|y_j * dx_j|` over `[0, T j]` (hence `ℝ`).
   have hsingle : ∀ j : Fin N, ∃ Mj : ℝ, 0 < Mj ∧ ∀ M ≥ Mj,
       (∀ t, 0 < (γ j t).1 + M) ∧
       ∫ t in (0 : ℝ)..(T j), dy j t / ((γ j t).1 + M) ≠ 0 := by
@@ -336,6 +340,7 @@ theorem exists_large_M_all_integrals_ne_zero {N : ℕ}
     have hx_bdd : ∀ t : ℝ, |(γ j t).1| ≤ Bx := by
       intro t
       have hper_fn : Function.Periodic (γ j) (T j) := hshift j
+      -- Reduce `t` modulo `T j` into `[0, T j]`.
       set k : ℤ := ⌊t / T j⌋
       have hrem : t - k * T j ∈ Set.Icc (0 : ℝ) (T j) := by
         have h1 : (k : ℝ) ≤ t / T j := Int.floor_le _
@@ -353,9 +358,10 @@ theorem exists_large_M_all_integrals_ne_zero {N : ℕ}
       rw [hγ_eq]
       exact le_trans (ht₁ hrem) (by linarith)
     have ha_bdd : ∀ t ∈ Set.Icc (0 : ℝ) (T j), |(γ j t).2 * dx j t| ≤ Ba :=
-      fun t ht ↦ le_trans (ht₂ ht) (by linarith)
+      fun t ht ↦ le_trans (ht₂ ht) (by dsimp only [Ba]; simp only [Pi.mul_apply]; linarith)
     set A : ℝ := ∫ t in (0 : ℝ)..(T j), (γ j t).2 * dx j t
     have hA_pos : 0 < |A| := abs_pos.mpr (harea j)
+    -- Choose `Mj = max (2 * Bx) (24 * Bx * Ba * T j / |A| + 1)`.
     refine ⟨max (2 * Bx) (24 * Bx * Ba * T j / |A| + 1),
       lt_of_lt_of_le (by positivity) (le_max_left _ _), fun M hM ↦ ?_⟩
     have hM_2Bx : 2 * Bx ≤ M := le_trans (le_max_left _ _) hM
@@ -372,13 +378,13 @@ theorem exists_large_M_all_integrals_ne_zero {N : ℕ}
     have hdiff_eq :
         ∫ t in (0 : ℝ)..(T j), (γ j t).2 * dx j t * (1 - M ^ 2 / ((γ j t).1 + M) ^ 2) = A := by
       have h1_int : IntervalIntegrable (fun t ↦ (γ j t).2 * dx j t) MeasureTheory.volume 0 (T j) :=
-        (hcont_y.mul (hdx_cont j)).intervalIntegrable
+        (hcont_y.mul (hdx_cont j)).intervalIntegrable 0 (T j)
       have h2_int : IntervalIntegrable
           (fun t ↦ M ^ 2 * ((γ j t).2 * dx j t / ((γ j t).1 + M) ^ 2))
           MeasureTheory.volume 0 (T j) :=
         (continuous_const.mul ((hcont_y.mul (hdx_cont j)).div
           ((hcont_x.add continuous_const).pow 2)
-          (fun t ↦ pow_ne_zero 2 (ne_of_gt (hposM t))))).intervalIntegrable
+          (fun t ↦ pow_ne_zero 2 (ne_of_gt (hposM t))))).intervalIntegrable 0 (T j)
       have hsub := intervalIntegral.integral_sub h1_int h2_int
       have hfn : (fun t ↦ (γ j t).2 * dx j t -
           M ^ 2 * ((γ j t).2 * dx j t / ((γ j t).1 + M) ^ 2)) =
@@ -483,27 +489,23 @@ theorem hamiltonian_reparam_isPeriodicOrbit
     rw [← hτ0]; exact hτ_strict hTH
   have hτ_shift : ∀ s, τ (s + T_H) = τ s + T := by
     intro s
-    have h1 := intervalIntegral.integral_add_adjacent_intervals
-      (hw_cont.intervalIntegrable 0 s) (hw_cont.intervalIntegrable s (s + T_H))
-    have h2 : ∫ u in s..(s + T_H), w u = T := by
-      have hdiff_d : ∀ u, HasDerivAt (fun v ↦ τ (v + T_H) - τ v) 0 u := by
-        intro u
-        have hd1 : HasDerivAt (fun v ↦ τ (v + T_H)) (w (u + T_H)) u := by
-          exact (hτ_deriv (u + T_H)).comp_add_const u T_H
-        have hd := hd1.sub (hτ_deriv u)
-        convert hd using 1
-        simp [w, hshiftH u]
-      have hconst := is_const_of_deriv_eq_zero (fun u ↦ (hdiff_d u).differentiableAt)
-        (fun u ↦ (hdiff_d u).deriv) s 0
-      simp only [zero_add, hτ0, sub_zero] at hconst
-      linarith [h1]
-    linarith [h1, h2]
+    have hdiff_d : ∀ u, HasDerivAt (fun v ↦ τ (v + T_H) - τ v) 0 u := by
+      intro u
+      have hd1 : HasDerivAt (fun v ↦ τ (v + T_H)) (w (u + T_H)) u :=
+        (hτ_deriv (u + T_H)).comp_add_const u T_H
+      have hd := hd1.sub (hτ_deriv u)
+      convert hd using 1
+      simp [w, hshiftH u]
+    have hconst := is_const_of_deriv_eq_zero (fun u ↦ (hdiff_d u).differentiableAt)
+      (fun u ↦ (hdiff_d u).deriv) s 0
+    simp only [zero_add, hτ0, sub_zero] at hconst
+    linarith
   have hτ_zsmul : ∀ n : ℤ, τ ((n : ℝ) * T_H) = (n : ℝ) * T := by
     intro n
     induction n with
     | zero => simp [hτ0]
     | succ k ih =>
-      push_cast
+      push_cast at ih ⊢
       rw [add_mul, one_mul, hτ_shift, ih]; ring
     | pred k ih =>
       push_cast
@@ -541,7 +543,9 @@ theorem hamiltonian_reparam_isPeriodicOrbit
   have hστ : ∀ s, σ (τ s) = s := fun s ↦ e.symm_apply_apply s
   have hσ_cont : Continuous σ := e.symm.continuous
   have hσ_strict : StrictMono σ := e.symm.strictMono
-  have hσ0 : σ 0 = 0 := by rw [← hτ0, hστ]
+  have hσ0 : σ 0 = 0 := by
+    calc σ 0 = σ (τ 0) := by rw [hτ0]
+      _ = 0 := hστ 0
   have hσT : σ T = T_H := by exact hστ T_H
   have hσ_shift : ∀ t, σ (t + T) = σ t + T_H := by
     intro t
@@ -552,7 +556,7 @@ theorem hamiltonian_reparam_isPeriodicOrbit
     intro t
     have hne : w (σ t) ≠ 0 := ne_of_gt (hw_pos (σ t))
     have hinv := (hτ_deriv (σ t)).of_local_left_inverse hσ_cont.continuousAt
-      (Filter.Eventually.of_forall hτσ) hne
+      hne (Filter.Eventually.of_forall hτσ)
     have hval : (w (σ t))⁻¹ = (γ_H (σ t)).1 + M := by simp [w]
     rwa [hval] at hinv
   let γ : ℝ → ℝ × ℝ := fun t ↦ γ_H (σ t)
@@ -560,13 +564,13 @@ theorem hamiltonian_reparam_isPeriodicOrbit
   · intro t
     have h1 := (hdxH (σ t)).comp t (hσ_deriv t)
     convert h1 using 1
-    dsimp only [christopherVF, γ]
+    dsimp only [PlanarPolyVF.evalAt, christopherVF, γ]
     simp only [map_add, map_mul, map_neg, eval_X, eval_C, Matrix.cons_val_zero, honf (σ t)]
     ring
   · intro t
     have h1 := (hdyH (σ t)).comp t (hσ_deriv t)
     convert h1 using 1
-    dsimp only [christopherVF, γ]
+    dsimp only [PlanarPolyVF.evalAt, christopherVF, γ]
     simp only [map_add, map_mul, eval_X, eval_C, Matrix.cons_val_zero, honf (σ t)]
     ring
   · intro t
@@ -581,7 +585,8 @@ theorem hamiltonian_reparam_isPeriodicOrbit
     constructor
     · rintro ⟨t, rfl⟩; exact ⟨σ t, rfl⟩
     · rintro ⟨s, rfl⟩; exact ⟨τ s, by simp [γ, hστ]⟩
-  · have hdy_eq : ∀ t, deriv (fun u ↦ (γ u).2) t / ((γ t).1 + M) =
+  · -- Change of variables `t = τ s` (`dt = w s ds`):
+    have hdy_eq : ∀ t, deriv (fun u ↦ (γ u).2) t / ((γ t).1 + M) =
         eval ![(γ_H (σ t)).1, (γ_H (σ t)).2] (pderiv 0 f) := by
       intro t
       have hdy_t : HasDerivAt (fun u ↦ (γ u).2)
@@ -599,7 +604,7 @@ theorem hamiltonian_reparam_isPeriodicOrbit
     rw [hτ0] at hcv
     rw [← hcv]
     congr 1; ext s
-    simp only [g_int, hστ, w, mul_one_div]
+    simp only [Function.comp_apply, g_int, hστ, w, mul_one_div]
 
 
 /-! ### Gronwall-Integral Isolation of Every Oval as an Algebraic Limit Cycle -/
@@ -627,16 +632,16 @@ private lemma ode_dist_le_gronwall (X : PlanarPolyVF) {p₀ : ℝ × ℝ} {R : �
   have hdx_d : ∀ v, HasDerivAt dx ((X.evalAt (γ₁ (t₀ + v))).1 - (X.evalAt (γ₂ (s₀ + v))).1) v := by
     intro v
     have h1 : HasDerivAt (fun w ↦ (γ₁ (t₀ + w)).1) (X.evalAt (γ₁ (t₀ + v))).1 v := by
-      exact (h₁ (t₀ + v)).1.comp_const_add v t₀
+      simpa [mul_one] using (h₁ (t₀ + v)).1.comp v ((hasDerivAt_id v).const_add t₀)
     have h2 : HasDerivAt (fun w ↦ (γ₂ (s₀ + w)).1) (X.evalAt (γ₂ (s₀ + v))).1 v := by
-      exact (h₂ (s₀ + v)).1.comp_const_add v s₀
+      simpa [mul_one] using (h₂ (s₀ + v)).1.comp v ((hasDerivAt_id v).const_add s₀)
     exact h1.sub h2
   have hdy_d : ∀ v, HasDerivAt dy ((X.evalAt (γ₁ (t₀ + v))).2 - (X.evalAt (γ₂ (s₀ + v))).2) v := by
     intro v
     have h1 : HasDerivAt (fun w ↦ (γ₁ (t₀ + w)).2) (X.evalAt (γ₁ (t₀ + v))).2 v := by
-      exact (h₁ (t₀ + v)).2.comp_const_add v t₀
+      simpa [mul_one] using (h₁ (t₀ + v)).2.comp v ((hasDerivAt_id v).const_add t₀)
     have h2 : HasDerivAt (fun w ↦ (γ₂ (s₀ + w)).2) (X.evalAt (γ₂ (s₀ + v))).2 v := by
-      exact (h₂ (s₀ + v)).2.comp_const_add v s₀
+      simpa [mul_one] using (h₂ (s₀ + v)).2.comp v ((hasDerivAt_id v).const_add s₀)
     exact h1.sub h2
   let d' : ℝ → ℝ := fun v ↦
     2 * dx v * ((X.evalAt (γ₁ (t₀ + v))).1 - (X.evalAt (γ₂ (s₀ + v))).1) +
@@ -649,7 +654,7 @@ private lemma ode_dist_le_gronwall (X : PlanarPolyVF) {p₀ : ℝ × ℝ} {R : �
     dsimp only [d']; ring
   have hd'_le : ∀ v, d' v ≤ 2 * C * d v := by
     intro v
-    have hlip := hLip.dist_le_mul (γ₁ (t₀ + v)) (hball₁ (t₀ + v)) (γ₂ (s₀ + v)) (hball₂ (t₀ + v))
+    have hlip := hLip.dist_le_mul (γ₁ (t₀ + v)) (hball₁ (t₀ + v)) (γ₂ (s₀ + v)) (hball₂ (s₀ + v))
     have hpx : |(X.evalAt (γ₁ (t₀ + v))).1 - (X.evalAt (γ₂ (s₀ + v))).1| ≤
         (L : ℝ) * dist (γ₁ (t₀ + v)) (γ₂ (s₀ + v)) := by
       calc |(X.evalAt (γ₁ (t₀ + v))).1 - (X.evalAt (γ₂ (s₀ + v))).1|
@@ -699,7 +704,10 @@ private lemma ode_dist_le_gronwall (X : PlanarPolyVF) {p₀ : ℝ × ℝ} {R : �
     have he : HasDerivAt (fun w ↦ Real.exp (-(2 * C * w)))
         (Real.exp (-(2 * C * v)) * -(2 * C)) v := by
       have hlin : HasDerivAt (fun w ↦ -(2 * C * w)) (-(2 * C)) v := by
-        simpa using ((hasDerivAt_id v).const_mul (2 * C)).neg
+        have h := (hasDerivAt_id v).const_mul (-(2 * C))
+        convert h using 1
+        · ext w; ring
+        · ring
       exact hlin.exp
     convert he.mul (hd_d v) using 1
     ring
@@ -750,6 +758,7 @@ If `(T, γ)` is a periodic orbit of `christopherVF f M α β` (`α ≠ 0`) lying
 component of `{f = 0}` inside `{x + M > 0}` with non-zero weighted line integral
 `∫_0^T y'(t) / (x(t) + M) dt ≠ 0`, then `(T, γ)` is an **isolated limit cycle** of
 `christopherVF f M α β`. -/
+set_option maxHeartbeats 800000 in
 theorem christopherVF_oval_isLimitCycle
     (f : MvPolynomial (Fin 2) ℝ) (M α β : ℝ) (hα : α ≠ 0)
     {T : ℝ} {γ : ℝ → ℝ × ℝ}
@@ -765,6 +774,7 @@ theorem christopherVF_oval_isLimitCycle
   have hper' : X.IsPeriodicOrbit T γ := ⟨hT, hdx, hdy, hshift, hmin⟩
   have hcont_γ : Continuous γ :=
     continuous_iff_continuousAt.mpr fun t ↦ ((hdx t).prodMk (hdy t)).continuousAt
+  -- Express `deriv (y) / (x + M)` as the continuous function `F(p) = f_x(p) + β f(p) / (p.1 + M)`.
   let F : ℝ × ℝ → ℝ := fun p ↦
     eval ![p.1, p.2] (pderiv 0 f) + β * eval ![p.1, p.2] f / (p.1 + M)
   have hF_on_orbit : ∀ (γ₁ : ℝ → ℝ × ℝ),
@@ -791,6 +801,7 @@ theorem christopherVF_oval_isLimitCycle
     · rw [one_mul, abs_of_pos h]
     · rw [neg_one_mul, abs_of_neg (lt_of_le_of_ne (not_lt.mp h) hIγ_ne)]
   have hIγ_pos : 0 < |I_γ| := abs_pos.mpr hIγ_ne
+  -- Compactness of `Set.range γ = γ '' [0, T]`.
   have hrange_eq : Set.range γ = γ '' Set.Icc 0 T := by
     ext p; constructor
     · rintro ⟨t, rfl⟩
@@ -810,11 +821,13 @@ theorem christopherVF_oval_isLimitCycle
     · rintro ⟨t, _, rfl⟩; exact ⟨t, rfl⟩
   have hcomp_γ : IsCompact (Set.range γ) := by
     rw [hrange_eq]; exact isCompact_Icc.image hcont_γ
+  -- Thickening inside `W₀ ∩ {p | 0 < p.1 + M}`.
   let U_open : Set (ℝ × ℝ) := W₀ ∩ {p : ℝ × ℝ | 0 < p.1 + M}
   have hU_open : IsOpen U_open :=
     hW₀_open.inter (isOpen_lt continuous_const (continuous_fst.add continuous_const))
   have hγU : Set.range γ ⊆ U_open := fun p hp ↦
     ⟨hγW₀ hp, by rcases hp with ⟨t, rfl⟩; exact hposM t⟩
+  -- Find `ρ₀ > 0` such that `∀ p ∈ Set.range γ, Metric.closedBall p ρ₀ ⊆ U_open`.
   have hρ₀ : ∃ ρ₀ : ℝ, 0 < ρ₀ ∧ ∀ s : ℝ, Metric.closedBall (γ s) ρ₀ ⊆ U_open := by
     have hcov : ∀ p ∈ Set.range γ, ∃ r > 0, Metric.ball p (2 * r) ⊆ U_open := by
       intro p hp
@@ -845,9 +858,11 @@ theorem christopherVF_oval_isLimitCycle
       _ < rf p_min.1 p_min.2 / 2 + rf p.1 p.2 := by linarith
       _ ≤ 2 * rf p.1 p.2 := by linarith [hrf_pos p.1 p.2]
   obtain ⟨ρ₀, hρ₀_pos, hρ₀_sub⟩ := hρ₀
+  -- Compact ball `K_ball` containing the `ρ₀`-thickening of `Set.range γ`, with `K_thick` compact.
   obtain ⟨R₀, hR₀⟩ := hcomp_γ.isBounded.subset_closedBall (γ 0)
   set R : ℝ := max R₀ 0 + ρ₀ + 1
   obtain ⟨L, hLip⟩ := lipschitzOnWith_evalAt_closedBall X (γ 0) R
+  -- Compactness of the `ρ₀ / 2`-thickening `K_thick` inside `U_open` for uniform continuity of `F`.
   let K_thick : Set (ℝ × ℝ) := {p : ℝ × ℝ | ∃ q ∈ Set.range γ, dist p q ≤ ρ₀ / 2}
   have hK_thick_sub_U : K_thick ⊆ U_open := by
     rintro p ⟨q, ⟨s, rfl⟩, hdist⟩
@@ -860,6 +875,7 @@ theorem christopherVF_oval_isLimitCycle
       _ ≤ ρ₀ / 2 + R₀ := by linarith
       _ ≤ R := by dsimp only [R]; linarith [le_max_left R₀ 0]
   have hK_thick_comp : IsCompact K_thick := by
+    -- `K_thick` is the image of the compact set `Set.range γ ×ˢ Metric.closedBall 0 (ρ₀ / 2)` under `+`.
     have heq : K_thick = (fun pq : (ℝ × ℝ) × (ℝ × ℝ) ↦ pq.1 + pq.2) ''
         (Set.range γ ×ˢ Metric.closedBall (0 : ℝ × ℝ) (ρ₀ / 2)) := by
       ext p; constructor
@@ -883,6 +899,7 @@ theorem christopherVF_oval_isLimitCycle
     have h3 : ContinuousAt (fun q : ℝ × ℝ ↦ q.1 + M) p :=
       (continuous_fst.add continuous_const).continuousAt
     exact (h1.add ((continuousAt_const.mul h2).div h3 (ne_of_gt hpos_p))).continuousWithinAt
+  -- Uniform continuity and boundedness of `F` on `K_thick`.
   have hF_unif := hK_thick_comp.uniformContinuousOn_of_continuous hF_contOn
   rw [Metric.uniformContinuousOn_iff] at hF_unif
   obtain ⟨η, hη_pos, hη⟩ := hF_unif (|I_γ| / (2 * T)) (by positivity)
@@ -891,11 +908,13 @@ theorem christopherVF_oval_isLimitCycle
   set M_F : ℝ := |F p_max| + 1
   have hMF_pos : 0 < M_F := by positivity
   have hF_bdd : ∀ p ∈ K_thick, |F p| ≤ M_F := fun p hp ↦ le_trans (hp_max hp) (by linarith)
+  -- Choose `δ > 0` small enough that `2 * δ * exp (3 * L * T) < min (ρ₀ / 2) η`.
   set δ : ℝ := min (ρ₀ / 4) (min (ρ₀ / 4) (η / 4) / Real.exp (3 * (L : ℝ) * T))
   have hδ_pos : 0 < δ := by
     have h1 : 0 < ρ₀ / 4 := by linarith
     have h2 : 0 < min (ρ₀ / 4) (η / 4) := lt_min h1 (by linarith)
     exact lt_min h1 (div_pos h2 (Real.exp_pos _))
+  -- Open neighborhood `W = ⋃ s, Metric.ball (γ s) δ`.
   let W : Set (ℝ × ℝ) := ⋃ s : ℝ, Metric.ball (γ s) δ
   have hW_open : IsOpen W := isOpen_iUnion fun _ ↦ Metric.isOpen_ball
   have hγW : Set.range γ ⊆ W := by
@@ -912,13 +931,16 @@ theorem christopherVF_oval_isLimitCycle
   have hper₁' : X.IsPeriodicOrbit T₁ γ₁ := ⟨hT₁, hdx₁, hdy₁, hshift₁, hmin₁⟩
   have hγ₁K : ∀ t, γ₁ t ∈ K_thick := fun t ↦ hW_sub_K (hγ₁W ⟨t, rfl⟩)
   have hposM₁ : ∀ t, 0 < (γ₁ t).1 + M := fun t ↦ (hK_thick_sub_U (hγ₁K t)).2
+  -- Dichotomy: either `f ≡ 0` on `γ₁` (hence `Set.range γ₁ = Set.range γ`), or `f ≠ 0` everywhere on `γ₁`.
   rcases christopherVF_zero_or_ne_zero_on_orbit f M α β hdx₁ hdy₁ with hf0 | hfne
-  · have hmem_γ : γ₁ 0 ∈ Set.range γ :=
+  · -- Case 1: `γ₁ 0 ∈ W₀ ∩ {f = 0} ⊆ Set.range γ`, so by ODE uniqueness `Set.range γ₁ = Set.range γ`.
+    have hmem_γ : γ₁ 0 ∈ Set.range γ :=
       hW₀_isol (γ₁ 0) (hK_thick_sub_U (hγ₁K 0)).1 (hf0 0)
     by_contra hne_range
     exact Set.disjoint_left.mp (periodicOrbit_disjoint_of_range_ne X hper₁' hper' hne_range)
       ⟨0, rfl⟩ hmem_γ
-  · exfalso
+  · -- Case 2: `f ≠ 0` everywhere on `γ₁`, so `∫_0^{T₁} F (γ₁ t) dt = 0`.
+    exfalso
     have hzero₁ : ∫ t in (0 : ℝ)..T₁, F (γ₁ t) = 0 := by
       have h0 := christopherVF_integral_zero_off_curve f M α β hα hper₁' hposM₁ hfne
       have heq : (fun t ↦ deriv (fun s ↦ (γ₁ s).2) t / ((γ₁ t).1 + M)) = fun t ↦ F (γ₁ t) :=
@@ -950,6 +972,7 @@ theorem christopherVF_oval_isLimitCycle
         have h3 : ContinuousAt (fun s ↦ (γ s).1 + M) t :=
           ((continuous_fst.comp hcont_γ).add continuous_const).continuousAt
         exact h1.add ((continuousAt_const.mul h2).div h3 (ne_of_gt hpos_t))
+    -- For every `q : ℕ`, `∫_0^{q * T₁} F (γ₁ t) dt = 0`.
     have hzero_q : ∀ q : ℕ, ∫ t in (0 : ℝ)..((q : ℝ) * T₁), F (γ₁ t) = 0 := by
       intro q
       induction q with
@@ -969,6 +992,7 @@ theorem christopherVF_oval_isLimitCycle
           have := (hper_F₁.nsmul q t)
           simpa [nsmul_eq_mul] using this
         rw [hfn, hzero₁]
+    -- On every length-`T` block `[t₀, t₀ + T]`, `sgn * ∫_{t₀}^{t₀ + T} F (γ₁ t) dt ≥ |I_γ| / 2`.
     have hblock : ∀ t₀ : ℝ, |I_γ| / 2 ≤ sgn * ∫ t in t₀..(t₀ + T), F (γ₁ t) := by
       intro t₀
       rcases Set.mem_iUnion.mp (hγ₁W ⟨t₀, rfl⟩) with ⟨s₀, hs₀⟩
@@ -993,6 +1017,7 @@ theorem christopherVF_oval_isLimitCycle
         have h3 : 2 * min (ρ₀ / 4) (η / 4) ≤ η / 2 := by
           linarith [min_le_right (ρ₀ / 4) (η / 4)]
         linarith
+      -- Periodicity of `∫ F (γ (s₀ + u)) = I_γ`.
       have hshift_I : ∫ u in (0 : ℝ)..T, F (γ (s₀ + u)) = I_γ := by
         have hper_F : Function.Periodic (fun t ↦ F (γ t)) T := fun t ↦ by simp [hshift t]
         have h1 := hper_F.intervalIntegral_add_eq s₀ 0
@@ -1021,10 +1046,11 @@ theorem christopherVF_oval_isLimitCycle
         rw [← hshift_I, intervalIntegral.integral_sub
           ((hcont_Fγ₁.comp (continuous_const.add continuous_id)).intervalIntegrable 0 T)
           ((hcont_Fγ.comp (continuous_const.add continuous_id)).intervalIntegrable 0 T)]
-      have hdiff_sgn : |sgn * (∫ u in (0 : ℝ)..T, F (γ₁ (t₀ + u))) - |I_γ|| ≤ |I_γ| / 2 := by
+      have hdiff_sgn : |sgn * (∫ u in (0 : ℝ)..T, F (γ₁ (t₀ + u))) - |I_γ| | ≤ |I_γ| / 2 := by
         rw [← hsgn_I, ← mul_sub, abs_mul, hsgn_abs, one_mul, hsub_eq]
         exact hdiff_le
       linarith [(abs_le.mp hdiff_sgn).1]
+    -- Choose `q : ℕ` large enough that `m := ⌊(q : ℝ) * T₁ / T⌋₊` satisfies `m * (|I_γ| / 2) > T * M_F`.
     set m_need : ℕ := Nat.ceil (2 * T * M_F / |I_γ|) + 1
     set q : ℕ := Nat.ceil ((m_need : ℝ) * T / T₁) + 1
     have hq_ge : (m_need : ℝ) * T ≤ (q : ℝ) * T₁ := by
@@ -1043,6 +1069,7 @@ theorem christopherVF_oval_isLimitCycle
     have hm_lt : (q : ℝ) * T₁ < ((m : ℝ) + 1) * T := by
       have h1 : (q : ℝ) * T₁ / T < (m : ℝ) + 1 := Nat.lt_floor_add_one _
       exact (div_lt_iff₀ hT).mp h1
+    -- Split `0 = ∫_0^{q T₁} = (∑_{j < m} ∫_{j T}^{(j+1) T}) + ∫_{m T}^{q T₁}`.
     have hsum_blocks : ∀ n : ℕ,
         (n : ℝ) * (|I_γ| / 2) ≤ sgn * ∫ t in (0 : ℝ)..((n : ℝ) * T), F (γ₁ t) := by
       intro n
