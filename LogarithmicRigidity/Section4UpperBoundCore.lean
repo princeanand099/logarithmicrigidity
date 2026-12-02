@@ -285,9 +285,8 @@ lemma homogenizeC_not_dvd_X2 {f : MvPolynomial (Fin 2) ℝ} (hf : f ≠ 0) :
       ext i; fin_cases i <;> simp [h0, h1]
     · intro hnot; exact absurd he hnot
   have hrhs : (MvPolynomial.X 2 * Q).coeff e3 = 0 := by
-    rw [MvPolynomial.coeff_X_mul]
-    have hnot : ¬ (Finsupp.single (2 : Fin 3) 1 ≤ e3) := by
-      intro h; have := h 2; simp [e3] at this
+    rw [MvPolynomial.coeff_X_mul']
+    have hnot : (2 : Fin 3) ∉ e3.support := by simp [e3]
     simp [hnot]
   rw [hlhs, hrhs] at hc
   exact MvPolynomial.mem_support_iff.mp he (Complex.ofReal_eq_zero.mp hc)
@@ -454,6 +453,7 @@ lemma dvd_homog_of_dehomogC_dvd {dF dP : ℕ} {F P : MvPolynomial (Fin 3) ℂ}
 
 /-- A saturated projective foliation of degree `m' = 0` is a radial pencil of lines and admits
 no periodic orbits. -/
+set_option maxHeartbeats 800000 in
 theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
     (X : PlanarPolyVF) (ω : HomogOneForm 0)
     (hind : X.InducesSaturatedFoliation m 0 ω)
@@ -504,90 +504,63 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
       simp [hn0, hn1, hn2]
   have hA0 : ω.A.coeff (Finsupp.single 0 1) = 0 := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 2)) ω.euler
-    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_add, MvPolynomial.coeff_add, MvPolynomial.coeff_X_mul,
-      MvPolynomial.coeff_X_mul, MvPolynomial.coeff_X_mul] at hc
-    have hle0 : Finsupp.single (0 : Fin 3) 1 ≤ Finsupp.single 0 2 := by
-      intro i; fin_cases i <;> simp
+    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_add, MvPolynomial.coeff_add,
+      MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul'] at hc
     have hsub0 : Finsupp.single (0 : Fin 3) 2 - Finsupp.single 0 1 = Finsupp.single 0 1 := by
       ext i; fin_cases i <;> simp
-    have hn1 : ¬ (Finsupp.single (1 : Fin 3) 1 ≤ Finsupp.single 0 2) := by
-      intro h; have := h 1; simp at this
-    have hn2 : ¬ (Finsupp.single (2 : Fin 3) 1 ≤ Finsupp.single 0 2) := by
-      intro h; have := h 2; simp at this
-    simpa [hle0, hsub0, hn1, hn2] using hc
+    simpa [hsub0] using hc
   have hB1 : ω.B.coeff (Finsupp.single 1 1) = 0 := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 1 2)) ω.euler
-    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_add, MvPolynomial.coeff_add, MvPolynomial.coeff_X_mul,
-      MvPolynomial.coeff_X_mul, MvPolynomial.coeff_X_mul] at hc
-    have hle1 : Finsupp.single (1 : Fin 3) 1 ≤ Finsupp.single 1 2 := by
-      intro i; fin_cases i <;> simp
+    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_add, MvPolynomial.coeff_add,
+      MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul'] at hc
     have hsub1 : Finsupp.single (1 : Fin 3) 2 - Finsupp.single 1 1 = Finsupp.single 1 1 := by
       ext i; fin_cases i <;> simp
-    have hn0 : ¬ (Finsupp.single (0 : Fin 3) 1 ≤ Finsupp.single 1 2) := by
-      intro h; have := h 0; simp at this
-    have hn2 : ¬ (Finsupp.single (2 : Fin 3) 1 ≤ Finsupp.single 1 2) := by
-      intro h; have := h 2; simp at this
-    simpa [hle1, hsub1, hn0, hn2] using hc
+    simpa [hsub1] using hc
   have hC2 : ω.C.coeff (Finsupp.single 2 1) = 0 := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 2 2)) ω.euler
-    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_add, MvPolynomial.coeff_add, MvPolynomial.coeff_X_mul,
-      MvPolynomial.coeff_X_mul, MvPolynomial.coeff_X_mul] at hc
-    have hle2 : Finsupp.single (2 : Fin 3) 1 ≤ Finsupp.single 2 2 := by
-      intro i; fin_cases i <;> simp
+    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_add, MvPolynomial.coeff_add,
+      MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul'] at hc
     have hsub2 : Finsupp.single (2 : Fin 3) 2 - Finsupp.single 2 1 = Finsupp.single 2 1 := by
       ext i; fin_cases i <;> simp
-    have hn0 : ¬ (Finsupp.single (0 : Fin 3) 1 ≤ Finsupp.single 2 2) := by
-      intro h; have := h 0; simp at this
-    have hn1 : ¬ (Finsupp.single (1 : Fin 3) 1 ≤ Finsupp.single 2 2) := by
-      intro h; have := h 1; simp at this
-    simpa [hle2, hsub2, hn0, hn1] using hc
+    simpa [hsub2] using hc
   have hB0 : ω.B.coeff (Finsupp.single 0 1) = -a₁ := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 1 + Finsupp.single 1 1)) ω.euler
-    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_add, MvPolynomial.coeff_add, MvPolynomial.coeff_X_mul,
-      MvPolynomial.coeff_X_mul, MvPolynomial.coeff_X_mul] at hc
-    have hle0 : Finsupp.single (0 : Fin 3) 1 ≤ Finsupp.single 0 1 + Finsupp.single 1 1 := by
-      intro i; fin_cases i <;> simp
-    have hle1 : Finsupp.single (1 : Fin 3) 1 ≤ Finsupp.single 0 1 + Finsupp.single 1 1 := by
-      intro i; fin_cases i <;> simp
-    have hn2 : ¬ (Finsupp.single (2 : Fin 3) 1 ≤ Finsupp.single 0 1 + Finsupp.single 1 1) := by
-      intro h; have := h 2; simp at this
+    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_add, MvPolynomial.coeff_add,
+      MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul'] at hc
     have hs0 : Finsupp.single (0 : Fin 3) 1 + Finsupp.single 1 1 - Finsupp.single 0 1 =
         Finsupp.single 1 1 := by ext i; fin_cases i <;> simp
     have hs1 : Finsupp.single (0 : Fin 3) 1 + Finsupp.single 1 1 - Finsupp.single 1 1 =
         Finsupp.single 0 1 := by ext i; fin_cases i <;> simp
-    simp only [hle0, hle1, hn2, ↓reduceIte, hs0, hs1, add_zero] at hc
+    have hm0 : (0 : Fin 3) ∈ (Finsupp.single (0 : Fin 3) 1 + Finsupp.single 1 1).support := by simp
+    have hm1 : (1 : Fin 3) ∈ (Finsupp.single (0 : Fin 3) 1 + Finsupp.single 1 1).support := by simp
+    have hn2 : (2 : Fin 3) ∉ (Finsupp.single (0 : Fin 3) 1 + Finsupp.single 1 1).support := by simp
+    simp only [hm0, hm1, hn2, ↓reduceIte, hs0, hs1, add_zero] at hc
     linear_combination hc
   have hC0 : ω.C.coeff (Finsupp.single 0 1) = -a₂ := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 1 + Finsupp.single 2 1)) ω.euler
-    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_add, MvPolynomial.coeff_add, MvPolynomial.coeff_X_mul,
-      MvPolynomial.coeff_X_mul, MvPolynomial.coeff_X_mul] at hc
-    have hle0 : Finsupp.single (0 : Fin 3) 1 ≤ Finsupp.single 0 1 + Finsupp.single 2 1 := by
-      intro i; fin_cases i <;> simp
-    have hle2 : Finsupp.single (2 : Fin 3) 1 ≤ Finsupp.single 0 1 + Finsupp.single 2 1 := by
-      intro i; fin_cases i <;> simp
-    have hn1 : ¬ (Finsupp.single (1 : Fin 3) 1 ≤ Finsupp.single 0 1 + Finsupp.single 2 1) := by
-      intro h; have := h 1; simp at this
+    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_add, MvPolynomial.coeff_add,
+      MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul'] at hc
     have hs0 : Finsupp.single (0 : Fin 3) 1 + Finsupp.single 2 1 - Finsupp.single 0 1 =
         Finsupp.single 2 1 := by ext i; fin_cases i <;> simp
     have hs2 : Finsupp.single (0 : Fin 3) 1 + Finsupp.single 2 1 - Finsupp.single 2 1 =
         Finsupp.single 0 1 := by ext i; fin_cases i <;> simp
-    simp only [hle0, hle2, hn1, ↓reduceIte, hs0, hs2, add_zero] at hc
+    have hm0 : (0 : Fin 3) ∈ (Finsupp.single (0 : Fin 3) 1 + Finsupp.single 2 1).support := by simp
+    have hn1 : (1 : Fin 3) ∉ (Finsupp.single (0 : Fin 3) 1 + Finsupp.single 2 1).support := by simp
+    have hm2 : (2 : Fin 3) ∈ (Finsupp.single (0 : Fin 3) 1 + Finsupp.single 2 1).support := by simp
+    simp only [hm0, hn1, hm2, ↓reduceIte, hs0, hs2, add_zero] at hc
     linear_combination hc
   have hC1 : ω.C.coeff (Finsupp.single 1 1) = -b₂ := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 1 1 + Finsupp.single 2 1)) ω.euler
-    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_add, MvPolynomial.coeff_add, MvPolynomial.coeff_X_mul,
-      MvPolynomial.coeff_X_mul, MvPolynomial.coeff_X_mul] at hc
-    have hle1 : Finsupp.single (1 : Fin 3) 1 ≤ Finsupp.single 1 1 + Finsupp.single 2 1 := by
-      intro i; fin_cases i <;> simp
-    have hle2 : Finsupp.single (2 : Fin 3) 1 ≤ Finsupp.single 1 1 + Finsupp.single 2 1 := by
-      intro i; fin_cases i <;> simp
-    have hn0 : ¬ (Finsupp.single (0 : Fin 3) 1 ≤ Finsupp.single 1 1 + Finsupp.single 2 1) := by
-      intro h; have := h 0; simp at this
+    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_add, MvPolynomial.coeff_add,
+      MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul'] at hc
     have hs1 : Finsupp.single (1 : Fin 3) 1 + Finsupp.single 2 1 - Finsupp.single 1 1 =
         Finsupp.single 2 1 := by ext i; fin_cases i <;> simp
     have hs2 : Finsupp.single (1 : Fin 3) 1 + Finsupp.single 2 1 - Finsupp.single 2 1 =
         Finsupp.single 1 1 := by ext i; fin_cases i <;> simp
-    simp only [hle1, hle2, hn0, ↓reduceIte, hs1, hs2, zero_add] at hc
+    have hn0 : (0 : Fin 3) ∉ (Finsupp.single (1 : Fin 3) 1 + Finsupp.single 2 1).support := by simp
+    have hm1 : (1 : Fin 3) ∈ (Finsupp.single (1 : Fin 3) 1 + Finsupp.single 2 1).support := by simp
+    have hm2 : (2 : Fin 3) ∈ (Finsupp.single (1 : Fin 3) 1 + Finsupp.single 2 1).support := by simp
+    simp only [hn0, hm1, hm2, ↓reduceIte, hs1, hs2, zero_add] at hc
     linear_combination hc
   have hA_eq : ω.A = MvPolynomial.C a₁ * MvPolynomial.X 1 + MvPolynomial.C a₂ * MvPolynomial.X 2 := by
     have := hcoeff1 ω.A ω.homA; rw [hA0, map_zero, zero_mul, zero_add] at this; exact this
@@ -611,6 +584,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
     intro x y
     have hHA : MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1] (H * ω.A) =
         ((MvPolynomial.eval ![x, y] X.Q : ℝ) : ℂ) := by
+      dsimp only at hbr
       rcases hbr with ⟨h1, _, _⟩ | ⟨p, q, r, _, _, _, _, hQ, h1, _, _⟩
       · have he := congr_arg (MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1]) h1
         simp only [map_mul, MvPolynomial.eval_X, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_mul] at he
@@ -621,6 +595,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
         rw [he, hQ]; simp [Complex.ofReal_add, Complex.ofReal_mul]
     have hHB : MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1] (H * ω.B) =
         -((MvPolynomial.eval ![x, y] X.P : ℝ) : ℂ) := by
+      dsimp only at hbr
       rcases hbr with ⟨_, h2, _⟩ | ⟨p, q, r, _, _, _, hP, _, _, h2, _⟩
       · have he := congr_arg (MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1]) h2
         simp only [map_neg, map_mul, MvPolynomial.eval_X, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_mul] at he
@@ -635,7 +610,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
       rw [hB_eq]; simp
     rw [map_mul, hA_val] at hHA
     rw [map_mul, hB_val] at hHB
-    linear_combination -(a₁ * (y : ℂ) + a₂) * hHB + (-a₁ * (x : ℂ) + b₂) * hHA
+    linear_combination (a₁ * (y : ℂ) + a₂) * hHB - (-a₁ * (x : ℂ) + b₂) * hHA
   -- Extract real nonzero triple `(u₁, u₂, v₂) : ℝ × ℝ × ℝ` with
   -- `(u₁ y + u₂) P + (-u₁ x + v₂) Q = 0` on `ℝ²`.
   have hex_real : ∃ u₁ u₂ v₂ : ℝ, (u₁ ≠ 0 ∨ u₂ ≠ 0 ∨ v₂ ≠ 0) ∧
@@ -664,7 +639,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
         MvPolynomial.C (u₂ * (γ 0).1 + v₂ * (γ 0).2)
     have hL_deg : L.totalDegree = 1 := by
       apply le_antisymm
-      · refine le_trans (MvPolynomial.totalDegree_sub _ _) (max_le ?_ (by simp))
+      · refine le_trans (MvPolynomial.totalDegree_sub _ _) (max_le ?_ ((MvPolynomial.totalDegree_C _).trans_le (Nat.zero_le 1)))
         refine le_trans (MvPolynomial.totalDegree_add _ _) (max_le ?_ ?_)
         · exact le_trans (MvPolynomial.totalDegree_mul _ _) (by simp)
         · exact le_trans (MvPolynomial.totalDegree_mul _ _) (by simp)
@@ -674,13 +649,13 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
             have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)
             simp [L, MvPolynomial.coeff_X, Finsupp.single_eq_single_iff, MvPolynomial.coeff_C, hne0, hu2]
           have := MvPolynomial.le_totalDegree hmem
-          simpa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] using this
+          simpa [Finsupp.sum_single_index] using this
         · have hmem : Finsupp.single (1 : Fin 2) 1 ∈ L.support := by
             rw [MvPolynomial.mem_support_iff]
             have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 1 := Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)
             simp [L, MvPolynomial.coeff_X, Finsupp.single_eq_single_iff, MvPolynomial.coeff_C, hne0, hv2]
           have := MvPolynomial.le_totalDegree hmem
-          simpa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] using this
+          simpa [Finsupp.sum_single_index] using this
     have hconst : ∀ t : ℝ, u₂ * (γ t).1 + v₂ * (γ t).2 = u₂ * (γ 0).1 + v₂ * (γ 0).2 := by
       have hd : ∀ t : ℝ, HasDerivAt (fun s ↦ u₂ * (γ s).1 + v₂ * (γ s).2) 0 t := fun t ↦ by
         have h1 := ((hper.2.1 t).const_mul u₂).add ((hper.2.2.1 t).const_mul v₂)
@@ -706,7 +681,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
           ((γ t).1 - x₀) * MvPolynomial.eval ![(γ t).1, (γ t).2] X.Q) = 0 := by
         have hx0 : u₁ * x₀ = v₂ := mul_div_cancel₀ v₂ hu1
         have hy0 : u₁ * y₀ = -u₂ := by dsimp [y₀]; rw [mul_neg, mul_div_cancel₀ u₂ hu1]
-        linear_combination h0 - MvPolynomial.eval ![(γ t).1, (γ t).2] X.P * hy0 -
+        linear_combination h0 - MvPolynomial.eval ![(γ t).1, (γ t).2] X.P * hy0 +
           MvPolynomial.eval ![(γ t).1, (γ t).2] X.Q * hx0
       exact (mul_eq_zero.mp hmul).resolve_left hu1
     have hrad_pos : ∀ t : ℝ, 0 < ((γ t).1 - x₀) ^ 2 + ((γ t).2 - y₀) ^ 2 := by
@@ -817,7 +792,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
           MvPolynomial.C (α * x₀ + β * y₀) := by simp [L]; ring
       rw [hL_eq]
       apply le_antisymm
-      · refine le_trans (MvPolynomial.totalDegree_sub _ _) (max_le ?_ (by simp))
+      · refine le_trans (MvPolynomial.totalDegree_sub _ _) (max_le ?_ ((MvPolynomial.totalDegree_C _).trans_le (Nat.zero_le 1)))
         refine le_trans (MvPolynomial.totalDegree_add _ _) (max_le ?_ ?_)
         · exact le_trans (MvPolynomial.totalDegree_mul _ _) (by simp)
         · exact le_trans (MvPolynomial.totalDegree_mul _ _) (by simp)
@@ -829,7 +804,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
             have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)
             simp [MvPolynomial.coeff_X, Finsupp.single_eq_single_iff, MvPolynomial.coeff_C, hne0, hα]
           have := MvPolynomial.le_totalDegree hmem
-          simpa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] using this
+          simpa [Finsupp.sum_single_index] using this
         · have hmem : Finsupp.single (1 : Fin 2) 1 ∈
               (MvPolynomial.C α * MvPolynomial.X 0 + MvPolynomial.C β * MvPolynomial.X 1 -
                 MvPolynomial.C (α * x₀ + β * y₀)).support := by
@@ -837,7 +812,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
             have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 1 := Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)
             simp [MvPolynomial.coeff_X, Finsupp.single_eq_single_iff, MvPolynomial.coeff_C, hne0, hβ]
           have := MvPolynomial.le_totalDegree hmem
-          simpa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] using this
+          simpa [Finsupp.sum_single_index] using this
     exact periodicOrbit_not_on_deg1 X hper hL_deg (fun t ↦ by
       simp only [L, map_add, map_mul, map_sub, MvPolynomial.eval_C, MvPolynomial.eval_X,
         Matrix.cons_val_zero, Matrix.cons_val_one]
