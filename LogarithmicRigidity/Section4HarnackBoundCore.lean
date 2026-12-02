@@ -499,14 +499,14 @@ lemma sylvesterMat_det_natDegree_le {dA dB : ℕ} {a b : Polynomial (Polynomial 
         have hcard : (Finset.univ.filter (fun i : Fin (dA + dB) ↦ ¬ i.1 < dB)).card = dA := by
           have hbij : Finset.univ.filter (fun i : Fin (dA + dB) ↦ ¬ i.1 < dB) =
               Finset.univ.map ⟨fun k : Fin dA ↦ ⟨dB + k.1, by omega⟩,
-                fun a b h ↦ Fin.ext (by have := congr_arg Fin.val h; dsimp at this; omega)⟩ := by
+                fun a b h ↦ Fin.ext (by simp only [Fin.mk.injEq] at h; omega)⟩ := by
             ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
               Function.Embedding.coeFn_mk]
             constructor
             · intro h; refine ⟨⟨i.1 - dB, by omega⟩, Fin.ext (by dsimp; omega)⟩
             · rintro ⟨k, rfl⟩; dsimp; omega
           rw [hbij, Finset.card_map, Finset.card_fin]
-        rw [hcard]; ring
+        rw [hcard]
       rw [hperm, sub_self, zero_add, hcount]
     have hle_z : ((∏ i : Fin (dA + dB), sylvesterMat dA dB a b (σ i) i).natDegree : ℤ) ≤
         (dA * dB : ℤ) :=
@@ -654,7 +654,7 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
     -- Show `∃ v ≠ 0, N.mulVec v = 0`, which implies `N.det = 0`!
     rw [← Matrix.exists_mulVec_eq_zero_iff]
     by_cases h0 : qa.eval x₀ = 0 ∧ qb.eval x₀ = 0
-    · refine ⟨Pi.single jLast 1, fun h ↦ one_ne_zero (by simpa using congr_fun h jLast), ?_⟩
+    · refine ⟨Pi.single jLast (1 : K), fun h ↦ one_ne_zero (α := K) (by simpa using congr_fun h jLast), ?_⟩
       ext i
       rw [Matrix.mulVec_single, Pi.smul_apply, smul_eq_mul, mul_one, hcolLast i]
       split_ifs <;> simp [h0.1, h0.2]
