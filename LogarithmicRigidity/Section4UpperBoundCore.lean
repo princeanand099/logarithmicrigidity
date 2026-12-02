@@ -237,8 +237,7 @@ lemma eq_of_isHomogeneous_dehomogC_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) ℂ}
       conv_lhs => rw [R.as_sum, map_sum, MvPolynomial.coeff_sum]
       by_cases he : e ∈ R.support
       · rw [Finset.sum_eq_single e]
-        · simp only [dehomogC, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
-            Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+        · simp only [dehomogC, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
             Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_pow, mul_one]
           rw [MvPolynomial.coeff_C_mul]
           have hmon : MvPolynomial.X (0 : Fin 2) ^ e 0 * MvPolynomial.X 1 ^ e 1 =
@@ -247,8 +246,7 @@ lemma eq_of_isHomogeneous_dehomogC_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) ℂ}
               MvPolynomial.monomial_mul_monomial, mul_one]
           rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl, mul_one]
         · intro m hm hme
-          simp only [dehomogC, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
-            Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+          simp only [dehomogC, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
             Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_pow, mul_one]
           rw [MvPolynomial.coeff_C_mul]
           have hmon : MvPolynomial.X (0 : Fin 2) ^ m 0 * MvPolynomial.X 1 ^ m 1 =
@@ -267,8 +265,7 @@ lemma eq_of_isHomogeneous_dehomogC_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) ℂ}
         · intro hnot; exact absurd he hnot
       · rw [MvPolynomial.notMem_support_iff.mp he]
         refine Finset.sum_eq_zero fun m hm ↦ ?_
-        simp only [dehomogC, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
-          Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+        simp only [dehomogC, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
           Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_pow, mul_one]
         rw [MvPolynomial.coeff_C_mul]
         have hmon : MvPolynomial.X (0 : Fin 2) ^ m 0 * MvPolynomial.X 1 ^ m 1 =
@@ -525,39 +522,19 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
     exact zero_ne_one (isUnit_zero_iff.mp hu)
   -- Along `γ`, `(a₁ y + a₂) P + (-a₁ x + b₂) Q = 0` (since `H * A = Q` and `H * B = -P` at `Z = 1`).
   rcases hind with ⟨_, H, _, _, hbr⟩
-  have hbr' : (MvPolynomial.X 2 * (H * ω.A) = MvPolynomial.X 2 * homogenizeC (m + 1) X.Q ∧
-      MvPolynomial.X 2 * (H * ω.B) = -(MvPolynomial.X 2 * homogenizeC (m + 1) X.P) ∧
-      H * ω.C = MvPolynomial.X 1 * homogenizeC m X.P - MvPolynomial.X 0 * homogenizeC m X.Q) ∨
-      (∃ (p q r : MvPolynomial (Fin 2) ℝ),
-        p.totalDegree ≤ m ∧ q.totalDegree ≤ m ∧ (r = 0 ∨ r.IsHomogeneous m) ∧
-        X.P = p + MvPolynomial.X 0 * r ∧ X.Q = q + MvPolynomial.X 1 * r ∧
-        H * ω.A = MvPolynomial.X 2 * homogenizeC m q + MvPolynomial.X 1 * homogenizeC m r ∧
-        H * ω.B = -(MvPolynomial.X 2 * homogenizeC m p + MvPolynomial.X 0 * homogenizeC m r) ∧
-        H * ω.C = MvPolynomial.X 1 * homogenizeC m p - MvPolynomial.X 0 * homogenizeC m q) := hbr
+  rcases hbr with ⟨p, q, r, _, _, _, hP, hQ, h1, h2, _⟩
   have hde_rel : ∀ x y : ℝ,
       (a₁ * (y : ℂ) + a₂) * ((MvPolynomial.eval ![x, y] X.P : ℝ) : ℂ) +
       (-a₁ * (x : ℂ) + b₂) * ((MvPolynomial.eval ![x, y] X.Q : ℝ) : ℂ) = 0 := by
     intro x y
     have hHA : MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1] (H * ω.A) =
         ((MvPolynomial.eval ![x, y] X.Q : ℝ) : ℂ) := by
-      rcases hbr' with ⟨h1, _, _⟩ | ⟨p, q, r, _, _, _, _, hQ, h1, _, _⟩
-      · have he := congr_arg (MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1]) h1
-        simp only [map_mul, MvPolynomial.eval_X, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_mul] at he
-        rw [he, homogenizeC_eval_one]
-      · have he := congr_arg (MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1]) h1
-        simp only [map_add, map_mul, MvPolynomial.eval_X, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, Matrix.cons_val_one,
-          one_mul, homogenizeC_eval_one] at he
-        rw [he, hQ]; simp [Complex.ofReal_add, Complex.ofReal_mul]
+      rw [h1, hQ]
+      simp [homogenizeC_eval_one, Complex.ofReal_add, Complex.ofReal_mul]
     have hHB : MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1] (H * ω.B) =
         -((MvPolynomial.eval ![x, y] X.P : ℝ) : ℂ) := by
-      rcases hbr' with ⟨_, h2, _⟩ | ⟨p, q, r, _, _, _, hP, _, _, h2, _⟩
-      · have he := congr_arg (MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1]) h2
-        simp only [map_neg, map_mul, MvPolynomial.eval_X, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_mul] at he
-        rw [he, homogenizeC_eval_one]
-      · have he := congr_arg (MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1]) h2
-        simp only [map_neg, map_add, map_mul, MvPolynomial.eval_X, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
-          Matrix.cons_val_zero, one_mul, homogenizeC_eval_one] at he
-        rw [he, hP]; simp [Complex.ofReal_add, Complex.ofReal_mul]
+      rw [h2, hP]
+      simp [homogenizeC_eval_one, Complex.ofReal_add, Complex.ofReal_mul]
     have hA_val : MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1] ω.A = a₁ * (y : ℂ) + a₂ := by
       rw [hA_eq]; simp
     have hB_val : MvPolynomial.eval ![(x : ℂ), (y : ℂ), 1] ω.B = -a₁ * (x : ℂ) + b₂ := by
