@@ -276,7 +276,8 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
       apply hX0
       have hcoeff0 : ∀ e : Fin 2 →₀ ℕ, e 0 = 0 → fC.coeff e = 0 := fun e he ↦ by
         have hc := congr_arg (MvPowerSeries.coeff e) hg
-        rw [MvPowerSeries.coeff_X_mul_zero he] at hc
+        rw [MvPowerSeries.X, MvPowerSeries.coeff_monomial_mul,
+          if_neg (fun h ↦ by have h0 := h 0; simp at h0; omega)] at hc
         exact hc
       refine ⟨∑ e ∈ fC.support, MvPolynomial.monomial (e - Finsupp.single 0 1) (fC.coeff e), ?_⟩
       rw [Finset.mul_sum]
@@ -286,7 +287,7 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
       rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
       refine congr_arg (fun m ↦ MvPolynomial.monomial m (fC.coeff e)) ?_
       ext i; fin_cases i
-      · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+      · change 1 + (e 0 - 1) = e 0; omega
       · simp
     have hsq : Squarefree (mvPolyToPowerSeries fC) :=
       squarefree_mvPolyToPowerSeries_of_not_dvd_X0 hfC_irr.ne_zero hfC_irr.squarefree hX0_ps
@@ -814,7 +815,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
       intro q hqi hqj
       have hdisj_ij := periodicOrbit_disjoint_of_range_ne X
         (hper ⟨i.1, by omega⟩) (hper ⟨j.1, by omega⟩) (hdisj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ (by
-          intro h; exact hij (Fin.ext (congr_arg Fin.val h))))
+          intro h; exact hij (Fin.ext (congr_arg (fun x : Fin N ↦ x.1) h))))
       exact Set.disjoint_left.mp hdisj_ij (hSorb i q hqi) (hSorb j q hqj)
     have hpair_T : ((Finset.univ : Finset (Fin M)) : Set (Fin M)).PairwiseDisjoint Tfn :=
       fun i hi j hj hij ↦ (hpair_S hi hj hij).mono (hTSfn i) (hTSfn j)
@@ -867,7 +868,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
           exact hTJ i q hi)
     have hprod_le : F.totalDegree * G.totalDegree ≤ d * (d - 2) := Nat.mul_le_mul_left d hG_deg
     have hring : d * (d - 2) + 1 = 2 + (d - 1) * (d - 2) + (d - 3) := by
-      zify [show 3 ≤ d by omega]; ring
+      zify [show 1 ≤ d by omega, show 2 ≤ d by omega, show 3 ≤ d by omega]; ring
     omega
   · -- Subcase 2: `p₀` is non-real! Then `p₀ ≠ conj p₀`, both singular on `F_ℂ`!
     set p₀' : ℂ × ℂ := (starRingEnd ℂ p₀.1, starRingEnd ℂ p₀.2)
@@ -948,7 +949,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
       rw [Finset.disjoint_left]; intro q hqi hqj
       have hdisj_ij := periodicOrbit_disjoint_of_range_ne X
         (hper ⟨i.1, by omega⟩) (hper ⟨j.1, by omega⟩) (hdisj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ (by
-          intro h; exact hij (Fin.ext (congr_arg Fin.val h))))
+          intro h; exact hij (Fin.ext (congr_arg (fun x : Fin N ↦ x.1) h))))
       exact Set.disjoint_left.mp hdisj_ij (hSorb i q hqi) (hSorb j q hqj)
     have hpair_T : ((Finset.univ : Finset (Fin (M - 1))) : Set (Fin (M - 1))).PairwiseDisjoint Tfn :=
       fun i hi j hj hij ↦ (hpair_S hi hj hij).mono (hTSfn i) (hTSfn j)
@@ -1028,7 +1029,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
       rw [hFC_deg]
       exact Nat.mul_le_mul_left d ((totalDegree_map_ofReal_eq G).le.trans hG_deg)
     have hring : d * (d - 2) + 1 = 2 + (d - 1) * (d - 2) + (d - 3) := by
-      zify [show 3 ≤ d by omega]; ring
+      zify [show 1 ≤ d by omega, show 2 ≤ d by omega, show 3 ≤ d by omega]; ring
     omega
 
 
