@@ -5,6 +5,14 @@ Authors: Prince Anand
 -/
 import LogarithmicRigidity.Section4HarnackExistenceCore
 
+/-!
+# Section 4: Smooth Oval Persistence and Star-Shaped Annulus Construction
+
+Proves `smoothOval_persist` (persistence of a `SmoothOval` under small polynomial
+perturbations) and `smoothOval_of_starShaped_annulus` (constructing a `SmoothOval` from
+strict radial monotonicity on a sheared polar annulus).
+-/
+
 namespace LogarithmicRigidity
 
 open MvPolynomial
@@ -364,12 +372,12 @@ lemma smoothOval_persist (f₀ g : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f�
         ((O.γ' t).1 + s'_fn t * nx t + s_fn t * nx' t) t := by
       have h1 := ((ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t (O.hderiv t)).add
         ((hs_deriv t).mul (hnx_deriv t))
-      exact h1.congr_deriv (by ring)
+      exact h1.congr_deriv (by dsimp; ring)
     have hy : HasDerivAt (fun u ↦ (O.γ u).2 + s_fn u * ny u)
         ((O.γ' t).2 + s'_fn t * ny t + s_fn t * ny' t) t := by
       have h1 := ((ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t (O.hderiv t)).add
         ((hs_deriv t).mul (hny_deriv t))
-      exact h1.congr_deriv (by ring)
+      exact h1.congr_deriv (by dsimp; ring)
     exact hx.prodMk hy
   have hγ₁'_cont : Continuous γ₁' :=
     (((continuous_fst.comp O.hcont').add (hs'_cont.mul hnx_cont)).add
@@ -568,18 +576,11 @@ lemma smoothOval_persist (f₀ g : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f�
   exact ⟨lt_of_lt_of_le (hclose0 t).1 hρr, lt_of_lt_of_le (hclose0 t).2 hρr⟩
 
 
-set_option maxHeartbeats 1600000 in
-/-- **Star-Shaped Annular Level Set → `SmoothOval`**:
-Given a polynomial `f : MvPolynomial (Fin 2) ℝ`, a `C¹` centerline `h : ℝ → ℝ`, a center `x₀`,
-semi-axes `a_x, a_y > 0`, and radii `0 < r_min < R`, consider the sheared polar map
-`Ψ(r, θ) = (x₀ + r * a_x * cos θ, h (x₀ + r * a_x * cos θ) + r * a_y * sin θ)`.
-If `f(Ψ(r, θ)) < 0` on `[0, r_min]`, `f(Ψ(R, θ)) > 0`, and `∂/∂r [f(Ψ(r, θ))] ≥ c > 0` on
-`[r_min, R]` for all `θ`, then `{f = 0}` inside the open sheared ellipse `r < R` is a single
-`SmoothOval f` with period `2π` and isolating neighborhood `W = {p | r(p) < R}`. -/
-lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
+set_option maxHeartbeats 800000 in
+/-- Implicit radius function `r_fn(θ) ∈ (r_min, R)` for a star-shaped annular level set. -/
+private lemma exists_starShaped_radius (f : MvPolynomial (Fin 2) ℝ)
     (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x) (hh'_cont : Continuous h')
-    (x₀ a_x a_y r_min R c : ℝ) (hax : 0 < a_x) (hay : 0 < a_y)
-    (hr_min : 0 < r_min) (hR : r_min < R) (hc : 0 < c)
+    (x₀ a_x a_y r_min R c : ℝ) (hr_min : 0 < r_min) (hR : r_min < R) (hc : 0 < c)
     (hneg : ∀ θ : ℝ, ∀ r ∈ Set.Icc (0 : ℝ) r_min,
       MvPolynomial.eval ![x₀ + r * a_x * Real.cos θ,
         h (x₀ + r * a_x * Real.cos θ) + r * a_y * Real.sin θ] f < 0)
@@ -593,12 +594,19 @@ lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
           MvPolynomial.eval ![x₀ + r * a_x * Real.cos θ,
             h (x₀ + r * a_x * Real.cos θ) + r * a_y * Real.sin θ] (pderiv 1 f) *
             (h' (x₀ + r * a_x * Real.cos θ) * (a_x * Real.cos θ) + a_y * Real.sin θ)) :
-    ∃ O : SmoothOval f,
-      O.T = 2 * Real.pi ∧
-      O.W = {p : ℝ × ℝ | ((p.1 - x₀) / a_x) ^ 2 + ((p.2 - h p.1) / a_y) ^ 2 < R ^ 2} ∧
-      ∀ θ : ℝ, ∃ r ∈ Set.Ioo r_min R,
-        O.γ θ = (x₀ + r * a_x * Real.cos θ,
-          h (x₀ + r * a_x * Real.cos θ) + r * a_y * Real.sin θ) := by
+    ∃ r_fn r'_fn : ℝ → ℝ,
+      (∀ θ, r_fn θ ∈ Set.Ioo r_min R) ∧
+      (∀ θ, MvPolynomial.eval ![x₀ + r_fn θ * a_x * Real.cos θ,
+        h (x₀ + r_fn θ * a_x * Real.cos θ) + r_fn θ * a_y * Real.sin θ] f = 0) ∧
+      (∀ θ, ∀ r₁ ∈ Set.Icc r_min R, ∀ r₂ ∈ Set.Icc r_min R,
+        MvPolynomial.eval ![x₀ + r₁ * a_x * Real.cos θ,
+          h (x₀ + r₁ * a_x * Real.cos θ) + r₁ * a_y * Real.sin θ] f = 0 →
+        MvPolynomial.eval ![x₀ + r₂ * a_x * Real.cos θ,
+          h (x₀ + r₂ * a_x * Real.cos θ) + r₂ * a_y * Real.sin θ] f = 0 → r₁ = r₂) ∧
+      (∀ θ, r_fn (θ + 2 * Real.pi) = r_fn θ) ∧
+      Continuous r_fn ∧
+      (∀ θ, HasDerivAt r_fn (r'_fn θ) θ) ∧
+      Continuous r'_fn := by
   have hh_cont : Continuous h := continuous_iff_continuousAt.mpr fun x ↦ (hh_deriv x).continuousAt
   let Ψ : ℝ → ℝ → ℝ × ℝ := fun θ r ↦
     (x₀ + r * a_x * Real.cos θ, h (x₀ + r * a_x * Real.cos θ) + r * a_y * Real.sin θ)
@@ -731,6 +739,45 @@ lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
   have hr'_cont : Continuous r'_fn :=
     ((hφ_θ_cont.comp (continuous_id.prodMk hr_cont)).neg).div
       (hφ_r_cont.comp (continuous_id.prodMk hr_cont)) hφ_r_ne
+  exact ⟨r_fn, r'_fn, hr_mem, hr_zero, hr_uniq, hr_per, hr_cont, hr_deriv, hr'_cont⟩
+
+set_option maxHeartbeats 800000 in
+/-- **Star-Shaped Annular Level Set → `SmoothOval`**:
+Given a polynomial `f : MvPolynomial (Fin 2) ℝ`, a `C¹` centerline `h : ℝ → ℝ`, a center `x₀`,
+semi-axes `a_x, a_y > 0`, and radii `0 < r_min < R`, consider the sheared polar map
+`Ψ(r, θ) = (x₀ + r * a_x * cos θ, h (x₀ + r * a_x * cos θ) + r * a_y * sin θ)`.
+If `f(Ψ(r, θ)) < 0` on `[0, r_min]`, `f(Ψ(R, θ)) > 0`, and `∂/∂r [f(Ψ(r, θ))] ≥ c > 0` on
+`[r_min, R]` for all `θ`, then `{f = 0}` inside the open sheared ellipse `r < R` is a single
+`SmoothOval f` with period `2π` and isolating neighborhood `W = {p | r(p) < R}`. -/
+lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
+    (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x) (hh'_cont : Continuous h')
+    (x₀ a_x a_y r_min R c : ℝ) (hax : 0 < a_x) (hay : 0 < a_y)
+    (hr_min : 0 < r_min) (hR : r_min < R) (hc : 0 < c)
+    (hneg : ∀ θ : ℝ, ∀ r ∈ Set.Icc (0 : ℝ) r_min,
+      MvPolynomial.eval ![x₀ + r * a_x * Real.cos θ,
+        h (x₀ + r * a_x * Real.cos θ) + r * a_y * Real.sin θ] f < 0)
+    (hpos : ∀ θ : ℝ,
+      0 < MvPolynomial.eval ![x₀ + R * a_x * Real.cos θ,
+        h (x₀ + R * a_x * Real.cos θ) + R * a_y * Real.sin θ] f)
+    (hderiv_ge : ∀ θ : ℝ, ∀ r ∈ Set.Icc r_min R,
+      c ≤ MvPolynomial.eval ![x₀ + r * a_x * Real.cos θ,
+            h (x₀ + r * a_x * Real.cos θ) + r * a_y * Real.sin θ] (pderiv 0 f) *
+            (a_x * Real.cos θ) +
+          MvPolynomial.eval ![x₀ + r * a_x * Real.cos θ,
+            h (x₀ + r * a_x * Real.cos θ) + r * a_y * Real.sin θ] (pderiv 1 f) *
+            (h' (x₀ + r * a_x * Real.cos θ) * (a_x * Real.cos θ) + a_y * Real.sin θ)) :
+    ∃ O : SmoothOval f,
+      O.T = 2 * Real.pi ∧
+      O.W = {p : ℝ × ℝ | ((p.1 - x₀) / a_x) ^ 2 + ((p.2 - h p.1) / a_y) ^ 2 < R ^ 2} ∧
+      ∀ θ : ℝ, ∃ r ∈ Set.Ioo r_min R,
+        O.γ θ = (x₀ + r * a_x * Real.cos θ,
+          h (x₀ + r * a_x * Real.cos θ) + r * a_y * Real.sin θ) := by
+  have hh_cont : Continuous h := continuous_iff_continuousAt.mpr fun x ↦ (hh_deriv x).continuousAt
+  obtain ⟨r_fn, r'_fn, hr_mem, hr_zero, hr_uniq, hr_per, hr_cont, hr_deriv, hr'_cont⟩ :=
+    exists_starShaped_radius f h h' hh_deriv hh'_cont x₀ a_x a_y r_min R c hr_min hR hc
+      hneg hpos hderiv_ge
+  let Ψ : ℝ → ℝ → ℝ × ℝ := fun θ r ↦
+    (x₀ + r * a_x * Real.cos θ, h (x₀ + r * a_x * Real.cos θ) + r * a_y * Real.sin θ)
   let γ : ℝ → ℝ × ℝ := fun θ ↦ Ψ θ (r_fn θ)
   let x_fn : ℝ → ℝ := fun θ ↦ x₀ + r_fn θ * a_x * Real.cos θ
   let x'_fn : ℝ → ℝ := fun θ ↦ r'_fn θ * a_x * Real.cos θ - r_fn θ * a_x * Real.sin θ
@@ -813,10 +860,12 @@ lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
       MvPolynomial.eval ![(γ θ).1, (γ θ).2] (pderiv 0 f) ≠ 0 ∨
       MvPolynomial.eval ![(γ θ).1, (γ θ).2] (pderiv 1 f) ≠ 0 := fun θ ↦ by
     by_contra hboth; push Not at hboth
-    have h0 : φ_r θ (r_fn θ) = 0 := by
-      dsimp only [φ_r]
-      rw [show Ψ θ (r_fn θ) = γ θ from rfl, hboth.1, hboth.2]; ring
-    exact hφ_r_ne θ h0
+    have hge := hderiv_ge θ (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem θ))
+    change MvPolynomial.eval ![x₀ + r_fn θ * a_x * Real.cos θ,
+      h (x₀ + r_fn θ * a_x * Real.cos θ) + r_fn θ * a_y * Real.sin θ] (pderiv 0 f) = 0 ∧
+      MvPolynomial.eval ![x₀ + r_fn θ * a_x * Real.cos θ,
+      h (x₀ + r_fn θ * a_x * Real.cos θ) + r_fn θ * a_y * Real.sin θ] (pderiv 1 f) = 0 at hboth
+    rw [hboth.1, hboth.2] at hge; linarith
   -- Signed area: `∫₀^{2π} y(θ) x'(θ) dθ = -(a_x * a_y / 2) * ∫₀^{2π} r(θ)² dθ < 0`.
   have hγ_area : ∫ θ in (0 : ℝ)..(2 * Real.pi), (γ θ).2 * (γ' θ).1 ≠ 0 := by
     let H : ℝ → ℝ := fun u ↦ ∫ t in (0 : ℝ)..u, h t
@@ -966,7 +1015,14 @@ lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
             dsimp only [Ψ]; rw [hcos]; dsimp only [u]; field_simp [ne_of_gt hr_pos, ne_of_gt hax]; ring
           dsimp only [Ψ]; rw [show x₀ + r * a_x * Real.cos θ = p.1 from h1, hsin]
           dsimp only [v]; field_simp [ne_of_gt hr_pos, ne_of_gt hay]; ring
-      have hφ0 : φ θ r = 0 := by dsimp only [φ]; rw [← hp_eq]; exact hp0
+      have hφ0 : MvPolynomial.eval ![x₀ + r * a_x * Real.cos θ,
+          h (x₀ + r * a_x * Real.cos θ) + r * a_y * Real.sin θ] f = 0 := by
+        rw [show (x₀ + r * a_x * Real.cos θ) = p.1 from (congr_arg Prod.fst hp_eq).symm,
+            show (h p.1 + r * a_y * Real.sin θ) = p.2 from by
+              have h2 := congr_arg Prod.snd hp_eq; dsimp only [Ψ] at h2
+              rw [show (x₀ + r * a_x * Real.cos θ) = p.1 from (congr_arg Prod.fst hp_eq).symm] at h2
+              exact h2.symm]
+        exact hp0
       have hr_eq : r = r_fn θ := hr_uniq θ r ⟨le_of_lt hr_le, le_of_lt hr_lt_R⟩
         (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem θ)) hφ0 (hr_zero θ)
       exact ⟨θ, by rw [hp_eq, hr_eq]⟩
