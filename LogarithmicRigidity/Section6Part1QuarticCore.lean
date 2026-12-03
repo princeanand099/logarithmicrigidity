@@ -44,7 +44,7 @@ lemma chartTransformReal_totalDegree_le (d : ℕ) (α β : ℝ) (F : MvPolynomia
   have hle : e 0 + e 1 ≤ d := by
     have h1 := MvPolynomial.le_totalDegree he
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at h1; omega
-  rw [MvPolynomial.monomial_eq, map_mul, MvPolynomial.eval₂Hom_C',
+  rw [MvPolynomial.monomial_eq, map_mul, MvPolynomial.eval₂Hom_C,
     Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
   simp only [MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
     Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ite_true,
@@ -86,7 +86,7 @@ lemma eval_chartTransformReal (d : ℕ) (α β : ℝ) {F : MvPolynomial (Fin 2) 
   have hle : e 0 + e 1 ≤ d := by
     have h1 := MvPolynomial.le_totalDegree he
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at h1; omega
-  rw [MvPolynomial.monomial_eq, map_mul, map_mul, MvPolynomial.eval₂Hom_C', MvPolynomial.eval_C,
+  rw [MvPolynomial.monomial_eq, map_mul, map_mul, MvPolynomial.eval₂Hom_C, MvPolynomial.eval_C,
     Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
   simp only [MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
     Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ite_true,
@@ -182,7 +182,7 @@ lemma chartTransformReal_inv (d : ℕ) (α β : ℝ) {F : MvPolynomial (Fin 2) �
     rw [Polynomial.eval_finset_sum]
     conv_rhs => rw [P.as_sum, map_sum, Polynomial.finset_sum_coeff]
     refine Finset.sum_congr rfl fun e' _ ↦ ?_
-    rw [MvPolynomial.monomial_eq, map_mul, MvPolynomial.eval₂Hom_C',
+    rw [MvPolynomial.monomial_eq, map_mul, MvPolynomial.eval₂Hom_C,
       Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
     simp only [MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one]
     rw [show Polynomial.C (P.coeff e') * (Polynomial.C x ^ e' 0 * Polynomial.X ^ e' 1) =
@@ -453,7 +453,7 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
           dsimp only [P, homogReal3]; rw [map_sum]
           conv_rhs => rw [H'.as_sum]
           refine Finset.sum_congr rfl fun e _ ↦ ?_
-          rw [MvPolynomial.monomial_eq, map_mul, eZ1, MvPolynomial.eval₂Hom_C',
+          rw [MvPolynomial.monomial_eq, map_mul, eZ1, MvPolynomial.eval₂Hom_C,
             Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
           simp only [MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one,
             Matrix.cons_val, one_pow, mul_one, Finsupp.add_apply, Finsupp.single_apply,
@@ -674,7 +674,7 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
             rw [Q.as_sum, map_sum, MvPolynomial.mem_support_iff, MvPolynomial.coeff_sum] at he
             obtain ⟨e', he', hcne⟩ := Finset.exists_ne_zero_of_sum_ne_zero he
             rw [MvPolynomial.monomial_eq, map_mul, evalZ1] at hcne
-            simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+            simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
               Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
               Matrix.cons_val_one, Matrix.cons_val, one_pow, mul_one] at hcne
             have hmon : MvPolynomial.C (Q.coeff e') *
@@ -735,7 +735,7 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
             rw [Q.as_sum, map_sum, MvPolynomial.mem_support_iff, MvPolynomial.coeff_sum] at he
             obtain ⟨e', he', hcne⟩ := Finset.exists_ne_zero_of_sum_ne_zero he
             rw [MvPolynomial.monomial_eq, map_mul, evalZ1] at hcne
-            simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+            simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
               Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
               Matrix.cons_val_one, Matrix.cons_val, one_pow, mul_one] at hcne
             have hmon : MvPolynomial.C (Q.coeff e') *
@@ -830,7 +830,7 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
         rw [F'_hom.as_sum, map_sum, MvPolynomial.coeff_sum]
         rw [Finset.sum_eq_single e]
         · rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-          simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+          simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
             Matrix.cons_val_one, Matrix.cons_val, one_pow, mul_one]
           have hmon : MvPolynomial.C (F'_hom.coeff e) *
@@ -843,7 +843,7 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
           rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl]
         · intro e' he' hne'
           rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-          simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+          simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
             Matrix.cons_val_one, Matrix.cons_val, one_pow, mul_one]
           have hmon : MvPolynomial.C (F'_hom.coeff e') *
@@ -1171,7 +1171,7 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
       homogPoly3_isHomogeneous (by
         rw [MvPolynomial.totalDegree_map_of_injective _ Complex.ofReal_injective, hF_deg])
     have hF_p0 : MvPolynomial.eval p F_hom = 0 := by
-      have heul := congr_arg (MvPolynomial.eval p) (euler_identity F_hom 4 hF_hom_hom)
+      have heul := congr_arg (MvPolynomial.eval p) (prop_5_1_euler_homogeneous F_hom 4 hF_hom_hom)
       simp only [map_add, map_mul, map_natCast, hps 0, hps 1, hps 2, mul_zero, add_zero] at heul
       exact (mul_eq_zero.mp heul.symm).resolve_left (by norm_num)
     have hevZ1 : ∀ P : MvPolynomial (Fin 3) ℂ,
