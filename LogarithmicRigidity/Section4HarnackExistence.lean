@@ -576,7 +576,7 @@ lemma smoothOval_persist (f₀ g : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f�
   exact ⟨lt_of_lt_of_le (hclose0 t).1 hρr, lt_of_lt_of_le (hclose0 t).2 hρr⟩
 
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 1600000 in
 /-- Implicit radius function `r_fn(θ) ∈ (r_min, R)` for a star-shaped annular level set. -/
 private lemma exists_starShaped_radius (f : MvPolynomial (Fin 2) ℝ)
     (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x) (hh'_cont : Continuous h')
@@ -711,7 +711,7 @@ private lemma exists_starShaped_radius (f : MvPolynomial (Fin 2) ℝ)
     refine hr_uniq θ (r_fn (θ + 2 * Real.pi)) (Set.Ioo_subset_Icc_self (hr_mem _))
       (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem _)) ?_ (hr_zero θ)
     have h1 : φ (θ + 2 * Real.pi) (r_fn (θ + 2 * Real.pi)) = φ θ (r_fn (θ + 2 * Real.pi)) := by
-      simp [φ, Ψ, Real.cos_add_two_pi, Real.sin_add_two_pi]
+      dsimp only [φ, Ψ]; rw [Real.cos_add_two_pi, Real.sin_add_two_pi]
     rw [← h1]; exact hr_zero (θ + 2 * Real.pi)
   have hr_cont : Continuous r_fn := by
     rw [Metric.continuous_iff]
@@ -792,7 +792,7 @@ lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
       have h1 := ((hh_deriv (x_fn θ)).comp θ (hx_deriv θ)).add
         (((hr_deriv θ).mul_const a_y).mul (Real.hasDerivAt_sin θ))
       exact (h1.congr_of_eventuallyEq (Filter.Eventually.of_forall fun u ↦ by
-        simp only [Pi.add_apply, Function.comp_apply])).congr_deriv (by simp only [y'_fn]; ring)
+        simp only [Pi.add_apply, Pi.mul_apply, Function.comp_apply])).congr_deriv (by simp only [y'_fn]; ring)
     exact (hx_deriv θ).prodMk hy
   have hx_cont : Continuous x_fn :=
     continuous_const.add ((hr_cont.mul continuous_const).mul Real.continuous_cos)
@@ -820,7 +820,7 @@ lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
       exact (mul_eq_zero.mp this).resolve_left (ne_of_gt hay)
     have hr0 : r_fn θ = 0 := by
       have hcs := Real.cos_sq_add_sin_sq θ
-      nlinarith [h4, h5, hcs]
+      linear_combination Real.cos θ * h5 - Real.sin θ * h4 - r_fn θ * hcs
     linarith [(hr_mem θ).1]
   have hγ_inj : Set.InjOn γ (Set.Ico 0 (2 * Real.pi)) := by
     intro θ₁ hθ₁ θ₂ hθ₂ heq
@@ -838,14 +838,16 @@ lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
     have hr_sq : r_fn θ₁ ^ 2 = r_fn θ₂ ^ 2 := by
       have h1 := Real.cos_sq_add_sin_sq θ₁
       have h2 := Real.cos_sq_add_sin_sq θ₂
-      nlinarith
+      linear_combination (r_fn θ₁ * Real.cos θ₁ + r_fn θ₂ * Real.cos θ₂) * hc_eq +
+        (r_fn θ₁ * Real.sin θ₁ + r_fn θ₂ * Real.sin θ₂) * hs_eq -
+        r_fn θ₁ ^ 2 * h1 + r_fn θ₂ ^ 2 * h2
     have hr1_pos : 0 < r_fn θ₁ := lt_trans hr_min (hr_mem θ₁).1
     have hr2_pos : 0 < r_fn θ₂ := lt_trans hr_min (hr_mem θ₂).1
     have hr_eq : r_fn θ₁ = r_fn θ₂ := by nlinarith
     have hcos : Real.cos θ₁ = Real.cos θ₂ := by rw [hr_eq] at hc_eq; exact mul_left_cancel₀ (ne_of_gt hr2_pos) hc_eq
     have hsin : Real.sin θ₁ = Real.sin θ₂ := by rw [hr_eq] at hs_eq; exact mul_left_cancel₀ (ne_of_gt hr2_pos) hs_eq
     have hsub : Real.cos (θ₁ - θ₂) = 1 := by
-      rw [Real.cos_sub, hcos, hsin]; exact Real.cos_sq_add_sin_sq θ₂
+      rw [Real.cos_sub, hcos, hsin]; simpa [sq] using Real.cos_sq_add_sin_sq θ₂
     rw [Real.cos_eq_one_iff] at hsub
     rcases hsub with ⟨k, hk⟩
     have hk0 : k = 0 := by
@@ -871,7 +873,7 @@ lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
     let H : ℝ → ℝ := fun u ↦ ∫ t in (0 : ℝ)..u, h t
     have hH_deriv : ∀ u, HasDerivAt H (h u) u := fun u ↦
       intervalIntegral.integral_hasDerivAt_right (hh_cont.intervalIntegrable 0 u)
-        hh_cont.stronglyMeasurableAtFilter hh_cont.continuousAt
+        (hh_cont.stronglyMeasurableAtFilter MeasureTheory.volume (nhds u)) hh_cont.continuousAt
     let F_ant : ℝ → ℝ := fun θ ↦ H (x_fn θ) + (a_x * a_y / 2) * r_fn θ ^ 2 * Real.sin θ * Real.cos θ
     have hF_deriv : ∀ θ, HasDerivAt F_ant
         ((γ θ).2 * (γ' θ).1 + (a_x * a_y / 2) * r_fn θ ^ 2) θ := fun θ ↦ by
@@ -887,7 +889,7 @@ lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
             (Real.cos θ * Real.cos θ - Real.sin θ * Real.sin θ) θ :=
           ((Real.hasDerivAt_sin θ).mul (Real.hasDerivAt_cos θ)).congr_deriv (by ring)
         exact ((hr2.mul hsc).congr_of_eventuallyEq (Filter.Eventually.of_forall fun u ↦ by
-          ring)).congr_deriv (by ring)
+          simp only [Pi.mul_apply]; ring)).congr_deriv (by ring)
       exact (h1.add h2).congr_deriv (by
         have hcs := Real.cos_sq_add_sin_sq θ
         dsimp only [γ, Ψ, γ', x_fn, x'_fn]
@@ -958,7 +960,7 @@ lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
           have := (div_eq_zero_iff.mp this).resolve_right (ne_of_gt hax); linarith
         have hp2 : p.2 = h x₀ := by
           have : (p.2 - h p.1) / a_y = 0 := hv0
-          have := (div_eq_zero_iff.mp this).resolve_right (ne_of_gt hay); linarith [hp1]
+          have := (div_eq_zero_iff.mp this).resolve_right (ne_of_gt hay); rw [hp1] at this; linarith
         have hlt := hneg 0 0 ⟨le_rfl, le_of_lt hr_min⟩
         simp only [zero_mul, add_zero] at hlt
         rw [hp1, hp2] at hp0; linarith
