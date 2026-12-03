@@ -260,13 +260,11 @@ lemma continuous_hexLogInv {L : ℝ} (hL : 0 < L) {x y : ℝ} (hx : x ≠ 0) (hy
     ContinuousAt (fun p : ℝ × ℝ ↦ hexLogInv L p.1 p.2) (x, y) := by
   unfold hexLogInv
   have hcx : ContinuousAt (fun p : ℝ × ℝ ↦ Real.log |p.1|) (x, y) :=
-    ((Real.continuousAt_log (abs_ne_zero.mpr hx)).comp
-      (continuous_abs.continuousAt : ContinuousAt abs x)).comp
-      continuous_fst.continuousAt
+    (Real.continuousAt_log (abs_ne_zero.mpr hx)).comp
+      (g := fun p : ℝ × ℝ ↦ |p.1|) (continuous_abs.comp continuous_fst).continuousAt
   have hcy : ContinuousAt (fun p : ℝ × ℝ ↦ Real.log |p.2|) (x, y) :=
-    ((Real.continuousAt_log (abs_ne_zero.mpr hy)).comp
-      (continuous_abs.continuousAt : ContinuousAt abs y)).comp
-      continuous_snd.continuousAt
+    (Real.continuousAt_log (abs_ne_zero.mpr hy)).comp
+      (g := fun p : ℝ × ℝ ↦ |p.2|) (continuous_abs.comp continuous_snd).continuousAt
   exact (((continuousAt_const.mul hcx).sub hcy).div_const (3 * L)).prodMk
     (((continuousAt_const.mul hcy).sub hcx).div_const (3 * L))
 
@@ -580,7 +578,7 @@ private lemma hasDerivAt_hexStarPhi_r (f : MvPolynomial (Fin 2) ℝ)
     have hlin : HasDerivAt (fun u ↦ L * (2 * (cα + u * hexDirA θ) + (cβ + u * hexDirB θ)))
         (L * (2 * hexDirA θ + hexDirB θ)) r :=
       (((hαd.const_mul 2).add hβd).const_mul L).congr_of_eventuallyEq
-        (Filter.Eventually.of_forall fun u ↦ by simp only [Pi.add_apply]; ring)
+        (Filter.Eventually.of_forall fun u ↦ by simp only [Pi.add_apply])
     refine (hlin.exp.const_mul σx).congr_deriv ?_
     simp only [hexStarPsi, hexLogMap]; ring
   have hy : HasDerivAt (fun u ↦ (hexStarPsi σx σy L cα cβ θ u).2)
@@ -588,7 +586,7 @@ private lemma hasDerivAt_hexStarPhi_r (f : MvPolynomial (Fin 2) ℝ)
     have hlin : HasDerivAt (fun u ↦ L * ((cα + u * hexDirA θ) + 2 * (cβ + u * hexDirB θ)))
         (L * (hexDirA θ + 2 * hexDirB θ)) r :=
       ((hαd.add (hβd.const_mul 2)).const_mul L).congr_of_eventuallyEq
-        (Filter.Eventually.of_forall fun u ↦ by simp only [Pi.add_apply]; ring)
+        (Filter.Eventually.of_forall fun u ↦ by simp only [Pi.add_apply])
     refine (hlin.exp.const_mul σy).congr_deriv ?_
     simp only [hexStarPsi, hexLogMap]; ring
   have hF := (hasDerivAt_eval_mv2 f hx hy).const_mul sgn
@@ -617,7 +615,7 @@ private lemma hasDerivAt_hexStarPhi_θ (f : MvPolynomial (Fin 2) ℝ)
     have hlin : HasDerivAt (fun t ↦ L * (2 * (cα + r * hexDirA t) + (cβ + r * hexDirB t)))
         (L * r * (2 * hexDirA' θ + hexDirB' θ)) θ :=
       ((((hαd.const_mul 2).add hβd).const_mul L).congr_of_eventuallyEq
-        (Filter.Eventually.of_forall fun t ↦ by simp only [Pi.add_apply]; ring)).congr_deriv
+        (Filter.Eventually.of_forall fun t ↦ by simp only [Pi.add_apply])).congr_deriv
         (by ring)
     refine (hlin.exp.const_mul σx).congr_deriv ?_
     simp only [hexStarPsi, hexLogMap]; ring
@@ -626,7 +624,7 @@ private lemma hasDerivAt_hexStarPhi_θ (f : MvPolynomial (Fin 2) ℝ)
     have hlin : HasDerivAt (fun t ↦ L * ((cα + r * hexDirA t) + 2 * (cβ + r * hexDirB t)))
         (L * r * (hexDirA' θ + 2 * hexDirB' θ)) θ :=
       (((hαd.add (hβd.const_mul 2)).const_mul L).congr_of_eventuallyEq
-        (Filter.Eventually.of_forall fun t ↦ by simp only [Pi.add_apply]; ring)).congr_deriv
+        (Filter.Eventually.of_forall fun t ↦ by simp only [Pi.add_apply])).congr_deriv
         (by ring)
     refine (hlin.exp.const_mul σy).congr_deriv ?_
     simp only [hexStarPsi, hexLogMap]; ring
@@ -746,12 +744,12 @@ private lemma hexStar_loop_inj {σx σy L cα cβ : ℝ}
   have hrne : r_fn s ≠ 0 := ne_of_gt (hr_pos s)
   have hA : hexDirA s = hexDirA t := mul_left_cancel₀ hrne (h1.trans (by rw [hrs]))
   have hB : hexDirB s = hexDirB t := mul_left_cancel₀ hrne (h2.trans (by rw [hrs]))
-  have hcs := (hexDir_to_cos_sin (hexDirA t) (hexDirB t) s).mp ⟨hA, hB⟩
+  have hcs := (hexDir_to_cos_sin (hexDirA t) (hexDirB t) s).mp ⟨hA.symm, hB.symm⟩
   have hct := (hexDir_to_cos_sin (hexDirA t) (hexDirB t) t).mp ⟨rfl, rfl⟩
   have hcos : Real.cos s = Real.cos t := hcs.1.trans hct.1.symm
   have hsin : Real.sin s = Real.sin t := hcs.2.trans hct.2.symm
   have hsub : Real.cos (s - t) = 1 := by
-    rw [Real.cos_sub, hcos, hsin]; exact Real.cos_sq_add_sin_sq t
+    rw [Real.cos_sub, hcos, hsin]; simpa [sq] using Real.cos_sq_add_sin_sq t
   rw [Real.cos_eq_one_iff] at hsub
   rcases hsub with ⟨k, hk⟩
   have hk0 : k = 0 := by
@@ -937,14 +935,14 @@ lemma smoothOval_of_hexStar (f : MvPolynomial (Fin 2) ℝ)
         have hlin : HasDerivAt (fun t ↦ L * (2 * (cα + r_fn t * hexDirA t) + (cβ + r_fn t * hexDirB t)))
             (L * (2 * α' θ + β' θ)) θ :=
           (((hαd.const_mul 2).add hβd).const_mul L).congr_of_eventuallyEq
-            (Filter.Eventually.of_forall fun t ↦ by simp only [Pi.add_apply]; ring)
+            (Filter.Eventually.of_forall fun t ↦ by simp only [Pi.add_apply])
         refine (hlin.exp.const_mul σx).congr_deriv ?_
         simp only [γ, hexStarPsi, hexLogMap]; ring
       have hy : HasDerivAt (fun t ↦ (γ t).2) ((γ θ).2 * (L * (α' θ + 2 * β' θ))) θ := by
         have hlin : HasDerivAt (fun t ↦ L * ((cα + r_fn t * hexDirA t) + 2 * (cβ + r_fn t * hexDirB t)))
             (L * (α' θ + 2 * β' θ)) θ :=
           ((hαd.add (hβd.const_mul 2)).const_mul L).congr_of_eventuallyEq
-            (Filter.Eventually.of_forall fun t ↦ by simp only [Pi.add_apply]; ring)
+            (Filter.Eventually.of_forall fun t ↦ by simp only [Pi.add_apply])
         refine (hlin.exp.const_mul σy).congr_deriv ?_
         simp only [γ, hexStarPsi, hexLogMap]; ring
       exact hx.prodMk hy
