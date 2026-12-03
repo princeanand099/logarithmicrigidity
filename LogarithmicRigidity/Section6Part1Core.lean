@@ -276,7 +276,7 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
       apply hX0
       have hcoeff0 : ∀ e : Fin 2 →₀ ℕ, e 0 = 0 → fC.coeff e = 0 := fun e he ↦ by
         have hc := congr_arg (MvPowerSeries.coeff e) hg
-        rw [coeff_mvPolyToPowerSeries, MvPowerSeries.coeff_X_mul_zero he] at hc
+        rw [MvPowerSeries.coeff_X_mul_zero he] at hc
         exact hc
       refine ⟨∑ e ∈ fC.support, MvPolynomial.monomial (e - Finsupp.single 0 1) (fC.coeff e), ?_⟩
       rw [Finset.mul_sum]
@@ -284,7 +284,7 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
       refine Finset.sum_congr rfl fun e he ↦ ?_
       have he0 : e 0 ≠ 0 := fun h0 ↦ MvPolynomial.mem_support_iff.mp he (hcoeff0 e h0)
       rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
-      congr 1
+      refine congr_arg (fun m ↦ MvPolynomial.monomial m (fC.coeff e)) ?_
       ext i; fin_cases i
       · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
       · simp
@@ -366,7 +366,7 @@ lemma odd_degree_points_outside_compact {F : MvPolynomial (Fin 2) ℝ}
   have hM0_B : ∀ p ∈ B, |p.1 - c * p.2| < M0 := fun p hp ↦ by
     have hle : |p.1 - c * p.2| ≤
         (insert (0 : ℝ) (B.image (fun p ↦ |p.1 - c * p.2|))).max' (Finset.insert_nonempty _ _) :=
-      Finset.le_max' _ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hp))
+      Finset.le_max' _ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem (fun p : ℝ × ℝ ↦ |p.1 - c * p.2|) hp))
     exact lt_of_le_of_lt (le_trans hle (le_max_right _ _)) (lt_add_one _)
   choose yOf hyOf using hroot
   let pt : ℕ → ℝ × ℝ := fun i ↦ (M0 + (i : ℝ) + c * yOf (M0 + (i : ℝ)), yOf (M0 + (i : ℝ)))
@@ -632,7 +632,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
     have : 2 * 1 ≤ (d - 1) * (d - 2) := by nlinarith
     omega
   have hM_le_N : M ≤ N := by
-    have : hBound d = M + aVal d := by cases hd : d with | zero => omega | succ k => simp [hBound, M, ← hd]
+    have : hBound d = M + aVal d := by rcases Nat.exists_eq_succ_of_ne_zero (by omega : d ≠ 0) with ⟨k, hk⟩; simp [hk, hBound, M]
     omega
   -- Complex irreducibility of `F_ℂ` (using `γ 0`, since `1 ≤ M ≤ N`).
   have hFC_irr : Irreducible (F.map (algebraMap ℝ ℂ)) :=
@@ -666,7 +666,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
       have ha1 : aVal d = 1 := by
         unfold aVal; rw [if_pos hpar]
       have hM1_lt : M < N := by
-        have : hBound d = M + aVal d := by cases hd : d with | zero => omega | succ k => simp [hBound, M, ← hd]
+        have : hBound d = M + aVal d := by rcases Nat.exists_eq_succ_of_ne_zero (by omega : d ≠ 0) with ⟨k, hk⟩; simp [hk, hBound, M]
         omega
       obtain ⟨E_extra, hE_sub, hE_card⟩ :=
         (periodicOrbit_infinite X (hper ⟨M, hM1_lt⟩)).exists_subset_card_eq (d - 3)
@@ -809,6 +809,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
     set T_orbs : Finset (ℝ × ℝ) := Finset.univ.biUnion Tfn
     have hpair_S : ((Finset.univ : Finset (Fin M)) : Set (Fin M)).PairwiseDisjoint Sfn := by
       intro i _ j _ hij
+      change Disjoint (Sfn i) (Sfn j)
       rw [Finset.disjoint_left]
       intro q hqi hqj
       have hdisj_ij := periodicOrbit_disjoint_of_range_ne X
@@ -864,12 +865,9 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
         · simp [MvPolynomial.eval_sub, MvPolynomial.eval_mul, hpR_Fx, hpR_Fy]
         · rcases Finset.mem_biUnion.mp hqT with ⟨i, _, hi⟩
           exact hTJ i q hi)
-    have hprod_le : d * G.totalDegree ≤ d * (d - 2) := Nat.mul_le_mul_left d hG_deg
+    have hprod_le : F.totalDegree * G.totalDegree ≤ d * (d - 2) := Nat.mul_le_mul_left d hG_deg
     have hring : d * (d - 2) + 1 = 2 + (d - 1) * (d - 2) + (d - 3) := by
-      have : d = (d - 3) + 3 := by omega
-      have : d - 1 = (d - 3) + 2 := by omega
-      have : d - 2 = (d - 3) + 1 := by omega
-      rw [‹d = (d - 3) + 3›, ‹d - 1 = (d - 3) + 2›, ‹d - 2 = (d - 3) + 1›]; ring
+      zify [show 3 ≤ d by omega]; ring
     omega
   · -- Subcase 2: `p₀` is non-real! Then `p₀ ≠ conj p₀`, both singular on `F_ℂ`!
     set p₀' : ℂ × ℂ := (starRingEnd ℂ p₀.1, starRingEnd ℂ p₀.2)
@@ -946,6 +944,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
     set T_orbs : Finset (ℝ × ℝ) := Finset.univ.biUnion Tfn
     have hpair_S : ((Finset.univ : Finset (Fin (M - 1))) : Set (Fin (M - 1))).PairwiseDisjoint Sfn := by
       intro i _ j _ hij
+      change Disjoint (Sfn i) (Sfn j)
       rw [Finset.disjoint_left]; intro q hqi hqj
       have hdisj_ij := periodicOrbit_disjoint_of_range_ne X
         (hper ⟨i.1, by omega⟩) (hper ⟨j.1, by omega⟩) (hdisj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ (by
@@ -1018,8 +1017,9 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
         rcases Finset.mem_insert.mp hz with rfl | hz
         · simp [MvPolynomial.eval_sub, MvPolynomial.eval_mul, pderiv_map_ofReal, hp₀_x, hp₀_y]
         · rcases Finset.mem_insert.mp hz with rfl | hz
-          · simp [MvPolynomial.eval_sub, MvPolynomial.eval_mul, pderiv_map_ofReal,
-              evalComplex_conj_eq_zero hp₀_x, evalComplex_conj_eq_zero hp₀_y]
+          · simp only [MvPolynomial.eval_sub, MvPolynomial.eval_mul, pderiv_map_ofReal,
+              show ![p₀'.1, p₀'.2] = ![starRingEnd ℂ p₀.1, starRingEnd ℂ p₀.2] from rfl,
+              evalComplex_conj_eq_zero hp₀_x, evalComplex_conj_eq_zero hp₀_y, zero_mul, sub_self]
           · rcases Finset.mem_image.mp hz with ⟨q, hq, rfl⟩
             rcases Finset.mem_biUnion.mp hq with ⟨i, _, hi⟩
             simp only [pderiv_map_ofReal, ← map_mul, ← map_sub, toC, eval_map_ofReal, hTJ i q hi, Complex.ofReal_zero])
@@ -1028,10 +1028,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
       rw [hFC_deg]
       exact Nat.mul_le_mul_left d ((totalDegree_map_ofReal_eq G).le.trans hG_deg)
     have hring : d * (d - 2) + 1 = 2 + (d - 1) * (d - 2) + (d - 3) := by
-      have : d = (d - 3) + 3 := by omega
-      have : d - 1 = (d - 3) + 2 := by omega
-      have : d - 2 = (d - 3) + 1 := by omega
-      rw [‹d = (d - 3) + 3›, ‹d - 1 = (d - 3) + 2›, ‹d - 2 = (d - 3) + 1›]; ring
+      zify [show 3 ≤ d by omega]; ring
     omega
 
 
