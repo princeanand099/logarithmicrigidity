@@ -1622,7 +1622,9 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
       ((hasDerivAt_id t).const_mul σ)
     have hval : (ContinuousLinearMap.fst ℝ ℝ ℝ) (O.γ' (σ * t)) * (σ * 1) =
         w t * (-MvPolynomial.eval ![(γ₁ t).1, (γ₁ t).2] (pderiv 1 f)) := by
-      simp only [ContinuousLinearMap.fst_apply, mul_one, hlam_dx (σ * t), w, γ₁]; ring
+      change (O.γ' (σ * t)).1 * (σ * 1) = _
+      rw [hlam_dx (σ * t)]
+      dsimp only [w, γ₁]; ring
     rw [← hval]
     exact h1
   have hγ₁_dy : ∀ t, HasDerivAt (fun u ↦ (γ₁ u).2)
@@ -1631,7 +1633,9 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
       ((hasDerivAt_id t).const_mul σ)
     have hval : (ContinuousLinearMap.snd ℝ ℝ ℝ) (O.γ' (σ * t)) * (σ * 1) =
         w t * MvPolynomial.eval ![(γ₁ t).1, (γ₁ t).2] (pderiv 0 f) := by
-      simp only [ContinuousLinearMap.snd_apply, mul_one, hlam_dy (σ * t), w, γ₁]; ring
+      change (O.γ' (σ * t)).2 * (σ * 1) = _
+      rw [hlam_dy (σ * t)]
+      dsimp only [w, γ₁]; ring
     rw [← hval]
     exact h1
   refine ⟨T_H, γ_H, hTH_pos, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -1727,7 +1731,15 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
           intro u
           have hγ'_per : O.γ' (u + O.T) = O.γ' u := by
             have hd1 : HasDerivAt (fun s ↦ O.γ (s + O.T)) (O.γ' (u + O.T)) u := by
-              simpa using (O.hderiv (u + O.T)).scomp u ((hasDerivAt_id u).add_const O.T)
+              have h1 : HasDerivAt (fun s ↦ (O.γ (s + O.T)).1) (O.γ' (u + O.T)).1 u := by
+                have h := ((ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt
+                  (u + O.T) (O.hderiv (u + O.T))).comp u ((hasDerivAt_id u).add_const O.T)
+                simpa using h
+              have h2 : HasDerivAt (fun s ↦ (O.γ (s + O.T)).2) (O.γ' (u + O.T)).2 u := by
+                have h := ((ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt
+                  (u + O.T) (O.hderiv (u + O.T))).comp u ((hasDerivAt_id u).add_const O.T)
+                simpa using h
+              exact h1.prodMk h2
             have hd2 : (fun s ↦ O.γ (s + O.T)) = O.γ := funext O.hper
             rw [hd2] at hd1
             exact hd1.unique (O.hderiv u)
