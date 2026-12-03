@@ -293,9 +293,8 @@ private lemma isNonDicriticalGerm_chart1_of_at_001 {m : ℕ} (ω : HomogOneForm 
         MvPowerSeries.C (P.coeff e) * (L0 ^ e 0 * L1 ^ e 1 * U ^ e 2) := by
       rw [MvPolynomial.monomial_eq, map_mul, show mvPolyToPowerSeries _ = mvPolyToPSAlgHom _ from rfl,
         map_mul, MvPolynomial.bind₁_C_right, mvPolyToPSAlgHom_C,
-        Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
-        map_mul, map_mul, map_pow, map_pow, map_pow, map_mul, map_mul, map_pow, map_pow, map_pow,
-        MvPolynomial.bind₁_X_right, MvPolynomial.bind₁_X_right, MvPolynomial.bind₁_X_right]
+        Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
+      simp only [map_mul, map_pow, MvPolynomial.bind₁_X_right]
       have h0 : mvPolyToPSAlgHom (chartLinearSubst M 0) = L0 := by
         simp only [chartLinearSubst, L0, hMcol0, map_add, map_mul, mvPolyToPSAlgHom_C,
           mvPolyToPSAlgHom_X, map_zero, add_zero]
@@ -447,8 +446,8 @@ private lemma bind₁_chartLinearSubst_swapMat3 (P : MvPolynomial (Fin 3) ℂ) :
     MvPolynomial.bind₁ (chartLinearSubst swapMat3) P = swapPoly2 (evalZ1 P) := by
   induction P using MvPolynomial.induction_on with
   | C a =>
-    simp only [MvPolynomial.bind₁_C_right, evalZ1, MvPolynomial.aeval_C,
-      MvPolynomial.algebraMap_eq, swapPoly2, MvPolynomial.eval₂Hom_C]
+    simp only [MvPolynomial.bind₁_C_right, evalZ1, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, swapPoly2, MvPolynomial.eval₂Hom_C]
   | add p q hp hq => simp only [map_add, hp, hq]
   | mul_X p i hp =>
     rw [map_mul, map_mul, map_mul, hp]
@@ -1447,13 +1446,13 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     have hprod_mem : MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ e 1 ∈ I ^ 2 := by
       by_cases h0 : 2 ≤ e 0
       · have hsq : MvPolynomial.X 0 ^ 2 ∈ I ^ 2 := Ideal.pow_mem_pow hX0I 2
-        have hrew : MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ e 1 =
+        have hrew : (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) ^ e 0 * MvPolynomial.X 1 ^ e 1 =
             (MvPolynomial.X 0 ^ (e 0 - 2) * MvPolynomial.X 1 ^ e 1) * MvPolynomial.X 0 ^ 2 := by
           rw [show e 0 = (e 0 - 2) + 2 by omega, pow_add]; ring
         rw [hrew]; exact Ideal.mul_mem_left _ _ hsq
       · by_cases h1 : 2 ≤ e 1
         · have hsq : MvPolynomial.X 1 ^ 2 ∈ I ^ 2 := Ideal.pow_mem_pow hX1I 2
-          have hrew : MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ e 1 =
+          have hrew : (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) ^ e 0 * MvPolynomial.X 1 ^ e 1 =
               (MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ (e 1 - 2)) * MvPolynomial.X 1 ^ 2 := by
             rw [show e 1 = (e 1 - 2) + 2 by omega, pow_add]; ring
           rw [hrew]; exact Ideal.mul_mem_left _ _ hsq
