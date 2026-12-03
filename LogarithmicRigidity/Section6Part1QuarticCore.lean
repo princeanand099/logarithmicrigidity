@@ -971,10 +971,10 @@ lemma orbit_weighted_zeros_in_chart (X : PlanarPolyVF) {F : MvPolynomial (Fin 2)
     linear_combination -h1
   have hG_deg1 : 1 ≤ G.totalDegree := by
     by_contra h0
-    obtain ⟨c, rfl⟩ := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (by omega)
+    have hc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (show G.totalDegree = 0 by omega)
     have h0' := hG_eval_orb 0 0
-    rw [hG'_base 0, mul_zero, MvPolynomial.eval_C] at h0'
-    exact hG_ne (by rw [h0', map_zero])
+    rw [hc, hG'_base 0, mul_zero, MvPolynomial.eval_C] at h0'
+    exact hG_ne (by rw [hc, h0', map_zero])
   -- On each orbit `γ i`, get weighted zeros `(Si, Ti)` for `(F, G)`.
   have horb : ∀ i : Fin 3,
       ∃ (Si Ti : Finset (ℝ × ℝ)), Ti ⊆ Si ∧
@@ -1098,15 +1098,15 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
   -- Bound the 3 periodic orbits and pick `(α, β)` with `1 + α x + β y > 0` on all 3 orbits
   -- and `D₀ = p₀ 2 + α p₀ 0 + β p₀ 1 ≠ 0`, `D₁ = p₁ 2 + α p₁ 0 + β p₁ 1 ≠ 0`.
   choose Rfn hRfn using fun i : Fin 3 ↦ periodicOrbit_bounded X (hper i)
-  let Rmax : ℝ := (Finset.univ : Finset (Fin 3)).fold max 0 Rfn
-  have hRmax_nn : 0 ≤ Rmax := Finset.le_fold_max_self (b := (0 : ℝ))
+  let Rmax : ℝ := (insert (0 : ℝ) ((Finset.univ : Finset (Fin 3)).image Rfn)).max' (Finset.insert_nonempty _ _)
+  have hRmax_nn : 0 ≤ Rmax := Finset.le_max' _ _ (Finset.mem_insert_self _ _)
   let ε : ℝ := 1 / (4 * (Rmax + 1))
   have hε_pos : 0 < ε := by dsimp only [ε]; positivity
   obtain ⟨α, β, hα, hβ, hD₀, hD₁⟩ := exists_small_real_chart_avoiding hε_pos hp₀_ne hp₁_ne
   have hD_pos : ∀ i t, 0 < 1 + α * (γ i t).1 + β * (γ i t).2 := by
     intro i t
     have hb := hRfn i t
-    have hRle : Rfn i ≤ Rmax := Finset.le_fold_max (Finset.mem_univ i)
+    have hRle : Rfn i ≤ Rmax := Finset.le_max' _ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem Rfn (Finset.mem_univ i)))
     have h1 : |α * (γ i t).1| ≤ ε * Rmax := by
       rw [abs_mul]
       exact mul_le_mul hα.le (hb.1.trans hRle) (abs_nonneg _) hε_pos.le
@@ -1335,21 +1335,23 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
           have h0 : MvPolynomial.eval ![a₀.1.re, a₀.2.re] G' = 0 := by simpa [L] using hG'_L ⟨3, by omega⟩
           rw [ha0_eq]
           have h1 := MvPolynomial.eval_map (algebraMap ℝ ℂ) ![(a₀.1.re : ℂ), (a₀.2.re : ℂ)] G'
-          simpa [MvPolynomial.eval₂_eq', h0] using (show MvPolynomial.eval ![(a₀.1.re : ℂ), (a₀.2.re : ℂ)]
-            (G'.map (algebraMap ℝ ℂ)) = (MvPolynomial.eval ![a₀.1.re, a₀.2.re] G' : ℂ) by
-              induction G' using MvPolynomial.induction_on with
+          simpa [MvPolynomial.eval₂_eq', h0] using (show ∀ P : MvPolynomial (Fin 2) ℝ,
+            MvPolynomial.eval ![(a₀.1.re : ℂ), (a₀.2.re : ℂ)] (P.map (algebraMap ℝ ℂ)) =
+              (MvPolynomial.eval ![a₀.1.re, a₀.2.re] P : ℂ) by
+              intro P; induction P using MvPolynomial.induction_on with
               | C r => simp
               | add p q hp hq => simp [hp, hq]
-              | mul_X p i hp => rw [map_mul, map_mul, hp]; fin_cases i <;> simp)
+              | mul_X p i hp => rw [map_mul, map_mul, hp]; fin_cases i <;> simp) G'
         have hGa1 : MvPolynomial.eval ![a₁.1, a₁.2] (G'.map (algebraMap ℝ ℂ)) = 0 := by
           have h0 : MvPolynomial.eval ![a₁.1.re, a₁.2.re] G' = 0 := by simpa [L] using hG'_L ⟨4, by omega⟩
           rw [ha1_eq]
-          simpa [h0] using (show MvPolynomial.eval ![(a₁.1.re : ℂ), (a₁.2.re : ℂ)]
-            (G'.map (algebraMap ℝ ℂ)) = (MvPolynomial.eval ![a₁.1.re, a₁.2.re] G' : ℂ) by
-              induction G' using MvPolynomial.induction_on with
+          simpa [h0] using (show ∀ P : MvPolynomial (Fin 2) ℝ,
+            MvPolynomial.eval ![(a₁.1.re : ℂ), (a₁.2.re : ℂ)] (P.map (algebraMap ℝ ℂ)) =
+              (MvPolynomial.eval ![a₁.1.re, a₁.2.re] P : ℂ) by
+              intro P; induction P using MvPolynomial.induction_on with
               | C r => simp
               | add p q hp hq => simp [hp, hq]
-              | mul_X p i hp => rw [map_mul, map_mul, hp]; fin_cases i <;> simp)
+              | mul_X p i hp => rw [map_mul, map_mul, hp]; fin_cases i <;> simp) G'
         refine ⟨G', a₀, a₁, hG'_ne, hG'_deg, ha_ne, ?_, ⟨ha0_0, ha0_x, ha0_y, hGa0⟩,
           ⟨ha1_0, ha1_x, ha1_y, hGa1⟩⟩
         intro i; fin_cases i
@@ -1380,7 +1382,10 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
           (MvPolynomial.eval ![(Φ (γ i t)).1, (Φ (γ i t)).2] (MvPolynomial.pderiv 0 F') : ℂ) := by
         rw [show MvPolynomial.pderiv 0 F'_ℂ = (MvPolynomial.pderiv 0 F').map (algebraMap ℝ ℂ) by
           simp [F'_ℂ, MvPolynomial.pderiv_map]]
-        induction MvPolynomial.pderiv 0 F' using MvPolynomial.induction_on with
+        suffices ∀ P : MvPolynomial (Fin 2) ℝ,
+            MvPolynomial.eval ![((Φ (γ i t)).1 : ℂ), ((Φ (γ i t)).2 : ℂ)] (P.map (algebraMap ℝ ℂ)) =
+              (MvPolynomial.eval ![(Φ (γ i t)).1, (Φ (γ i t)).2] P : ℂ) from this _
+        intro P; induction P using MvPolynomial.induction_on with
         | C r => simp
         | add p q hp hq => simp [hp, hq]
         | mul_X p j hp => rw [map_mul, map_mul, hp]; fin_cases j <;> simp
@@ -1391,7 +1396,10 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
           (MvPolynomial.eval ![(Φ (γ i t)).1, (Φ (γ i t)).2] (MvPolynomial.pderiv 1 F') : ℂ) := by
         rw [show MvPolynomial.pderiv 1 F'_ℂ = (MvPolynomial.pderiv 1 F').map (algebraMap ℝ ℂ) by
           simp [F'_ℂ, MvPolynomial.pderiv_map]]
-        induction MvPolynomial.pderiv 1 F' using MvPolynomial.induction_on with
+        suffices ∀ P : MvPolynomial (Fin 2) ℝ,
+            MvPolynomial.eval ![((Φ (γ i t)).1 : ℂ), ((Φ (γ i t)).2 : ℂ)] (P.map (algebraMap ℝ ℂ)) =
+              (MvPolynomial.eval ![(Φ (γ i t)).1, (Φ (γ i t)).2] P : ℂ) from this _
+        intro P; induction P using MvPolynomial.induction_on with
         | C r => simp
         | add p q hp hq => simp [hp, hq]
         | mul_X p j hp => rw [map_mul, map_mul, hp]; fin_cases j <;> simp
@@ -1442,7 +1450,7 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
     (MvPolynomial.totalDegree_map_le _ _).trans hG'_deg
   have hG'C_deg1 : 1 ≤ (G'.map (algebraMap ℝ ℂ)).totalDegree := by
     by_contra h0
-    obtain ⟨c, hc⟩ := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (by omega)
+    have hc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (show (G'.map (algebraMap ℝ ℂ)).totalDegree = 0 by omega)
     have h0' := hb₀.2.2.2
     rw [hc, MvPolynomial.eval_C] at h0'
     exact hG'C_ne (by rw [hc, h0', map_zero])
@@ -1488,7 +1496,10 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
           rw [hJ_map]
           have h1 : MvPolynomial.eval ![(q.1 : ℂ), (q.2 : ℂ)] (J.map (algebraMap ℝ ℂ)) =
               (MvPolynomial.eval ![q.1, q.2] J : ℂ) := by
-            induction J using MvPolynomial.induction_on with
+            suffices ∀ P : MvPolynomial (Fin 2) ℝ,
+                MvPolynomial.eval ![(q.1 : ℂ), (q.2 : ℂ)] (P.map (algebraMap ℝ ℂ)) =
+                  (MvPolynomial.eval ![q.1, q.2] P : ℂ) from this J
+            intro P; induction P using MvPolynomial.induction_on with
             | C r => simp
             | add a b ha hb => simp [ha, hb]
             | mul_X a j ha => rw [map_mul, map_mul, ha]; fin_cases j <;> simp
@@ -1506,5 +1517,13 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
   rw [hSc, hTc, hF'_deg] at hbez
   have hprod : 4 * (G'.map (algebraMap ℝ ℂ)).totalDegree ≤ 8 := by omega
   omega
+
+/-- Case 2 of `singular_quartic_orbit_bound`: if `F_hom` has a UNIQUE projective singular point
+`p₀` (hence proportional to a real vector `v₀`), then:
+- if `p₀` is an ordinary node (`b² - 4 a c ≠ 0`), `one_nodal_quartic_normalized_not_nondicritical`
+  contradicts non-dicriticality of `ω` along `F_hom`;
+- if `p₀` is degenerate (`b² - 4 a c = 0`), a real affine normalization + conic through `(0,0)`
+  tangent to `{y = 0}` + the 3 orbit basepoints contradicts `bezout_weighted_count_with_cusp`
+  (`3 + 6 = 9 > 8`). -/
 
 end LogarithmicRigidity
