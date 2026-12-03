@@ -1044,13 +1044,13 @@ theorem koszul_quartic_dicritical_at_smooth
       · left; refine ⟨MvPowerSeries.subst Ψ r, ?_⟩
         have := congr_arg (MvPowerSeries.substAlgHom (R := ℂ) hsubΨ) hr
         simp only [map_mul, MvPowerSeries.substAlgHom_apply, hΨΦ] at this
-        have hΨX0 : MvPowerSeries.subst Ψ (MvPowerSeries.X 0) = ℓ := by
+        have hΨX0 : MvPowerSeries.subst Ψ (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ) = ℓ := by
           rw [← hΦℓ, hΨΦ]
         rwa [hΨX0] at this
       · right; refine ⟨MvPowerSeries.subst Ψ r, ?_⟩
         have := congr_arg (MvPowerSeries.substAlgHom (R := ℂ) hsubΨ) hr
         simp only [map_mul, MvPowerSeries.substAlgHom_apply, hΨΦ] at this
-        have hΨX0 : MvPowerSeries.subst Ψ (MvPowerSeries.X 0) = ℓ := by
+        have hΨX0 : MvPowerSeries.subst Ψ (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ) = ℓ := by
           rw [← hΦℓ, hΨΦ]
         rwa [hΨX0] at this
     · have hβ : β ≠ 0 := hαβ.resolve_left hα
