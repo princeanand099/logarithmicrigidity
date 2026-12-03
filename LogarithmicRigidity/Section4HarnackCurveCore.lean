@@ -13,9 +13,8 @@ Provides the reusable analytic building blocks for Harnack's M-curve induction:
    family of `SmoothOval f₀`s inside an open set `U` persists as a pairwise-disjoint family
    of `SmoothOval (f₀ + C ε * g)`s inside `U` for all sufficiently small `|ε| < ε₀`.
 2. `smoothOval_pullback_reflY`: reflection of a `SmoothOval` across `y = 0`.
-3. `mobiusParam` & `smoothOval_of_mobius_annulus`: Möbius-reparametrized star-shaped annulus
-   oval construction, allowing exact centering at any peak `x₀ ∈ (x_L, x_R)` of an asymmetric
-   unimodal arch.
+3. `mobiusX` & order/inverse lemmas: Möbius-reparametrized star-shaped annulus helpers,
+   allowing exact centering at any peak `x₀ ∈ (x_L, x_R)` of an asymmetric unimodal arch.
 -/
 
 namespace LogarithmicRigidity
@@ -238,7 +237,7 @@ noncomputable def smoothOval_pullback_reflY {f : MvPolynomial (Fin 2) ℝ}
     dsimp only at h2 ⊢
     linarith
 
-/-! ## Möbius-Reparametrized Star-Shaped Annulus Lemma -/
+/-! ## Möbius-Reparametrized Star-Shaped Annulus Helpers -/
 
 /-- Smooth strictly increasing Möbius bijection `[-1, 1] → [x₀ - a_L, x₀ + a_R]` sending `0 ↦ x₀`. -/
 noncomputable def mobiusX (x₀ a_L a_R u : ℝ) : ℝ :=
@@ -335,5 +334,39 @@ lemma mobiusX_mobiusXInv {x₀ a_L a_R x : ℝ} (haL : 0 < a_L) (haR : 0 < a_R)
   rw [h2]
   have hne : 2 * a_L * a_R * (a_L + a_R) ≠ 0 := by positivity
   field_simp [hd, hne]; ring
+
+lemma mobiusX_mem_Icc {x₀ a_L a_R u : ℝ} (haL : 0 < a_L) (haR : 0 < a_R) (hu : |u| ≤ 1) :
+    mobiusX x₀ a_L a_R u ∈ Set.Icc (x₀ - a_L) (x₀ + a_R) := by
+  have hmono := (mobiusX_strictMonoOn (x₀ := x₀) haL haR).monotoneOn
+  have h1 : (-1 : ℝ) ∈ Set.Icc (-1 : ℝ) 1 := ⟨le_rfl, by norm_num⟩
+  have h2 : (1 : ℝ) ∈ Set.Icc (-1 : ℝ) 1 := ⟨by norm_num, le_rfl⟩
+  have hu' : u ∈ Set.Icc (-1 : ℝ) 1 := abs_le.mp hu
+  refine ⟨?_, ?_⟩
+  · rw [← mobiusX_neg_one haR]; exact hmono h1 hu' hu'.1
+  · rw [← mobiusX_one haL]; exact hmono hu' h2 hu'.2
+
+lemma mobiusX_gt_x₀ {x₀ a_L a_R u : ℝ} (haL : 0 < a_L) (haR : 0 < a_R)
+    (hu0 : 0 < u) (hu1 : u ≤ 1) : x₀ < mobiusX x₀ a_L a_R u := by
+  unfold mobiusX
+  have hd : 0 < (a_L + a_R) + (a_L - a_R) * u :=
+    mobiusX_denom_pos haL haR (abs_le.mpr ⟨by linarith, hu1⟩)
+  have hnum : 0 < 2 * a_L * a_R * u := by positivity
+  linarith [div_pos hnum hd]
+
+lemma mobiusX_lt_x₀ {x₀ a_L a_R u : ℝ} (haL : 0 < a_L) (haR : 0 < a_R)
+    (hu0 : -1 ≤ u) (hu1 : u < 0) : mobiusX x₀ a_L a_R u < x₀ := by
+  unfold mobiusX
+  have hd : 0 < (a_L + a_R) + (a_L - a_R) * u :=
+    mobiusX_denom_pos haL haR (abs_le.mpr ⟨hu0, by linarith⟩)
+  have hnum : 2 * a_L * a_R * u < 0 := by nlinarith
+  linarith [div_neg_of_neg_of_pos hnum hd]
+
+lemma mobiusXInv_abs_le_one {x₀ a_L a_R x : ℝ} (haL : 0 < a_L) (haR : 0 < a_R)
+    (hx : x ∈ Set.Icc (x₀ - a_L) (x₀ + a_R)) : |mobiusXInv x₀ a_L a_R x| ≤ 1 := by
+  unfold mobiusXInv
+  have hd : 0 < 2 * a_L * a_R - (a_L - a_R) * (x - x₀) := mobiusXInv_denom_pos haL haR hx
+  rw [abs_le, le_div_iff₀ hd, div_le_iff₀ hd]
+  rcases hx with ⟨h1, h2⟩
+  constructor <;> nlinarith
 
 end LogarithmicRigidity
