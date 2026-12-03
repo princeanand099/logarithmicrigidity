@@ -16,6 +16,37 @@ namespace LogarithmicRigidity
 
 open MvPolynomial
 
+private lemma linAlgHom3_X (M : Matrix (Fin 3) (Fin 3) ℂ) (i : Fin 3) :
+    linAlgHom3 M (MvPolynomial.X i) =
+      MvPolynomial.C (M i 0) * MvPolynomial.X 0 +
+      MvPolynomial.C (M i 1) * MvPolynomial.X 1 +
+      MvPolynomial.C (M i 2) * MvPolynomial.X 2 := by
+  simp [linAlgHom3, linSubst3]
+
+private lemma linAlgHom3_isHomogeneous (M : Matrix (Fin 3) (Fin 3) ℂ) {d : ℕ}
+    {P : MvPolynomial (Fin 3) ℂ} (hP : P.IsHomogeneous d) :
+    (linAlgHom3 M P).IsHomogeneous d :=
+  isHomogeneous_linAlgHom3 M hP
+
+private lemma pderiv_chartLinearSubst (M : Matrix (Fin 3) (Fin 3) ℂ)
+    (P : MvPolynomial (Fin 3) ℂ) (j : Fin 2) :
+    MvPolynomial.pderiv j (MvPolynomial.aeval (chartLinearSubst M) P) =
+      MvPolynomial.C (M 0 j.castSucc) * MvPolynomial.aeval (chartLinearSubst M) (MvPolynomial.pderiv 0 P) +
+      MvPolynomial.C (M 1 j.castSucc) * MvPolynomial.aeval (chartLinearSubst M) (MvPolynomial.pderiv 1 P) +
+      MvPolynomial.C (M 2 j.castSucc) * MvPolynomial.aeval (chartLinearSubst M) (MvPolynomial.pderiv 2 P) := by
+  induction P using MvPolynomial.induction_on with
+  | C c => simp
+  | add a b ha hb => simp only [map_add, ha, hb]; ring
+  | mul_X a k ha =>
+    simp only [map_mul, MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X, ha]
+    have hpd : MvPolynomial.pderiv j (chartLinearSubst M k) = MvPolynomial.C (M k j.castSucc) := by
+      unfold chartLinearSubst
+      simp only [map_add, MvPolynomial.pderiv_C_mul, MvPolynomial.pderiv_X, MvPolynomial.pderiv_C,
+        add_zero]
+      fin_cases j <;> simp
+    rw [MvPolynomial.aeval_X, hpd]
+    fin_cases k <;> simp <;> ring
+
 /-! ## 4b. Singular Quartic (`d = 4`, `m = 3`) Non-Dicriticality & Orbit Bound -/
 
 /-- Pullback of a homogeneous 1-form `ω : HomogOneForm m` under `M ∈ GL₃(ℂ)`:
@@ -72,7 +103,7 @@ private lemma pullbackForm_chartSubst_eq (M N : Matrix (Fin 3) (Fin 3) ℂ) (P :
 private lemma pullbackForm_chartA {m : ℕ} (M N : Matrix (Fin 3) (Fin 3) ℂ) (ω : HomogOneForm m) :
     (pullbackForm M ω).chartA N = ω.chartA (M * N) := by
   unfold HomogOneForm.chartA pullbackForm
-  congr 1
+  apply congr_arg mvPolyToPowerSeries
   simp only [map_add, map_mul, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
     pullbackForm_chartSubst_eq, Matrix.mul_apply, Fin.sum_univ_three]
   ring
@@ -80,7 +111,7 @@ private lemma pullbackForm_chartA {m : ℕ} (M N : Matrix (Fin 3) (Fin 3) ℂ) (
 private lemma pullbackForm_chartB {m : ℕ} (M N : Matrix (Fin 3) (Fin 3) ℂ) (ω : HomogOneForm m) :
     (pullbackForm M ω).chartB N = ω.chartB (M * N) := by
   unfold HomogOneForm.chartB pullbackForm
-  congr 1
+  apply congr_arg mvPolyToPowerSeries
   simp only [map_add, map_mul, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
     pullbackForm_chartSubst_eq, Matrix.mul_apply, Fin.sum_univ_three]
   ring
@@ -88,6 +119,7 @@ private lemma pullbackForm_chartB {m : ℕ} (M N : Matrix (Fin 3) (Fin 3) ℂ) (
 lemma pullbackForm_isSaturated {m : ℕ} {M : Matrix (Fin 3) (Fin 3) ℂ} (hM : IsUnit M.det)
     {ω : HomogOneForm m} (hsat : ω.IsSaturated) : (pullbackForm M ω).IsSaturated := by
   intro D hDA hDB hDC
+  -- Pull back divisibility by `M⁻¹` to show `linAlgHom3 M⁻¹ D` divides `ω.A, ω.B, ω.C`.
   have hcomb : ∀ i : Fin 3, D ∣ linAlgHom3 M (if i = 0 then ω.A else if i = 1 then ω.B else ω.C) := by
     intro i
     have hmul : M.mulVec (fun j ↦ (M⁻¹) j i) = fun k ↦ if k = i then 1 else 0 := by
@@ -104,12 +136,18 @@ lemma pullbackForm_isSaturated {m : ℕ} {M : Matrix (Fin 3) (Fin 3) ℂ} (hM : 
       have h2 := congr_fun hmul 2
       simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three] at h0 h1 h2
       dsimp only [pullbackForm]
-      have hC0 : MvPolynomial.C (M 0 0 * M⁻¹ 0 i + M 0 1 * M⁻¹ 1 i + M 0 2 * M⁻¹ 2 i) =
-          MvPolynomial.C (if (0 : Fin 3) = i then (1 : ℂ) else 0) := congr_arg MvPolynomial.C h0
-      have hC1 : MvPolynomial.C (M 1 0 * M⁻¹ 0 i + M 1 1 * M⁻¹ 1 i + M 1 2 * M⁻¹ 2 i) =
-          MvPolynomial.C (if (1 : Fin 3) = i then (1 : ℂ) else 0) := congr_arg MvPolynomial.C h1
-      have hC2 : MvPolynomial.C (M 2 0 * M⁻¹ 0 i + M 2 1 * M⁻¹ 1 i + M 2 2 * M⁻¹ 2 i) =
-          MvPolynomial.C (if (2 : Fin 3) = i then (1 : ℂ) else 0) := congr_arg MvPolynomial.C h2
+      have hC0 : (MvPolynomial.C : ℂ → MvPolynomial (Fin 3) ℂ)
+            (M 0 0 * M⁻¹ 0 i + M 0 1 * M⁻¹ 1 i + M 0 2 * M⁻¹ 2 i) =
+          MvPolynomial.C (if (0 : Fin 3) = i then (1 : ℂ) else 0) :=
+        congr_arg (MvPolynomial.C : ℂ → MvPolynomial (Fin 3) ℂ) h0
+      have hC1 : (MvPolynomial.C : ℂ → MvPolynomial (Fin 3) ℂ)
+            (M 1 0 * M⁻¹ 0 i + M 1 1 * M⁻¹ 1 i + M 1 2 * M⁻¹ 2 i) =
+          MvPolynomial.C (if (1 : Fin 3) = i then (1 : ℂ) else 0) :=
+        congr_arg (MvPolynomial.C : ℂ → MvPolynomial (Fin 3) ℂ) h1
+      have hC2 : (MvPolynomial.C : ℂ → MvPolynomial (Fin 3) ℂ)
+            (M 2 0 * M⁻¹ 0 i + M 2 1 * M⁻¹ 1 i + M 2 2 * M⁻¹ 2 i) =
+          MvPolynomial.C (if (2 : Fin 3) = i then (1 : ℂ) else 0) :=
+        congr_arg (MvPolynomial.C : ℂ → MvPolynomial (Fin 3) ℂ) h2
       simp only [map_add, map_mul] at hC0 hC1 hC2
       fin_cases i <;> simp at hC0 hC1 hC2 ⊢ <;>
         linear_combination linAlgHom3 M ω.A * hC0 + linAlgHom3 M ω.B * hC1 + linAlgHom3 M ω.C * hC2
@@ -156,19 +194,25 @@ lemma pullbackForm_isNonDicriticalCurve {m : ℕ} {M : Matrix (Fin 3) (Fin 3) �
       rw [← AlgHom.comp_apply, linAlgHom3_comp, Matrix.nonsing_inv_mul M hM, linAlgHom3_one,
         AlgHom.id_apply]
     rw [hd_eq]; exact hu.map (linAlgHom3 M)
+  -- Invariance: pull back `ω.IsInvariantCurve F` by `M` via the chain rule.
   have hF'_inv : (pullbackForm M ω).IsInvariantCurve (linAlgHom3 M F) := by
+    -- Helper: `(pderiv j (linAlgHom3 M F)) = ∑ i, C (M i j) * linAlgHom3 M (pderiv i F)`.
     have hpd_lin : ∀ j : Fin 3, MvPolynomial.pderiv j (linAlgHom3 M F) =
         MvPolynomial.C (M 0 j) * linAlgHom3 M (MvPolynomial.pderiv 0 F) +
         MvPolynomial.C (M 1 j) * linAlgHom3 M (MvPolynomial.pderiv 1 F) +
         MvPolynomial.C (M 2 j) * linAlgHom3 M (MvPolynomial.pderiv 2 F) := by
       intro j
-      induction F using MvPolynomial.induction_on with
+      suffices ∀ G : MvPolynomial (Fin 3) ℂ, MvPolynomial.pderiv j (linAlgHom3 M G) =
+          MvPolynomial.C (M 0 j) * linAlgHom3 M (MvPolynomial.pderiv 0 G) +
+          MvPolynomial.C (M 1 j) * linAlgHom3 M (MvPolynomial.pderiv 1 G) +
+          MvPolynomial.C (M 2 j) * linAlgHom3 M (MvPolynomial.pderiv 2 G) from this F
+      intro G
+      induction G using MvPolynomial.induction_on with
       | C a => simp [linAlgHom3]
       | add p q ihp ihq => simp only [map_add, ihp, ihq]; ring
       | mul_X p k ih =>
         simp only [map_mul, Derivation.leibniz, smul_eq_mul, ih, linAlgHom3_X,
-          MvPolynomial.pderiv_X, Pi.single_apply, map_add, map_mul, MvPolynomial.pderiv_C_mul,
-          MvPolynomial.pderiv_add]
+          MvPolynomial.pderiv_X, Pi.single_apply, map_add, map_mul, MvPolynomial.pderiv_C_mul]
         fin_cases k <;> fin_cases j <;> simp <;> ring
     rcases hnd.2.2.1.1 with ⟨q₁, hq₁⟩
     rcases hnd.2.2.1.2.1 with ⟨q₂, hq₂⟩
@@ -183,25 +227,25 @@ lemma pullbackForm_isNonDicriticalCurve {m : ℕ} {M : Matrix (Fin 3) (Fin 3) �
               MvPolynomial.C (M 1 1 * M 2 2 - M 2 1 * M 1 2) * linAlgHom3 M q₁, ?_⟩
       dsimp only [pullbackForm]; rw [hpd_lin 1, hpd_lin 2]; simp only [map_sub, map_mul]
       linear_combination
-        MvPolynomial.C (M 0 1 * M 1 2 - M 1 1 * M 0 2) * h3 +
-        MvPolynomial.C (M 0 1 * M 2 2 - M 2 1 * M 0 2) * (-h2) +
-        MvPolynomial.C (M 1 1 * M 2 2 - M 2 1 * M 1 2) * h1
+        (MvPolynomial.C (M 0 1) * MvPolynomial.C (M 1 2) - MvPolynomial.C (M 1 1) * MvPolynomial.C (M 0 2)) * h3 +
+        (MvPolynomial.C (M 0 1) * MvPolynomial.C (M 2 2) - MvPolynomial.C (M 2 1) * MvPolynomial.C (M 0 2)) * (-h2) +
+        (MvPolynomial.C (M 1 1) * MvPolynomial.C (M 2 2) - MvPolynomial.C (M 2 1) * MvPolynomial.C (M 1 2)) * h1
     · refine ⟨MvPolynomial.C (M 0 2 * M 1 0 - M 1 2 * M 0 0) * linAlgHom3 M q₃ +
               MvPolynomial.C (M 0 2 * M 2 0 - M 2 2 * M 0 0) * (-linAlgHom3 M q₂) +
               MvPolynomial.C (M 1 2 * M 2 0 - M 2 2 * M 1 0) * linAlgHom3 M q₁, ?_⟩
       dsimp only [pullbackForm]; rw [hpd_lin 2, hpd_lin 0]; simp only [map_sub, map_mul]
       linear_combination
-        MvPolynomial.C (M 0 2 * M 1 0 - M 1 2 * M 0 0) * h3 +
-        MvPolynomial.C (M 0 2 * M 2 0 - M 2 2 * M 0 0) * (-h2) +
-        MvPolynomial.C (M 1 2 * M 2 0 - M 2 2 * M 1 0) * h1
+        (MvPolynomial.C (M 0 2) * MvPolynomial.C (M 1 0) - MvPolynomial.C (M 1 2) * MvPolynomial.C (M 0 0)) * h3 +
+        (MvPolynomial.C (M 0 2) * MvPolynomial.C (M 2 0) - MvPolynomial.C (M 2 2) * MvPolynomial.C (M 0 0)) * (-h2) +
+        (MvPolynomial.C (M 1 2) * MvPolynomial.C (M 2 0) - MvPolynomial.C (M 2 2) * MvPolynomial.C (M 1 0)) * h1
     · refine ⟨MvPolynomial.C (M 0 0 * M 1 1 - M 1 0 * M 0 1) * linAlgHom3 M q₃ +
               MvPolynomial.C (M 0 0 * M 2 1 - M 2 0 * M 0 1) * (-linAlgHom3 M q₂) +
               MvPolynomial.C (M 1 0 * M 2 1 - M 2 0 * M 1 1) * linAlgHom3 M q₁, ?_⟩
       dsimp only [pullbackForm]; rw [hpd_lin 0, hpd_lin 1]; simp only [map_sub, map_mul]
       linear_combination
-        MvPolynomial.C (M 0 0 * M 1 1 - M 1 0 * M 0 1) * h3 +
-        MvPolynomial.C (M 0 0 * M 2 1 - M 2 0 * M 0 1) * (-h2) +
-        MvPolynomial.C (M 1 0 * M 2 1 - M 2 0 * M 1 1) * h1
+        (MvPolynomial.C (M 0 0) * MvPolynomial.C (M 1 1) - MvPolynomial.C (M 1 0) * MvPolynomial.C (M 0 1)) * h3 +
+        (MvPolynomial.C (M 0 0) * MvPolynomial.C (M 2 1) - MvPolynomial.C (M 2 0) * MvPolynomial.C (M 0 1)) * (-h2) +
+        (MvPolynomial.C (M 1 0) * MvPolynomial.C (M 2 1) - MvPolynomial.C (M 2 0) * MvPolynomial.C (M 1 1)) * h1
   refine ⟨hF'_ne, hF'_sqf, hF'_inv, ?_⟩
   intro q hFq hsing_q
   let p := M.mulVec q
@@ -260,7 +304,7 @@ lemma pullbackForm_isNonDicriticalCurve {m : ℕ} {M : Matrix (Fin 3) (Fin 3) �
     exact hdet_inv.mul hN₀_det
   · intro i
     have h1 : (M⁻¹ * N₀).mulVec ![0, 0, 1] = q := by
-      rw [Matrix.mulVec_mulVec]
+      rw [← Matrix.mulVec_mulVec]
       have hN2 : N₀.mulVec ![0, 0, 1] = p := by
         funext j; simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, hN₀_col j]
       rw [hN2]
@@ -270,6 +314,7 @@ lemma pullbackForm_isNonDicriticalCurve {m : ℕ} {M : Matrix (Fin 3) (Fin 3) �
       Matrix.mul_nonsing_inv M hM, Matrix.one_mul]
     exact hN₀_nd
 
+set_option maxHeartbeats 800000 in
 /-- **Koszul Dicriticality at a Smooth Point**:
 If `ω = L dF - 4 F dL` for an irreducible homogeneous quartic `F` and nonzero linear form
 `L = c₀ X + c₁ Y + c₂ Z`, and `p ∈ {F = 0} ∩ {L = 0}` is a SMOOTH point of `F`, then
@@ -305,9 +350,9 @@ theorem koszul_quartic_dicritical_at_smooth
       ((MvPolynomial.isHomogeneous_C _ c₂).mul (MvPolynomial.isHomogeneous_X _ (2 : Fin 3)))
   have hsing_p : ω.IsSingularAt p := by
     refine ⟨hp0, ?_, ?_, ?_⟩
-    · rw [hωA]; simp [map_sub, map_mul, show MvPolynomial.eval p L = 0 from hLp, hFp]
-    · rw [hωB]; simp [map_sub, map_mul, show MvPolynomial.eval p L = 0 from hLp, hFp]
-    · rw [hωC]; simp [map_sub, map_mul, show MvPolynomial.eval p L = 0 from hLp, hFp]
+    · rw [hωA]; simp only [map_sub, map_mul, hLp, hFp, zero_mul, mul_zero, sub_self]
+    · rw [hωB]; simp only [map_sub, map_mul, hLp, hFp, zero_mul, mul_zero, sub_self]
+    · rw [hωC]; simp only [map_sub, map_mul, hLp, hFp, zero_mul, mul_zero, sub_self]
   obtain ⟨M, hMdet, hMcol, hMnd⟩ := hnd.2.2.2 p hFp hsing_p
   let fPoly : MvPolynomial (Fin 2) ℂ := MvPolynomial.aeval (chartLinearSubst M) F
   let lPoly : MvPolynomial (Fin 2) ℂ := MvPolynomial.aeval (chartLinearSubst M) L
@@ -424,6 +469,7 @@ theorem koszul_quartic_dicritical_at_smooth
     · exact h (congr_fun hg0 0)
     · exact h (congr_fun hg0 1)
     · exact h (congr_fun hg0 2)
+  -- `ℓ = C α * X 0 + C β * X 1` with `α ≠ 0 ∨ β ≠ 0`.
   set α : ℂ := M 0 0 * c₀ + M 1 0 * c₁ + M 2 0 * c₂
   set β : ℂ := M 0 1 * c₀ + M 1 1 * c₁ + M 2 1 * c₂
   have hℓ_eq : ℓ = MvPowerSeries.C α * MvPowerSeries.X 0 + MvPowerSeries.C β * MvPowerSeries.X 1 := by
@@ -467,6 +513,7 @@ theorem koszul_quartic_dicritical_at_smooth
     · exact h (congr_fun hc0' 0)
     · exact h (congr_fun hc0' 1)
     · exact h (congr_fun hc0' 2)
+  -- `ℓ ∤ f` in `ℂ[[x, y]]` because `L ∤ F` in `ℂ[X, Y, Z]`.
   have hℓ_not_dvd_f : ¬ (ℓ ∣ f) := by
     rintro ⟨q, hq⟩
     have hvan : ∀ t : ℂ, MvPolynomial.eval ![-β * t, α * t] fPoly = 0 := by
@@ -488,7 +535,10 @@ theorem koszul_quartic_dicritical_at_smooth
                 (MvPowerSeries.C α⁻¹ * MvPowerSeries.X 0 + MvPowerSeries.C (-β) * MvPowerSeries.X 1) +
                 MvPowerSeries.C β * (MvPowerSeries.C α * MvPowerSeries.X 1) =
               MvPowerSeries.C (α * α⁻¹) * MvPowerSeries.X 0 := by
-            calc _ = (MvPowerSeries.C α * MvPowerSeries.C (-β) + MvPowerSeries.C β * MvPowerSeries.C α) *
+            calc (MvPowerSeries.C α : MvPowerSeries (Fin 2) ℂ) *
+                  (MvPowerSeries.C α⁻¹ * MvPowerSeries.X 0 + MvPowerSeries.C (-β) * MvPowerSeries.X 1) +
+                  MvPowerSeries.C β * (MvPowerSeries.C α * MvPowerSeries.X 1)
+                = (MvPowerSeries.C α * MvPowerSeries.C (-β) + MvPowerSeries.C β * MvPowerSeries.C α) *
                     MvPowerSeries.X 1 + (MvPowerSeries.C α * MvPowerSeries.C α⁻¹) * MvPowerSeries.X 0 := by ring
               _ = MvPowerSeries.C (α * (-β) + β * α) * MvPowerSeries.X 1 +
                     MvPowerSeries.C (α * α⁻¹) * MvPowerSeries.X 0 := by simp only [← map_mul, ← map_add]
@@ -516,10 +566,12 @@ theorem koszul_quartic_dicritical_at_smooth
               ext e; change (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff e = MvPowerSeries.coeff e (MvPowerSeries.X 1)
               simp [MvPolynomial.X, MvPowerSeries.X, MvPolynomial.coeff_monomial, MvPowerSeries.coeff_monomial, eq_comm]
             fin_cases i
-            · simp only [AlgHom.comp_apply, MvPolynomial.aeval_X, Matrix.cons_val_zero, map_add,
-                map_mul, ← MvPolynomial.algebraMap_eq, AlgHom.commutes, hX0', hX1']; rfl
-            · simp only [AlgHom.comp_apply, MvPolynomial.aeval_X, Matrix.cons_val_one,
-                map_mul, ← MvPolynomial.algebraMap_eq, AlgHom.commutes, hX1']; rfl
+            · simp only [Fin.zero_eta, Fin.isValue, AlgHom.comp_apply, MvPolynomial.aeval_X,
+                Matrix.cons_val_zero, map_add, map_mul, ← MvPolynomial.algebraMap_eq,
+                AlgHom.commutes, hX0', hX1']; rfl
+            · simp only [Fin.mk_one, Fin.isValue, AlgHom.comp_apply, MvPolynomial.aeval_X,
+                Matrix.cons_val_one, Matrix.cons_val_zero, map_mul, ← MvPolynomial.algebraMap_eq,
+                AlgHom.commutes, hX1']; rfl
           exact (AlgHom.congr_fun hcomp fPoly).symm
         rw [hfΦ_eq] at hX0_dvd
         have hzero0 : ∀ n, fΦ.coeff (Finsupp.single 1 n) = 0 := (X0_dvd_iff _).mp hX0_dvd
@@ -549,7 +601,7 @@ theorem koszul_quartic_dicritical_at_smooth
         have hΦℓ : MvPowerSeries.subst Φ ℓ = MvPowerSeries.X 0 := by
           rw [hℓ_eq, hα, map_zero, zero_mul, zero_add, ← MvPowerSeries.substAlgHom_apply hsubΦ]
           simp only [map_mul, ← hC_alg, AlgHom.commutes, MvPowerSeries.substAlgHom_X, Φ,
-            Matrix.cons_val_one]
+            Matrix.cons_val_one, Matrix.cons_val_zero]
           simp only [hC_alg, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hβ, map_one, one_mul]
         have hX0_dvd : MvPowerSeries.X 0 ∣ MvPowerSeries.subst Φ f := by
           refine ⟨MvPowerSeries.subst Φ q, ?_⟩
@@ -572,9 +624,11 @@ theorem koszul_quartic_dicritical_at_smooth
               ext e; change (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff e = MvPowerSeries.coeff e (MvPowerSeries.X 1)
               simp [MvPolynomial.X, MvPowerSeries.X, MvPolynomial.coeff_monomial, MvPowerSeries.coeff_monomial, eq_comm]
             fin_cases i
-            · simp only [AlgHom.comp_apply, MvPolynomial.aeval_X, Matrix.cons_val_zero, hX1']; rfl
-            · simp only [AlgHom.comp_apply, MvPolynomial.aeval_X, Matrix.cons_val_one,
-                map_mul, ← MvPolynomial.algebraMap_eq, AlgHom.commutes, hX0']; rfl
+            · simp only [Fin.zero_eta, Fin.isValue, AlgHom.comp_apply, MvPolynomial.aeval_X,
+                Matrix.cons_val_zero, hX1']; rfl
+            · simp only [Fin.mk_one, Fin.isValue, AlgHom.comp_apply, MvPolynomial.aeval_X,
+                Matrix.cons_val_one, Matrix.cons_val_zero, map_mul, ← MvPolynomial.algebraMap_eq,
+                AlgHom.commutes, hX0']; rfl
           exact (AlgHom.congr_fun hcomp fPoly).symm
         rw [hfΦ_eq] at hX0_dvd
         have hzero0 : ∀ n, fΦ.coeff (Finsupp.single 1 n) = 0 := (X0_dvd_iff _).mp hX0_dvd
@@ -593,6 +647,7 @@ theorem koszul_quartic_dicritical_at_smooth
             (![MvPolynomial.X 1, MvPolynomial.C β⁻¹ * MvPolynomial.X 0] i)) = ![-β * t, α * t] := by
           funext i; fin_cases i <;> simp [hα]
         rwa [harg] at hfΦ_0t
+    -- `hvan` implies `F` vanishes on `{L = 0}`, hence `L ∣ F`, contradicting `hF_irr`.
     let v : Fin 3 → ℂ := M.mulVec ![-β, α, 0]
     have hF_span : ∀ s t : ℂ, MvPolynomial.eval (s • p + t • v) F = 0 := by
       intro s t
@@ -709,7 +764,7 @@ theorem koszul_quartic_dicritical_at_smooth
           simp only [L, ML₂, map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X,
             Matrix.mulVec, dotProduct, Fin.sum_univ_three, Matrix.of_apply, Matrix.cons_val_zero,
             Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
-          field_simp [h2]
+          field_simp [h2]; ring
     have hF'_zero : MvPolynomial.aeval (![0, MvPolynomial.X 0, MvPolynomial.X 1] :
         Fin 3 → MvPolynomial (Fin 2) ℂ) (linAlgHom3 ML F) = 0 := by
       apply MvPolynomial.funext; intro u
@@ -792,6 +847,7 @@ theorem koszul_quartic_dicritical_at_smooth
       have hz : MvPolynomial.eval (0 : Fin 3 → ℂ) (linAlgHom3 ML⁻¹ Q) = 0 := by
         simpa using eval_smul_of_isHomogeneous hQ_hom 0 0
       rw [hz] at h0; exact zero_ne_one (isUnit_zero_iff.mp h0)
+  -- Pencil `gOf t = f + C t * ℓ ^ 4` gives infinitely many distinct formal separatrices at `p`.
   let gOf : ℂ → MvPowerSeries (Fin 2) ℂ := fun t ↦ f + MvPowerSeries.C t * ℓ ^ 4
   have hℓpow_lin : ∀ e, totalDeg e ≤ 1 → MvPowerSeries.coeff e (ℓ ^ 4) = 0 := by
     intro e he
@@ -872,7 +928,10 @@ theorem koszul_quartic_dicritical_at_smooth
               (MvPowerSeries.C α⁻¹ * MvPowerSeries.X 0 + MvPowerSeries.C (-β) * MvPowerSeries.X 1) +
               MvPowerSeries.C β * (MvPowerSeries.C α * MvPowerSeries.X 1) =
             MvPowerSeries.C (α * α⁻¹) * MvPowerSeries.X 0 := by
-          calc _ = (MvPowerSeries.C α * MvPowerSeries.C (-β) + MvPowerSeries.C β * MvPowerSeries.C α) *
+          calc (MvPowerSeries.C α : MvPowerSeries (Fin 2) ℂ) *
+                (MvPowerSeries.C α⁻¹ * MvPowerSeries.X 0 + MvPowerSeries.C (-β) * MvPowerSeries.X 1) +
+                MvPowerSeries.C β * (MvPowerSeries.C α * MvPowerSeries.X 1)
+              = (MvPowerSeries.C α * MvPowerSeries.C (-β) + MvPowerSeries.C β * MvPowerSeries.C α) *
                   MvPowerSeries.X 1 + (MvPowerSeries.C α * MvPowerSeries.C α⁻¹) * MvPowerSeries.X 0 := by ring
             _ = MvPowerSeries.C (α * (-β) + β * α) * MvPowerSeries.X 1 +
                   MvPowerSeries.C (α * α⁻¹) * MvPowerSeries.X 0 := by simp only [← map_mul, ← map_add]
@@ -883,17 +942,20 @@ theorem koszul_quartic_dicritical_at_smooth
         rw [MvPowerSeries.subst_comp_subst hsubΦ hsubΨ]
         have heq : (fun j ↦ MvPowerSeries.subst Ψ (Φ j)) = MvPowerSeries.X := by
           funext j; fin_cases j
-          · simp only [Φ, ← MvPowerSeries.substAlgHom_apply hsubΨ, map_add, map_mul,
-              ← hC_alg, AlgHom.commutes, MvPowerSeries.substAlgHom_X, Ψ,
+          · simp only [Fin.zero_eta, Fin.isValue, Φ, ← MvPowerSeries.substAlgHom_apply hsubΨ,
+              map_add, map_mul, ← hC_alg, AlgHom.commutes, MvPowerSeries.substAlgHom_X, Ψ,
               Matrix.cons_val_zero, Matrix.cons_val_one, hC_alg]
-            calc _ = MvPowerSeries.C (α⁻¹ * α) * MvPowerSeries.X 0 +
-                    MvPowerSeries.C (α⁻¹ * β + (-β) * α⁻¹) * MvPowerSeries.X 1 := by
+            calc (MvPowerSeries.C α⁻¹ : MvPowerSeries (Fin 2) ℂ) *
+                  (MvPowerSeries.C α * MvPowerSeries.X 0 + MvPowerSeries.C β * MvPowerSeries.X 1) +
+                  MvPowerSeries.C (-β) * (MvPowerSeries.C α⁻¹ * MvPowerSeries.X 1)
+                = MvPowerSeries.C (α⁻¹ * α) * MvPowerSeries.X 0 +
+                  MvPowerSeries.C (α⁻¹ * β + (-β) * α⁻¹) * MvPowerSeries.X 1 := by
                   simp only [map_add, map_mul]; ring
               _ = MvPowerSeries.X 0 := by rw [inv_mul_cancel₀ hα, map_one, one_mul]; ring_nf; simp
-          · simp only [Φ, ← MvPowerSeries.substAlgHom_apply hsubΨ, map_mul,
-              ← hC_alg, AlgHom.commutes, MvPowerSeries.substAlgHom_X, Ψ,
-              Matrix.cons_val_one, hC_alg, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hα,
-              map_one, one_mul]
+          · simp only [Fin.mk_one, Fin.isValue, Φ, ← MvPowerSeries.substAlgHom_apply hsubΨ,
+              map_mul, ← hC_alg, AlgHom.commutes, MvPowerSeries.substAlgHom_X, Ψ,
+              Matrix.cons_val_one, Matrix.cons_val_zero, hC_alg, ← mul_assoc, ← map_mul,
+              mul_inv_cancel₀ hα, map_one, one_mul]
         rw [heq, MvPowerSeries.subst_self]
       refine ⟨hℓ_irr.ne_zero, hℓ_irr.not_isUnit, fun a b ⟨q, hq⟩ ↦ ?_⟩
       have hdvd' : (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ) ∣
@@ -989,14 +1051,15 @@ lemma isNonDicriticalGerm_of_const_mul {A B : MvPowerSeries (Fin 2) ℂ}
   have hsub :
       { I : Ideal (MvPowerSeries (Fin 2) ℂ) |
         ∃ h : MvPowerSeries (Fin 2) ℂ,
-          Irreducible h ∧ MvPowerSeries.constantCoeff h = 0 ∧ I = Ideal.span {h} ∧
-          h ∣ A * psDeriv 1 h - B * psDeriv 0 h } ⊆
+          Irreducible h ∧ MvPowerSeries.constantCoeff h = 0 ∧
+          h ∣ A * psDeriv 1 h - B * psDeriv 0 h ∧ I = Ideal.span {h} } ⊆
       { I : Ideal (MvPowerSeries (Fin 2) ℂ) |
         ∃ h : MvPowerSeries (Fin 2) ℂ,
-          Irreducible h ∧ MvPowerSeries.constantCoeff h = 0 ∧ I = Ideal.span {h} ∧
-          h ∣ (MvPowerSeries.C c * A) * psDeriv 1 h - (MvPowerSeries.C c * B) * psDeriv 0 h } := by
-    rintro I ⟨h, hirr, h0, rfl, ⟨q, hq⟩⟩
-    refine ⟨h, hirr, h0, rfl, MvPowerSeries.C c * q, ?_⟩
+          Irreducible h ∧ MvPowerSeries.constantCoeff h = 0 ∧
+          h ∣ (MvPowerSeries.C c * A) * psDeriv 1 h - (MvPowerSeries.C c * B) * psDeriv 0 h ∧
+          I = Ideal.span {h} } := by
+    rintro I ⟨h, hirr, h0, ⟨q, hq⟩, rfl⟩
+    refine ⟨h, hirr, h0, ⟨MvPowerSeries.C c * q, ?_⟩, rfl⟩
     linear_combination MvPowerSeries.C c * hq
   exact hnd.subset hsub
 
@@ -1021,8 +1084,8 @@ private lemma evalY1_homogY {N : ℕ} {p : MvPolynomial (Fin 2) ℂ}
     have h1 : Finsupp.sum e (fun _ n ↦ n) ≤ p.totalDegree := MvPolynomial.le_totalDegree he
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at h1
     omega
-  rw [MvPolynomial.monomial_eq, map_mul, map_mul, evalY1]
-  simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+  rw [MvPolynomial.monomial_eq, map_mul, evalY1]
+  simp only [map_mul, map_pow, MvPolynomial.eval₂Hom_C, MvPolynomial.eval₂Hom_X', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
     Fin.prod_univ_three, Finsupp.add_apply, Finsupp.single_apply]
   simp only [Fin.isValue, ite_true, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
     show (0 : Fin 3) ≠ 1 by decide, show (0 : Fin 3) ≠ 2 by decide,
@@ -1058,7 +1121,7 @@ lemma evalY1_eq_zero_of_isHomogeneous_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) �
       rw [R.as_sum, map_sum, MvPolynomial.coeff_sum]
       rw [Finset.sum_eq_single e]
       · rw [MvPolynomial.monomial_eq, map_mul, evalY1]
-        simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+        simp only [map_mul, map_pow, MvPolynomial.eval₂Hom_C, MvPolynomial.eval₂Hom_X', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
           Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
           one_pow, mul_one]
         have hmon : MvPolynomial.C (R.coeff e) * (MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ e 2) =
@@ -1070,7 +1133,7 @@ lemma evalY1_eq_zero_of_isHomogeneous_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) �
         rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl]
       · intro e' he' hne
         rw [MvPolynomial.monomial_eq, map_mul, evalY1]
-        simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+        simp only [map_mul, map_pow, MvPolynomial.eval₂Hom_C, MvPolynomial.eval₂Hom_X', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
           Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
           one_pow, mul_one]
         have hmon : MvPolynomial.C (R.coeff e') *
@@ -1111,6 +1174,7 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
     {g : MvPolynomial (Fin 2) ℂ} (hg : ∀ e ∈ g.support, 3 ≤ e 0 + e 1)
     (hF_z1 : evalZ1 F = MvPolynomial.X 0 * MvPolynomial.X 1 + g) :
     Irreducible (evalY1 F) := by
+  -- First show `evalY1 F` has the monomial `X 0 * X 1 ^ 2` with coefficient `1`.
   have hcoeff112 : F.coeff (Finsupp.single 0 1 + Finsupp.single 1 1 + Finsupp.single 2 2) = 1 := by
     have h1 := congr_arg (fun q ↦ q.coeff (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1))
       hF_z1
@@ -1127,13 +1191,14 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
             Fin.prod_univ_two]; simp [Finsupp.add_apply, Finsupp.single_apply]]
       rw [MvPolynomial.coeff_monomial, if_pos rfl]
     rw [hxy] at h1
+    -- Compute `(evalZ1 F).coeff (single 0 1 + single 1 1)` from `F.IsHomogeneous 4`.
     have hev : (evalZ1 F).coeff (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1) =
         F.coeff (Finsupp.single 0 1 + Finsupp.single 1 1 + Finsupp.single 2 2) := by
       rw [F.as_sum, map_sum, MvPolynomial.coeff_sum]
       set e0 : Fin 3 →₀ ℕ := Finsupp.single 0 1 + Finsupp.single 1 1 + Finsupp.single 2 2
       rw [Finset.sum_eq_single e0]
       · rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-        simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+        simp only [map_mul, map_pow, MvPolynomial.eval₂Hom_C, MvPolynomial.eval₂Hom_X', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
           Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
           one_pow, mul_one]
         have hmon : MvPolynomial.C (F.coeff e0) *
@@ -1148,7 +1213,7 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
         rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl]
       · intro e he hne
         rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-        simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+        simp only [map_mul, map_pow, MvPolynomial.eval₂Hom_C, MvPolynomial.eval₂Hom_X', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
           Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
           one_pow, mul_one]
         have hmon : MvPolynomial.C (F.coeff e) *
@@ -1185,7 +1250,7 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
     set e0 : Fin 3 →₀ ℕ := Finsupp.single 0 1 + Finsupp.single 1 1 + Finsupp.single 2 2
     rw [Finset.sum_eq_single e0]
     · rw [MvPolynomial.monomial_eq, map_mul, evalY1]
-      simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+      simp only [map_mul, map_pow, MvPolynomial.eval₂Hom_C, MvPolynomial.eval₂Hom_X', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
         Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
         one_pow, mul_one]
       have hmon : MvPolynomial.C (F.coeff e0) *
@@ -1200,7 +1265,7 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
       rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl, hcoeff112]
     · intro e he hne
       rw [MvPolynomial.monomial_eq, map_mul, evalY1]
-      simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+      simp only [map_mul, map_pow, MvPolynomial.eval₂Hom_C, MvPolynomial.eval₂Hom_X', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
         Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
         one_pow, mul_one]
       have hmon : MvPolynomial.C (F.coeff e) *
@@ -1258,10 +1323,11 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
       have hY1_le : (evalY1 F).totalDegree ≤ 4 := by
         rw [MvPolynomial.totalDegree]
         refine Finset.sup_le fun e he ↦ ?_
+        -- every monomial in `evalY1 F` comes from a monomial of degree 4 in `F`
         rw [F.as_sum, map_sum, MvPolynomial.mem_support_iff, MvPolynomial.coeff_sum] at he
         obtain ⟨e', he', hcne⟩ := Finset.exists_ne_zero_of_sum_ne_zero he
         rw [MvPolynomial.monomial_eq, map_mul, evalY1] at hcne
-        simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+        simp only [map_mul, map_pow, MvPolynomial.eval₂Hom_C, MvPolynomial.eval₂Hom_X', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
           Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
           one_pow, mul_one] at hcne
         have hmon : MvPolynomial.C (F.coeff e') *
@@ -1309,8 +1375,8 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
         intro hu; rcases mvPoly_isUnit_iff_C.mp hu with ⟨c, -, hc⟩
         have h1 := congr_arg (fun q ↦ q.coeff (Finsupp.single (1 : Fin 3) 1)) hc
         rw [MvPolynomial.coeff_C, if_neg (by intro h0; have := congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 1) h0; simp at this),
-          MvPolynomial.coeff_X] at h1
-        exact one_ne_zero h1.symm
+          MvPolynomial.coeff_X'] at h1
+        simp at h1
       have hq_u := (hF_irr.isUnit_or_isUnit hq).resolve_left hX1_nu
       rcases mvPoly_isUnit_iff_C.mp hq_u with ⟨c, hc_u, hqc⟩
       have hc0 : c ≠ 0 := isUnit_iff_ne_zero.mp hc_u
