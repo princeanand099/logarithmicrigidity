@@ -48,18 +48,27 @@ private lemma exists_real_root_of_odd_natDegree (P : Polynomial ℝ) (hodd : Odd
     · exact hpos_case P hodd hpos
   intro Q hQ_odd hQ_lc
   have hQ_pos : 0 < Q.natDegree := by rcases hQ_odd with ⟨k, hk⟩; omega
+  have hQ_ne : Q ≠ 0 := fun h0 ↦ by simp [h0] at hQ_pos
+  have hQ_deg_pos : 0 < Q.degree := by
+    rw [Polynomial.degree_eq_natDegree hQ_ne]; exact_mod_cast hQ_pos
   have h1 : Filter.Tendsto (fun x : ℝ ↦ Q.eval x) Filter.atTop Filter.atTop :=
-    Polynomial.tendsto_atTop_of_leadingCoeff_nonneg Q (le_of_lt hQ_lc) hQ_pos
+    Polynomial.tendsto_atTop_of_leadingCoeff_nonneg Q hQ_deg_pos (le_of_lt hQ_lc)
   have h2 : Filter.Tendsto (fun x : ℝ ↦ Q.eval x) Filter.atBot Filter.atBot := by
+    have hcomp_natDeg : ((-Q).comp (-Polynomial.X)).natDegree = Q.natDegree := by
+      rw [Polynomial.natDegree_comp]; simp [Polynomial.natDegree_neg]
+    have hcomp_ne : (-Q).comp (-Polynomial.X) ≠ 0 := by
+      intro h0; rw [h0, Polynomial.natDegree_zero] at hcomp_natDeg; omega
+    have hcomp_deg_pos : 0 < ((-Q).comp (-Polynomial.X)).degree := by
+      rw [Polynomial.degree_eq_natDegree hcomp_ne, hcomp_natDeg]; exact_mod_cast hQ_pos
+    have hcomp_lc : 0 ≤ ((-Q).comp (-Polynomial.X)).leadingCoeff := by
+      rw [Polynomial.leadingCoeff_comp (by simp [Polynomial.natDegree_neg, Polynomial.natDegree_X])]
+      simp only [Polynomial.leadingCoeff_neg, Polynomial.leadingCoeff_X, Polynomial.natDegree_neg,
+        hQ_odd.neg_one_pow]
+      linarith
     have hcomp : Filter.Tendsto (fun x : ℝ ↦ ((-Q).comp (-Polynomial.X)).eval x)
         Filter.atTop Filter.atTop :=
       Polynomial.tendsto_atTop_of_leadingCoeff_nonneg ((-Q).comp (-Polynomial.X))
-        (by
-          rw [Polynomial.leadingCoeff_comp (by simp [Polynomial.natDegree_neg, Polynomial.natDegree_X])]
-          simp only [Polynomial.leadingCoeff_neg, Polynomial.leadingCoeff_X, Polynomial.natDegree_neg,
-            hQ_odd.neg_one_pow]
-          linarith)
-        (by rw [Polynomial.natDegree_comp]; simp [Polynomial.natDegree_neg, hQ_pos])
+        hcomp_deg_pos hcomp_lc
     have heq : (fun x : ℝ ↦ Q.eval x) = fun x ↦ -(((-Q).comp (-Polynomial.X)).eval (-x)) := by
       ext x; simp [Polynomial.eval_comp]
     rw [heq]
@@ -70,9 +79,9 @@ private lemma exists_real_root_of_odd_natDegree (P : Polynomial ℝ) (hodd : Odd
   let hi := max A B
   have hlo : Q.eval lo ≤ -1 := hA lo (min_le_left _ _)
   have hhi : 1 ≤ Q.eval hi := hB hi (le_max_right _ _)
+  have h0_mem : (0 : ℝ) ∈ Set.Icc (Q.eval lo) (Q.eval hi) := ⟨by linarith, by linarith⟩
   obtain ⟨y, _, hy⟩ := intermediate_value_Icc
-    (le_trans (min_le_left A B) (le_max_left A B)) Q.continuous.continuousOn
-    ⟨by linarith, by linarith⟩
+    (le_trans (min_le_left A B) (le_max_left A B)) Q.continuous.continuousOn h0_mem
   exact ⟨y, hy⟩
 
 
@@ -91,7 +100,7 @@ lemma irreducible_map_complex_of_periodicOrbit (X : PlanarPolyVF) {T : ℝ} {γ 
     (dehomogC_homogenizeC f.totalDegree f).symm
   refine ⟨fun hu ↦ hf_irr.not_isUnit ?_, fun a b hab ↦ ?_⟩
   · have hdeg0 : (f.map (algebraMap ℝ ℂ)).totalDegree = 0 :=
-      MvPolynomial.totalDegree_eq_zero_iff_eq_C.mpr ⟨_, (eq_C_of_isUnit_mvPoly hu).2⟩
+      MvPolynomial.totalDegree_eq_zero_iff_eq_C.mpr (eq_C_of_isUnit_mvPoly hu).2
     have hdeg_eq : (f.map (algebraMap ℝ ℂ)).totalDegree = f.totalDegree :=
       totalDegree_map_ofReal_eq f
     omega
@@ -127,12 +136,12 @@ lemma irreducible_map_complex_of_periodicOrbit (X : PlanarPolyVF) {T : ℝ} {γ 
       rcases eq_C_of_isUnit_mvPoly huA with ⟨hne, hc⟩
       have h1 := congr_arg dehomogC hc
       rw [dehomogC_homogenizeCC da a] at h1
-      rw [h1]; simp [dehomogC, MvPolynomial.isUnit_C, hne]
+      rw [h1]; simp only [dehomogC, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]; exact (isUnit_iff_ne_zero.mpr hne).map MvPolynomial.C
     · right
       rcases eq_C_of_isUnit_mvPoly huB with ⟨hne, hc⟩
       have h1 := congr_arg dehomogC hc
       rw [dehomogC_homogenizeCC db b] at h1
-      rw [h1]; simp [dehomogC, MvPolynomial.isUnit_C, hne]
+      rw [h1]; simp only [dehomogC, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]; exact (isUnit_iff_ne_zero.mpr hne).map MvPolynomial.C
 
 /-- Every point on a periodic orbit `γ` of `X` lying on an irreducible invariant curve `f = 0`
 is a **regular** point of `f` (`f_x(γ t) ≠ 0 ∨ f_y(γ t) ≠ 0`).
@@ -172,7 +181,7 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
     have h1 : MvPolynomial.eval ![0, 0] (shHom (P.map (algebraMap ℝ ℂ))) =
         (shHom (P.map (algebraMap ℝ ℂ))).coeff 0 := by
       have h0 : (![(0 : ℂ), 0] : Fin 2 → ℂ) = 0 := by ext j; fin_cases j <;> rfl
-      rw [h0, MvPolynomial.eval_zero]
+      rw [h0, MvPolynomial.eval_zero, MvPolynomial.constantCoeff_eq]
     rw [← h1]
     have hcomp : (MvPolynomial.eval ![0, 0]).comp (shHom.toRingHom.comp (MvPolynomial.map (algebraMap ℝ ℂ))) =
         (algebraMap ℝ ℂ).comp (MvPolynomial.eval ![x₀, y₀]) := by
@@ -239,7 +248,7 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
       -(mvPolyToPSAlgHom (shHom (X.P.map (algebraMap ℝ ℂ)))) *
         mvPolyToPSAlgHom (MvPolynomial.pderiv 0 fC) =
       mvPolyToPSAlgHom fC * mvPolyToPSAlgHom (shHom (K.map (algebraMap ℝ ℂ)))
-    linear_combination hps.symm
+    linear_combination hps
   -- Show `fC` is squarefree in `MvPowerSeries (Fin 2) ℂ` (via `squarefree_mvPolyToPowerSeries_of_not_dvd_X0`
   -- after a linear shear if `X 0 ∣ fC`, or directly since `fC` is irreducible!).
   -- Even simpler: if `f_x(x₀, y₀) = 0 ∧ f_y(x₀, y₀) = 0`, then `fC` vanishes to order ≥ 2,
@@ -248,8 +257,8 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
   by_cases hX0 : (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) ∣ fC
   · rcases hX0 with ⟨u, hu⟩
     have hX0_nu : ¬ IsUnit (MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) := fun h ↦ by
-      have := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mpr ⟨_, (eq_C_of_isUnit_mvPoly h).2⟩
-      simp at this
+      have h1 := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mpr (eq_C_of_isUnit_mvPoly h).2
+      simp at h1
     have hu_unit : IsUnit u := (hfC_irr.isUnit_or_isUnit hu).resolve_left hX0_nu
     obtain ⟨hc_ne0, hc⟩ := eq_C_of_isUnit_mvPoly hu_unit; set c := u.coeff 0
     have hc_ne : c ≠ 0 := fun h0 ↦ hfC_irr.ne_zero (by rw [hu, hc, h0, map_zero, mul_zero])
@@ -260,16 +269,25 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
       simp [smul_eq_mul]
     have hpd0_zero : (MvPolynomial.pderiv 0 fC).coeff 0 = 0 := by
       dsimp only [fC]
-      rw [hsh_pderiv, ← pderiv_map_ofReal, hsh_coeff0, hfx0, Complex.ofReal_zero]
+      rw [hsh_pderiv, pderiv_map_ofReal, hsh_coeff0, hfx0, Complex.ofReal_zero]
     exact hc_ne (hpd0_eq.symm.trans hpd0_zero)
   · have hX0_ps : ¬ ((MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ) ∣ mvPolyToPowerSeries fC) := by
       rintro ⟨g, hg⟩
       apply hX0
-      rw [MvPolynomial.X_dvd_iff]
-      intro e he
-      have hc := congr_arg (MvPowerSeries.coeff e) hg
-      rw [coeff_mvPolyToPowerSeries, MvPowerSeries.coeff_X_mul_zero he] at hc
-      exact hc
+      have hcoeff0 : ∀ e : Fin 2 →₀ ℕ, e 0 = 0 → fC.coeff e = 0 := fun e he ↦ by
+        have hc := congr_arg (MvPowerSeries.coeff e) hg
+        rw [coeff_mvPolyToPowerSeries, MvPowerSeries.coeff_X_mul_zero he] at hc
+        exact hc
+      refine ⟨∑ e ∈ fC.support, MvPolynomial.monomial (e - Finsupp.single 0 1) (fC.coeff e), ?_⟩
+      rw [Finset.mul_sum]
+      conv_lhs => rw [fC.as_sum]
+      refine Finset.sum_congr rfl fun e he ↦ ?_
+      have he0 : e 0 ≠ 0 := fun h0 ↦ MvPolynomial.mem_support_iff.mp he (hcoeff0 e h0)
+      rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
+      congr 1
+      ext i; fin_cases i
+      · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+      · simp
     have hsq : Squarefree (mvPolyToPowerSeries fC) :=
       squarefree_mvPolyToPowerSeries_of_not_dvd_X0 hfC_irr.ne_zero hfC_irr.squarefree hX0_ps
     have hfC_ne : mvPolyToPowerSeries fC ≠ 0 := hsq.ne_zero
@@ -282,11 +300,11 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
     have hfC10 : fC.coeff (Finsupp.single 0 1) = 0 := by
       have h1 : (MvPolynomial.pderiv 0 fC).coeff 0 = fC.coeff (Finsupp.single 0 1) := by
         rw [MvPolynomial.coeff_pderiv]; simp
-      rw [← h1, hsh_pderiv, ← pderiv_map_ofReal, hsh_coeff0, hboth.1, Complex.ofReal_zero]
+      rw [← h1, hsh_pderiv, pderiv_map_ofReal, hsh_coeff0, hboth.1, Complex.ofReal_zero]
     have hfC01 : fC.coeff (Finsupp.single 1 1) = 0 := by
       have h1 : (MvPolynomial.pderiv 1 fC).coeff 0 = fC.coeff (Finsupp.single 1 1) := by
         rw [MvPolynomial.coeff_pderiv]; simp
-      rw [← h1, hsh_pderiv, ← pderiv_map_ofReal, hsh_coeff0, hboth.2, Complex.ofReal_zero]
+      rw [← h1, hsh_pderiv, pderiv_map_ofReal, hsh_coeff0, hboth.2, Complex.ofReal_zero]
     obtain ⟨e, he_deg, he_ne⟩ := hord.2
     have he_le1 : e 0 + e 1 ≤ 1 := by unfold totalDeg at he_deg; omega
     have hcases : e = 0 ∨ e = Finsupp.single 0 1 ∨ e = Finsupp.single 1 1 := by
@@ -342,11 +360,13 @@ lemma odd_degree_points_outside_compact {F : MvPolynomial (Fin 2) ℝ}
     obtain ⟨y, hy⟩ := exists_real_root_of_odd_natDegree P_b (hP_deg.symm ▸ hF_odd)
     exact ⟨y, by rw [← hP_eval y]; exact hy⟩
   -- Choose `M0 > max (|R| + |c| * |R|) (max_{p ∈ B} |p.1 - c * p.2|)` and set `b_i = M0 + i + 1`.
-  let M0 : ℝ := max (|R| + |c| * |R|) (B.fold max 0 (fun p ↦ |p.1 - c * p.2|)) + 1
+  let M0 : ℝ := max (|R| + |c| * |R|)
+    ((insert (0 : ℝ) (B.image (fun p ↦ |p.1 - c * p.2|))).max' (Finset.insert_nonempty _ _)) + 1
   have hM0_R : |R| + |c| * |R| < M0 := lt_of_le_of_lt (le_max_left _ _) (lt_add_one _)
   have hM0_B : ∀ p ∈ B, |p.1 - c * p.2| < M0 := fun p hp ↦ by
-    have hle : |p.1 - c * p.2| ≤ B.fold max 0 (fun p ↦ |p.1 - c * p.2|) :=
-      Finset.le_fold_max.mpr (Or.inr ⟨p, hp, le_rfl⟩)
+    have hle : |p.1 - c * p.2| ≤
+        (insert (0 : ℝ) (B.image (fun p ↦ |p.1 - c * p.2|))).max' (Finset.insert_nonempty _ _) :=
+      Finset.le_max' _ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hp))
     exact lt_of_le_of_lt (le_trans hle (le_max_right _ _)) (lt_add_one _)
   choose yOf hyOf using hroot
   let pt : ℕ → ℝ × ℝ := fun i ↦ (M0 + (i : ℝ) + c * yOf (M0 + (i : ℝ)), yOf (M0 + (i : ℝ)))
@@ -493,7 +513,7 @@ lemma exists_nonzero_real_poly_of_constraints {k n : ℕ}
       apply MvPolynomial.mem_support_iff.mp he
       simp only [toPoly, LinearMap.coe_mk, AddHom.coe_mk, MvPolynomial.coeff_sum]
       refine Finset.sum_eq_zero fun b _ ↦ ?_
-      rw [MvPolynomial.coeff_monomial, if_neg (fun h ↦ hnot (h ▸ b.2))]
+      rw [MvPolynomial.coeff_monomial, if_neg (fun h : b.1 = e ↦ hnot (h ▸ b.2))]
     simp only [E, Finset.mem_image, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at heE
     rcases heE with ⟨⟨a, b⟩, ⟨⟨_, _⟩, hle⟩, rfl⟩
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
@@ -555,7 +575,7 @@ private lemma periodicOrbit_bounded (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → �
     | zero => intro s; simp
     | succ n ih =>
       intro s
-      have : s + ↑(n + 1 : ℤ) * T = (s + ↑n * T) + T := by push_cast; ring
+      have : s + ↑((n : ℤ) + 1) * T = (s + ↑(n : ℤ) * T) + T := by push_cast; ring
       rw [this, hshift, ih]
     | pred n ih =>
       intro s
@@ -612,7 +632,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
     have : 2 * 1 ≤ (d - 1) * (d - 2) := by nlinarith
     omega
   have hM_le_N : M ≤ N := by
-    have : hBound d = M + aVal d := by unfold hBound; simp [show ¬ d ≤ 1 by omega, M]
+    have : hBound d = M + aVal d := by cases hd : d with | zero => omega | succ k => simp [hBound, M, ← hd]
     omega
   -- Complex irreducibility of `F_ℂ` (using `γ 0`, since `1 ≤ M ≤ N`).
   have hFC_irr : Irreducible (F.map (algebraMap ℝ ℂ)) :=
@@ -646,7 +666,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
       have ha1 : aVal d = 1 := by
         unfold aVal; rw [if_pos hpar]
       have hM1_lt : M < N := by
-        have : hBound d = M + aVal d := by unfold hBound; simp [show ¬ d ≤ 1 by omega, M]
+        have : hBound d = M + aVal d := by cases hd : d with | zero => omega | succ k => simp [hBound, M, ← hd]
         omega
       obtain ⟨E_extra, hE_sub, hE_card⟩ :=
         (periodicOrbit_infinite X (hper ⟨M, hM1_lt⟩)).exists_subset_card_eq (d - 3)
@@ -661,14 +681,16 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
     · -- `d` odd: use `odd_degree_points_outside_compact`!
       have hodd : Odd d := Nat.not_even_iff_odd.mp hpar
       choose Rfn hRfn using fun i : Fin M ↦ periodicOrbit_bounded X (hper ⟨i.1, by omega⟩)
-      let Rmax : ℝ := (Finset.univ : Finset (Fin M)).fold max 0 Rfn
+      let Rmax : ℝ := (insert (0 : ℝ) ((Finset.univ : Finset (Fin M)).image Rfn)).max'
+        (Finset.insert_nonempty _ _)
       obtain ⟨E_extra, hE_card, hE_van, hE_out, hE_notB⟩ :=
         odd_degree_points_outside_compact hF_irr.ne_zero hodd Rmax {(p₀.1.re, p₀.2.re)} (d - 3)
       refine ⟨E_extra, hE_card, hE_van, ?_, ?_⟩
       · intro q hq i hi
         obtain ⟨t, rfl⟩ := hi
         have hle := hRfn i t
-        have hRle : Rfn i ≤ Rmax := Finset.le_fold_max.mpr (Or.inr ⟨i, Finset.mem_univ i, le_rfl⟩)
+        have hRle : Rfn i ≤ Rmax :=
+          Finset.le_max' _ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem Rfn (Finset.mem_univ i)))
         rcases hE_out _ hq with hx | hy <;> linarith
       · intro q hq heq
         apply hE_notB q hq
@@ -703,9 +725,9 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
     intro G hG_ne hG_deg i hG0
     have hG_deg1 : 1 ≤ G.totalDegree := by
       by_contra h0
-      obtain ⟨c, rfl⟩ := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (show G.totalDegree = 0 by omega)
-      simp only [MvPolynomial.eval_C] at hG0
-      exact hG_ne (by rw [hG0, map_zero])
+      have hGc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (show G.totalDegree = 0 by omega)
+      rw [hGc, MvPolynomial.eval_C] at hG0
+      exact hG_ne (by rw [hGc, hG0, map_zero])
     have hG_nzero : ∃ t, MvPolynomial.eval ![(γ ⟨i.1, by omega⟩ t).1, (γ ⟨i.1, by omega⟩ t).2] G ≠ 0 := by
       by_contra hall; push Not at hall
       exact not_eval_eq_zero_on_periodicOrbit (hper ⟨i.1, by omega⟩) hF_irr (by omega)
@@ -779,13 +801,13 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
       rwa [heq] at h
     have hG_deg1 : 1 ≤ G.totalDegree := by
       by_contra h0
-      obtain ⟨c, rfl⟩ := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (show G.totalDegree = 0 by omega)
-      simp only [MvPolynomial.eval_C] at hGpR
-      exact hG_ne (by rw [hGpR, map_zero])
+      have hGc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (show G.totalDegree = 0 by omega)
+      rw [hGc, MvPolynomial.eval_C] at hGpR
+      exact hG_ne (by rw [hGc, hGpR, map_zero])
     choose Sfn Tfn hTSfn hSorb hSG hTJ hwt using fun i : Fin M ↦ horbit_wt G hG_ne hG_deg i (hG_orb i)
     set S_orbs : Finset (ℝ × ℝ) := Finset.univ.biUnion Sfn
     set T_orbs : Finset (ℝ × ℝ) := Finset.univ.biUnion Tfn
-    have hpair_S : (Finset.univ : Set (Fin M)).PairwiseDisjoint Sfn := by
+    have hpair_S : ((Finset.univ : Finset (Fin M)) : Set (Fin M)).PairwiseDisjoint Sfn := by
       intro i _ j _ hij
       rw [Finset.disjoint_left]
       intro q hqi hqj
@@ -793,7 +815,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
         (hper ⟨i.1, by omega⟩) (hper ⟨j.1, by omega⟩) (hdisj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ (by
           intro h; exact hij (Fin.ext (congr_arg Fin.val h))))
       exact Set.disjoint_left.mp hdisj_ij (hSorb i q hqi) (hSorb j q hqj)
-    have hpair_T : (Finset.univ : Set (Fin M)).PairwiseDisjoint Tfn :=
+    have hpair_T : ((Finset.univ : Finset (Fin M)) : Set (Fin M)).PairwiseDisjoint Tfn :=
       fun i hi j hj hij ↦ (hpair_S hi hj hij).mono (hTSfn i) (hTSfn j)
     have hwt_orbs : 2 * M ≤ S_orbs.card + T_orbs.card := by
       rw [Finset.card_biUnion hpair_S, Finset.card_biUnion hpair_T, ← Finset.sum_add_distrib]
@@ -887,8 +909,8 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
     obtain ⟨G, hG_ne, hG_deg, hGL⟩ := exists_nonzero_real_poly_of_constraints hcount_lt L
     have hGp0 : MvPolynomial.eval ![p₀.1, p₀.2] (G.map (algebraMap ℝ ℂ)) = 0 :=
       evalComplex_eq_zero_of_re_im
-        (by simpa [L] using hGL ⟨0, by omega⟩)
-        (by simpa [L] using hGL ⟨1, by omega⟩)
+        (by have h := hGL ⟨0, by omega⟩; simp only [L, dite_true] at h; exact h)
+        (by have h := hGL ⟨1, by omega⟩; simp only [L, one_ne_zero, dite_false, dite_true] at h; exact h)
     have hGp0' : MvPolynomial.eval ![p₀'.1, p₀'.2] (G.map (algebraMap ℝ ℂ)) = 0 :=
       evalComplex_conj_eq_zero hGp0
     have hG_orb : ∀ i : Fin (M - 1),
@@ -914,21 +936,22 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
       hG_ne (MvPolynomial.map_injective (algebraMap ℝ ℂ) Complex.ofReal_injective (by rw [h0, map_zero]))
     have hGC_deg1 : 1 ≤ (G.map (algebraMap ℝ ℂ)).totalDegree := by
       by_contra h0
-      obtain ⟨c, hc⟩ := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (by omega)
+      have hc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp
+        (show (G.map (algebraMap ℝ ℂ)).totalDegree = 0 by omega)
       rw [hc, MvPolynomial.eval_C] at hGp0
       exact hGC_ne (by rw [hc, hGp0, map_zero])
     choose Sfn Tfn hTSfn hSorb hSG hTJ hwt using
       fun i : Fin (M - 1) ↦ horbit_wt G hG_ne hG_deg ⟨i.1, by omega⟩ (hG_orb i)
     set S_orbs : Finset (ℝ × ℝ) := Finset.univ.biUnion Sfn
     set T_orbs : Finset (ℝ × ℝ) := Finset.univ.biUnion Tfn
-    have hpair_S : (Finset.univ : Set (Fin (M - 1))).PairwiseDisjoint Sfn := by
+    have hpair_S : ((Finset.univ : Finset (Fin (M - 1))) : Set (Fin (M - 1))).PairwiseDisjoint Sfn := by
       intro i _ j _ hij
       rw [Finset.disjoint_left]; intro q hqi hqj
       have hdisj_ij := periodicOrbit_disjoint_of_range_ne X
         (hper ⟨i.1, by omega⟩) (hper ⟨j.1, by omega⟩) (hdisj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ (by
           intro h; exact hij (Fin.ext (congr_arg Fin.val h))))
       exact Set.disjoint_left.mp hdisj_ij (hSorb i q hqi) (hSorb j q hqj)
-    have hpair_T : (Finset.univ : Set (Fin (M - 1))).PairwiseDisjoint Tfn :=
+    have hpair_T : ((Finset.univ : Finset (Fin (M - 1))) : Set (Fin (M - 1))).PairwiseDisjoint Tfn :=
       fun i hi j hj hij ↦ (hpair_S hi hj hij).mono (hTSfn i) (hTSfn j)
     have hwt_orbs : 2 * (M - 1) ≤ S_orbs.card + T_orbs.card := by
       rw [Finset.card_biUnion hpair_S, Finset.card_biUnion hpair_T, ← Finset.sum_add_distrib]
