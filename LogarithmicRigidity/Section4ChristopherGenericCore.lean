@@ -902,7 +902,7 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
       rw [← hs] at hmul
       omega
     -- Since `pderiv 1 q = 0`, `q` only involves `X 0`; evaluate at `X 0 = 0` or note `q` has a root `x₀`!
-    -- Wait: write `q` as univariate in `X 0`: since `q` is not a unit, it has a root `x₀`,
+    -- Wait: write `q` as univariate in `X 0`: since `q` is not a unit, it has a root `x₀ : ℂ`,
     -- so `fC(x₀, y) = 0` for all `y`, contradicting the `y^m` coeff of `fC` being `≠ 0`!
     have hq_univar : ∀ e ∈ q.support, e 1 = 0 := fun e he ↦ by
       by_contra h1
@@ -1028,7 +1028,8 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
             have hne0 : e 0 ≠ e_max 0 := fun h0 ↦ hne (by ext i; fin_cases i <;> simp [h0, he1'])
             simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, hne0.symm]
           · intro hnot
-            exact absurd (Finset.mem_filter.mpr ⟨he_max, rfl⟩) hnot
+            exact absurd (Finset.mem_filter.mpr ⟨he_max, rfl⟩ :
+              e_max ∈ q.support.filter (fun e ↦ e 1 = e_max 1)) hnot
         obtain ⟨x₀, hx₀⟩ := Infinite.exists_notMem_finset lc.roots.toFinset
         have hlc_x0 : lc.eval x₀ ≠ 0 := fun h0 ↦
           hx₀ (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hlc_ne).mpr h0))
