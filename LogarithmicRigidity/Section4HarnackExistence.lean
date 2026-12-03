@@ -9,6 +9,7 @@ namespace LogarithmicRigidity
 
 open MvPolynomial
 
+set_option maxHeartbeats 800000 in
 lemma smoothOval_persist (f₀ g : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f₀)
     {r : ℝ} (hr : 0 < r) :
     ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, |ε| < ε₀ →
@@ -227,7 +228,7 @@ lemma smoothOval_persist (f₀ g : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f�
     have heq : MvPolynomial.eval ![(Φ (t, s)).1, (Φ (t, s)).2] (pderiv 0 fε) * nx t +
         MvPolynomial.eval ![(Φ (t, s)).1, (Φ (t, s)).2] (pderiv 1 fε) * ny t = Fε_s t s := by
       simp only [fε, Fε_s, F0_s, G_s, map_add, Derivation.leibniz, smul_eq_mul, pderiv_C,
-        mul_zero, zero_add, map_mul, eval_C]
+        mul_zero, map_zero, map_mul, eval_C]
       ring
     rwa [heq] at h1
   have hFε_dt : ∀ t s, HasDerivAt (fun u ↦ Fε u s) (Fε_t t s) t := fun t s ↦ by
@@ -241,7 +242,7 @@ lemma smoothOval_persist (f₀ g : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f�
         MvPolynomial.eval ![(Φ (t, s)).1, (Φ (t, s)).2] (pderiv 1 fε) *
           ((O.γ' t).2 + s * ny' t) = Fε_t t s := by
       simp only [fε, Fε_t, F0_t, G_t, map_add, Derivation.leibniz, smul_eq_mul, pderiv_C,
-        mul_zero, zero_add, map_mul, eval_C]
+        mul_zero, map_zero, map_mul, eval_C]
       ring
     rwa [heq] at h1
   have hFε_s_ge : ∀ t, ∀ s ∈ Set.Icc (-δ) δ, m_n / 4 ≤ Fε_s t s := fun t s hs ↦ by
@@ -326,7 +327,8 @@ lemma smoothOval_persist (f₀ g : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f�
           exact mul_le_mul_of_nonneg_right (le_trans hge (le_abs_self _)) (abs_nonneg _)
       rw [hs_zero t, zero_sub, abs_neg] at hmvt
       rw [Real.dist_eq]
-      nlinarith
+      have hmn4 : 0 < m_n / 4 := by positivity
+      exact lt_of_mul_lt_mul_left (lt_of_le_of_lt hmvt hF_small) (le_of_lt hmn4)
   -- Differentiability of `s_fn` via `hasDerivAt_implicit_1d`.
   let s'_fn : ℝ → ℝ := fun t ↦ -(Fε_t t (s_fn t)) / Fε_s t (s_fn t)
   have hFε_s_ne : ∀ t, Fε_s t (s_fn t) ≠ 0 := fun t ↦
@@ -478,7 +480,7 @@ lemma smoothOval_persist (f₀ g : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f�
       have h2 : MvPolynomial.eval ![(Φ (t, s_fn t)).1, (Φ (t, s_fn t)).2] (pderiv 0 fε) * nx t +
           MvPolynomial.eval ![(Φ (t, s_fn t)).1, (Φ (t, s_fn t)).2] (pderiv 1 fε) * ny t = Fε_s t (s_fn t) := by
         simp only [fε, Fε_s, F0_s, G_s, map_add, Derivation.leibniz, smul_eq_mul, pderiv_C,
-          mul_zero, zero_add, map_mul, eval_C]
+          mul_zero, map_zero, map_mul, eval_C]
         ring
       rw [← h2, show Φ (t, s_fn t) = γ₁ t from rfl, hboth.1, hboth.2]; ring
     exact hFε_s_ne t h1
@@ -569,6 +571,7 @@ semi-axes `a_x, a_y > 0`, and radii `0 < r_min < R`, consider the sheared polar 
 If `f(Ψ(r, θ)) < 0` on `[0, r_min]`, `f(Ψ(R, θ)) > 0`, and `∂/∂r [f(Ψ(r, θ))] ≥ c > 0` on
 `[r_min, R]` for all `θ`, then `{f = 0}` inside the open sheared ellipse `r < R` is a single
 `SmoothOval f` with period `2π` and isolating neighborhood `W = {p | r(p) < R}`. -/
+set_option maxHeartbeats 800000 in
 lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
     (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x) (hh'_cont : Continuous h')
     (x₀ a_x a_y r_min R c : ℝ) (hax : 0 < a_x) (hay : 0 < a_y)
@@ -613,22 +616,26 @@ lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
   have hφ_dr : ∀ θ r, HasDerivAt (fun u ↦ φ θ u) (φ_r θ r) r := fun θ r ↦ by
     have hx : HasDerivAt (fun u ↦ x₀ + u * a_x * Real.cos θ) (a_x * Real.cos θ) r := by
       have h1 := (hasDerivAt_const r x₀).add (((hasDerivAt_id r).mul_const a_x).mul_const (Real.cos θ))
-      convert h1 using 1; ring
+      exact (h1.congr_of_eventuallyEq (Filter.Eventually.of_forall fun u ↦ by
+        simp only [Pi.add_apply, id_eq])).congr_deriv (by ring)
     have hy : HasDerivAt (fun u ↦ h (x₀ + u * a_x * Real.cos θ) + u * a_y * Real.sin θ)
         (h' (Ψ θ r).1 * (a_x * Real.cos θ) + a_y * Real.sin θ) r := by
       have h1 := ((hh_deriv (Ψ θ r).1).comp r hx).add
         (((hasDerivAt_id r).mul_const a_y).mul_const (Real.sin θ))
-      convert h1 using 1; ring
+      exact (h1.congr_of_eventuallyEq (Filter.Eventually.of_forall fun u ↦ by
+        simp only [Pi.add_apply, Function.comp_apply, id_eq])).congr_deriv (by ring)
     exact hasDerivAt_eval_mv2 f hx hy
   have hφ_dθ : ∀ θ r, HasDerivAt (fun u ↦ φ u r) (φ_θ θ r) θ := fun θ r ↦ by
     have hx : HasDerivAt (fun u ↦ x₀ + r * a_x * Real.cos u) (-r * a_x * Real.sin θ) θ := by
       have h1 := (hasDerivAt_const θ x₀).add ((Real.hasDerivAt_cos θ).const_mul (r * a_x))
-      convert h1 using 1; ring
+      exact (h1.congr_of_eventuallyEq (Filter.Eventually.of_forall fun u ↦ by
+        simp only [Pi.add_apply]; ring)).congr_deriv (by ring)
     have hy : HasDerivAt (fun u ↦ h (x₀ + r * a_x * Real.cos u) + r * a_y * Real.sin u)
         (h' (Ψ θ r).1 * (-r * a_x * Real.sin θ) + r * a_y * Real.cos θ) θ := by
       have h1 := ((hh_deriv (Ψ θ r).1).comp θ hx).add
         ((Real.hasDerivAt_sin θ).const_mul (r * a_y))
-      convert h1 using 1; ring
+      exact (h1.congr_of_eventuallyEq (Filter.Eventually.of_forall fun u ↦ by
+        simp only [Pi.add_apply, Function.comp_apply]; ring)).congr_deriv (by ring)
     exact hasDerivAt_eval_mv2 f hx hy
   have hφ_r_cont : Continuous (fun p : ℝ × ℝ ↦ φ_r p.1 p.2) :=
     (((continuous_eval_mv2 (pderiv 0 f)).comp hΨ_cont).mul
