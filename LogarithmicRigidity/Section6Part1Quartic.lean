@@ -257,7 +257,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
       F₂.coeff (Finsupp.single 1 1) = 0 := by
     have hF₂_hom_hom : F₂_hom.IsHomogeneous 4 := isHomogeneous_linAlgHom3 M_ct hF_hom_hom
     have hF₂_001 : MvPolynomial.eval ![0, 0, 1] F₂_hom = 0 := by
-      have heul := congr_arg (MvPolynomial.eval ![0, 0, 1]) (euler_identity F₂_hom 4 hF₂_hom_hom)
+      have heul := congr_arg (MvPolynomial.eval ![0, 0, 1]) (prop_5_1_euler_homogeneous F₂_hom 4 hF₂_hom_hom)
       simp only [map_add, map_mul, map_natCast, hF₂_hom_sing0 0, hF₂_hom_sing0 1,
         hF₂_hom_sing0 2, mul_zero, add_zero] at heul
       exact (mul_eq_zero.mp heul.symm).resolve_left (by norm_num)
@@ -402,7 +402,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
           rw [Q.as_sum, map_sum, MvPolynomial.mem_support_iff, MvPolynomial.coeff_sum] at he
           obtain ⟨e', he', hcne⟩ := Finset.exists_ne_zero_of_sum_ne_zero he
           rw [MvPolynomial.monomial_eq, map_mul, evalZ1] at hcne
-          simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+          simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
             Matrix.cons_val_one, Matrix.cons_val, one_pow, mul_one] at hcne
           have hmon : MvPolynomial.C (Q.coeff e') *
