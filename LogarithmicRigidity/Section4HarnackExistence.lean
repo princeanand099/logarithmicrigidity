@@ -578,8 +578,14 @@ lemma smoothOval_persist (f₀ g : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f�
 
 private lemma continuous_eval_mv2_comp {α : Type*} [TopologicalSpace α]
     (P : MvPolynomial (Fin 2) ℝ) {g₁ g₂ : α → ℝ} (h₁ : Continuous g₁) (h₂ : Continuous g₂) :
-    Continuous (fun a ↦ MvPolynomial.eval ![g₁ a, g₂ a] P) :=
-  (continuous_eval_mv2 P).comp (h₁.prodMk h₂)
+    Continuous (fun a ↦ MvPolynomial.eval ![g₁ a, g₂ a] P) := by
+  induction P using MvPolynomial.induction_on with
+  | C c => simp only [MvPolynomial.eval_C]; exact continuous_const
+  | add p q hp hq => simp only [map_add]; exact hp.add hq
+  | mul_X p i hp =>
+    fin_cases i
+    · simp only [map_mul, MvPolynomial.eval_X, Matrix.cons_val_zero]; exact hp.mul h₁
+    · simp only [map_mul, MvPolynomial.eval_X, Matrix.cons_val_one, Matrix.head_cons]; exact hp.mul h₂
 
 private lemma starShaped_hasDerivAt_r (f : MvPolynomial (Fin 2) ℝ)
     (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x)
@@ -715,6 +721,7 @@ private lemma exists_starShaped_radius (f : MvPolynomial (Fin 2) ℝ)
       (∀ θ, HasDerivAt r_fn (r'_fn θ) θ) ∧
       Continuous r'_fn := by
   have hh_cont : Continuous h := continuous_iff_continuousAt.mpr fun x ↦ (hh_deriv x).continuousAt
+  have hΨ_cont := starShaped_continuous_pair h hh_cont x₀ a_x a_y
   have hφ_r_cont := starShaped_continuous_dr f h h' hh_cont hh'_cont x₀ a_x a_y
   have hφ_θ_cont := starShaped_continuous_dθ f h h' hh_cont hh'_cont x₀ a_x a_y
   have hmvt : ∀ θ, ∀ r₁ ∈ Set.Icc r_min R, ∀ r₂ ∈ Set.Icc r_min R,
@@ -842,7 +849,23 @@ private lemma exists_starShaped_radius (f : MvPolynomial (Fin 2) ℝ)
           (h' (x₀ + r_fn θ * a_x * Real.cos θ) * (a_x * Real.cos θ) + a_y * Real.sin θ) ≠ 0 :=
     fun θ ↦ ne_of_gt (lt_of_lt_of_le hc (hderiv_ge θ (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem θ))))
   have hr_deriv : ∀ θ, HasDerivAt r_fn (r'_fn θ) θ := fun θ ↦
-    hasDerivAt_implicit_1d _ _ _ r_fn θ
+    hasDerivAt_implicit_1d
+      (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
+        h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] f)
+      (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
+          h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 0 f) *
+          (-p.2 * a_x * Real.sin p.1) +
+        MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
+          h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
+          (h' (x₀ + p.2 * a_x * Real.cos p.1) * (-p.2 * a_x * Real.sin p.1) +
+            p.2 * a_y * Real.cos p.1))
+      (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
+          h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 0 f) *
+          (a_x * Real.cos p.1) +
+        MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
+          h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
+          (h' (x₀ + p.2 * a_x * Real.cos p.1) * (a_x * Real.cos p.1) + a_y * Real.sin p.1))
+      r_fn θ
       (Filter.Eventually.of_forall hr_zero)
       (starShaped_hasDerivAt_θ f h h' hh_deriv x₀ a_x a_y θ (r_fn θ))
       (Filter.Eventually.of_forall fun p ↦ starShaped_hasDerivAt_r f h h' hh_deriv x₀ a_x a_y p.1 p.2)
