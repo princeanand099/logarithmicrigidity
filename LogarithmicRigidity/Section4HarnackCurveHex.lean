@@ -260,11 +260,13 @@ lemma continuous_hexLogInv {L : ℝ} (hL : 0 < L) {x y : ℝ} (hx : x ≠ 0) (hy
     ContinuousAt (fun p : ℝ × ℝ ↦ hexLogInv L p.1 p.2) (x, y) := by
   unfold hexLogInv
   have hcx : ContinuousAt (fun p : ℝ × ℝ ↦ Real.log |p.1|) (x, y) :=
-    (Real.continuousAt_log (abs_ne_zero.mpr hx)).comp
-      (g := fun p : ℝ × ℝ ↦ |p.1|) (continuous_abs.comp continuous_fst).continuousAt
+    ContinuousAt.comp (f := Real.log) (g := fun p : ℝ × ℝ ↦ |p.1|)
+      (Real.continuousAt_log (abs_ne_zero.mpr hx))
+      ((continuous_abs (α := ℝ)).comp (continuous_fst : Continuous (Prod.fst : ℝ × ℝ → ℝ))).continuousAt
   have hcy : ContinuousAt (fun p : ℝ × ℝ ↦ Real.log |p.2|) (x, y) :=
-    (Real.continuousAt_log (abs_ne_zero.mpr hy)).comp
-      (g := fun p : ℝ × ℝ ↦ |p.2|) (continuous_abs.comp continuous_snd).continuousAt
+    ContinuousAt.comp (f := Real.log) (g := fun p : ℝ × ℝ ↦ |p.2|)
+      (Real.continuousAt_log (abs_ne_zero.mpr hy))
+      ((continuous_abs (α := ℝ)).comp (continuous_snd : Continuous (Prod.snd : ℝ × ℝ → ℝ))).continuousAt
   exact (((continuousAt_const.mul hcx).sub hcy).div_const (3 * L)).prodMk
     (((continuousAt_const.mul hcy).sub hcx).div_const (3 * L))
 
