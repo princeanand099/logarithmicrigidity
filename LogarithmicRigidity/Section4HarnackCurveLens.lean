@@ -61,7 +61,7 @@ private lemma mobiusX'_ge_min {a_L a_R u : ℝ} (haL : 0 < a_L) (haR : 0 < a_R) 
   have hd_le : (a_L + a_R) + (a_L - a_R) * u ≤ 2 * (a_L + a_R) := by
     have h1 := (abs_le.mp hu).1
     have h2 := (abs_le.mp hu).2
-    nlinarith
+    by_cases hcmp : a_L ≤ a_R <;> nlinarith
   have hsq : ((a_L + a_R) + (a_L - a_R) * u) ^ 2 ≤ (2 * (a_L + a_R)) ^ 2 := by nlinarith
   exact div_le_div_of_nonneg_left (by positivity) (by positivity) hsq
 
@@ -282,8 +282,14 @@ private lemma hasDerivAt_mobiusAreaQ {a_L a_R u : ℝ} (haL : 0 < a_L) (haR : 0 
 private lemma continuousAt_eval_mv2_comp {α : Type*} [TopologicalSpace α]
     (P : MvPolynomial (Fin 2) ℝ) {g₁ g₂ : α → ℝ} {a : α}
     (h₁ : ContinuousAt g₁ a) (h₂ : ContinuousAt g₂ a) :
-    ContinuousAt (fun x ↦ MvPolynomial.eval ![g₁ x, g₂ x] P) a :=
-  (continuous_eval_mv2 P).continuousAt.comp (h₁.prodMk h₂)
+    ContinuousAt (fun x ↦ MvPolynomial.eval ![g₁ x, g₂ x] P) a := by
+  induction P using MvPolynomial.induction_on with
+  | C c => simp only [MvPolynomial.eval_C]; exact continuousAt_const
+  | add p q hp hq => simp only [map_add]; exact hp.add hq
+  | mul_X p i hp =>
+    fin_cases i
+    · simp only [map_mul, MvPolynomial.eval_X, Matrix.cons_val_zero]; exact hp.mul h₁
+    · simp only [map_mul, MvPolynomial.eval_X, Matrix.cons_val_one, Matrix.head_cons]; exact hp.mul h₂
 
 private lemma mobius_hasDerivAt_r (f : MvPolynomial (Fin 2) ℝ)
     (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x)
@@ -459,6 +465,8 @@ private lemma mobius_continuousAt_dθ (f : MvPolynomial (Fin 2) ℝ)
   exact (hf0.mul (hm'.mul hneg)).add
     (hf1.mul ((hh'x.mul (hm'.mul hneg)).add ((continuousAt_snd.mul continuousAt_const).mul hcos)))
 
+set_option maxHeartbeats 800000 in
+-- implicit radius proof involves Möbius chain-rule partial-derivative terms
 /-- Implicit radius function `r_fn(θ) ∈ (r_min, R)` for a Möbius-reparametrized annular level set. -/
 private lemma exists_mobius_radius (f : MvPolynomial (Fin 2) ℝ)
     (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x) (hh'_cont : Continuous h')
@@ -605,49 +613,37 @@ private lemma exists_mobius_radius (f : MvPolynomial (Fin 2) ℝ)
       (r_fn θ₀) (Set.Ioo_subset_Icc_self (hr_mem θ₀))
     rw [hr_zero θ, zero_sub, abs_neg] at h2
     rw [Real.dist_eq]; nlinarith
-  let r'_fn : ℝ → ℝ := fun θ ↦
-    -(MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
-          h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 0 f) *
-          (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * (-r_fn θ * Real.sin θ)) +
-        MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
-          h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 1 f) *
-          (h' (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) *
-            (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * (-r_fn θ * Real.sin θ)) +
-            r_fn θ * a_y * Real.cos θ)) /
-      (MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
-          h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 0 f) *
-          (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * Real.cos θ) +
-        MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
-          h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 1 f) *
-          (h' (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) *
-            (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ))
-  have hφ_r_ne : ∀ θ,
-      MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
-          h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 0 f) *
-          (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * Real.cos θ) +
-        MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
-          h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 1 f) *
-          (h' (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) *
-            (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ) ≠ 0 :=
+  let φ : ℝ × ℝ → ℝ := fun p ↦ MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+    h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] f
+  let φ_θ : ℝ × ℝ → ℝ := fun p ↦
+    MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+      h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 0 f) *
+      (mobiusX' a_L a_R (p.2 * Real.cos p.1) * (-p.2 * Real.sin p.1)) +
+    MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+      h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
+      (h' (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) *
+        (mobiusX' a_L a_R (p.2 * Real.cos p.1) * (-p.2 * Real.sin p.1)) +
+        p.2 * a_y * Real.cos p.1)
+  let φ_r : ℝ × ℝ → ℝ := fun p ↦
+    MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+      h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 0 f) *
+      (mobiusX' a_L a_R (p.2 * Real.cos p.1) * Real.cos p.1) +
+    MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+      h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
+      (h' (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) *
+        (mobiusX' a_L a_R (p.2 * Real.cos p.1) * Real.cos p.1) + a_y * Real.sin p.1)
+  let r'_fn : ℝ → ℝ := fun θ ↦ -φ_θ (θ, r_fn θ) / φ_r (θ, r_fn θ)
+  have hφ_r_ne : ∀ θ, φ_r (θ, r_fn θ) ≠ 0 :=
     fun θ ↦ ne_of_gt (lt_of_lt_of_le hc (hderiv_ge θ (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem θ))))
   have hr_deriv : ∀ θ, HasDerivAt r_fn (r'_fn θ) θ := fun θ ↦ by
     have hEv_dr : ∀ᶠ p : ℝ × ℝ in nhds (θ, r_fn θ),
-        HasDerivAt
-          (fun u ↦ MvPolynomial.eval ![mobiusX x₀ a_L a_R (u * Real.cos p.1),
-            h (mobiusX x₀ a_L a_R (u * Real.cos p.1)) + u * a_y * Real.sin p.1] f)
-          (MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
-              h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 0 f) *
-              (mobiusX' a_L a_R (p.2 * Real.cos p.1) * Real.cos p.1) +
-            MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
-              h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
-              (h' (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) *
-                (mobiusX' a_L a_R (p.2 * Real.cos p.1) * Real.cos p.1) + a_y * Real.sin p.1)) p.2 := by
+        HasDerivAt (fun u ↦ φ (p.1, u)) (φ_r p) p.2 := by
       have hopen : IsOpen (Set.univ ×ˢ Set.Ioo (0 : ℝ) R) := isOpen_univ.prod isOpen_Ioo
       filter_upwards [hopen.mem_nhds ⟨Set.mem_univ θ, lt_trans hr_min (hr_mem θ).1, (hr_mem θ).2⟩]
         with p hp
       exact mobius_hasDerivAt_r f h h' hh_deriv x₀ a_L a_R a_y R haL haR hR1 p.1 p.2
         ⟨le_of_lt hp.2.1, le_of_lt hp.2.2⟩
-    exact hasDerivAt_implicit_1d _ _ _ r_fn θ
+    exact hasDerivAt_implicit_1d φ φ_θ φ_r r_fn θ
       (Filter.Eventually.of_forall hr_zero)
       (mobius_hasDerivAt_θ f h h' hh_deriv x₀ a_L a_R a_y R haL haR hR1 θ (r_fn θ)
         ⟨le_of_lt (lt_trans hr_min (hr_mem θ).1), le_of_lt (hr_mem θ).2⟩)
@@ -663,6 +659,7 @@ private lemma exists_mobius_radius (f : MvPolynomial (Fin 2) ℝ)
   exact ⟨r_fn, r'_fn, hr_mem, hr_zero, hr_uniq, hr_per, hr_cont, hr_deriv, hr'_cont⟩
 
 set_option maxHeartbeats 800000 in
+-- smoothOval_of_mobius_annulus_with_radius combines implicit radius, signed area, and isolation
 /-- **Möbius-Reparametrized Star-Shaped Annulus Lemma**:
 Generalizes `smoothOval_of_starShaped_annulus` to asymmetric horizontal radii `a_L, a_R > 0`
 centered at `x₀` via `mobiusX x₀ a_L a_R (r · cos θ)` for `0 < r_min < R < 1`. -/
