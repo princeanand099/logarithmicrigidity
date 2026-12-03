@@ -688,6 +688,7 @@ lemma hessianC_ne_zero_of_top_simple {m : ℕ} (hm : 2 ≤ m)
     rw [hhess_val]
     exact neg_ne_zero.mpr (mul_ne_zero (pow_ne_zero 2 (Nat.cast_ne_zero.mpr (by omega)))
       (pow_ne_zero 2 hFx_ne))
+  -- Show `(raySlice (hessianC (liftRtoC2 f))).coeff (2 * (m - 2)) = hhess_val ≠ 0`.
   intro hH0
   have hslice0 := congr_arg (fun q ↦ (MvPolynomial.aeval ![Polynomial.C u₀ * Polynomial.X,
     Polynomial.X] q).coeff ((m - 2) + (m - 2))) hH0
@@ -787,6 +788,7 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
         · rw [zero_pow h2]; ring
     have h2 : fC.coeff (Finsupp.single 1 m) = (homogenizeC m f).coeff (Finsupp.single 1 m) := by
       rw [← dehomogC_homogenizeC_eq_liftRtoC2 m f]
+      have hF_hom : (homogenizeC m f).IsHomogeneous m := homogenizeC_isHomogeneous hf
       unfold homogenizeC dehomogC
       simp only [map_sum, MvPolynomial.coeff_sum]
       refine Finset.sum_congr rfl fun e he ↦ ?_
@@ -844,8 +846,11 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
     have h2 : pderiv 1 q * r = pderiv 1 fC - q * pderiv 1 r := by linear_combination -h1
     rw [h2]
     exact dvd_sub hq_fy (dvd_mul_right q _)
+  -- Either `q ∣ r` (so `q^2 ∣ fC`, contradicting smoothness) or `q ∣ pderiv 1 q` (so `pderiv 1 q = 0`,
+  -- meaning `q = q(x)` divides `fC`, contradicting `fC(0, y)` having degree `m` with constant coeff!).
   rcases hq_prime.dvd_or_dvd hq_dr with hq_dq | hq_r
-  · have hq_y0 : pderiv 1 q = 0 := by
+  · -- `q ∣ pderiv 1 q` implies `pderiv 1 q = 0`:
+    have hq_y0 : pderiv 1 q = 0 := by
       by_contra hne
       rcases hq_dq with ⟨s, hs⟩
       have hs_ne : s ≠ 0 := fun h0 ↦ hne (by rw [hs, h0, mul_zero])
@@ -870,6 +875,9 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
       have hmul := MvPolynomial.totalDegree_mul_of_isDomain hq_irr.ne_zero hs_ne
       rw [← hs] at hmul
       omega
+    -- Since `pderiv 1 q = 0`, `q` only involves `X 0`; evaluate at `X 0 = 0` or note `q` has a root `x₀`!
+    -- Wait: write `q` as univariate in `X 0`: since `q` is not a unit, it has a root `x₀ : ℂ`,
+    -- so `fC(x₀, y) = 0` for all `y`, contradicting the `y^m` coeff of `fC` being `≠ 0`!
     have hq_univar : ∀ e ∈ q.support, e 1 = 0 := fun e he ↦ by
       by_contra h1
       have hne0 : (pderiv 1 q).coeff (e - Finsupp.single 1 1) ≠ 0 := by
@@ -900,6 +908,7 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
           rw [Polynomial.eq_C_of_natDegree_eq_zero h0]; simp
         have hdiff_zero : ∀ x y : ℂ, MvPolynomial.eval ![x, y] (q - MvPolynomial.C (qx.eval 0)) = 0 :=
           fun x y ↦ by simp [← hqx_eval x y, hconst x]
+        -- A polynomial vanishing everywhere on `ℂ²` is `0`:
         have hsub0 : q - MvPolynomial.C (qx.eval 0) = 0 := by
           apply MvPolynomial.funext; intro v
           have := hdiff_zero (v 0) (v 1)
@@ -912,19 +921,22 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
     obtain ⟨x₀, hx₀⟩ := IsAlgClosed.exists_root qx (ne_of_gt hqx_deg_pos)
     have hfy0 : ∀ y : ℂ, MvPolynomial.eval ![x₀, y] fC = 0 := fun y ↦ by
       rw [hr, map_mul, ← hqx_eval x₀ y, Polynomial.IsRoot.def.mp hx₀, zero_mul]
+    -- But `y ↦ fC(x₀, y)` has `y^m` coefficient `fC.coeff (single 1 m) ≠ 0`!
     let py : Polynomial ℂ := MvPolynomial.aeval ![Polynomial.C x₀, Polynomial.X] fC
     have hpy0 : py = 0 := by
       by_contra hne
-      obtain ⟨y, hy⟩ := Infinite.exists_notMem_finset py.roots.toFinset
+      obtain ⟨y⟩ := Infinite.exists_notMem_finset py.roots.toFinset
       have hev : py.eval y = MvPolynomial.eval ![x₀, y] fC := by
-        induction fC using MvPolynomial.induction_on with
-        | C c => simp [py]
-        | add a b ha hb => simp [py, map_add, ha, hb]
+        suffices ∀ P : MvPolynomial (Fin 2) ℂ,
+            (MvPolynomial.aeval ![Polynomial.C x₀, Polynomial.X] P).eval y =
+              MvPolynomial.eval ![x₀, y] P from this fC
+        intro P; induction P using MvPolynomial.induction_on with
+        | C c => simp
+        | add a b ha hb => rw [map_add, Polynomial.eval_add, map_add, ha, hb]
         | mul_X a i ha =>
-          simp only [py, map_mul, Polynomial.eval_mul] at ha ⊢
-          rw [ha]; fin_cases i <;> simp
+          rw [map_mul, Polynomial.eval_mul, map_mul, ha]; fin_cases i <;> simp
       have hroot : py.eval y = 0 := by rw [hev, hfy0 y]
-      exact hy (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hne).mpr hroot))
+      exact y (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hne).mpr hroot))
     have hpy_coeff : py.coeff m = fC.coeff (Finsupp.single 1 m) := by
       have hfC_deg : fC.totalDegree ≤ m := (MvPolynomial.totalDegree_map _ f).trans hf
       rw [fC.as_sum, map_sum, Polynomial.finset_sum_coeff, MvPolynomial.coeff_sum]
@@ -947,14 +959,17 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
         rw [if_neg hne1, if_neg he1, mul_zero]
     rw [hpy0, Polynomial.coeff_zero] at hpy_coeff
     exact hfC_coeff hpy_coeff.symm
-  · rcases hq_r with ⟨s, hs⟩
+  · -- `q ∣ r`, so `q^2 ∣ fC`, hence any zero `(x₀, y₀)` of `q` is a singular point of `fC`!
+    rcases hq_r with ⟨s, hs⟩
     have hfC_sq : fC = q * q * s := by rw [hr, hs]; ring
+    -- `q` is non-constant, so `q` has a zero `(x₀, y₀) ∈ ℂ²`:
     have hq_zero : ∃ x₀ y₀ : ℂ, MvPolynomial.eval ![x₀, y₀] q = 0 := by
       have hq_pos : 0 < q.totalDegree := by
         by_contra h0; push Not at h0
         have hqC := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (Nat.le_zero.mp h0)
         exact hq_irr.not_isUnit (mvPoly_isUnit_iff_eq_C.mpr ⟨q.coeff 0,
           fun hc ↦ hq_irr.ne_zero (by rw [hqC, hc, map_zero]), hqC⟩)
+      -- Pick a monomial `e ∈ q.support` with `e 0 + e 1 > 0`:
       have hsupp : ∃ e ∈ q.support, 0 < e 0 + e 1 := by
         by_contra hall; push Not at hall
         have hle0 : q.totalDegree ≤ 0 := by
@@ -964,8 +979,12 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
           exact hall e he
         omega
       rcases hsupp with ⟨e₀, he₀, he₀_pos⟩
+      -- Either some monomial has `e 1 > 0` or all have `e 1 = 0`:
       by_cases hy : ∃ e ∈ q.support, 0 < e 1
       · rcases hy with ⟨e₁, he₁, he₁_pos⟩
+        -- Choose `x₀ : ℂ` where the coefficient of `X 1 ^ (e₁ 1)` (as a polynomial in `X 0`) is nonzero!
+        -- Actually even simpler: `q` as a polynomial in `X 1` over `ℂ[X 0]` has leading coeff `≠ 0`,
+        -- so pick `x₀` not a root of the leading coeff!
         obtain ⟨e_max, he_max, hmax⟩ := Finset.exists_max_image q.support (fun e ↦ e 1) ⟨e₁, he₁⟩
         have hd_pos : 0 < e_max 1 := lt_of_lt_of_le he₁_pos (hmax e₁ he₁)
         let lc : Polynomial ℂ :=
@@ -1021,12 +1040,14 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
         obtain ⟨y₀, hy₀⟩ := IsAlgClosed.exists_root py (ne_of_gt hpy_deg)
         refine ⟨x₀, y₀, ?_⟩
         have hev : py.eval y₀ = MvPolynomial.eval ![x₀, y₀] q := by
-          induction q using MvPolynomial.induction_on with
-          | C c => simp [py]
-          | add a b ha hb => simp [py, map_add, ha, hb]
+          suffices ∀ P : MvPolynomial (Fin 2) ℂ,
+              (MvPolynomial.aeval ![Polynomial.C x₀, Polynomial.X] P).eval y₀ =
+                MvPolynomial.eval ![x₀, y₀] P from this q
+          intro P; induction P using MvPolynomial.induction_on with
+          | C c => simp
+          | add a b ha hb => rw [map_add, Polynomial.eval_add, map_add, ha, hb]
           | mul_X a i ha =>
-            simp only [py, map_mul, Polynomial.eval_mul] at ha ⊢
-            rw [ha]; fin_cases i <;> simp
+            rw [map_mul, Polynomial.eval_mul, map_mul, ha]; fin_cases i <;> simp
         exact hev ▸ Polynomial.IsRoot.def.mp hy₀
       · push Not at hy
         let px : Polynomial ℂ := MvPolynomial.aeval ![Polynomial.X, (0 : Polynomial ℂ)] q
@@ -1054,12 +1075,14 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
         obtain ⟨x₀, hx₀⟩ := IsAlgClosed.exists_root px (ne_of_gt hpx_deg)
         refine ⟨x₀, 0, ?_⟩
         have hev : px.eval x₀ = MvPolynomial.eval ![x₀, 0] q := by
-          induction q using MvPolynomial.induction_on with
-          | C c => simp [px]
-          | add a b ha hb => simp [px, map_add, ha, hb]
+          suffices ∀ P : MvPolynomial (Fin 2) ℂ,
+              (MvPolynomial.aeval ![Polynomial.X, (0 : Polynomial ℂ)] P).eval x₀ =
+                MvPolynomial.eval ![x₀, 0] P from this q
+          intro P; induction P using MvPolynomial.induction_on with
+          | C c => simp
+          | add a b ha hb => rw [map_add, Polynomial.eval_add, map_add, ha, hb]
           | mul_X a i ha =>
-            simp only [px, map_mul, Polynomial.eval_mul] at ha ⊢
-            rw [ha]; fin_cases i <;> simp
+            rw [map_mul, Polynomial.eval_mul, map_mul, ha]; fin_cases i <;> simp
         exact hev ▸ Polynomial.IsRoot.def.mp hx₀
     obtain ⟨x₀, y₀, hq0⟩ := hq_zero
     have hf0 : MvPolynomial.eval ![x₀, y₀] fC = 0 := by rw [hfC_sq]; simp [hq0]
@@ -1103,6 +1126,7 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
     perturb_top_simple hm f₀ hf₀_deg O₀ hdisj₀
   have hH₁_ne : hessianC (liftRtoC2 f₁) ≠ 0 :=
     hessianC_ne_zero_of_top_simple hm hf₁_deg hF₁100 hF₁_simple
+  -- Helper: adding a degree `≤ 1` polynomial preserves `F(1,0,0)`, `F(0,1,0)`, `hsimple`, `totalDegree ≤ m`.
   have hlin_deg : ∀ a b c : ℝ,
       (MvPolynomial.C a * MvPolynomial.X 0 + MvPolynomial.C b * MvPolynomial.X 1 +
         MvPolynomial.C c : MvPolynomial (Fin 2) ℝ).totalDegree ≤ 1 := fun a b c ↦ by
@@ -1110,6 +1134,8 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
     refine le_trans (MvPolynomial.totalDegree_add _ _) (max_le ?_ ?_)
     · exact le_trans (MvPolynomial.totalDegree_mul _ _) (by simp)
     · exact le_trans (MvPolynomial.totalDegree_mul _ _) (by simp)
+  -- Helper: `pderiv 0 (liftRtoC2 f₁) + C a ≠ 0` and `pderiv 1 (liftRtoC2 f₁) + C b ≠ 0`
+  -- and `pderiv 1 (pderiv 1 (liftRtoC2 f₁)) ≠ 0` because `F₁(1,0,0) ≠ 0` and `F₁(0,1,0) ≠ 0`!
   have hfx_coeff_top : ∀ g : MvPolynomial (Fin 2) ℝ, g.totalDegree ≤ m →
       MvPolynomial.eval ![1, 0, 0] (homogenizeC m g) ≠ 0 →
       (pderiv 0 (liftRtoC2 g)).coeff (Finsupp.single 0 (m - 1)) ≠ 0 := fun g hg h100 ↦ by
@@ -1174,8 +1200,8 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
     have hadd : Finsupp.single (0 : Fin 2) (m - 1) + Finsupp.single 0 1 = Finsupp.single 0 m := by
       ext i; fin_cases i <;> simp <;> omega
     rw [hadd]
-    simp only [Finsupp.single_eq_same, Nat.sub_add_cancel (by omega : 1 ≤ m)]
-    exact mul_ne_zero hcoeff_m (Nat.cast_ne_zero.mpr (by omega))
+    simp only [Finsupp.single_eq_same]
+    exact mul_ne_zero hcoeff_m (Nat.cast_add_one_ne_zero _)
   have hfy_coeff_top : ∀ g : MvPolynomial (Fin 2) ℝ, g.totalDegree ≤ m →
       MvPolynomial.eval ![0, 1, 0] (homogenizeC m g) ≠ 0 →
       (pderiv 1 (liftRtoC2 g)).coeff (Finsupp.single 1 (m - 1)) ≠ 0 ∧
@@ -1242,8 +1268,8 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
       have hadd : Finsupp.single (1 : Fin 2) (m - 1) + Finsupp.single 1 1 = Finsupp.single 1 m := by
         ext i; fin_cases i <;> simp <;> omega
       rw [hadd]
-      simp only [Finsupp.single_eq_same, Nat.sub_add_cancel (by omega : 1 ≤ m)]
-      exact mul_ne_zero hcoeff_m (Nat.cast_ne_zero.mpr (by omega))
+      simp only [Finsupp.single_eq_same]
+      exact mul_ne_zero hcoeff_m (Nat.cast_add_one_ne_zero _)
     refine ⟨h1, ?_⟩
     rw [MvPolynomial.coeff_pderiv]
     have hadd : Finsupp.single (1 : Fin 2) (m - 2) + Finsupp.single 1 1 =
@@ -1251,11 +1277,11 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
       ext i; fin_cases i <;> simp <;> omega
     rw [hadd]
     simp only [Finsupp.single_eq_same]
-    exact mul_ne_zero h1 (Nat.cast_ne_zero.mpr (by omega))
+    exact mul_ne_zero h1 (Nat.cast_add_one_ne_zero _)
   -- Step B: `f₂ = f₁ + C a * X 0` so `pderiv 0 f₂_C` is coprime to `hessianC f₁_C`.
   obtain ⟨δ₂, hδ₂_pos, hpers₂⟩ :=
-    smoothOvals_persist_disjoint f₁ (MvPolynomial.X 0) O₁ hdisj₁ (fun _ ↦ Set.univ)
-      (fun _ ↦ isOpen_univ) (fun _ _ _ ↦ trivial)
+    smoothOvals_persist_disjoint f₁ (MvPolynomial.X 0) O₁ hdisj₁ Set.univ
+      isOpen_univ (fun _ _ _ ↦ trivial)
   obtain ⟨S_a, hS_a⟩ := finite_bad_shifts_coprime (pderiv 0 (liftRtoC2 f₁)) (hessianC (liftRtoC2 f₁)) hH₁_ne
   obtain ⟨a, ha_mem, ha_not⟩ := exists_Ioo_notMem_finset hδ₂_pos S_a
   obtain ⟨O₂, hdisj₂, _⟩ := hpers₂ a (abs_lt.mpr ha_mem)
@@ -1434,15 +1460,18 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
     (continuous_eval_mv2 (pderiv 0 f)).comp hcont_γ
   have hfy_cont : Continuous (fun t ↦ MvPolynomial.eval ![(O.γ t).1, (O.γ t).2] (pderiv 1 f)) :=
     (continuous_eval_mv2 (pderiv 1 f)).comp hcont_γ
+  -- Along `O.γ`, `f_x * dx + f_y * dy = 0`.
   have hortho : ∀ t, MvPolynomial.eval ![(O.γ t).1, (O.γ t).2] (pderiv 0 f) * (O.γ' t).1 +
       MvPolynomial.eval ![(O.γ t).1, (O.γ t).2] (pderiv 1 f) * (O.γ' t).2 = 0 := fun t ↦ by
-    have hd := hasDerivAt_eval_mv2 f (fun u ↦ (O.γ u).1) (fun u ↦ (O.γ u).2)
-      (O.γ' t).1 (O.γ' t).2 t ((hasDerivAt_fst.comp t (O.hderiv t)))
-      ((hasDerivAt_snd.comp t (O.hderiv t)))
+    have hd := hasDerivAt_eval_mv2 f
+      ((ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t (O.hderiv t))
+      ((ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t (O.hderiv t))
     have hconst : (fun u ↦ MvPolynomial.eval ![(O.γ u).1, (O.γ u).2] f) = fun _ ↦ 0 :=
       funext O.hon
     rw [hconst] at hd
     exact hd.unique (hasDerivAt_const t (0 : ℝ))
+  -- Proportionality scalar `λ(t) = (dy * f_x - dx * f_y) / (f_x^2 + f_y^2)` satisfies
+  -- `dx = λ * (-f_y)` and `dy = λ * f_x`, and `λ(t) ≠ 0` everywhere!
   let denom : ℝ → ℝ := fun t ↦
     (MvPolynomial.eval ![(O.γ t).1, (O.γ t).2] (pderiv 0 f)) ^ 2 +
       (MvPolynomial.eval ![(O.γ t).1, (O.γ t).2] (pderiv 1 f)) ^ 2
@@ -1463,7 +1492,7 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
       have ho := hortho t
       dsimp only [lam, denom] at hd ⊢
       field_simp [hd]
-      linear_combination -MvPolynomial.eval ![(O.γ t).1, (O.γ t).2] (pderiv 0 f) * ho
+      linear_combination MvPolynomial.eval ![(O.γ t).1, (O.γ t).2] (pderiv 0 f) * ho
   have hlam_dy : ∀ t, (O.γ' t).2 = lam t * MvPolynomial.eval ![(O.γ t).1, (O.γ t).2] (pderiv 0 f) :=
     fun t ↦ by
       have hd : denom t ≠ 0 := ne_of_gt (hdenom_pos t)
@@ -1472,7 +1501,8 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
       field_simp [hd]
       linear_combination MvPolynomial.eval ![(O.γ t).1, (O.γ t).2] (pderiv 1 f) * ho
   have hlam_ne : ∀ t, lam t ≠ 0 := fun t h0 ↦ O.hγ'_ne t (Prod.ext
-    (by rw [hlam_dx t, h0, zero_mul]) (by rw [hlam_dy t, h0, zero_mul]))
+    (by rw [hlam_dx t, h0, zero_mul]; rfl) (by rw [hlam_dy t, h0, zero_mul]; rfl))
+  -- Since `lam` is continuous and nowhere zero on `ℝ`, it has constant sign `σ = ±1`!
   have hlam_sign : (∀ t, 0 < lam t) ∨ (∀ t, lam t < 0) := by
     rcases lt_or_gt_of_ne (hlam_ne 0) with hneg | hpos
     · right; intro t
@@ -1489,8 +1519,10 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
       obtain ⟨c, _, hc⟩ := intermediate_value_uIcc hlam_cont.continuousOn
         (Set.Icc_subset_uIcc' h0mem)
       exact hlam_ne c hc
+  -- Let `σ = 1` if `lam > 0`, `-1` if `lam < 0`, so `w(t) = σ * lam(σ * t) > 0` is `T`-periodic!
   set σ : ℝ := if 0 < lam 0 then 1 else -1
   have hσ_sq : σ * σ = 1 := by by_cases h : 0 < lam 0 <;> simp [σ, h]
+  have hσ_ne : σ ≠ 0 := by by_cases h : 0 < lam 0 <;> simp [σ, h]
   let γ₁ : ℝ → ℝ × ℝ := fun t ↦ O.γ (σ * t)
   let w : ℝ → ℝ := fun t ↦ σ * lam (σ * t)
   have hw_pos : ∀ t, 0 < w t := fun t ↦ by
@@ -1509,7 +1541,7 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
   have hw_per : ∀ t, w (t + O.T) = w t := fun t ↦ by
     have hγ'_per : ∀ u, O.γ' (u + O.T) = O.γ' u := fun u ↦ by
       have h1 : HasDerivAt (fun s ↦ O.γ (s + O.T)) (O.γ' (u + O.T)) u := by
-        simpa using (O.hderiv (u + O.T)).comp u ((hasDerivAt_id u).add_const O.T)
+        simpa using (O.hderiv (u + O.T)).comp u ((hasDerivAt_id' u).add_const O.T)
       have h2 : (fun s ↦ O.γ (s + O.T)) = O.γ := funext O.hper
       rw [h2] at h1
       exact h1.unique (O.hderiv u)
@@ -1521,6 +1553,7 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
     · simp only [σ, if_neg h, neg_one_mul]
       have h1 : -(t + O.T) + O.T = -t := by ring
       rw [← h1, hlam_per]
+  -- Reparameterize via `τ(t) = ∫ u in 0..t, w u`:
   let τ : ℝ → ℝ := fun t ↦ ∫ u in (0 : ℝ)..t, w u
   have hτ_deriv : ∀ t, HasDerivAt τ (w t) t := fun t ↦
     intervalIntegral.integral_hasDerivAt_right (hw_cont.intervalIntegrable 0 t)
@@ -1536,7 +1569,8 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
   have hτ_shift : ∀ t, τ (t + O.T) = τ t + T_H := fun t ↦ by
     have hdiff : ∀ s, HasDerivAt (fun u ↦ τ (u + O.T) - τ u) 0 s := fun s ↦ by
       have h1 : HasDerivAt (fun u ↦ τ (u + O.T)) (w (s + O.T)) s := by
-        simpa using (hτ_deriv (s + O.T)).comp s ((hasDerivAt_id s).add_const O.T)
+        have hcomp := (hτ_deriv (s + O.T)).comp s ((hasDerivAt_id' s).add_const O.T)
+        simpa [Function.comp_def] using hcomp
       convert h1.sub (hτ_deriv s) using 1
       rw [hw_per s, sub_self]
     have hconst := is_const_of_deriv_eq_zero (fun s ↦ (hdiff s).differentiableAt)
@@ -1545,20 +1579,22 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
     simp only [zero_add, h0, sub_zero] at hconst
     linarith
   have hτ_surj : Function.Surjective τ := by
+    -- `τ(k * O.T) = k * T_H` is unbounded above and below!
     have hτ_int : ∀ k : ℤ, τ (k * O.T) = k * T_H := fun k ↦ by
       induction k using Int.induction_on with
       | zero => simp [τ]
       | succ n ih =>
-        push_cast
+        push_cast at ih ⊢
         rw [add_mul, one_mul, hτ_shift, ih]; ring
       | pred n ih =>
-        push_cast
+        push_cast at ih ⊢
         have h1 := hτ_shift ((-↑n - 1) * O.T)
         have h2 : (-↑n - 1) * O.T + O.T = -↑n * O.T := by ring
         rw [h2, ih] at h1
         linarith
     intro y
     obtain ⟨k, hk⟩ := exists_int_gt (|y| / T_H)
+    have hk_pos : (0 : ℝ) < (k : ℝ) := lt_of_le_of_lt (div_nonneg (abs_nonneg y) (le_of_lt hTH_pos)) hk
     have hlo : τ ((-k : ℤ) * O.T) ≤ y := by
       rw [hτ_int]; push_cast
       have h1 : |y| < (k : ℝ) * T_H := (div_lt_iff₀ hTH_pos).mp hk
@@ -1567,9 +1603,7 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
       rw [hτ_int]
       have h1 : |y| < (k : ℝ) * T_H := (div_lt_iff₀ hTH_pos).mp hk
       linarith [(abs_lt.mp h1).2]
-    have hle : ((-k : ℤ) * O.T : ℝ) ≤ (k : ℤ) * O.T := by
-      have hk_pos : (0 : ℝ) < (k : ℝ) := lt_of_le_of_lt (div_nonneg (abs_nonneg y) (le_of_lt hTH_pos)) hk
-      push_cast; nlinarith [O.hT]
+    have hle : ((-k : ℤ) * O.T : ℝ) ≤ (k : ℤ) * O.T := by push_cast; nlinarith [O.hT]
     obtain ⟨t, _, ht⟩ := intermediate_value_Icc hle hτ_cont.continuousOn ⟨hlo, hhi⟩
     exact ⟨t, ht⟩
   let e : ℝ ≃ ℝ := Equiv.ofBijective τ ⟨hτ_strict.injective, hτ_surj⟩
@@ -1578,37 +1612,40 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
   have hinv_τ : ∀ t, τInv (τ t) = t := e.symm_apply_apply
   have hτInv_deriv : ∀ s, HasDerivAt τInv (1 / w (τInv s)) s := fun s ↦ by
     have hcont_inv : ContinuousAt τInv s := by
-      have hstrict_inv : StrictMono τInv := fun a b hab ↦ by
-        by_contra hle; push Not at hle
-        exact not_lt_of_ge (hτ_strict.monotone hle) (by rw [hτ_inv, hτ_inv]; exact hab)
-      exact (hstrict_inv.continuous_of_surjective e.symm.surjective).continuousAt
+      have hcont_all : Continuous τInv :=
+        (StrictMono.orderIsoOfSurjective τ hτ_strict hτ_surj).toHomeomorph.symm.continuous
+      exact hcont_all.continuousAt
     have h1 := HasDerivAt.of_local_left_inverse hcont_inv (hτ_deriv (τInv s))
       (ne_of_gt (hw_pos (τInv s))) (Filter.Eventually.of_forall hτ_inv)
     simpa [one_div] using h1
   let γ_H : ℝ → ℝ × ℝ := fun s ↦ γ₁ (τInv s)
   have hγ₁_dx : ∀ t, HasDerivAt (fun u ↦ (γ₁ u).1)
       (w t * (-MvPolynomial.eval ![(γ₁ t).1, (γ₁ t).2] (pderiv 1 f))) t := fun t ↦ by
-    have h1 := (hasDerivAt_fst.comp (σ * t) (O.hderiv (σ * t))).comp t
+    have h1 := ((ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt (σ * t) (O.hderiv (σ * t))).comp t
       ((hasDerivAt_id t).const_mul σ)
     convert h1 using 1
     simp only [mul_one, hlam_dx (σ * t), w, γ₁]; ring
   have hγ₁_dy : ∀ t, HasDerivAt (fun u ↦ (γ₁ u).2)
       (w t * MvPolynomial.eval ![(γ₁ t).1, (γ₁ t).2] (pderiv 0 f)) t := fun t ↦ by
-    have h1 := (hasDerivAt_snd.comp (σ * t) (O.hderiv (σ * t))).comp t
+    have h1 := ((ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt (σ * t) (O.hderiv (σ * t))).comp t
       ((hasDerivAt_id t).const_mul σ)
     convert h1 using 1
     simp only [mul_one, hlam_dy (σ * t), w, γ₁]; ring
   refine ⟨T_H, γ_H, hTH_pos, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro s
     have h1 := (hγ₁_dx (τInv s)).comp s (hτInv_deriv s)
-    convert h1 using 1
     have hwne : w (τInv s) ≠ 0 := ne_of_gt (hw_pos (τInv s))
-    dsimp only [γ_H]; field_simp [hwne]
+    have hval : w (τInv s) * -MvPolynomial.eval ![(γ₁ (τInv s)).1, (γ₁ (τInv s)).2] (pderiv 1 f) *
+        (1 / w (τInv s)) = -MvPolynomial.eval ![(γ_H s).1, (γ_H s).2] (pderiv 1 f) := by
+      dsimp only [γ_H]; field_simp [hwne]
+    rw [← hval]; exact h1
   · intro s
     have h1 := (hγ₁_dy (τInv s)).comp s (hτInv_deriv s)
-    convert h1 using 1
     have hwne : w (τInv s) ≠ 0 := ne_of_gt (hw_pos (τInv s))
-    dsimp only [γ_H]; field_simp [hwne]
+    have hval : w (τInv s) * MvPolynomial.eval ![(γ₁ (τInv s)).1, (γ₁ (τInv s)).2] (pderiv 0 f) *
+        (1 / w (τInv s)) = MvPolynomial.eval ![(γ_H s).1, (γ_H s).2] (pderiv 0 f) := by
+      dsimp only [γ_H]; field_simp [hwne]
+    rw [← hval]; exact h1
   · intro s
     have hinv_shift : τInv (s + T_H) = τInv s + O.T := by
       apply hτ_strict.injective
@@ -1616,6 +1653,7 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
     simp only [γ_H, hinv_shift, hγ₁_per]
   · intro s hs hEq
     have hs1 : 0 < τInv s := by
+      have h0 : τInv 0 = 0 := by rw [← hinv_τ 0]; simp [τ]
       by_contra hle; push Not at hle
       have hle' : τ (τInv s) ≤ τ 0 := hτ_strict.monotone hle
       rw [hτ_inv, show τ 0 = 0 by exact intervalIntegral.integral_same] at hle'
@@ -1625,7 +1663,9 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
       have hge' : τ O.T ≤ τ (τInv s) := hτ_strict.monotone hge
       rw [hτ_inv] at hge'
       linarith [hs.2]
-    have h0inv : τInv 0 = 0 := by rw [← hinv_τ 0]; simp [τ]
+    have h0inv : τInv 0 = 0 := by
+      have hτ0 : τ 0 = 0 := intervalIntegral.integral_same
+      rw [← hτ0, hinv_τ]
     simp only [γ_H, h0inv, γ₁, mul_zero] at hEq
     by_cases h : 0 < lam 0
     · simp only [σ, if_pos h, one_mul] at hEq
@@ -1644,24 +1684,24 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
     · rintro ⟨t, rfl⟩
       refine ⟨τ (σ * t), ?_⟩
       simp only [γ_H, hinv_τ, γ₁, ← mul_assoc, hσ_sq, one_mul]
-  · have hcomp : ∫ t in (0 : ℝ)..O.T,
+  · -- Nonzero signed area by change of variables `s = τ(t)`!
+    have hcomp : ∫ t in (0 : ℝ)..O.T,
         (γ_H (τ t)).2 * (-MvPolynomial.eval ![(γ_H (τ t)).1, (γ_H (τ t)).2] (pderiv 1 f)) * w t =
         ∫ s in (0 : ℝ)..T_H,
           (γ_H s).2 * (-MvPolynomial.eval ![(γ_H s).1, (γ_H s).2] (pderiv 1 f)) := by
-      have hτ0 : τ 0 = 0 := intervalIntegral.integral_same
-      rw [← hτ0]
       have hcont_H : Continuous (fun s ↦ (γ_H s).2 *
           (-MvPolynomial.eval ![(γ_H s).1, (γ_H s).2] (pderiv 1 f))) := by
-        have hcont_γH : Continuous γ_H := by
-          have hstrict_inv : StrictMono τInv := fun a b hab ↦ by
-            by_contra hle; push Not at hle
-            exact not_lt_of_ge (hτ_strict.monotone hle) (by rw [hτ_inv, hτ_inv]; exact hab)
-          exact (hcont_γ.comp (continuous_const.mul continuous_id)).comp
-            (hstrict_inv.continuous_of_surjective e.symm.surjective)
+        have hcont_γH : Continuous γ_H :=
+          (hcont_γ.comp (continuous_const.mul continuous_id)).comp
+            (StrictMono.orderIsoOfSurjective τ hτ_strict hτ_surj).toHomeomorph.symm.continuous
         exact (continuous_snd.comp hcont_γH).mul
           ((continuous_eval_mv2 (pderiv 1 f)).comp hcont_γH).neg
-      exact intervalIntegral.integral_comp_mul_deriv (fun t _ ↦ hτ_deriv t)
-        hw_cont.continuousOn hcont_H
+      have hsub := intervalIntegral.integral_comp_mul_deriv
+        (f := τ) (f' := w)
+        (g := fun s ↦ (γ_H s).2 * (-MvPolynomial.eval ![(γ_H s).1, (γ_H s).2] (pderiv 1 f)))
+        (a := 0) (b := O.T) (fun t _ ↦ hτ_deriv t) hw_cont.continuousOn hcont_H
+      have hτ0 : τ 0 = 0 := intervalIntegral.integral_same
+      simpa [hτ0, T_H] using hsub
     rw [← hcomp]
     have hsimp : (fun t ↦ (γ_H (τ t)).2 *
         (-MvPolynomial.eval ![(γ_H (τ t)).1, (γ_H (τ t)).2] (pderiv 1 f)) * w t) =
@@ -1686,7 +1726,7 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
           intro u
           have hγ'_per : O.γ' (u + O.T) = O.γ' u := by
             have hd1 : HasDerivAt (fun s ↦ O.γ (s + O.T)) (O.γ' (u + O.T)) u := by
-              simpa using (O.hderiv (u + O.T)).comp u ((hasDerivAt_id u).add_const O.T)
+              simpa using (O.hderiv (u + O.T)).comp u ((hasDerivAt_id' u).add_const O.T)
             have hd2 : (fun s ↦ O.γ (s + O.T)) = O.γ := funext O.hper
             rw [hd2] at hd1
             exact hd1.unique (O.hderiv u)
