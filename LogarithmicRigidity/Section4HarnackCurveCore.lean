@@ -158,7 +158,7 @@ lemma eval_reflYPoly (f : MvPolynomial (Fin 2) ℝ) (x y : ℝ) :
   unfold reflYPoly
   induction f using MvPolynomial.induction_on with
   | C c => simp
-  | add p q hp hq => simp [map_add, hp, hq]
+  | add p q hp hq => rw [map_add, map_add, map_add, hp, hq]
   | mul_X p i hp =>
     rw [map_mul, map_mul, map_mul, hp]
     rcases (show i = 0 ∨ i = 1 by fin_cases i <;> simp) with rfl | rfl <;> simp
@@ -168,9 +168,10 @@ lemma pderiv0_reflYPoly (f : MvPolynomial (Fin 2) ℝ) :
   unfold reflYPoly
   induction f using MvPolynomial.induction_on with
   | C c => simp
-  | add p q hp hq => simp [map_add, hp, hq]
+  | add p q hp hq => rw [map_add, map_add, map_add, map_add, hp, hq]
   | mul_X p i hp =>
-    rw [map_mul, Derivation.leibniz, Derivation.leibniz, map_add, map_mul, map_mul, hp]
+    rw [map_mul, Derivation.leibniz, Derivation.leibniz, map_add]
+    simp only [smul_eq_mul, map_mul, hp]
     rcases (show i = 0 ∨ i = 1 by fin_cases i <;> simp) with rfl | rfl
     · simp [pderiv_X_self]
     · simp [pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)]
@@ -180,11 +181,12 @@ lemma pderiv1_reflYPoly (f : MvPolynomial (Fin 2) ℝ) :
   unfold reflYPoly
   induction f using MvPolynomial.induction_on with
   | C c => simp
-  | add p q hp hq => simp [map_add, hp, hq]; ring
+  | add p q hp hq => rw [map_add, map_add, map_add, map_add, hp, hq]; ring
   | mul_X p i hp =>
-    rw [map_mul, Derivation.leibniz, Derivation.leibniz, map_add, map_mul, map_mul, hp]
+    rw [map_mul, Derivation.leibniz, Derivation.leibniz, map_add]
+    simp only [smul_eq_mul, map_mul, hp]
     rcases (show i = 0 ∨ i = 1 by fin_cases i <;> simp) with rfl | rfl
-    · simp [pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]; ring
+    · simp [pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]
     · simp [pderiv_X_self]; ring
 
 /-- Pull a `SmoothOval` of `reflYPoly f` back to a `SmoothOval` of `f` via `(x, y) ↦ (x, -y)`. -/
@@ -203,9 +205,12 @@ noncomputable def smoothOval_pullback_reflY {f : MvPolynomial (Fin 2) ℝ}
       ((ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t h).neg
     exact hx.prodMk hy
   hcont' := (continuous_fst.comp O.hcont').prodMk (continuous_snd.comp O.hcont').neg
-  hγ'_ne := fun t h0 ↦ O.hγ'_ne t (Prod.ext (congr_arg Prod.fst h0) (neg_eq_zero.mp (congr_arg Prod.snd h0)))
-  hinj := fun s hs t ht hEq ↦
-    O.hinj hs ht (Prod.ext (congr_arg Prod.fst hEq) (neg_inj.mp (congr_arg Prod.snd hEq)))
+  hγ'_ne := fun t h0 ↦ O.hγ'_ne t (Prod.ext
+    (by have h1 := congr_arg Prod.fst h0; exact h1)
+    (by have h2 := congr_arg Prod.snd h0; simp only [Prod.snd_zero, neg_eq_zero] at h2; exact h2))
+  hinj := fun s hs t ht hEq ↦ O.hinj hs ht (Prod.ext
+    (by have h1 := congr_arg Prod.fst hEq; exact h1)
+    (neg_inj.mp (by have h2 := congr_arg Prod.snd hEq; exact h2)))
   hon := fun t ↦ by
     have h := O.hon t
     rwa [eval_reflYPoly] at h
@@ -235,7 +240,7 @@ noncomputable def smoothOval_pullback_reflY {f : MvPolynomial (Fin 2) ℝ}
     have hf0' : MvPolynomial.eval ![(p.1, -p.2).1, (p.1, -p.2).2] (reflYPoly f) = 0 := by
       dsimp only; rw [eval_reflYPoly, neg_neg]; exact hf0
     obtain ⟨t, ht⟩ := O.hW_isol (p.1, -p.2) hp hf0'
-    refine ⟨t, Prod.ext (congr_arg Prod.fst ht) ?_⟩
+    refine ⟨t, Prod.ext (by have h1 := congr_arg Prod.fst ht; exact h1) ?_⟩
     have h2 := congr_arg Prod.snd ht
     dsimp only at h2 ⊢
     linarith
@@ -254,7 +259,7 @@ lemma mobiusX_denom_pos {a_L a_R u : ℝ} (haL : 0 < a_L) (haR : 0 < a_R) (hu : 
     0 < (a_L + a_R) + (a_L - a_R) * u := by
   have h1 : -1 ≤ u := (abs_le.mp hu).1
   have h2 : u ≤ 1 := (abs_le.mp hu).2
-  nlinarith
+  by_cases hcmp : a_L ≤ a_R <;> nlinarith
 
 lemma mobiusX_deriv {x₀ a_L a_R u : ℝ} (haL : 0 < a_L) (haR : 0 < a_R) (hu : |u| ≤ 1) :
     HasDerivAt (mobiusX x₀ a_L a_R) (mobiusX' a_L a_R u) u := by
@@ -263,8 +268,11 @@ lemma mobiusX_deriv {x₀ a_L a_R u : ℝ} (haL : 0 < a_L) (haR : 0 < a_R) (hu :
     simpa using (hasDerivAt_id u).const_mul (2 * a_L * a_R)
   have hden : HasDerivAt (fun t ↦ (a_L + a_R) + (a_L - a_R) * t) (a_L - a_R) u := by
     have h1 := (hasDerivAt_const u (a_L + a_R)).add ((hasDerivAt_id u).const_mul (a_L - a_R))
-    simpa using h1
-  have hq := (hasDerivAt_const u x₀).add (hnum.div hden hd)
+    simpa only [zero_add, mul_one] using h1
+  have hq : HasDerivAt (mobiusX x₀ a_L a_R)
+      (0 + ((2 * a_L * a_R) * ((a_L + a_R) + (a_L - a_R) * u) -
+        (2 * a_L * a_R * u) * (a_L - a_R)) / ((a_L + a_R) + (a_L - a_R) * u) ^ 2) u :=
+    (hasDerivAt_const u x₀).add (hnum.div hden hd)
   convert hq using 1
   unfold mobiusX'
   field_simp [hd]
@@ -282,18 +290,22 @@ lemma mobiusX_zero (x₀ a_L a_R : ℝ) : mobiusX x₀ a_L a_R 0 = x₀ := by
 lemma mobiusX_one {x₀ a_L a_R : ℝ} (haL : 0 < a_L) : mobiusX x₀ a_L a_R 1 = x₀ + a_R := by
   unfold mobiusX
   have hne : (a_L + a_R) + (a_L - a_R) * 1 ≠ 0 := by linarith
-  field_simp [hne]; ring
+  have haL' : a_L ≠ 0 := ne_of_gt haL
+  field_simp [hne, haL']; ring
 
 lemma mobiusX_neg_one {x₀ a_L a_R : ℝ} (haR : 0 < a_R) : mobiusX x₀ a_L a_R (-1) = x₀ - a_L := by
   unfold mobiusX
   have hne : (a_L + a_R) + (a_L - a_R) * (-1) ≠ 0 := by linarith
-  field_simp [hne]; ring
+  have haR' : a_R ≠ 0 := ne_of_gt haR
+  field_simp [hne, haR']; ring
 
 lemma mobiusX_strictMonoOn {x₀ a_L a_R : ℝ} (haL : 0 < a_L) (haR : 0 < a_R) :
     StrictMonoOn (mobiusX x₀ a_L a_R) (Set.Icc (-1 : ℝ) 1) := by
   apply strictMonoOn_of_deriv_pos (convex_Icc (-1 : ℝ) 1)
-  · exact continuousOn_iff_continuous_restrict.mpr (continuous_iff_continuousAt.mpr fun ⟨u, hu⟩ ↦
-      ((mobiusX_deriv haL haR (abs_le.mpr hu)).continuousAt).comp continuous_subtype_val.continuousAt)
+  · exact continuousOn_iff_continuous_domRestrict.mpr
+      (continuous_iff_continuousAt.mpr fun ⟨u, hu⟩ ↦
+        ((mobiusX_deriv haL haR (abs_le.mpr hu)).continuousAt).comp
+          continuous_subtype_val.continuousAt)
   · intro u hu
     rw [interior_Icc] at hu
     have habs : |u| ≤ 1 := abs_le.mpr ⟨le_of_lt hu.1, le_of_lt hu.2⟩
@@ -320,10 +332,12 @@ lemma mobiusXInv_mobiusX {x₀ a_L a_R u : ℝ} (haL : 0 < a_L) (haR : 0 < a_R) 
   have hd : (a_L + a_R) + (a_L - a_R) * u ≠ 0 := ne_of_gt (mobiusX_denom_pos haL haR hu)
   have h2 : 2 * a_L * a_R - (a_L - a_R) * (2 * a_L * a_R * u / ((a_L + a_R) + (a_L - a_R) * u)) =
       2 * a_L * a_R * (a_L + a_R) / ((a_L + a_R) + (a_L - a_R) * u) := by
-    field_simp [hd]; ring
+    rw [eq_div_iff hd]; field_simp [hd]; ring
   rw [add_sub_cancel_left, h2]
   have hne : 2 * a_L * a_R * (a_L + a_R) ≠ 0 := by positivity
-  field_simp [hd, hne]
+  rw [div_eq_iff (div_ne_zero hne hd)]
+  field_simp [hd]
+  ring
 
 lemma mobiusX_mobiusXInv {x₀ a_L a_R x : ℝ} (haL : 0 < a_L) (haR : 0 < a_R)
     (hx : x ∈ Set.Icc (x₀ - a_L) (x₀ + a_R)) :
@@ -331,11 +345,23 @@ lemma mobiusX_mobiusXInv {x₀ a_L a_R x : ℝ} (haL : 0 < a_L) (haR : 0 < a_R)
   unfold mobiusX mobiusXInv
   have hd : 2 * a_L * a_R - (a_L - a_R) * (x - x₀) ≠ 0 :=
     ne_of_gt (mobiusXInv_denom_pos haL haR hx)
-  have h2 : (a_L + a_R) + (a_L - a_R) * ((a_L + a_R) * (x - x₀) / (2 * a_L * a_R - (a_L - a_R) * (x - x₀))) =
+  have h2 : (a_L + a_R) + (a_L - a_R) *
+      ((a_L + a_R) * (x - x₀) / (2 * a_L * a_R - (a_L - a_R) * (x - x₀))) =
       2 * a_L * a_R * (a_L + a_R) / (2 * a_L * a_R - (a_L - a_R) * (x - x₀)) := by
-    field_simp [hd]; ring
+    rw [eq_div_iff hd]
+    have hmul : ((a_L + a_R) + (a_L - a_R) * ((a_L + a_R) * (x - x₀) /
+        (2 * a_L * a_R - (a_L - a_R) * (x - x₀)))) *
+        (2 * a_L * a_R - (a_L - a_R) * (x - x₀)) =
+        (a_L + a_R) * (2 * a_L * a_R - (a_L - a_R) * (x - x₀)) +
+        (a_L - a_R) * ((a_L + a_R) * (x - x₀)) := by
+      rw [add_mul, mul_assoc, div_mul_cancel₀ _ hd]
+    rw [hmul]; ring
   rw [h2]
   have hne : 2 * a_L * a_R * (a_L + a_R) ≠ 0 := by positivity
-  field_simp [hd, hne]; ring
+  have hdiv : 2 * a_L * a_R * ((a_L + a_R) * (x - x₀) / (2 * a_L * a_R - (a_L - a_R) * (x - x₀))) /
+      (2 * a_L * a_R * (a_L + a_R) / (2 * a_L * a_R - (a_L - a_R) * (x - x₀))) = x - x₀ := by
+    rw [div_eq_iff (div_ne_zero hne hd)]
+    ring
+  rw [hdiv]; ring
 
 end LogarithmicRigidity
