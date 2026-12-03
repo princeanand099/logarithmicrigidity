@@ -840,20 +840,21 @@ theorem koszul_quartic_dicritical_at_smooth
         rw [← hML_L, ← AlgHom.comp_apply, linAlgHom3_comp, Matrix.mul_nonsing_inv ML hML_det,
           linAlgHom3_one, AlgHom.id_apply]
       rwa [hL_back] at h
+    generalize linAlgHom3 ML⁻¹ Q = Q' at hLF
     rcases hF_irr.isUnit_or_isUnit hLF with huL | huQ
     · have h0 := huL.map (MvPolynomial.eval (0 : Fin 3 → ℂ)); simp [L] at h0
     · obtain ⟨k, hk⟩ := isHomogeneous_of_dvd_homogeneous hF_hom hF_irr.ne_zero
         ⟨L, by rw [mul_comm]; exact hLF⟩
-      have hmul : (L * linAlgHom3 ML⁻¹ Q).IsHomogeneous (1 + k) := hL_hom.mul hk
+      have hmul : (L * Q').IsHomogeneous (1 + k) := hL_hom.mul hk
       have heq : 1 + k = 4 := by
         obtain ⟨e, he⟩ := MvPolynomial.support_nonempty.mpr hF_irr.ne_zero
         have h1 := hF_hom (MvPolynomial.mem_support_iff.mp he)
         have h2 := hmul (by rw [← hLF]; exact MvPolynomial.mem_support_iff.mp he)
         rw [h1] at h2; exact h2.symm
       have hk3 : k = 3 := by omega
-      have hQ_hom : (linAlgHom3 ML⁻¹ Q).IsHomogeneous 3 := hk3 ▸ hk
+      have hQ_hom : Q'.IsHomogeneous 3 := by rwa [hk3] at hk
       have h0 := huQ.map (MvPolynomial.eval (0 : Fin 3 → ℂ))
-      have hz : MvPolynomial.eval (0 : Fin 3 → ℂ) (linAlgHom3 ML⁻¹ Q) = 0 := by
+      have hz : MvPolynomial.eval (0 : Fin 3 → ℂ) Q' = 0 := by
         simpa using eval_smul_of_isHomogeneous hQ_hom 0 0
       rw [hz] at h0; exact zero_ne_one (isUnit_zero_iff.mp h0)
   -- Pencil `gOf t = f + C t * ℓ ^ 4` gives infinitely many distinct formal separatrices at `p`.
@@ -1168,8 +1169,7 @@ lemma evalY1_eq_zero_of_isHomogeneous_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) �
           omega
         exact hne (by ext i; fin_cases i <;> assumption)
       · intro he_not
-        rw [MvPolynomial.notMem_support_iff.mp he_not, map_zero, map_zero,
-          MvPolynomial.coeff_zero]
+        simp [MvPolynomial.notMem_support_iff.mp he_not]
     rw [← hcoeff P hP, ← hcoeff Q hQ, heq]
   · have hP0 : P.coeff e = 0 := by
       by_contra hne; exact hd (by rw [Finsupp.degree_eq_weight_one]; exact hP hne)
@@ -1206,11 +1206,11 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
       rw [map_sum, MvPolynomial.coeff_sum]
       set e0 : Fin 3 →₀ ℕ := Finsupp.single 0 1 + Finsupp.single 1 1 + Finsupp.single 2 2
       rw [Finset.sum_eq_single e0]
-      · rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-        simp only [map_mul, map_pow, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.aeval_X,
-          MvPolynomial.algebraMap_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-          Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-          one_pow, mul_one]
+      · rw [MvPolynomial.monomial_eq]
+        simp only [evalZ1, map_mul, map_pow, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+          MvPolynomial.aeval_C, MvPolynomial.aeval_X, MvPolynomial.algebraMap_eq,
+          Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, one_pow, mul_one]
         have hmon : MvPolynomial.C (F.coeff e0) *
               (MvPolynomial.X 0 ^ e0 0 * MvPolynomial.X 1 ^ e0 1) =
             MvPolynomial.monomial (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1)
@@ -1222,11 +1222,11 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
           simp [Finsupp.add_apply, Finsupp.single_apply]
         rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl]
       · intro e he hne
-        rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-        simp only [map_mul, map_pow, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.aeval_X,
-          MvPolynomial.algebraMap_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-          Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-          one_pow, mul_one]
+        rw [MvPolynomial.monomial_eq]
+        simp only [evalZ1, map_mul, map_pow, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+          MvPolynomial.aeval_C, MvPolynomial.aeval_X, MvPolynomial.algebraMap_eq,
+          Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, one_pow, mul_one]
         have hmon : MvPolynomial.C (F.coeff e) *
               (MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ e 1) =
             MvPolynomial.monomial (Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single 1 (e 1))
@@ -1253,8 +1253,7 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
           · simp [e0, Finsupp.add_apply, Finsupp.single_apply, h1']
           · simp [e0, Finsupp.add_apply, Finsupp.single_apply, h2])
       · intro hnot
-        rw [MvPolynomial.notMem_support_iff.mp hnot, map_zero, map_zero,
-          MvPolynomial.coeff_zero]
+        simp [MvPolynomial.notMem_support_iff.mp hnot]
     rw [← hev, h1]
   have hevalY1_coeff : (evalY1 F).coeff (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 2) = 1 := by
     rw [F.as_sum, map_sum, MvPolynomial.coeff_sum]
