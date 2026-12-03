@@ -9,6 +9,379 @@ namespace LogarithmicRigidity
 
 open MvPolynomial
 
+private lemma evalZ1_monomial (e : Fin 3 →₀ ℕ) (c : ℂ) :
+    evalZ1 (MvPolynomial.monomial e c) =
+      MvPolynomial.C c * (MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ e 1) := by
+  rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
+  simp only [AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
+    Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+    map_mul, map_pow, MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val, one_pow, mul_one]
+
+private lemma evalZ0_monomial (e : Fin 3 →₀ ℕ) (c : ℂ) :
+    evalZ0 (MvPolynomial.monomial e c) =
+      MvPolynomial.C c * (MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ e 1 *
+        (0 : MvPolynomial (Fin 2) ℂ) ^ e 2) := by
+  rw [MvPolynomial.monomial_eq, map_mul, evalZ0]
+  simp only [AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
+    Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+    map_mul, map_pow, MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val]
+
+private lemma eval_evalZ1 (P : MvPolynomial (Fin 3) ℂ) (q : Fin 2 → ℂ) :
+    MvPolynomial.eval q (evalZ1 P) = MvPolynomial.eval ![q 0, q 1, 1] P := by
+  induction P using MvPolynomial.induction_on with
+  | C a =>
+    rw [evalZ1]
+    simp only [AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
+      MvPolynomial.eval_C]
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | mul_X a i ha =>
+    rw [map_mul, map_mul, map_mul, ha]
+    congr 1
+    fin_cases i <;> simp [evalZ1]
+
+private lemma eval_evalZ0 (P : MvPolynomial (Fin 3) ℂ) (q : Fin 2 → ℂ) :
+    MvPolynomial.eval q (evalZ0 P) = MvPolynomial.eval ![q 0, q 1, 0] P := by
+  induction P using MvPolynomial.induction_on with
+  | C a =>
+    rw [evalZ0]
+    simp only [AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
+      MvPolynomial.eval_C]
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | mul_X a i ha =>
+    rw [map_mul, map_mul, map_mul, ha]
+    congr 1
+    fin_cases i <;> simp [evalZ0]
+
+private lemma isNonDicriticalGerm_chart1_of_at_001 {m : ℕ} (ω : HomogOneForm m)
+    (hnd : ω.IsNonDicriticalAt ![0, 0, 1]) :
+    IsNonDicriticalGerm (ω.chartA 1) (ω.chartB 1) := by
+  obtain ⟨M, hMdet, hMcol, hMnd⟩ := hnd
+  let M' : Matrix (Fin 3) (Fin 3) ℂ := M⁻¹
+  have hMM' : M * M' = 1 := Matrix.mul_nonsing_inv M hMdet
+  have hM'M : M' * M = 1 := Matrix.nonsing_inv_mul M hMdet
+  have hMcol0 : M 0 2 = 0 := hMcol 0
+  have hMcol1 : M 1 2 = 0 := hMcol 1
+  have hMcol2 : M 2 2 = 1 := hMcol 2
+  have hM'col : ∀ i : Fin 3, M' i 2 = ![0, 0, 1] i := by
+    have hmul : M'.mulVec (M.mulVec ![0, 0, 1]) = ![0, 0, 1] := by
+      rw [Matrix.mulVec_mulVec, hM'M, Matrix.one_mulVec]
+    have hM001 : M.mulVec ![0, 0, 1] = ![0, 0, 1] := by
+      ext i; fin_cases i <;>
+        simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, hMcol0, hMcol1, hMcol2]
+    rw [hM001] at hmul
+    intro i
+    have hi := congr_fun hmul i
+    simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three] using hi
+  let L0 : MvPowerSeries (Fin 2) ℂ :=
+    MvPowerSeries.C (M 0 0) * MvPowerSeries.X 0 + MvPowerSeries.C (M 0 1) * MvPowerSeries.X 1
+  let L1 : MvPowerSeries (Fin 2) ℂ :=
+    MvPowerSeries.C (M 1 0) * MvPowerSeries.X 0 + MvPowerSeries.C (M 1 1) * MvPowerSeries.X 1
+  let U : MvPowerSeries (Fin 2) ℂ :=
+    1 + MvPowerSeries.C (M 2 0) * MvPowerSeries.X 0 + MvPowerSeries.C (M 2 1) * MvPowerSeries.X 1
+  have hu : IsUnit U := (MvPowerSeries.isUnit_iff_constantCoeff).mpr (by simp [U])
+  let Uinv : MvPowerSeries (Fin 2) ℂ := ↑hu.unit⁻¹
+  have hUU : U * Uinv = 1 := hu.mul_val_inv
+  have hUinvU : Uinv * U = 1 := hu.val_inv_mul
+  let Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ := ![L0 * Uinv, L1 * Uinv]
+  let L'0 : MvPowerSeries (Fin 2) ℂ :=
+    MvPowerSeries.C (M' 0 0) * MvPowerSeries.X 0 + MvPowerSeries.C (M' 0 1) * MvPowerSeries.X 1
+  let L'1 : MvPowerSeries (Fin 2) ℂ :=
+    MvPowerSeries.C (M' 1 0) * MvPowerSeries.X 0 + MvPowerSeries.C (M' 1 1) * MvPowerSeries.X 1
+  let V : MvPowerSeries (Fin 2) ℂ :=
+    1 + MvPowerSeries.C (M' 2 0) * MvPowerSeries.X 0 + MvPowerSeries.C (M' 2 1) * MvPowerSeries.X 1
+  have hv : IsUnit V := (MvPowerSeries.isUnit_iff_constantCoeff).mpr (by simp [V])
+  let Vinv : MvPowerSeries (Fin 2) ℂ := ↑hv.unit⁻¹
+  have hVV : V * Vinv = 1 := hv.mul_val_inv
+  let Ψ : Fin 2 → MvPowerSeries (Fin 2) ℂ := ![L'0 * Vinv, L'1 * Vinv]
+  have hΦ0 : ∀ j, MvPowerSeries.constantCoeff (Φ j) = 0 := by
+    intro j; fin_cases j <;> simp [Φ, L0, L1]
+  have hΨ0 : ∀ j, MvPowerSeries.constantCoeff (Ψ j) = 0 := by
+    intro j; fin_cases j <;> simp [Ψ, L'0, L'1]
+  have hsubΦ : MvPowerSeries.HasSubst Φ := MvPowerSeries.hasSubst_of_constantCoeff_zero hΦ0
+  have hsubΨ : MvPowerSeries.HasSubst Ψ := MvPowerSeries.hasSubst_of_constantCoeff_zero hΨ0
+  have hsub_C : ∀ {F : Fin 2 → MvPowerSeries (Fin 2) ℂ} (hF : MvPowerSeries.HasSubst F) (c : ℂ),
+      MvPowerSeries.subst F (MvPowerSeries.C c) = MvPowerSeries.C c := fun hF c ↦ by
+    change MvPowerSeries.substAlgHom hF (algebraMap ℂ (MvPowerSeries (Fin 2) ℂ) c) =
+      algebraMap ℂ (MvPowerSeries (Fin 2) ℂ) c
+    exact AlgHom.commutes _ c
+  have hlin_sub : ∀ (A B : Matrix (Fin 3) (Fin 3) ℂ)
+      (hAB : A * B = 1) (hA2 : ∀ i, A i 2 = ![0, 0, 1] i) (hB2 : ∀ i, B i 2 = ![0, 0, 1] i)
+      (UA UB : MvPowerSeries (Fin 2) ℂ) (hUA : IsUnit UA) (hUB : IsUnit UB)
+      (hUA_def : UA = 1 + MvPowerSeries.C (A 2 0) * MvPowerSeries.X 0 +
+        MvPowerSeries.C (A 2 1) * MvPowerSeries.X 1)
+      (hUB_def : UB = 1 + MvPowerSeries.C (B 2 0) * MvPowerSeries.X 0 +
+        MvPowerSeries.C (B 2 1) * MvPowerSeries.X 1)
+      (FA FB : Fin 2 → MvPowerSeries (Fin 2) ℂ)
+      (hFA_def : FA = ![(MvPowerSeries.C (A 0 0) * MvPowerSeries.X 0 +
+          MvPowerSeries.C (A 0 1) * MvPowerSeries.X 1) * ↑hUA.unit⁻¹,
+        (MvPowerSeries.C (A 1 0) * MvPowerSeries.X 0 +
+          MvPowerSeries.C (A 1 1) * MvPowerSeries.X 1) * ↑hUA.unit⁻¹])
+      (hFB_def : FB = ![(MvPowerSeries.C (B 0 0) * MvPowerSeries.X 0 +
+          MvPowerSeries.C (B 0 1) * MvPowerSeries.X 1) * ↑hUB.unit⁻¹,
+        (MvPowerSeries.C (B 1 0) * MvPowerSeries.X 0 +
+          MvPowerSeries.C (B 1 1) * MvPowerSeries.X 1) * ↑hUB.unit⁻¹])
+      (hsubFB : MvPowerSeries.HasSubst FB),
+      ∀ j : Fin 2, MvPowerSeries.subst FB (FA j) = MvPowerSeries.X j := by
+    intro A B hAB hA2 hB2 UA UB hUA hUB hUA_def hUB_def FA FB hFA_def hFB_def hsubFB
+    have hmul_entry : ∀ i k : Fin 3,
+        A i 0 * B 0 k + A i 1 * B 1 k + A i 2 * B 2 k = (1 : Matrix (Fin 3) (Fin 3) ℂ) i k := by
+      intro i k
+      have h := congr_fun (congr_fun hAB i) k
+      simpa [Matrix.mul_apply, Fin.sum_univ_three] using h
+    have hsubUA : MvPowerSeries.subst FB UA * UB = 1 := by
+      rw [hUA_def]
+      change MvPowerSeries.substAlgHom hsubFB _ * UB = 1
+      simp only [map_add, map_one, map_mul, hsub_C hsubFB, MvPowerSeries.substAlgHom_apply,
+        MvPowerSeries.subst_X hsubFB, hFB_def, Matrix.cons_val_zero, Matrix.cons_val_one]
+      have hUBinv : (↑hUB.unit⁻¹ : MvPowerSeries (Fin 2) ℂ) * UB = 1 := hUB.val_inv_mul
+      have h1 : (1 + MvPowerSeries.C (A 2 0) * ((MvPowerSeries.C (B 0 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (B 0 1) * MvPowerSeries.X 1) * ↑hUB.unit⁻¹) +
+          MvPowerSeries.C (A 2 1) * ((MvPowerSeries.C (B 1 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (B 1 1) * MvPowerSeries.X 1) * ↑hUB.unit⁻¹)) * UB =
+          UB + MvPowerSeries.C (A 2 0) * (MvPowerSeries.C (B 0 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (B 0 1) * MvPowerSeries.X 1) * (↑hUB.unit⁻¹ * UB) +
+          MvPowerSeries.C (A 2 1) * (MvPowerSeries.C (B 1 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (B 1 1) * MvPowerSeries.X 1) * (↑hUB.unit⁻¹ * UB) := by ring
+      rw [h1, hUBinv, mul_one, mul_one, hUB_def]
+      have hc0 := hmul_entry 2 0
+      have hc1 := hmul_entry 2 1
+      have hA22 : A 2 2 = 1 := hA2 2
+      rw [hA22, one_mul] at hc0 hc1
+      simp only [Matrix.one_apply, show (2 : Fin 3) ≠ 0 by decide, show (2 : Fin 3) ≠ 1 by decide,
+        ite_false] at hc0 hc1
+      calc (1 + MvPowerSeries.C (B 2 0) * MvPowerSeries.X 0 +
+              MvPowerSeries.C (B 2 1) * MvPowerSeries.X 1 +
+            MvPowerSeries.C (A 2 0) * (MvPowerSeries.C (B 0 0) * MvPowerSeries.X 0 +
+              MvPowerSeries.C (B 0 1) * MvPowerSeries.X 1) +
+            MvPowerSeries.C (A 2 1) * (MvPowerSeries.C (B 1 0) * MvPowerSeries.X 0 +
+              MvPowerSeries.C (B 1 1) * MvPowerSeries.X 1))
+          = 1 + MvPowerSeries.C (A 2 0 * B 0 0 + A 2 1 * B 1 0 + B 2 0) * MvPowerSeries.X 0 +
+              MvPowerSeries.C (A 2 0 * B 0 1 + A 2 1 * B 1 1 + B 2 1) * MvPowerSeries.X 1 := by
+            simp only [map_add, map_mul]; ring
+        _ = 1 := by rw [hc0, hc1, map_zero, zero_mul, add_zero, add_zero]
+    have hsubUAinv : MvPowerSeries.subst FB (↑hUA.unit⁻¹) = UB := by
+      have h1 : MvPowerSeries.subst FB UA * MvPowerSeries.subst FB (↑hUA.unit⁻¹) = 1 := by
+        change MvPowerSeries.substAlgHom hsubFB UA * MvPowerSeries.substAlgHom hsubFB _ = 1
+        rw [← map_mul, hUA.mul_val_inv, map_one]
+      calc MvPowerSeries.subst FB (↑hUA.unit⁻¹)
+          = (MvPowerSeries.subst FB UA * UB) * MvPowerSeries.subst FB (↑hUA.unit⁻¹) := by
+            rw [hsubUA, one_mul]
+        _ = UB * (MvPowerSeries.subst FB UA * MvPowerSeries.subst FB (↑hUA.unit⁻¹)) := by ring
+        _ = UB := by rw [h1, mul_one]
+    intro j
+    have hUBinv : (↑hUB.unit⁻¹ : MvPowerSeries (Fin 2) ℂ) * UB = 1 := hUB.val_inv_mul
+    fin_cases j
+    · rw [hFA_def, Matrix.cons_val_zero]
+      change MvPowerSeries.substAlgHom hsubFB _ = _
+      simp only [map_mul, map_add, hsub_C hsubFB, MvPowerSeries.substAlgHom_apply,
+        MvPowerSeries.subst_X hsubFB, hsubUAinv, hFB_def, Matrix.cons_val_zero, Matrix.cons_val_one]
+      have h1 : (MvPowerSeries.C (A 0 0) * ((MvPowerSeries.C (B 0 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (B 0 1) * MvPowerSeries.X 1) * ↑hUB.unit⁻¹) +
+          MvPowerSeries.C (A 0 1) * ((MvPowerSeries.C (B 1 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (B 1 1) * MvPowerSeries.X 1) * ↑hUB.unit⁻¹)) * UB =
+          (MvPowerSeries.C (A 0 0) * (MvPowerSeries.C (B 0 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (B 0 1) * MvPowerSeries.X 1) +
+          MvPowerSeries.C (A 0 1) * (MvPowerSeries.C (B 1 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (B 1 1) * MvPowerSeries.X 1)) * (↑hUB.unit⁻¹ * UB) := by ring
+      rw [h1, hUBinv, mul_one]
+      have hc0 := hmul_entry 0 0
+      have hc1 := hmul_entry 0 1
+      have hA02 : A 0 2 = 0 := hA2 0
+      rw [hA02, zero_mul, add_zero] at hc0 hc1
+      simp only [Matrix.one_apply, ite_true, show (0 : Fin 3) ≠ 1 by decide, ite_false] at hc0 hc1
+      calc (MvPowerSeries.C (A 0 0) * (MvPowerSeries.C (B 0 0) * MvPowerSeries.X 0 +
+              MvPowerSeries.C (B 0 1) * MvPowerSeries.X 1) +
+            MvPowerSeries.C (A 0 1) * (MvPowerSeries.C (B 1 0) * MvPowerSeries.X 0 +
+              MvPowerSeries.C (B 1 1) * MvPowerSeries.X 1))
+          = MvPowerSeries.C (A 0 0 * B 0 0 + A 0 1 * B 1 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (A 0 0 * B 0 1 + A 0 1 * B 1 1) * MvPowerSeries.X 1 := by
+            simp only [map_add, map_mul]; ring
+        _ = MvPowerSeries.X 0 := by rw [hc0, hc1, map_one, map_zero, one_mul, zero_mul, add_zero]
+    · rw [hFA_def, Matrix.cons_val_one]
+      change MvPowerSeries.substAlgHom hsubFB _ = _
+      simp only [map_mul, map_add, hsub_C hsubFB, MvPowerSeries.substAlgHom_apply,
+        MvPowerSeries.subst_X hsubFB, hsubUAinv, hFB_def, Matrix.cons_val_zero, Matrix.cons_val_one]
+      have h1 : (MvPowerSeries.C (A 1 0) * ((MvPowerSeries.C (B 0 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (B 0 1) * MvPowerSeries.X 1) * ↑hUB.unit⁻¹) +
+          MvPowerSeries.C (A 1 1) * ((MvPowerSeries.C (B 1 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (B 1 1) * MvPowerSeries.X 1) * ↑hUB.unit⁻¹)) * UB =
+          (MvPowerSeries.C (A 1 0) * (MvPowerSeries.C (B 0 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (B 0 1) * MvPowerSeries.X 1) +
+          MvPowerSeries.C (A 1 1) * (MvPowerSeries.C (B 1 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (B 1 1) * MvPowerSeries.X 1)) * (↑hUB.unit⁻¹ * UB) := by ring
+      rw [h1, hUBinv, mul_one]
+      have hc0 := hmul_entry 1 0
+      have hc1 := hmul_entry 1 1
+      have hA12 : A 1 2 = 0 := hA2 1
+      rw [hA12, zero_mul, add_zero] at hc0 hc1
+      simp only [Matrix.one_apply, ite_true, show (1 : Fin 3) ≠ 0 by decide, ite_false] at hc0 hc1
+      calc (MvPowerSeries.C (A 1 0) * (MvPowerSeries.C (B 0 0) * MvPowerSeries.X 0 +
+              MvPowerSeries.C (B 0 1) * MvPowerSeries.X 1) +
+            MvPowerSeries.C (A 1 1) * (MvPowerSeries.C (B 1 0) * MvPowerSeries.X 0 +
+              MvPowerSeries.C (B 1 1) * MvPowerSeries.X 1))
+          = MvPowerSeries.C (A 1 0 * B 0 0 + A 1 1 * B 1 0) * MvPowerSeries.X 0 +
+            MvPowerSeries.C (A 1 0 * B 0 1 + A 1 1 * B 1 1) * MvPowerSeries.X 1 := by
+            simp only [map_add, map_mul]; ring
+        _ = MvPowerSeries.X 1 := by rw [hc0, hc1, map_one, map_zero, zero_mul, one_mul, zero_add]
+  have hΨΦ : ∀ j, MvPowerSeries.subst Ψ (Φ j) = MvPowerSeries.X j :=
+    hlin_sub M M' hMM' hMcol hM'col U V hu hv rfl rfl Φ Ψ rfl rfl hsubΨ
+  have hΦΨ : ∀ j, MvPowerSeries.subst Φ (Ψ j) = MvPowerSeries.X j :=
+    hlin_sub M' M hM'M hM'col hMcol V U hv hu rfl rfl Ψ Φ rfl rfl hsubΦ
+  refine isNonDicriticalGerm_of_equiv Φ Ψ hΦ0 hΨ0 hΨΦ hΦΨ (ω.chartA 1) (ω.chartB 1) ?_
+  refine isNonDicriticalGerm_of_unit_mul (hu.pow (m + 2)) ?_
+  -- Relate `subst Φ (mvPolyToPowerSeries (evalZ1 P))` to `mvPolyToPowerSeries (chartLinearSubst M P)`.
+  have hchart_hom : ∀ (P : MvPolynomial (Fin 3) ℂ) (k : ℕ), P.IsHomogeneous k →
+      U ^ k * MvPowerSeries.subst Φ (mvPolyToPowerSeries (evalZ1 P)) =
+        mvPolyToPowerSeries (chartLinearSubst M P) := by
+    intro P k hPk
+    rw [P.as_sum, map_sum, map_sum, map_sum,
+      show MvPowerSeries.subst Φ (∑ x ∈ P.support, mvPolyToPowerSeries (evalZ1 (MvPolynomial.monomial x (P.coeff x)))) =
+        ∑ x ∈ P.support, MvPowerSeries.subst Φ (mvPolyToPowerSeries (evalZ1 (MvPolynomial.monomial x (P.coeff x)))) from
+        map_sum (MvPowerSeries.substAlgHom hsubΦ) _ _,
+      Finset.mul_sum]
+    refine Finset.sum_congr rfl fun e he ↦ ?_
+    have hw := hPk (MvPolynomial.mem_support_iff.mp he)
+    rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at hw
+    simp only [Pi.one_apply, smul_eq_mul, mul_one] at hw
+    rw [evalZ1_monomial]
+    have hch : mvPolyToPowerSeries (chartLinearSubst M (MvPolynomial.monomial e (P.coeff e))) =
+        MvPowerSeries.C (P.coeff e) * (L0 ^ e 0 * L1 ^ e 1 * U ^ e 2) := by
+      rw [MvPolynomial.monomial_eq, map_mul, show mvPolyToPowerSeries _ = mvPolyToPSAlgHom _ from rfl,
+        map_mul, chartLinearSubst]
+      simp only [AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
+        mvPolyToPSAlgHom_C, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+        map_mul, map_pow, MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.cons_val, map_add, mvPolyToPSAlgHom_X, hMcol0, hMcol1, hMcol2,
+        map_zero, map_one, zero_mul, one_mul, add_zero]
+      congr 1; simp only [L0, L1, U]; ring
+    rw [hch]
+    rw [show mvPolyToPowerSeries (MvPolynomial.C (P.coeff e) * (MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ e 1)) =
+      MvPowerSeries.C (P.coeff e) * (MvPowerSeries.X 0 ^ e 0 * MvPowerSeries.X 1 ^ e 1) by
+        rw [show mvPolyToPowerSeries _ = mvPolyToPSAlgHom _ from rfl, map_mul, map_mul, map_pow,
+          map_pow, mvPolyToPSAlgHom_C, mvPolyToPSAlgHom_X, mvPolyToPSAlgHom_X]]
+    change U ^ k * MvPowerSeries.substAlgHom hsubΦ _ = _
+    simp only [map_mul, map_pow, hsub_C hsubΦ, MvPowerSeries.substAlgHom_apply,
+      MvPowerSeries.subst_X hsubΦ, Φ, Matrix.cons_val_zero, Matrix.cons_val_one, mul_pow]
+    rw [← hw, pow_add, pow_add]
+    have hU0 : U ^ e 0 * Uinv ^ e 0 = 1 := by rw [← mul_pow, hUU, one_pow]
+    have hU1 : U ^ e 1 * Uinv ^ e 1 = 1 := by rw [← mul_pow, hUU, one_pow]
+    calc U ^ e 0 * U ^ e 1 * U ^ e 2 *
+          (MvPowerSeries.C (P.coeff e) * (L0 ^ e 0 * Uinv ^ e 0 * (L1 ^ e 1 * Uinv ^ e 1)))
+        = MvPowerSeries.C (P.coeff e) *
+          (L0 ^ e 0 * (U ^ e 0 * Uinv ^ e 0) * (L1 ^ e 1 * (U ^ e 1 * Uinv ^ e 1)) * U ^ e 2) := by
+            ring
+      _ = MvPowerSeries.C (P.coeff e) * (L0 ^ e 0 * L1 ^ e 1 * U ^ e 2) := by
+            rw [hU0, hU1, mul_one, mul_one]
+  have h1_subst : chartLinearSubst (1 : Matrix (Fin 3) (Fin 3) ℂ) = evalZ1 := by
+    ext i; fin_cases i <;> simp [chartLinearSubst, evalZ1, Matrix.one_apply]
+  have hA1 : ω.chartA 1 = mvPolyToPowerSeries (evalZ1 ω.A) := by
+    simp [HomogOneForm.chartA, h1_subst]
+  have hB1 : ω.chartB 1 = mvPolyToPowerSeries (evalZ1 ω.B) := by
+    simp [HomogOneForm.chartB, h1_subst]
+  set AM := mvPolyToPowerSeries (chartLinearSubst M ω.A)
+  set BM := mvPolyToPowerSeries (chartLinearSubst M ω.B)
+  set CM := mvPolyToPowerSeries (chartLinearSubst M ω.C)
+  have hAM : U ^ (m + 1) * MvPowerSeries.subst Φ (ω.chartA 1) = AM := by
+    rw [hA1]; exact hchart_hom ω.A (m + 1) ω.homA
+  have hBM : U ^ (m + 1) * MvPowerSeries.subst Φ (ω.chartB 1) = BM := by
+    rw [hB1]; exact hchart_hom ω.B (m + 1) ω.homB
+  have heulerM : L0 * AM + L1 * BM + U * CM = 0 := by
+    have h0 := congr_arg (fun q ↦ mvPolyToPowerSeries (chartLinearSubst M q)) ω.euler
+    rw [map_zero, map_zero] at h0
+    rw [show mvPolyToPowerSeries _ = mvPolyToPSAlgHom _ from rfl] at h0
+    simp only [map_add, map_mul] at h0
+    have hX0 : mvPolyToPSAlgHom (chartLinearSubst M (MvPolynomial.X 0)) = L0 := by
+      simp [chartLinearSubst, L0, hMcol0, mvPolyToPSAlgHom_C, mvPolyToPSAlgHom_X]
+    have hX1 : mvPolyToPSAlgHom (chartLinearSubst M (MvPolynomial.X 1)) = L1 := by
+      simp [chartLinearSubst, L1, hMcol1, mvPolyToPSAlgHom_C, mvPolyToPSAlgHom_X]
+    have hX2 : mvPolyToPSAlgHom (chartLinearSubst M (MvPolynomial.X 2)) = U := by
+      simp only [chartLinearSubst, U, hMcol2, AlgHom.coe_toRingHom, MvPolynomial.aeval_X,
+        map_add, map_mul, mvPolyToPSAlgHom_C, mvPolyToPSAlgHom_X, map_one, one_mul]
+      ring
+    rw [hX0, hX1, hX2] at h0
+    exact h0
+  have hdUinv : ∀ k : Fin 2, U * psDeriv k Uinv = -(psDeriv k U) * Uinv := by
+    intro k
+    have h0 := congr_arg (psDeriv k) hUU
+    rw [psDeriv_mul, psDeriv_one] at h0
+    linear_combination h0
+  have hdΦ : ∀ (k j : Fin 2),
+      U ^ 2 * psDeriv k (Φ j) =
+        U * MvPowerSeries.C (M j.castSucc k.castSucc) -
+          (if j = 0 then L0 else L1) * MvPowerSeries.C (M 2 k.castSucc) := by
+    intro k j
+    have hdU : psDeriv k U = MvPowerSeries.C (M 2 k.castSucc) := by
+      fin_cases k <;> simp [U, psDeriv_add, psDeriv_one, psDeriv_C_mul, psDeriv_X]
+    fin_cases j
+    · simp only [Φ, Matrix.cons_val_zero, psDeriv_mul, ite_true]
+      have hdL : psDeriv k L0 = MvPowerSeries.C (M 0 k.castSucc) := by
+        fin_cases k <;> simp [L0, psDeriv_add, psDeriv_C_mul, psDeriv_X]
+      rw [hdL]
+      calc U ^ 2 * (MvPowerSeries.C (M 0 k.castSucc) * Uinv + L0 * psDeriv k Uinv)
+          = U * MvPowerSeries.C (M 0 k.castSucc) * (U * Uinv) + U * L0 * (U * psDeriv k Uinv) := by
+            ring
+        _ = U * MvPowerSeries.C (M 0 k.castSucc) - L0 * psDeriv k U * (U * Uinv) := by
+            rw [hUU, mul_one, hdUinv k]; ring
+        _ = U * MvPowerSeries.C (M 0 k.castSucc) - L0 * MvPowerSeries.C (M 2 k.castSucc) := by
+            rw [hUU, mul_one, hdU]
+    · simp only [Φ, Matrix.cons_val_one, psDeriv_mul, show (1 : Fin 2) ≠ 0 by decide, ite_false]
+      have hdL : psDeriv k L1 = MvPowerSeries.C (M 1 k.castSucc) := by
+        fin_cases k <;> simp [L1, psDeriv_add, psDeriv_C_mul, psDeriv_X]
+      rw [hdL]
+      calc U ^ 2 * (MvPowerSeries.C (M 1 k.castSucc) * Uinv + L1 * psDeriv k Uinv)
+          = U * MvPowerSeries.C (M 1 k.castSucc) * (U * Uinv) + U * L1 * (U * psDeriv k Uinv) := by
+            ring
+        _ = U * MvPowerSeries.C (M 1 k.castSucc) - L1 * psDeriv k U * (U * Uinv) := by
+            rw [hUU, mul_one, hdUinv k]; ring
+        _ = U * MvPowerSeries.C (M 1 k.castSucc) - L1 * MvPowerSeries.C (M 2 k.castSucc) := by
+            rw [hUU, mul_one, hdU]
+  have hpullA : U ^ (m + 2) * (psDeriv 0 (Φ 0) * MvPowerSeries.subst Φ (ω.chartA 1) +
+      psDeriv 0 (Φ 1) * MvPowerSeries.subst Φ (ω.chartB 1)) = ω.chartA M := by
+    apply hu.mul_left_cancel
+    have hpow : U * U ^ (m + 2) = U ^ 2 * U ^ (m + 1) := by ring
+    calc U * (U ^ (m + 2) * (psDeriv 0 (Φ 0) * MvPowerSeries.subst Φ (ω.chartA 1) +
+            psDeriv 0 (Φ 1) * MvPowerSeries.subst Φ (ω.chartB 1)))
+        = (U ^ 2 * psDeriv 0 (Φ 0)) * (U ^ (m + 1) * MvPowerSeries.subst Φ (ω.chartA 1)) +
+          (U ^ 2 * psDeriv 0 (Φ 1)) * (U ^ (m + 1) * MvPowerSeries.subst Φ (ω.chartB 1)) := by
+            linear_combination (psDeriv 0 (Φ 0) * MvPowerSeries.subst Φ (ω.chartA 1) +
+              psDeriv 0 (Φ 1) * MvPowerSeries.subst Φ (ω.chartB 1)) * hpow
+      _ = (U * MvPowerSeries.C (M 0 0) - L0 * MvPowerSeries.C (M 2 0)) * AM +
+          (U * MvPowerSeries.C (M 1 0) - L1 * MvPowerSeries.C (M 2 0)) * BM := by
+            rw [hdΦ 0 0, hdΦ 0 1, hAM, hBM]; simp
+      _ = U * (MvPowerSeries.C (M 0 0) * AM + MvPowerSeries.C (M 1 0) * BM +
+            MvPowerSeries.C (M 2 0) * CM) := by
+            linear_combination -MvPowerSeries.C (M 2 0) * heulerM
+      _ = U * ω.chartA M := by
+            congr 1
+            unfold HomogOneForm.chartA
+            rw [show mvPolyToPowerSeries _ = mvPolyToPSAlgHom _ from rfl]
+            simp only [map_add, map_mul, mvPolyToPSAlgHom_C]; rfl
+  have hpullB : U ^ (m + 2) * (psDeriv 1 (Φ 0) * MvPowerSeries.subst Φ (ω.chartA 1) +
+      psDeriv 1 (Φ 1) * MvPowerSeries.subst Φ (ω.chartB 1)) = ω.chartB M := by
+    apply hu.mul_left_cancel
+    have hpow : U * U ^ (m + 2) = U ^ 2 * U ^ (m + 1) := by ring
+    calc U * (U ^ (m + 2) * (psDeriv 1 (Φ 0) * MvPowerSeries.subst Φ (ω.chartA 1) +
+            psDeriv 1 (Φ 1) * MvPowerSeries.subst Φ (ω.chartB 1)))
+        = (U ^ 2 * psDeriv 1 (Φ 0)) * (U ^ (m + 1) * MvPowerSeries.subst Φ (ω.chartA 1)) +
+          (U ^ 2 * psDeriv 1 (Φ 1)) * (U ^ (m + 1) * MvPowerSeries.subst Φ (ω.chartB 1)) := by
+            linear_combination (psDeriv 1 (Φ 0) * MvPowerSeries.subst Φ (ω.chartA 1) +
+              psDeriv 1 (Φ 1) * MvPowerSeries.subst Φ (ω.chartB 1)) * hpow
+      _ = (U * MvPowerSeries.C (M 0 1) - L0 * MvPowerSeries.C (M 2 1)) * AM +
+          (U * MvPowerSeries.C (M 1 1) - L1 * MvPowerSeries.C (M 2 1)) * BM := by
+            rw [hdΦ 1 0, hdΦ 1 1, hAM, hBM]; simp
+      _ = U * (MvPowerSeries.C (M 0 1) * AM + MvPowerSeries.C (M 1 1) * BM +
+            MvPowerSeries.C (M 2 1) * CM) := by
+            linear_combination -MvPowerSeries.C (M 2 1) * heulerM
+      _ = U * ω.chartB M := by
+            congr 1
+            unfold HomogOneForm.chartB
+            rw [show mvPolyToPowerSeries _ = mvPolyToPSAlgHom _ from rfl]
+            simp only [map_add, map_mul, mvPolyToPSAlgHom_C]; rfl
+  rw [hpullA, hpullB]
+  exact hMnd
+
 -- Multi-step projective shear, resultant elimination, and local nodal germ reduction.
 set_option maxHeartbeats 1600000 in
 theorem one_nodal_quartic_normalized_not_nondicritical
@@ -37,9 +410,9 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     | C a => simp [evalY1]
     | add p q hp hq => rw [map_add, map_add, map_add, map_add, hp, hq]
     | mul_X p i hp =>
+      rw [Derivation.leibniz, map_add, map_mul, map_mul, map_mul, Derivation.leibniz, hp]
       fin_cases i <;>
-        simp [evalY1, Derivation.leibniz, MvPolynomial.pderiv_X_self,
-          MvPolynomial.pderiv_X_of_ne, hp]
+        simp [evalY1, MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_X_of_ne]
   -- `gY ≠ 0` because `fY` has monomial `X 0 * X 1 ^ 2`.
   have hgY_ne : gY ≠ 0 := by
     intro h0
@@ -68,7 +441,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         set e0 : Fin 3 →₀ ℕ := Finsupp.single 0 1 + Finsupp.single 1 1 + Finsupp.single 2 2
         rw [Finset.sum_eq_single e0]
         · rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-          simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+          simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
             one_pow, mul_one]
           have hmon : MvPolynomial.C (F.coeff e0) *
@@ -83,7 +456,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl]
         · intro e he hne
           rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-          simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+          simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
             one_pow, mul_one]
           have hmon : MvPolynomial.C (F.coeff e) *
@@ -112,7 +485,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
             · simp [e0, Finsupp.add_apply, Finsupp.single_apply, h1']
             · simp [e0, Finsupp.add_apply, Finsupp.single_apply, h2'])
         · intro hnot
-          rw [MvPolynomial.notMem_support_iff.mp hnot, MvPolynomial.monomial_zero', map_zero,
+          rw [MvPolynomial.notMem_support_iff.mp hnot, map_zero, map_zero,
             MvPolynomial.coeff_zero]
       rw [← hev, h1]
     have hpd0_c : (MvPolynomial.pderiv 0 F).coeff (Finsupp.single 1 1 + Finsupp.single 2 2) = 1 := by
@@ -252,7 +625,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         rw [F.as_sum, map_sum, MvPolynomial.coeff_sum] at hc
         rw [Finset.sum_eq_single e] at hc
         · rw [MvPolynomial.monomial_eq, map_mul] at hc
-          simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+          simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
             Matrix.cons_val_one, Matrix.cons_val, he0, pow_zero, one_mul] at hc
           have hmon : MvPolynomial.C (F.coeff e) *
@@ -266,7 +639,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           exact hc
         · intro e' he' hne
           rw [MvPolynomial.monomial_eq, map_mul]
-          simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+          simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
             Matrix.cons_val_one, Matrix.cons_val]
           by_cases h0' : e' 0 = 0
@@ -289,7 +662,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
             exact hne (by ext i; fin_cases i <;> simp [h0', he0, h1', h2'])
           · rw [zero_pow h0', zero_mul, mul_zero, MvPolynomial.coeff_zero]
         · intro hnot
-          rw [MvPolynomial.notMem_support_iff.mp hnot, MvPolynomial.monomial_zero', map_zero,
+          rw [MvPolynomial.notMem_support_iff.mp hnot, map_zero, map_zero,
             MvPolynomial.coeff_zero]
       refine ⟨∑ e ∈ F.support, MvPolynomial.monomial (e - Finsupp.single 0 1) (F.coeff e), ?_⟩
       rw [Finset.mul_sum]
@@ -434,7 +807,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         rw [F.as_sum, map_sum, MvPolynomial.coeff_sum]
         rw [Finset.sum_eq_single e]
         · rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-          simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+          simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
             one_pow, mul_one]
           have hmon : MvPolynomial.C (F.coeff e) *
@@ -447,7 +820,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl]
         · intro e' he' hne'
           rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-          simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+          simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
             one_pow, mul_one]
           have hmon : MvPolynomial.C (F.coeff e') *
@@ -517,7 +890,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
       rw [map_sum]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
       rw [MvPolynomial.monomial_eq, map_mul]
-      simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+      simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
         Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val]
       ring
@@ -533,7 +906,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         rw [map_sum]
         refine Finset.sum_congr rfl fun e _ ↦ ?_
         rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-        simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+        simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
           Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
           one_pow, mul_one]
       rw [hevalZ1_F', hevalZ1_F, ← Finset.sum_sub_distrib, MvPolynomial.coeff_sum]
@@ -597,13 +970,11 @@ theorem one_nodal_quartic_normalized_not_nondicritical
   have hFY0'_ne : evalZ0 (MvPolynomial.pderiv 1 F') ≠ 0 := by
     intro h0
     have hev0 : MvPolynomial.eval ![0, 1, 0] (MvPolynomial.pderiv 1 F') = 0 := by
-      have h1 := mvEval_aeval_eq (![MvPolynomial.X 0, MvPolynomial.X 1, 0] :
-        Fin 3 → MvPolynomial (Fin 2) ℂ) (MvPolynomial.pderiv 1 F') ![0, 1]
       have h2 : MvPolynomial.eval ![0, 1] (evalZ0 (MvPolynomial.pderiv 1 F')) =
-          MvPolynomial.eval ![0, 1, 0] (MvPolynomial.pderiv 1 F') := by
-        simpa [evalZ0, MvPolynomial.aeval_def, Matrix.vecCons] using h1
+          MvPolynomial.eval ![0, 1, 0] (MvPolynomial.pderiv 1 F') :=
+        eval_evalZ0 (MvPolynomial.pderiv 1 F') ![0, 1]
       rw [← h2, h0, map_zero]
-    have heuler := euler_identity F' 4 hF'_hom
+    have heuler := prop_5_1_euler_homogeneous F' 4 hF'_hom
     have h4 := congr_arg (MvPolynomial.eval ![0, 1, 0]) heuler
     simp only [map_add, map_mul, MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val, zero_mul, one_mul, zero_add, add_zero, hev0, map_natCast] at h4
@@ -636,7 +1007,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         rw [map_sum]
         refine Finset.sum_congr rfl fun e _ ↦ ?_
         rw [MvPolynomial.monomial_eq, map_mul, evalZ0]
-        simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+        simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
           Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         by_cases h2 : e 2 = 0
         · rw [if_pos h2, h2, pow_zero, mul_one, MvPolynomial.monomial_eq,
@@ -650,7 +1021,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         have hw := hpd_hom 1 (MvPolynomial.mem_support_iff.mp he)
         rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp),
           Fin.sum_univ_three] at hw
-        rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_two]
+        rw [Finsupp.degree_apply, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
         simp only [Finsupp.add_apply, Finsupp.single_apply, Pi.one_apply, smul_eq_mul, mul_one,
           Fin.isValue, ite_true, show (0 : Fin 2) ≠ 1 by decide, show (1 : Fin 2) ≠ 0 by decide,
           ite_false] at hw ⊢
@@ -675,20 +1046,23 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           have hw := hqk hne
           rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_two] at hw
           simp only [Pi.one_apply, smul_eq_mul, mul_one] at hw
-          exact he (by ext i; fin_cases i <;> omega)
+          exact he (by ext i; fin_cases i <;> simp <;> omega)
       have hcne : q.coeff 0 ≠ 0 := fun h0 ↦ hq_ne (by rw [hqC, h0, map_zero])
       exact hq_nu (by rw [hqC]; exact (IsUnit.mk0 _ hcne).map MvPolynomial.C)
-    obtain ⟨v, hv_ne, hv_q⟩ := exists_nonzero_root_homog2 hk_pos q hqk
+    obtain ⟨vx, vy, hvxy, hv_q⟩ := exists_nonzero_root_homog2 hk_pos q hqk
+    let v : Fin 2 → ℂ := ![vx, vy]
+    have hv_ne : v ≠ 0 := by
+      intro h0
+      rcases hvxy with hx | hy
+      · exact hx (congr_fun h0 0)
+      · exact hy (congr_fun h0 1)
     have hv_A0 : MvPolynomial.eval v A0 = 0 := by
       rcases hqA with ⟨r, hr⟩; rw [hr, map_mul, hv_q, zero_mul]
     have hv_B0 : MvPolynomial.eval v B0 = 0 := by
       rcases hqB with ⟨r, hr⟩; rw [hr, map_mul, hv_q, zero_mul]
     have hev_Z0 : ∀ P : MvPolynomial (Fin 3) ℂ,
-        MvPolynomial.eval v (evalZ0 P) = MvPolynomial.eval ![v 0, v 1, 0] P := by
-      intro P
-      have h1 := mvEval_aeval_eq (![MvPolynomial.X 0, MvPolynomial.X 1, 0] :
-        Fin 3 → MvPolynomial (Fin 2) ℂ) P v
-      simpa [evalZ0, MvPolynomial.aeval_def, Matrix.vecCons] using h1
+        MvPolynomial.eval v (evalZ0 P) = MvPolynomial.eval ![v 0, v 1, 0] P := fun P ↦
+      eval_evalZ0 P v
     rw [hev_Z0] at hv_A0 hv_B0
     obtain ⟨e0, e1, e2⟩ := hpderiv_F' ![v 0, v 1, 0]
     rw [e0] at hv_A0; rw [e1] at hv_B0
@@ -697,7 +1071,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     rw [hMv] at hv_A0 hv_B0
     -- Also `F(v 0, v 1, β * v 1) = F'(v 0, v 1, 0) = 0` by Euler's identity.
     have hv_F : MvPolynomial.eval ![v 0, v 1, β * v 1] F = 0 := by
-      have heuler := euler_identity F' 4 hF'_hom
+      have heuler := prop_5_1_euler_homogeneous F' 4 hF'_hom
       have h4 := congr_arg (MvPolynomial.eval ![v 0, v 1, 0]) heuler
       simp only [map_add, map_mul, MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val, zero_mul, add_zero, map_natCast] at h4
@@ -865,9 +1239,9 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     simp only [formOfSyzygy, map_sub] at hhc_A hhc_B hhc_C
     rw [show (4 : ℕ) = 3 + 1 by omega] at hhc_A hhc_B hhc_C
     have hmul_comm : ∀ (i : Fin 3) (P : MvPolynomial (Fin 3) ℂ),
-        MvPolynomial.homogeneousComponent (3 + 1) (MvPolynomial.X i * P) =
-          MvPolynomial.X i * MvPolynomial.homogeneousComponent 3 P := by
-      intro i P; rw [mul_comm, hhc_mul_hom 3 1 P _ (hX_hom i), mul_comm]
+        MvPolynomial.homogeneousComponent (3 + 1) (P * MvPolynomial.X i) =
+          MvPolynomial.homogeneousComponent 3 P * MvPolynomial.X i := by
+      intro i P; exact hhc_mul_hom 3 1 P _ (hX_hom i)
     rw [hmul_comm, hmul_comm, ω'.homA.homogeneousComponent_eq] at hhc_A
     rw [hmul_comm, hmul_comm, ω'.homB.homogeneousComponent_eq] at hhc_B
     rw [hmul_comm, hmul_comm, ω'.homC.homogeneousComponent_eq] at hhc_C
@@ -880,11 +1254,8 @@ theorem one_nodal_quartic_normalized_not_nondicritical
       q 0 = 0 ∧ q 1 = 0 := by
     intro q h0 h1 h2
     have hev : ∀ P : MvPolynomial (Fin 3) ℂ,
-        MvPolynomial.eval q (evalZ1 P) = MvPolynomial.eval ![q 0, q 1, 1] P := by
-      intro P
-      have h := mvEval_aeval_eq (![MvPolynomial.X 0, MvPolynomial.X 1, 1] :
-        Fin 3 → MvPolynomial (Fin 2) ℂ) P q
-      simpa [evalZ1, MvPolynomial.aeval_def, Matrix.vecCons] using h
+        MvPolynomial.eval q (evalZ1 P) = MvPolynomial.eval ![q 0, q 1, 1] P := fun P ↦
+      eval_evalZ1 P q
     rw [hev] at h0 h1 h2
     have hq_ne : (![q 0, q 1, 1] : Fin 3 → ℂ) ≠ 0 := fun hz ↦ one_ne_zero (congr_fun hz 2)
     simpa using huniq' ![q 0, q 1, 1] hq_ne h0 h1 h2
@@ -899,9 +1270,9 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     | C a => simp [evalZ1]
     | add p q hp hq => rw [map_add, map_add, map_add, map_add, hp, hq]
     | mul_X p j hp =>
+      rw [Derivation.leibniz, map_add, map_mul, map_mul, map_mul, Derivation.leibniz, hp]
       fin_cases i <;> fin_cases j <;>
-        simp [evalZ1, Derivation.leibniz, MvPolynomial.pderiv_X_self,
-          MvPolynomial.pderiv_X_of_ne, hp]
+        simp [evalZ1, MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_X_of_ne]
   have hmem_sq : ∀ p : MvPolynomial (Fin 2) ℂ, (∀ e ∈ p.support, 2 ≤ e 0 + e 1) →
       p ∈ (Ideal.span ({MvPolynomial.X 0, MvPolynomial.X 1} : Set (MvPolynomial (Fin 2) ℂ))) ^ 2 := by
     intro p hp
@@ -937,7 +1308,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     rw [show (0 : Fin 3) = (0 : Fin 2).castSucc from rfl, hpderiv_evalZ1 0, hF'_z1,
       map_add, Derivation.leibniz, MvPolynomial.pderiv_X_self,
       MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)]
-    simp only [smul_eq_mul, mul_one, mul_zero, add_zero, add_sub_cancel_left]
+    simp only [smul_eq_mul, mul_one, mul_zero, add_zero, zero_add, add_sub_cancel_left]
     refine hmem_sq _ fun e he ↦ ?_
     rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_pderiv] at he
     have hne : g'.coeff (e + Finsupp.single 0 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
@@ -949,7 +1320,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     rw [show (1 : Fin 3) = (1 : Fin 2).castSucc from rfl, hpderiv_evalZ1 1, hF'_z1,
       map_add, Derivation.leibniz, MvPolynomial.pderiv_X_self,
       MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]
-    simp only [smul_eq_mul, mul_one, mul_zero, zero_add, add_sub_cancel_left]
+    simp only [smul_eq_mul, mul_one, mul_zero, add_zero, zero_add, add_sub_cancel_left]
     refine hmem_sq _ fun e he ↦ ?_
     rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_pderiv] at he
     have hne : g'.coeff (e + Finsupp.single 1 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
@@ -1038,7 +1409,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
             rw [F'.as_sum, map_sum, MvPolynomial.coeff_sum]
             rw [Finset.sum_eq_single e]
             · rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-              simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+              simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
                 Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
                 one_pow, mul_one]
               have hmon : MvPolynomial.C (F'.coeff e) *
@@ -1051,7 +1422,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
               rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl]
             · intro e' he' hne'
               rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-              simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+              simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
                 Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
                 one_pow, mul_one]
               have hmon : MvPolynomial.C (F'.coeff e') *
@@ -1120,7 +1491,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
             rw [F'.as_sum, map_sum, MvPolynomial.coeff_sum]
             rw [Finset.sum_eq_single e0]
             · rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-              simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+              simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
                 Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
                 one_pow, mul_one]
               have hmon : MvPolynomial.C (F'.coeff e0) *
@@ -1135,7 +1506,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
               rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl]
             · intro e he hne
               rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-              simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+              simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
                 Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
                 one_pow, mul_one]
               have hmon : MvPolynomial.C (F'.coeff e) *
@@ -1161,7 +1532,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
               exact hne (by
                 ext i; fin_cases i <;> simp [e0, Finsupp.add_apply, Finsupp.single_apply, h0', h1', h2'])
             · intro hnot
-              rw [MvPolynomial.notMem_support_iff.mp hnot, MvPolynomial.monomial_zero', map_zero,
+              rw [MvPolynomial.notMem_support_iff.mp hnot, map_zero, map_zero,
                 MvPolynomial.coeff_zero]
           rw [← hev, h1]
         dsimp only [qZ]
@@ -1169,7 +1540,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         set e0 : Fin 3 →₀ ℕ := Finsupp.single 0 1 + Finsupp.single 1 1 + Finsupp.single 2 2
         rw [Finset.sum_eq_single e0]
         · rw [MvPolynomial.monomial_eq, map_mul]
-          simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+          simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
             Matrix.cons_val_one, Matrix.cons_val]
           have he00 : e0 0 = 1 := by simp [e0, Finsupp.add_apply, Finsupp.single_apply]
@@ -1180,7 +1551,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           ring
         · intro e he hne
           rw [MvPolynomial.monomial_eq, map_mul]
-          simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+          simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
             Matrix.cons_val_one, Matrix.cons_val]
           rw [show Polynomial.C (F'.coeff e) * (Polynomial.C (-c₁) ^ e 0 * Polynomial.C c₀ ^ e 1 *
@@ -1224,10 +1595,8 @@ theorem one_nodal_quartic_normalized_not_nondicritical
       rcases hc0_or_c1 with ⟨hc0, hc1⟩ | ⟨hc0, hc1⟩
       · -- Case C: `L = c₀ X 0`. Evaluate `hnd'` at `M = 1` (center `[0 : 0 : 1]`).
         have hF'_001 : MvPolynomial.eval ![0, 0, 1] F' = 0 := by
-          have hev : MvPolynomial.eval ![0, 0, 1] F' = MvPolynomial.eval ![0, 0] (evalZ1 F') := by
-            have := mvEval_aeval_eq (![MvPolynomial.X 0, MvPolynomial.X 1, 1] :
-              Fin 3 → MvPolynomial (Fin 2) ℂ) F' ![0, 0]
-            simpa [evalZ1, MvPolynomial.aeval_def, Matrix.vecCons] using this.symm
+          have hev : MvPolynomial.eval ![0, 0, 1] F' = MvPolynomial.eval ![0, 0] (evalZ1 F') :=
+            (eval_evalZ1 F' ![0, 0]).symm
           rw [hev, hF'_z1, map_add, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_X,
             zero_mul, zero_add, g'.as_sum, map_sum]
           refine Finset.sum_eq_zero fun e he ↦ ?_
@@ -1237,7 +1606,13 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           by_cases h0' : e 0 = 0
           · simp [h0', zero_pow (by omega : e 1 ≠ 0)]
           · simp [zero_pow h0']
-        have hnd1 := hnd'.2 (1 : Matrix (Fin 3) (Fin 3) ℂ) (by simp) (by simpa using hF'_001)
+        have hsing_001 : ω'.IsSingularAt ![0, 0, 1] := by
+          refine ⟨fun h0 ↦ one_ne_zero (congr_fun h0 2), ?_, ?_, ?_⟩
+          · rw [hω'A]; simp [L, hc1, hc2, hF'_001]
+          · rw [hω'B]; simp [L, hc1, hc2, hF'_001]
+          · rw [hω'C]; simp [L, hc1, hc2, hF'_001]
+        have hnd1 : IsNonDicriticalGerm (ω'.chartA 1) (ω'.chartB 1) :=
+          isNonDicriticalGerm_chart1_of_at_001 ω' (hnd'.2.2.2 ![0, 0, 1] hF'_001 hsing_001)
         have hchartA : ω'.chartA 1 = MvPowerSeries.C c₀ *
             (MvPowerSeries.X 0 * psDeriv 0 (mvPolyToPowerSeries (MvPolynomial.X 0 * MvPolynomial.X 1 + g')) -
              4 * mvPolyToPowerSeries (MvPolynomial.X 0 * MvPolynomial.X 1 + g')) := by
@@ -1276,16 +1651,14 @@ theorem one_nodal_quartic_normalized_not_nondicritical
       · -- Case D: `L = c₁ X 1`. Evaluate `hnd'` at swap matrix `S = ![![0, 1, 0], ![1, 0, 0], ![0, 0, 1]]`.
         let Smat : Matrix (Fin 3) (Fin 3) ℂ := ![![0, 1, 0], ![1, 0, 0], ![0, 0, 1]]
         have hSdet : IsUnit Smat.det := by
-          have : Smat.det = -1 := by simp [Smat, Matrix.det_fin_three]
+          have : Smat.det = -1 := by rw [Matrix.det_fin_three]; simp [Smat]
           rw [this]; exact isUnit_one.neg
         have hF'_001 : MvPolynomial.eval (Smat.mulVec ![0, 0, 1]) F' = 0 := by
           have hS001 : Smat.mulVec ![0, 0, 1] = ![0, 0, 1] := by
             ext i; fin_cases i <;> simp [Smat, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
           rw [hS001]
-          have hev : MvPolynomial.eval ![0, 0, 1] F' = MvPolynomial.eval ![0, 0] (evalZ1 F') := by
-            have := mvEval_aeval_eq (![MvPolynomial.X 0, MvPolynomial.X 1, 1] :
-              Fin 3 → MvPolynomial (Fin 2) ℂ) F' ![0, 0]
-            simpa [evalZ1, MvPolynomial.aeval_def, Matrix.vecCons] using this.symm
+          have hev : MvPolynomial.eval ![0, 0, 1] F' = MvPolynomial.eval ![0, 0] (evalZ1 F') :=
+            (eval_evalZ1 F' ![0, 0]).symm
           rw [hev, hF'_z1, map_add, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_X,
             zero_mul, zero_add, g'.as_sum, map_sum]
           refine Finset.sum_eq_zero fun e he ↦ ?_
@@ -1295,7 +1668,19 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           by_cases h0' : e 0 = 0
           · simp [h0', zero_pow (by omega : e 1 ≠ 0)]
           · simp [zero_pow h0']
-        have hndS := hnd'.2 Smat hSdet hF'_001
+        have hF'_001' : MvPolynomial.eval ![0, 0, 1] F' = 0 := by
+          have hS001 : Smat.mulVec ![0, 0, 1] = ![0, 0, 1] := by
+            ext i; fin_cases i <;> simp [Smat, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+          rwa [hS001] at hF'_001
+        have hsing_001 : ω'.IsSingularAt ![0, 0, 1] := by
+          refine ⟨fun h0 ↦ one_ne_zero (congr_fun h0 2), ?_, ?_, ?_⟩
+          · rw [hω'A]; simp [L, hc0, hc2, hF'_001']
+          · rw [hω'B]; simp [L, hc0, hc2, hF'_001']
+          · rw [hω'C]; simp [L, hc0, hc2, hF'_001']
+        have hnd1 : IsNonDicriticalGerm (ω'.chartA 1) (ω'.chartB 1) :=
+          isNonDicriticalGerm_chart1_of_at_001 ω' (hnd'.2.2.2 ![0, 0, 1] hF'_001' hsing_001)
+        have hndS_swap : IsNonDicriticalGerm (swapXY (ω'.chartB 1)) (swapXY (ω'.chartA 1)) :=
+          isNonDicriticalGerm_swapXY hnd1
         -- Let `g''` be `g'` with `X 0 ↔ X 1` swapped.
         let swap2 : MvPolynomial (Fin 2) ℂ →+* MvPolynomial (Fin 2) ℂ :=
           MvPolynomial.eval₂Hom MvPolynomial.C ![MvPolynomial.X 1, MvPolynomial.X 0]
@@ -1305,7 +1690,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           rw [g'.as_sum, map_sum, MvPolynomial.mem_support_iff, MvPolynomial.coeff_sum] at he
           obtain ⟨e', he', hcne⟩ := Finset.exists_ne_zero_of_sum_ne_zero he
           rw [MvPolynomial.monomial_eq, map_mul, swap2] at hcne
-          simp only [MvPolynomial.eval₂Hom_C', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+          simp only [MvPolynomial.eval₂Hom_C, AlgHom.coe_toRingHom, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_two, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
             Matrix.cons_val_one] at hcne
           have hmon : MvPolynomial.C (g'.coeff e') *
@@ -1340,9 +1725,9 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           | C a => simp [swap2]
           | add a b ha hb => simp only [map_add] at ha hb ⊢; rw [ha, hb]
           | mul_X a j ha =>
+            rw [Derivation.leibniz, map_add, map_mul, map_mul, map_mul, Derivation.leibniz, ha]
             fin_cases i <;> fin_cases j <;>
-              simp [swap2, Derivation.leibniz, MvPolynomial.pderiv_X_self,
-                MvPolynomial.pderiv_X_of_ne, ha]
+              simp [swap2, MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_X_of_ne]
         have hswap_F' : swap2 (evalZ1 F') = MvPolynomial.X 0 * MvPolynomial.X 1 + g'' := by
           rw [hF'_z1, map_add, map_mul]; simp [swap2, g'', mul_comm]
         have hchartA : ω'.chartA Smat = MvPowerSeries.C c₁ *
@@ -1378,6 +1763,41 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           change _ = MvPowerSeries.C c₁ * (MvPowerSeries.X 0 * psDeriv 1 (mvPolyToPSAlgHom _))
           rw [mvPolyToPSAlgHom_pderiv, mvPolyToPSAlgHom_C, mvPolyToPSAlgHom_X]
           ring
+        have hswap_ps : ∀ p : MvPolynomial (Fin 2) ℂ,
+            swapXY (mvPolyToPowerSeries p) = mvPolyToPowerSeries (swap2 p) := by
+          intro p
+          induction p using MvPolynomial.induction_on with
+          | C a =>
+            rw [show mvPolyToPowerSeries (MvPolynomial.C a) = MvPowerSeries.C a from
+              mvPolyToPSAlgHom_C a, swap2, MvPolynomial.eval₂Hom_C,
+              show mvPolyToPowerSeries (MvPolynomial.C a) = MvPowerSeries.C a from
+              mvPolyToPSAlgHom_C a]
+            exact AlgHom.commutes swapXY a
+          | add a b ha hb =>
+            rw [show mvPolyToPowerSeries (a + b) = mvPolyToPSAlgHom (a + b) from rfl,
+              map_add, map_add, ha, hb, map_add,
+              show mvPolyToPowerSeries (swap2 a + swap2 b) = mvPolyToPSAlgHom (swap2 a + swap2 b) from rfl,
+              map_add]; rfl
+          | mul_X a i ha =>
+            rw [show mvPolyToPowerSeries (a * MvPolynomial.X i) = mvPolyToPSAlgHom (a * MvPolynomial.X i) from rfl,
+              map_mul, map_mul, ha, map_mul,
+              show mvPolyToPowerSeries (swap2 a * swap2 (MvPolynomial.X i)) =
+                mvPolyToPSAlgHom (swap2 a * swap2 (MvPolynomial.X i)) from rfl,
+              map_mul]
+            congr 1
+            fin_cases i <;> simp [swapXY, swap2, mvPolyToPSAlgHom_X]
+        have h1_subst : chartLinearSubst (1 : Matrix (Fin 3) (Fin 3) ℂ) = evalZ1 := by
+          ext i; fin_cases i <;> simp [chartLinearSubst, evalZ1, Matrix.one_apply]
+        have hswA : swapXY (ω'.chartB 1) = ω'.chartA Smat := by
+          simp only [HomogOneForm.chartA, HomogOneForm.chartB, h1_subst, Smat,
+            Matrix.one_apply, hcompS, hswap_ps]
+          simp [Smat]
+        have hswB : swapXY (ω'.chartA 1) = ω'.chartB Smat := by
+          simp only [HomogOneForm.chartA, HomogOneForm.chartB, h1_subst, Smat,
+            Matrix.one_apply, hcompS, hswap_ps]
+          simp [Smat]
+        have hndS : IsNonDicriticalGerm (ω'.chartA Smat) (ω'.chartB Smat) := by
+          rw [← hswA, ← hswB]; exact hndS_swap
         rw [hchartA, hchartB] at hndS
         exact nodal_tangent_line_dicritical g'' hg'' (isNonDicriticalGerm_of_const_mul hc1 hndS)
 
