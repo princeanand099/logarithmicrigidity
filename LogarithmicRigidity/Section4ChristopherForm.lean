@@ -579,6 +579,7 @@ theorem christopherForm_nonDicritical_Z1_f0 {m : ℕ} (F : MvPolynomial (Fin 3) 
     simp only [PA, map_add, Derivation.leibniz, pderiv_C, pderiv_X,
       Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), smul_eq_mul, map_mul, eval_X, eval_C,
       Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero]
+    rfl
   have hBx : MvPowerSeries.coeff (Finsupp.single 0 1)
       (mvPolyToPowerSeries (translate2 (-(M : ℂ)) y₀ PB)) = fy0 - (α : ℂ) * fx0 := by
     rw [coeff_single_mvPolyToPowerSeries, pderiv_translate2, eval_zero_translate2]
@@ -844,7 +845,7 @@ theorem christopherForm_nonDicritical_Z0_nonreal {m : ℕ} (F : MvPolynomial (Fi
         Matrix.head_cons, map_zero, map_one, zero_mul, one_mul, zero_add, add_zero]
     rw [hPA_eq, Derivation.leibniz, pderiv_X, Pi.single_eq_same, smul_eq_mul, smul_eq_mul,
       map_add, map_mul, map_mul, eval_X, Matrix.cons_val_one, Matrix.cons_val_zero, zero_mul,
-      add_zero, eval_one, mul_one, eval_chartLinearSubst_infChartMat]
+      zero_add, eval_one, mul_one, eval_chartLinearSubst_infChartMat]
     simp [hF0, lam₂, FX0]
   have hBx : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries PB) = -lam₁ := by
     rw [coeff_single_mvPolyToPowerSeries, eval_zero_pderiv0_chartLinearSubst_infChartMat]
@@ -949,7 +950,7 @@ theorem christopherForm_nonDicritical_Z0_ustar {m : ℕ} (F : MvPolynomial (Fin 
     simp only [christopherForm, map_sub, map_add, map_mul, eval_X, eval_C,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
       Matrix.tail_cons, Matrix.head_cons, zero_mul, mul_zero, one_mul, add_zero, zero_add]
-    change 0 - (((m : ℂ) + (β : ℂ)) * u₀ - (α : ℂ) * 1 + 0) * F0 = 0
+    change 0 - (((m : ℂ) + (β : ℂ)) * u₀ - (α : ℂ) * 1) * F0 = 0
     linear_combination -F0 * hu₀_rel
   set lam₁ : ℂ := ((m : ℂ) + (β : ℂ)) * F0
   set lam₂ : ℂ := u₀ * FX0 + (β : ℂ) * F0
@@ -965,7 +966,7 @@ theorem christopherForm_nonDicritical_Z0_ustar {m : ℕ} (F : MvPolynomial (Fin 
         Matrix.head_cons, map_zero, map_one, zero_mul, one_mul, zero_add, add_zero]
     rw [hPA_eq, Derivation.leibniz, pderiv_X, Pi.single_eq_same, smul_eq_mul, smul_eq_mul,
       map_add, map_mul, map_mul, eval_X, Matrix.cons_val_one, Matrix.cons_val_zero, zero_mul,
-      add_zero, eval_one, mul_one, eval_chartLinearSubst_infChartMat]
+      zero_add, eval_one, mul_one, eval_chartLinearSubst_infChartMat]
     simp [lam₂, FX0, F0]
   have hBx : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries PB) = -lam₁ := by
     rw [coeff_single_mvPolyToPowerSeries, eval_zero_pderiv0_chartLinearSubst_infChartMat]
@@ -1123,6 +1124,7 @@ theorem christopherForm_nonDicritical_Z1_f0_nonresonant {m : ℕ} (F : MvPolynom
     simp only [PA, map_add, Derivation.leibniz, pderiv_C, pderiv_X,
       Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), smul_eq_mul, map_mul, eval_X, eval_C,
       Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero]
+    rfl
   have hBx : MvPowerSeries.coeff (Finsupp.single 0 1)
       (mvPolyToPowerSeries (translate2 (-M) y₀ PB)) = fy0 - α * fx0 := by
     rw [coeff_single_mvPolyToPowerSeries, pderiv_translate2, eval_zero_translate2]
@@ -1192,7 +1194,7 @@ theorem christopherForm_nonDicritical_Z0_root_nonresonant {m : ℕ} (F : MvPolyn
         Matrix.head_cons, map_zero, map_one, zero_mul, one_mul, zero_add, add_zero]
     rw [hPA_eq, Derivation.leibniz, pderiv_X, Pi.single_eq_same, smul_eq_mul, smul_eq_mul,
       map_add, map_mul, map_mul, eval_X, Matrix.cons_val_one, Matrix.cons_val_zero, zero_mul,
-      add_zero, eval_one, mul_one, eval_chartLinearSubst_infChartMat]
+      zero_add, eval_one, mul_one, eval_chartLinearSubst_infChartMat]
     simp [hF0, μ₂, FX0]
   have hBx : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries PB) = -μ₁ := by
     rw [coeff_single_mvPolyToPowerSeries, eval_zero_pderiv0_chartLinearSubst_infChartMat]
