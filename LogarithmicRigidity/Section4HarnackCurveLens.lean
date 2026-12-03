@@ -279,10 +279,394 @@ private lemma hasDerivAt_mobiusAreaQ {a_L a_R u : ℝ} (haL : 0 < a_L) (haR : 0 
 
 /-! ## 2. Möbius-Reparametrized Star-Shaped Annulus Lemma -/
 
+private lemma continuousAt_eval_mv2_comp {α : Type*} [TopologicalSpace α]
+    (P : MvPolynomial (Fin 2) ℝ) {g₁ g₂ : α → ℝ} {a : α}
+    (h₁ : ContinuousAt g₁ a) (h₂ : ContinuousAt g₂ a) :
+    ContinuousAt (fun x ↦ MvPolynomial.eval ![g₁ x, g₂ x] P) a :=
+  (continuous_eval_mv2 P).continuousAt.comp (h₁.prodMk h₂)
+
+private lemma mobius_hasDerivAt_r (f : MvPolynomial (Fin 2) ℝ)
+    (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x)
+    (x₀ a_L a_R a_y R : ℝ) (haL : 0 < a_L) (haR : 0 < a_R) (hR1 : R < 1)
+    (θ r : ℝ) (hr : r ∈ Set.Icc (0 : ℝ) R) :
+    HasDerivAt
+      (fun u ↦ MvPolynomial.eval ![mobiusX x₀ a_L a_R (u * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (u * Real.cos θ)) + u * a_y * Real.sin θ] f)
+      (MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] (pderiv 0 f) *
+          (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) +
+        MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] (pderiv 1 f) *
+          (h' (mobiusX x₀ a_L a_R (r * Real.cos θ)) *
+            (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ)) r := by
+  have hu1 : |r * Real.cos θ| < 1 := by
+    rw [abs_mul, abs_of_nonneg hr.1]
+    exact lt_of_le_of_lt (le_trans (mul_le_of_le_one_right hr.1 (Real.abs_cos_le_one θ)) hr.2) hR1
+  have hu : HasDerivAt (fun u ↦ u * Real.cos θ) (Real.cos θ) r := by
+    simpa using (hasDerivAt_id r).mul_const (Real.cos θ)
+  have hx : HasDerivAt (fun u ↦ mobiusX x₀ a_L a_R (u * Real.cos θ))
+      (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) r :=
+    (mobiusX_deriv haL haR (le_of_lt hu1)).comp r hu
+  have hy : HasDerivAt (fun u ↦ h (mobiusX x₀ a_L a_R (u * Real.cos θ)) + u * a_y * Real.sin θ)
+      (h' (mobiusX x₀ a_L a_R (r * Real.cos θ)) *
+        (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ) r := by
+    have h1 := ((hh_deriv (mobiusX x₀ a_L a_R (r * Real.cos θ))).comp r hx).add
+      (((hasDerivAt_id r).mul_const a_y).mul_const (Real.sin θ))
+    exact (h1.congr_of_eventuallyEq (Filter.Eventually.of_forall fun u ↦ by
+      simp only [Pi.add_apply, Function.comp_apply, id_eq])).congr_deriv (by ring)
+  exact hasDerivAt_eval_mv2 f hx hy
+
+private lemma mobius_hasDerivAt_θ (f : MvPolynomial (Fin 2) ℝ)
+    (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x)
+    (x₀ a_L a_R a_y R : ℝ) (haL : 0 < a_L) (haR : 0 < a_R) (hR1 : R < 1)
+    (θ r : ℝ) (hr : r ∈ Set.Icc (0 : ℝ) R) :
+    HasDerivAt
+      (fun u ↦ MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos u),
+        h (mobiusX x₀ a_L a_R (r * Real.cos u)) + r * a_y * Real.sin u] f)
+      (MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] (pderiv 0 f) *
+          (mobiusX' a_L a_R (r * Real.cos θ) * (-r * Real.sin θ)) +
+        MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] (pderiv 1 f) *
+          (h' (mobiusX x₀ a_L a_R (r * Real.cos θ)) *
+            (mobiusX' a_L a_R (r * Real.cos θ) * (-r * Real.sin θ)) +
+            r * a_y * Real.cos θ)) θ := by
+  have hu1 : |r * Real.cos θ| < 1 := by
+    rw [abs_mul, abs_of_nonneg hr.1]
+    exact lt_of_le_of_lt (le_trans (mul_le_of_le_one_right hr.1 (Real.abs_cos_le_one θ)) hr.2) hR1
+  have hu : HasDerivAt (fun u ↦ r * Real.cos u) (-r * Real.sin θ) θ := by
+    have h1 := (Real.hasDerivAt_cos θ).const_mul r
+    exact h1.congr_deriv (by ring)
+  have hx : HasDerivAt (fun u ↦ mobiusX x₀ a_L a_R (r * Real.cos u))
+      (mobiusX' a_L a_R (r * Real.cos θ) * (-r * Real.sin θ)) θ :=
+    (mobiusX_deriv haL haR (le_of_lt hu1)).comp θ hu
+  have hy : HasDerivAt (fun u ↦ h (mobiusX x₀ a_L a_R (r * Real.cos u)) + r * a_y * Real.sin u)
+      (h' (mobiusX x₀ a_L a_R (r * Real.cos θ)) *
+        (mobiusX' a_L a_R (r * Real.cos θ) * (-r * Real.sin θ)) +
+        r * a_y * Real.cos θ) θ := by
+    have h1 := ((hh_deriv (mobiusX x₀ a_L a_R (r * Real.cos θ))).comp θ hx).add
+      ((Real.hasDerivAt_sin θ).const_mul (r * a_y))
+    exact (h1.congr_of_eventuallyEq (Filter.Eventually.of_forall fun u ↦ by
+      simp only [Pi.add_apply, Function.comp_apply])).congr_deriv (by ring)
+  exact hasDerivAt_eval_mv2 f hx hy
+
+private lemma mobius_continuousAt_pair (h : ℝ → ℝ) (hh_cont : Continuous h)
+    (x₀ a_L a_R a_y : ℝ) (haL : 0 < a_L) (haR : 0 < a_R)
+    (θ r : ℝ) (hr : |r| < 1) :
+    ContinuousAt (fun p : ℝ × ℝ ↦
+      (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+       h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1)) (θ, r) := by
+  have hu1 : |r * Real.cos θ| < 1 := by
+    rw [abs_mul]
+    exact lt_of_le_of_lt (mul_le_of_le_one_right (abs_nonneg r) (Real.abs_cos_le_one θ)) hr
+  have hmob : ContinuousAt (mobiusX x₀ a_L a_R) (r * Real.cos θ) :=
+    (mobiusX_deriv haL haR (le_of_lt hu1)).continuousAt
+  have hprod : ContinuousAt (fun p : ℝ × ℝ ↦ p.2 * Real.cos p.1) (θ, r) :=
+    continuousAt_snd.mul (Real.continuous_cos.continuousAt.comp continuousAt_fst)
+  have hx : ContinuousAt (fun p : ℝ × ℝ ↦ mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) (θ, r) :=
+    hmob.comp hprod
+  have hy : ContinuousAt (fun p : ℝ × ℝ ↦
+      h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1) (θ, r) :=
+    (hh_cont.continuousAt.comp hx).add
+      ((continuousAt_snd.mul continuousAt_const).mul
+        (Real.continuous_sin.continuousAt.comp continuousAt_fst))
+  exact hx.prodMk hy
+
+private lemma mobius_continuousAt_mob' (a_L a_R : ℝ) (haL : 0 < a_L) (haR : 0 < a_R)
+    (θ r : ℝ) (hr : |r| < 1) :
+    ContinuousAt (fun p : ℝ × ℝ ↦ mobiusX' a_L a_R (p.2 * Real.cos p.1)) (θ, r) := by
+  have hu1 : |r * Real.cos θ| < 1 := by
+    rw [abs_mul]
+    exact lt_of_le_of_lt (mul_le_of_le_one_right (abs_nonneg r) (Real.abs_cos_le_one θ)) hr
+  have hd : (a_L + a_R) + (a_L - a_R) * (r * Real.cos θ) ≠ 0 :=
+    ne_of_gt (mobiusX_denom_pos haL haR (le_of_lt hu1))
+  have hprod : ContinuousAt (fun p : ℝ × ℝ ↦ p.2 * Real.cos p.1) (θ, r) :=
+    continuousAt_snd.mul (Real.continuous_cos.continuousAt.comp continuousAt_fst)
+  have h1 : ContinuousAt (mobiusX' a_L a_R) (r * Real.cos θ) := by
+    unfold mobiusX'
+    exact continuousAt_const.div
+      ((continuousAt_const.add (continuousAt_const.mul continuousAt_id)).pow 2)
+      (pow_ne_zero 2 hd)
+  exact h1.comp hprod
+
+private lemma mobius_continuousAt_dr (f : MvPolynomial (Fin 2) ℝ)
+    (h h' : ℝ → ℝ) (hh_cont : Continuous h) (hh'_cont : Continuous h')
+    (x₀ a_L a_R a_y : ℝ) (haL : 0 < a_L) (haR : 0 < a_R)
+    (θ r : ℝ) (hr : |r| < 1) :
+    ContinuousAt (fun p : ℝ × ℝ ↦
+      MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+        h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 0 f) *
+        (mobiusX' a_L a_R (p.2 * Real.cos p.1) * Real.cos p.1) +
+      MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+        h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
+        (h' (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) *
+          (mobiusX' a_L a_R (p.2 * Real.cos p.1) * Real.cos p.1) + a_y * Real.sin p.1)) (θ, r) := by
+  have hΨ := mobius_continuousAt_pair h hh_cont x₀ a_L a_R a_y haL haR θ r hr
+  have hx : ContinuousAt (fun p : ℝ × ℝ ↦ mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) (θ, r) :=
+    continuousAt_fst.comp hΨ
+  have hy : ContinuousAt (fun p : ℝ × ℝ ↦
+      h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1) (θ, r) :=
+    continuousAt_snd.comp hΨ
+  have hm' := mobius_continuousAt_mob' a_L a_R haL haR θ r hr
+  have hf0 : ContinuousAt (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+      h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 0 f)) (θ, r) :=
+    continuousAt_eval_mv2_comp (pderiv 0 f) hx hy
+  have hf1 : ContinuousAt (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+      h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 1 f)) (θ, r) :=
+    continuousAt_eval_mv2_comp (pderiv 1 f) hx hy
+  have hh'x : ContinuousAt (fun p : ℝ × ℝ ↦ h' (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1))) (θ, r) :=
+    hh'_cont.continuousAt.comp hx
+  have hcos : ContinuousAt (fun p : ℝ × ℝ ↦ Real.cos p.1) (θ, r) :=
+    Real.continuous_cos.continuousAt.comp continuousAt_fst
+  have hsin : ContinuousAt (fun p : ℝ × ℝ ↦ Real.sin p.1) (θ, r) :=
+    Real.continuous_sin.continuousAt.comp continuousAt_fst
+  exact (hf0.mul (hm'.mul hcos)).add (hf1.mul ((hh'x.mul (hm'.mul hcos)).add (continuousAt_const.mul hsin)))
+
+private lemma mobius_continuousAt_dθ (f : MvPolynomial (Fin 2) ℝ)
+    (h h' : ℝ → ℝ) (hh_cont : Continuous h) (hh'_cont : Continuous h')
+    (x₀ a_L a_R a_y : ℝ) (haL : 0 < a_L) (haR : 0 < a_R)
+    (θ r : ℝ) (hr : |r| < 1) :
+    ContinuousAt (fun p : ℝ × ℝ ↦
+      MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+        h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 0 f) *
+        (mobiusX' a_L a_R (p.2 * Real.cos p.1) * (-p.2 * Real.sin p.1)) +
+      MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+        h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
+        (h' (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) *
+          (mobiusX' a_L a_R (p.2 * Real.cos p.1) * (-p.2 * Real.sin p.1)) +
+          p.2 * a_y * Real.cos p.1)) (θ, r) := by
+  have hΨ := mobius_continuousAt_pair h hh_cont x₀ a_L a_R a_y haL haR θ r hr
+  have hx : ContinuousAt (fun p : ℝ × ℝ ↦ mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) (θ, r) :=
+    continuousAt_fst.comp hΨ
+  have hy : ContinuousAt (fun p : ℝ × ℝ ↦
+      h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1) (θ, r) :=
+    continuousAt_snd.comp hΨ
+  have hm' := mobius_continuousAt_mob' a_L a_R haL haR θ r hr
+  have hf0 : ContinuousAt (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+      h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 0 f)) (θ, r) :=
+    continuousAt_eval_mv2_comp (pderiv 0 f) hx hy
+  have hf1 : ContinuousAt (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+      h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 1 f)) (θ, r) :=
+    continuousAt_eval_mv2_comp (pderiv 1 f) hx hy
+  have hh'x : ContinuousAt (fun p : ℝ × ℝ ↦ h' (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1))) (θ, r) :=
+    hh'_cont.continuousAt.comp hx
+  have hcos : ContinuousAt (fun p : ℝ × ℝ ↦ Real.cos p.1) (θ, r) :=
+    Real.continuous_cos.continuousAt.comp continuousAt_fst
+  have hsin : ContinuousAt (fun p : ℝ × ℝ ↦ Real.sin p.1) (θ, r) :=
+    Real.continuous_sin.continuousAt.comp continuousAt_fst
+  have hneg : ContinuousAt (fun p : ℝ × ℝ ↦ -p.2 * Real.sin p.1) (θ, r) :=
+    continuousAt_snd.neg.mul hsin
+  exact (hf0.mul (hm'.mul hneg)).add
+    (hf1.mul ((hh'x.mul (hm'.mul hneg)).add ((continuousAt_snd.mul continuousAt_const).mul hcos)))
+
+/-- Implicit radius function `r_fn(θ) ∈ (r_min, R)` for a Möbius-reparametrized annular level set. -/
+private lemma exists_mobius_radius (f : MvPolynomial (Fin 2) ℝ)
+    (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x) (hh'_cont : Continuous h')
+    (x₀ a_L a_R a_y r_min R c : ℝ) (haL : 0 < a_L) (haR : 0 < a_R) (_hay : 0 < a_y)
+    (hr_min : 0 < r_min) (hR : r_min < R) (hR1 : R < 1) (hc : 0 < c)
+    (hneg : ∀ θ : ℝ, ∀ r ∈ Set.Icc (0 : ℝ) r_min,
+      MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] f < 0)
+    (hpos : ∀ θ : ℝ,
+      0 < MvPolynomial.eval ![mobiusX x₀ a_L a_R (R * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (R * Real.cos θ)) + R * a_y * Real.sin θ] f)
+    (hderiv_ge : ∀ θ : ℝ, ∀ r ∈ Set.Icc r_min R,
+      c ≤ MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+            h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] (pderiv 0 f) *
+            (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) +
+          MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+            h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] (pderiv 1 f) *
+            (h' (mobiusX x₀ a_L a_R (r * Real.cos θ)) *
+              (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ)) :
+    ∃ r_fn r'_fn : ℝ → ℝ,
+      (∀ θ, r_fn θ ∈ Set.Ioo r_min R) ∧
+      (∀ θ, MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] f = 0) ∧
+      (∀ θ, ∀ r₁ ∈ Set.Icc r_min R, ∀ r₂ ∈ Set.Icc r_min R,
+        MvPolynomial.eval ![mobiusX x₀ a_L a_R (r₁ * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r₁ * Real.cos θ)) + r₁ * a_y * Real.sin θ] f = 0 →
+        MvPolynomial.eval ![mobiusX x₀ a_L a_R (r₂ * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r₂ * Real.cos θ)) + r₂ * a_y * Real.sin θ] f = 0 → r₁ = r₂) ∧
+      (∀ θ, r_fn (θ + 2 * Real.pi) = r_fn θ) ∧
+      Continuous r_fn ∧
+      (∀ θ, HasDerivAt r_fn (r'_fn θ) θ) ∧
+      Continuous r'_fn := by
+  have hh_cont : Continuous h := continuous_iff_continuousAt.mpr fun x ↦ (hh_deriv x).continuousAt
+  have hmvt : ∀ θ, ∀ r₁ ∈ Set.Icc r_min R, ∀ r₂ ∈ Set.Icc r_min R,
+      c * |r₁ - r₂| ≤
+        |MvPolynomial.eval ![mobiusX x₀ a_L a_R (r₁ * Real.cos θ),
+            h (mobiusX x₀ a_L a_R (r₁ * Real.cos θ)) + r₁ * a_y * Real.sin θ] f -
+         MvPolynomial.eval ![mobiusX x₀ a_L a_R (r₂ * Real.cos θ),
+            h (mobiusX x₀ a_L a_R (r₂ * Real.cos θ)) + r₂ * a_y * Real.sin θ] f| := by
+    intro θ r₁ hr₁ r₂ hr₂
+    have hcont : ContinuousOn
+        (fun u ↦ MvPolynomial.eval ![mobiusX x₀ a_L a_R (u * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (u * Real.cos θ)) + u * a_y * Real.sin θ] f) (Set.Icc r_min R) :=
+      fun u hu ↦ (mobius_hasDerivAt_r f h h' hh_deriv x₀ a_L a_R a_y R haL haR hR1 θ u
+        ⟨le_trans (le_of_lt hr_min) hu.1, hu.2⟩).continuousAt.continuousWithinAt
+    by_cases heq : r₁ = r₂
+    · simp [heq]
+    · rcases lt_or_gt_of_ne heq with hlt | hgt
+      · have hsub : Set.Icc r₁ r₂ ⊆ Set.Icc r_min R :=
+          fun u hu ↦ ⟨le_trans hr₁.1 hu.1, le_trans hu.2 hr₂.2⟩
+        obtain ⟨ξ, hξ, hξ_eq⟩ := exists_hasDerivAt_eq_slope _ _ hlt (hcont.mono hsub)
+          (fun u hu ↦ mobius_hasDerivAt_r f h h' hh_deriv x₀ a_L a_R a_y R haL haR hR1 θ u
+            ⟨le_trans (le_of_lt hr_min) (hsub (Set.Ioo_subset_Icc_self hu)).1,
+              (hsub (Set.Ioo_subset_Icc_self hu)).2⟩)
+        have hmul := (eq_div_iff (sub_ne_zero.mpr (ne_of_gt hlt))).mp hξ_eq
+        have hge := hderiv_ge θ ξ (hsub (Set.Ioo_subset_Icc_self hξ))
+        have habs : |MvPolynomial.eval ![mobiusX x₀ a_L a_R (r₁ * Real.cos θ),
+              h (mobiusX x₀ a_L a_R (r₁ * Real.cos θ)) + r₁ * a_y * Real.sin θ] f -
+            MvPolynomial.eval ![mobiusX x₀ a_L a_R (r₂ * Real.cos θ),
+              h (mobiusX x₀ a_L a_R (r₂ * Real.cos θ)) + r₂ * a_y * Real.sin θ] f| =
+            |MvPolynomial.eval ![mobiusX x₀ a_L a_R (ξ * Real.cos θ),
+                h (mobiusX x₀ a_L a_R (ξ * Real.cos θ)) + ξ * a_y * Real.sin θ] (pderiv 0 f) *
+                (mobiusX' a_L a_R (ξ * Real.cos θ) * Real.cos θ) +
+              MvPolynomial.eval ![mobiusX x₀ a_L a_R (ξ * Real.cos θ),
+                h (mobiusX x₀ a_L a_R (ξ * Real.cos θ)) + ξ * a_y * Real.sin θ] (pderiv 1 f) *
+                (h' (mobiusX x₀ a_L a_R (ξ * Real.cos θ)) *
+                  (mobiusX' a_L a_R (ξ * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ)| *
+            |r₁ - r₂| := by
+          rw [abs_sub_comm (MvPolynomial.eval _ f), abs_sub_comm r₁, ← abs_mul, hmul]
+        rw [habs]; exact mul_le_mul_of_nonneg_right (le_trans hge (le_abs_self _)) (abs_nonneg _)
+      · have hsub : Set.Icc r₂ r₁ ⊆ Set.Icc r_min R :=
+          fun u hu ↦ ⟨le_trans hr₂.1 hu.1, le_trans hu.2 hr₁.2⟩
+        obtain ⟨ξ, hξ, hξ_eq⟩ := exists_hasDerivAt_eq_slope _ _ hgt (hcont.mono hsub)
+          (fun u hu ↦ mobius_hasDerivAt_r f h h' hh_deriv x₀ a_L a_R a_y R haL haR hR1 θ u
+            ⟨le_trans (le_of_lt hr_min) (hsub (Set.Ioo_subset_Icc_self hu)).1,
+              (hsub (Set.Ioo_subset_Icc_self hu)).2⟩)
+        have hmul := (eq_div_iff (sub_ne_zero.mpr (ne_of_gt hgt))).mp hξ_eq
+        have hge := hderiv_ge θ ξ (hsub (Set.Ioo_subset_Icc_self hξ))
+        have habs : |MvPolynomial.eval ![mobiusX x₀ a_L a_R (r₁ * Real.cos θ),
+              h (mobiusX x₀ a_L a_R (r₁ * Real.cos θ)) + r₁ * a_y * Real.sin θ] f -
+            MvPolynomial.eval ![mobiusX x₀ a_L a_R (r₂ * Real.cos θ),
+              h (mobiusX x₀ a_L a_R (r₂ * Real.cos θ)) + r₂ * a_y * Real.sin θ] f| =
+            |MvPolynomial.eval ![mobiusX x₀ a_L a_R (ξ * Real.cos θ),
+                h (mobiusX x₀ a_L a_R (ξ * Real.cos θ)) + ξ * a_y * Real.sin θ] (pderiv 0 f) *
+                (mobiusX' a_L a_R (ξ * Real.cos θ) * Real.cos θ) +
+              MvPolynomial.eval ![mobiusX x₀ a_L a_R (ξ * Real.cos θ),
+                h (mobiusX x₀ a_L a_R (ξ * Real.cos θ)) + ξ * a_y * Real.sin θ] (pderiv 1 f) *
+                (h' (mobiusX x₀ a_L a_R (ξ * Real.cos θ)) *
+                  (mobiusX' a_L a_R (ξ * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ)| *
+            |r₁ - r₂| := by
+          rw [← abs_mul, hmul]
+        rw [habs]; exact mul_le_mul_of_nonneg_right (le_trans hge (le_abs_self _)) (abs_nonneg _)
+  have hex_r : ∀ θ : ℝ, ∃ r ∈ Set.Ioo r_min R,
+      MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] f = 0 := by
+    intro θ
+    have hcont : ContinuousOn
+        (fun u ↦ MvPolynomial.eval ![mobiusX x₀ a_L a_R (u * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (u * Real.cos θ)) + u * a_y * Real.sin θ] f) (Set.Icc r_min R) :=
+      fun u hu ↦ (mobius_hasDerivAt_r f h h' hh_deriv x₀ a_L a_R a_y R haL haR hR1 θ u
+        ⟨le_trans (le_of_lt hr_min) hu.1, hu.2⟩).continuousAt.continuousWithinAt
+    have h1 := hneg θ r_min ⟨le_of_lt hr_min, le_rfl⟩
+    have h2 := hpos θ
+    obtain ⟨r, hr_mem, hr0⟩ := intermediate_value_Icc (le_of_lt hR) hcont ⟨le_of_lt h1, le_of_lt h2⟩
+    have hr_ne1 : r ≠ r_min := fun hEq ↦ by rw [hEq] at hr0; linarith
+    have hr_ne2 : r ≠ R := fun hEq ↦ by rw [hEq] at hr0; linarith
+    exact ⟨r, ⟨lt_of_le_of_ne hr_mem.1 hr_ne1.symm, lt_of_le_of_ne hr_mem.2 hr_ne2⟩, hr0⟩
+  choose r_fn hr_mem hr_zero using hex_r
+  have hr_abs_lt1 : ∀ θ, |r_fn θ| < 1 := fun θ ↦ by
+    rw [abs_of_pos (lt_trans hr_min (hr_mem θ).1)]
+    exact lt_trans (hr_mem θ).2 hR1
+  have hr_uniq : ∀ θ, ∀ r₁ ∈ Set.Icc r_min R, ∀ r₂ ∈ Set.Icc r_min R,
+      MvPolynomial.eval ![mobiusX x₀ a_L a_R (r₁ * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (r₁ * Real.cos θ)) + r₁ * a_y * Real.sin θ] f = 0 →
+      MvPolynomial.eval ![mobiusX x₀ a_L a_R (r₂ * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (r₂ * Real.cos θ)) + r₂ * a_y * Real.sin θ] f = 0 → r₁ = r₂ := by
+    intro θ r₁ hr₁ r₂ hr₂ h1 h2
+    have hle := hmvt θ r₁ hr₁ r₂ hr₂
+    rw [h1, h2, sub_self, abs_zero] at hle
+    have habs0 : |r₁ - r₂| = 0 := le_antisymm (by nlinarith) (abs_nonneg _)
+    linarith [abs_eq_zero.mp habs0]
+  have hr_per : ∀ θ, r_fn (θ + 2 * Real.pi) = r_fn θ := fun θ ↦ by
+    refine hr_uniq θ (r_fn (θ + 2 * Real.pi)) (Set.Ioo_subset_Icc_self (hr_mem _))
+      (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem _)) ?_ (hr_zero θ)
+    have h1 := hr_zero (θ + 2 * Real.pi)
+    rw [Real.cos_add_two_pi, Real.sin_add_two_pi] at h1
+    exact h1
+  have hr_cont : Continuous r_fn := by
+    rw [Metric.continuous_iff]
+    intro θ₀ η hη
+    have hΨt : ContinuousAt (fun θ ↦ (mobiusX x₀ a_L a_R (r_fn θ₀ * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (r_fn θ₀ * Real.cos θ)) + r_fn θ₀ * a_y * Real.sin θ)) θ₀ :=
+      (mobius_continuousAt_pair h hh_cont x₀ a_L a_R a_y haL haR θ₀ (r_fn θ₀)
+        (hr_abs_lt1 θ₀)).comp (continuousAt_id.prodMk continuousAt_const)
+    have hφt : ContinuousAt (fun θ ↦ MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ₀ * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (r_fn θ₀ * Real.cos θ)) + r_fn θ₀ * a_y * Real.sin θ] f) θ₀ :=
+      continuousAt_eval_mv2_comp f (continuousAt_fst.comp hΨt) (continuousAt_snd.comp hΨt)
+    obtain ⟨δ_c, hδ_c, hFc⟩ := Metric.continuousAt_iff.mp hφt (c * η) (by positivity)
+    refine ⟨δ_c, hδ_c, fun θ hθ ↦ ?_⟩
+    have h1 : |MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ₀ * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (r_fn θ₀ * Real.cos θ)) + r_fn θ₀ * a_y * Real.sin θ] f| < c * η := by
+      have h2 := hFc hθ; rw [Real.dist_eq, hr_zero θ₀, sub_zero] at h2; exact h2
+    have h2 := hmvt θ (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem θ))
+      (r_fn θ₀) (Set.Ioo_subset_Icc_self (hr_mem θ₀))
+    rw [hr_zero θ, zero_sub, abs_neg] at h2
+    rw [Real.dist_eq]; nlinarith
+  let r'_fn : ℝ → ℝ := fun θ ↦
+    -(MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 0 f) *
+          (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * (-r_fn θ * Real.sin θ)) +
+        MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 1 f) *
+          (h' (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) *
+            (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * (-r_fn θ * Real.sin θ)) +
+            r_fn θ * a_y * Real.cos θ)) /
+      (MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 0 f) *
+          (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * Real.cos θ) +
+        MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 1 f) *
+          (h' (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) *
+            (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ))
+  have hφ_r_ne : ∀ θ,
+      MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 0 f) *
+          (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * Real.cos θ) +
+        MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 1 f) *
+          (h' (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) *
+            (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ) ≠ 0 :=
+    fun θ ↦ ne_of_gt (lt_of_lt_of_le hc (hderiv_ge θ (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem θ))))
+  have hr_deriv : ∀ θ, HasDerivAt r_fn (r'_fn θ) θ := fun θ ↦ by
+    have hEv_dr : ∀ᶠ p : ℝ × ℝ in nhds (θ, r_fn θ),
+        HasDerivAt
+          (fun u ↦ MvPolynomial.eval ![mobiusX x₀ a_L a_R (u * Real.cos p.1),
+            h (mobiusX x₀ a_L a_R (u * Real.cos p.1)) + u * a_y * Real.sin p.1] f)
+          (MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+              h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 0 f) *
+              (mobiusX' a_L a_R (p.2 * Real.cos p.1) * Real.cos p.1) +
+            MvPolynomial.eval ![mobiusX x₀ a_L a_R (p.2 * Real.cos p.1),
+              h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
+              (h' (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) *
+                (mobiusX' a_L a_R (p.2 * Real.cos p.1) * Real.cos p.1) + a_y * Real.sin p.1)) p.2 := by
+      have hopen : IsOpen (Set.univ ×ˢ Set.Ioo (0 : ℝ) R) := isOpen_univ.prod isOpen_Ioo
+      filter_upwards [hopen.mem_nhds ⟨Set.mem_univ θ, lt_trans hr_min (hr_mem θ).1, (hr_mem θ).2⟩]
+        with p hp
+      exact mobius_hasDerivAt_r f h h' hh_deriv x₀ a_L a_R a_y R haL haR hR1 p.1 p.2
+        ⟨le_of_lt hp.2.1, le_of_lt hp.2.2⟩
+    exact hasDerivAt_implicit_1d _ _ _ r_fn θ
+      (Filter.Eventually.of_forall hr_zero)
+      (mobius_hasDerivAt_θ f h h' hh_deriv x₀ a_L a_R a_y R haL haR hR1 θ (r_fn θ)
+        ⟨le_of_lt (lt_trans hr_min (hr_mem θ).1), le_of_lt (hr_mem θ).2⟩)
+      hEv_dr (mobius_continuousAt_dr f h h' hh_cont hh'_cont x₀ a_L a_R a_y haL haR θ (r_fn θ)
+        (hr_abs_lt1 θ)) (hφ_r_ne θ) hr_cont.continuousAt
+  have hr'_cont : Continuous r'_fn := by
+    refine continuous_iff_continuousAt.mpr fun θ ↦ ?_
+    have hp : ContinuousAt (fun t ↦ (t, r_fn t)) θ := continuousAt_id.prodMk hr_cont.continuousAt
+    exact (((mobius_continuousAt_dθ f h h' hh_cont hh'_cont x₀ a_L a_R a_y haL haR θ (r_fn θ)
+      (hr_abs_lt1 θ)).comp hp).neg).div
+      ((mobius_continuousAt_dr f h h' hh_cont hh'_cont x₀ a_L a_R a_y haL haR θ (r_fn θ)
+        (hr_abs_lt1 θ)).comp hp) (hφ_r_ne θ)
+  exact ⟨r_fn, r'_fn, hr_mem, hr_zero, hr_uniq, hr_per, hr_cont, hr_deriv, hr'_cont⟩
+
+set_option maxHeartbeats 800000 in
 /-- **Möbius-Reparametrized Star-Shaped Annulus Lemma**:
 Generalizes `smoothOval_of_starShaped_annulus` to asymmetric horizontal radii `a_L, a_R > 0`
 centered at `x₀` via `mobiusX x₀ a_L a_R (r · cos θ)` for `0 < r_min < R < 1`. -/
-theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
+theorem smoothOval_of_mobius_annulus_with_radius (f : MvPolynomial (Fin 2) ℝ)
     (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x) (hh'_cont : Continuous h')
     (x₀ a_L a_R a_y r_min R c : ℝ) (haL : 0 < a_L) (haR : 0 < a_R) (hay : 0 < a_y)
     (hr_min : 0 < r_min) (hR : r_min < R) (hR1 : R < 1) (hc : 0 < c)
@@ -300,215 +684,24 @@ theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
             h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] (pderiv 1 f) *
             (h' (mobiusX x₀ a_L a_R (r * Real.cos θ)) *
               (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ)) :
-    ∃ O : SmoothOval f,
+    ∃ (O : SmoothOval f) (r_fn r'_fn : ℝ → ℝ),
       O.T = 2 * Real.pi ∧
-      ∀ θ : ℝ, ∃ r ∈ Set.Ioo r_min R,
-        O.γ θ = (mobiusX x₀ a_L a_R (r * Real.cos θ),
-          h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ) := by
+      (∀ θ, r_fn θ ∈ Set.Ioo r_min R) ∧
+      (∀ θ, r_fn (θ + 2 * Real.pi) = r_fn θ) ∧
+      (∀ θ, HasDerivAt r_fn (r'_fn θ) θ) ∧
+      Continuous r'_fn ∧
+      (∀ θ, O.γ θ = (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ)) ∧
+      (∀ θ, (O.γ' θ).1 = mobiusX' a_L a_R (r_fn θ * Real.cos θ) *
+        (r'_fn θ * Real.cos θ - r_fn θ * Real.sin θ)) := by
   have hh_cont : Continuous h := continuous_iff_continuousAt.mpr fun x ↦ (hh_deriv x).continuousAt
   have hR_pos : 0 < R := lt_trans hr_min hR
+  obtain ⟨r_fn, r'_fn, hr_mem, hr_zero, hr_uniq, hr_per, hr_cont, hr_deriv, hr'_cont⟩ :=
+    exists_mobius_radius f h h' hh_deriv hh'_cont x₀ a_L a_R a_y r_min R c haL haR hay hr_min hR
+      hR1 hc hneg hpos hderiv_ge
   let Ψ : ℝ → ℝ → ℝ × ℝ := fun θ r ↦
     (mobiusX x₀ a_L a_R (r * Real.cos θ),
       h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ)
-  let φ : ℝ → ℝ → ℝ := fun θ r ↦ MvPolynomial.eval ![(Ψ θ r).1, (Ψ θ r).2] f
-  let φ_r : ℝ → ℝ → ℝ := fun θ r ↦
-    MvPolynomial.eval ![(Ψ θ r).1, (Ψ θ r).2] (pderiv 0 f) *
-      (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) +
-    MvPolynomial.eval ![(Ψ θ r).1, (Ψ θ r).2] (pderiv 1 f) *
-      (h' (Ψ θ r).1 * (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ)
-  let φ_θ : ℝ → ℝ → ℝ := fun θ r ↦
-    MvPolynomial.eval ![(Ψ θ r).1, (Ψ θ r).2] (pderiv 0 f) *
-      (mobiusX' a_L a_R (r * Real.cos θ) * (-r * Real.sin θ)) +
-    MvPolynomial.eval ![(Ψ θ r).1, (Ψ θ r).2] (pderiv 1 f) *
-      (h' (Ψ θ r).1 * (mobiusX' a_L a_R (r * Real.cos θ) * (-r * Real.sin θ)) +
-        r * a_y * Real.cos θ)
-  have hu_le : ∀ θ r, r ∈ Set.Icc (0 : ℝ) R → |r * Real.cos θ| ≤ R := fun θ r hr ↦ by
-    rw [abs_mul, abs_of_nonneg hr.1]
-    exact le_trans (mul_le_of_le_one_right hr.1 (Real.abs_cos_le_one θ)) hr.2
-  have hu_lt1 : ∀ θ r, r ∈ Set.Icc (0 : ℝ) R → |r * Real.cos θ| < 1 := fun θ r hr ↦
-    lt_of_le_of_lt (hu_le θ r hr) hR1
-  have hφ_dr : ∀ θ, ∀ r ∈ Set.Icc (0 : ℝ) R, HasDerivAt (fun u ↦ φ θ u) (φ_r θ r) r := by
-    intro θ r hr
-    have hu : HasDerivAt (fun u ↦ u * Real.cos θ) (Real.cos θ) r := by
-      simpa using (hasDerivAt_id r).mul_const (Real.cos θ)
-    have hx : HasDerivAt (fun u ↦ mobiusX x₀ a_L a_R (u * Real.cos θ))
-        (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) r :=
-      (mobiusX_deriv haL haR (le_of_lt (hu_lt1 θ r hr))).comp r hu
-    have hy : HasDerivAt (fun u ↦ h (mobiusX x₀ a_L a_R (u * Real.cos θ)) + u * a_y * Real.sin θ)
-        (h' (Ψ θ r).1 * (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ) r := by
-      have h1 := ((hh_deriv (Ψ θ r).1).comp r hx).add
-        (((hasDerivAt_id r).mul_const a_y).mul_const (Real.sin θ))
-      convert h1 using 1; ring
-    exact hasDerivAt_eval_mv2 f hx hy
-  have hφ_dθ : ∀ θ, ∀ r ∈ Set.Icc (0 : ℝ) R, HasDerivAt (fun u ↦ φ u r) (φ_θ θ r) θ := by
-    intro θ r hr
-    have hu : HasDerivAt (fun u ↦ r * Real.cos u) (-r * Real.sin θ) θ := by
-      have h1 := (Real.hasDerivAt_cos θ).const_mul r
-      convert h1 using 1; ring
-    have hx : HasDerivAt (fun u ↦ mobiusX x₀ a_L a_R (r * Real.cos u))
-        (mobiusX' a_L a_R (r * Real.cos θ) * (-r * Real.sin θ)) θ :=
-      (mobiusX_deriv haL haR (le_of_lt (hu_lt1 θ r hr))).comp θ hu
-    have hy : HasDerivAt (fun u ↦ h (mobiusX x₀ a_L a_R (r * Real.cos u)) + r * a_y * Real.sin u)
-        (h' (Ψ θ r).1 * (mobiusX' a_L a_R (r * Real.cos θ) * (-r * Real.sin θ)) +
-          r * a_y * Real.cos θ) θ := by
-      have h1 := ((hh_deriv (Ψ θ r).1).comp θ hx).add
-        ((Real.hasDerivAt_sin θ).const_mul (r * a_y))
-      convert h1 using 1; ring
-    exact hasDerivAt_eval_mv2 f hx hy
-  have hΨ_contAt : ∀ θ r, |r| < 1 → ContinuousAt (fun p : ℝ × ℝ ↦ Ψ p.1 p.2) (θ, r) := by
-    intro θ r hr
-    have hu1 : |r * Real.cos θ| < 1 := by
-      rw [abs_mul]
-      exact lt_of_le_of_lt (mul_le_of_le_one_right (abs_nonneg r) (Real.abs_cos_le_one θ)) hr
-    have hmob : ContinuousAt (mobiusX x₀ a_L a_R) (r * Real.cos θ) :=
-      (mobiusX_deriv haL haR (le_of_lt hu1)).continuousAt
-    have hprod : ContinuousAt (fun p : ℝ × ℝ ↦ p.2 * Real.cos p.1) (θ, r) :=
-      continuousAt_snd.mul (Real.continuous_cos.continuousAt.comp continuousAt_fst)
-    have hx : ContinuousAt (fun p : ℝ × ℝ ↦ mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) (θ, r) :=
-      hmob.comp hprod
-    have hy : ContinuousAt (fun p : ℝ × ℝ ↦
-        h (mobiusX x₀ a_L a_R (p.2 * Real.cos p.1)) + p.2 * a_y * Real.sin p.1) (θ, r) :=
-      (hh_cont.continuousAt.comp hx).add
-        ((continuousAt_snd.mul continuousAt_const).mul
-          (Real.continuous_sin.continuousAt.comp continuousAt_fst))
-    exact hx.prodMk hy
-  have hmob'_contAt : ∀ θ r, |r| < 1 →
-      ContinuousAt (fun p : ℝ × ℝ ↦ mobiusX' a_L a_R (p.2 * Real.cos p.1)) (θ, r) := by
-    intro θ r hr
-    have hu1 : |r * Real.cos θ| < 1 := by
-      rw [abs_mul]
-      exact lt_of_le_of_lt (mul_le_of_le_one_right (abs_nonneg r) (Real.abs_cos_le_one θ)) hr
-    have hd : (a_L + a_R) + (a_L - a_R) * (r * Real.cos θ) ≠ 0 :=
-      ne_of_gt (mobiusX_denom_pos haL haR (le_of_lt hu1))
-    have hprod : ContinuousAt (fun p : ℝ × ℝ ↦ p.2 * Real.cos p.1) (θ, r) :=
-      continuousAt_snd.mul (Real.continuous_cos.continuousAt.comp continuousAt_fst)
-    have h1 : ContinuousAt (mobiusX' a_L a_R) (r * Real.cos θ) := by
-      unfold mobiusX'
-      exact continuousAt_const.div
-        ((continuousAt_const.add (continuousAt_const.mul continuousAt_id)).pow 2)
-        (pow_ne_zero 2 hd)
-    exact h1.comp hprod
-  have hφ_r_contAt : ∀ θ r, |r| < 1 → ContinuousAt (fun p : ℝ × ℝ ↦ φ_r p.1 p.2) (θ, r) := by
-    intro θ r hr
-    have hΨ := hΨ_contAt θ r hr
-    have hm' := hmob'_contAt θ r hr
-    have hcos : ContinuousAt (fun p : ℝ × ℝ ↦ Real.cos p.1) (θ, r) :=
-      Real.continuous_cos.continuousAt.comp continuousAt_fst
-    have hsin : ContinuousAt (fun p : ℝ × ℝ ↦ Real.sin p.1) (θ, r) :=
-      Real.continuous_sin.continuousAt.comp continuousAt_fst
-    exact (((continuous_eval_mv2 (pderiv 0 f)).continuousAt.comp hΨ).mul (hm'.mul hcos)).add
-      (((continuous_eval_mv2 (pderiv 1 f)).continuousAt.comp hΨ).mul
-        (((hh'_cont.continuousAt.comp (continuousAt_fst.comp hΨ)).mul (hm'.mul hcos)).add
-          (continuousAt_const.mul hsin)))
-  have hφ_θ_contAt : ∀ θ r, |r| < 1 → ContinuousAt (fun p : ℝ × ℝ ↦ φ_θ p.1 p.2) (θ, r) := by
-    intro θ r hr
-    have hΨ := hΨ_contAt θ r hr
-    have hm' := hmob'_contAt θ r hr
-    have hcos : ContinuousAt (fun p : ℝ × ℝ ↦ Real.cos p.1) (θ, r) :=
-      Real.continuous_cos.continuousAt.comp continuousAt_fst
-    have hsin : ContinuousAt (fun p : ℝ × ℝ ↦ Real.sin p.1) (θ, r) :=
-      Real.continuous_sin.continuousAt.comp continuousAt_fst
-    have hneg_rsin : ContinuousAt (fun p : ℝ × ℝ ↦ -p.2 * Real.sin p.1) (θ, r) :=
-      continuousAt_snd.neg.mul hsin
-    exact (((continuous_eval_mv2 (pderiv 0 f)).continuousAt.comp hΨ).mul (hm'.mul hneg_rsin)).add
-      (((continuous_eval_mv2 (pderiv 1 f)).continuousAt.comp hΨ).mul
-        (((hh'_cont.continuousAt.comp (continuousAt_fst.comp hΨ)).mul (hm'.mul hneg_rsin)).add
-          ((continuousAt_snd.mul continuousAt_const).mul hcos)))
-  -- MVT lower bound on `[r_min, R]`.
-  have hmvt : ∀ θ, ∀ r₁ ∈ Set.Icc r_min R, ∀ r₂ ∈ Set.Icc r_min R,
-      c * |r₁ - r₂| ≤ |φ θ r₁ - φ θ r₂| := by
-    intro θ r₁ hr₁ r₂ hr₂
-    have hcont : ContinuousOn (fun u ↦ φ θ u) (Set.Icc r_min R) :=
-      fun u hu ↦ (hφ_dr θ u ⟨le_trans (le_of_lt hr_min) hu.1, hu.2⟩).continuousAt.continuousWithinAt
-    by_cases heq : r₁ = r₂
-    · simp [heq]
-    · rcases lt_or_gt_of_ne heq with hlt | hgt
-      · have hsub : Set.Icc r₁ r₂ ⊆ Set.Icc r_min R :=
-          fun u hu ↦ ⟨le_trans hr₁.1 hu.1, le_trans hu.2 hr₂.2⟩
-        obtain ⟨ξ, hξ, hξ_eq⟩ := exists_hasDerivAt_eq_slope (fun u ↦ φ θ u) (fun u ↦ φ_r θ u)
-          hlt (hcont.mono hsub) (fun u hu ↦
-            hφ_dr θ u ⟨le_trans (le_of_lt hr_min) (hsub (Set.Ioo_subset_Icc_self hu)).1,
-              (hsub (Set.Ioo_subset_Icc_self hu)).2⟩)
-        have hmul := (eq_div_iff (sub_ne_zero.mpr (ne_of_gt hlt))).mp hξ_eq
-        have hge := hderiv_ge θ ξ (hsub (Set.Ioo_subset_Icc_self hξ))
-        have habs : |φ θ r₁ - φ θ r₂| = |φ_r θ ξ| * |r₁ - r₂| := by
-          rw [abs_sub_comm (φ θ r₁), abs_sub_comm r₁, ← abs_mul, hmul]
-        rw [habs]; exact mul_le_mul_of_nonneg_right (le_trans hge (le_abs_self _)) (abs_nonneg _)
-      · have hsub : Set.Icc r₂ r₁ ⊆ Set.Icc r_min R :=
-          fun u hu ↦ ⟨le_trans hr₂.1 hu.1, le_trans hu.2 hr₁.2⟩
-        obtain ⟨ξ, hξ, hξ_eq⟩ := exists_hasDerivAt_eq_slope (fun u ↦ φ θ u) (fun u ↦ φ_r θ u)
-          hgt (hcont.mono hsub) (fun u hu ↦
-            hφ_dr θ u ⟨le_trans (le_of_lt hr_min) (hsub (Set.Ioo_subset_Icc_self hu)).1,
-              (hsub (Set.Ioo_subset_Icc_self hu)).2⟩)
-        have hmul := (eq_div_iff (sub_ne_zero.mpr (ne_of_gt hgt))).mp hξ_eq
-        have hge := hderiv_ge θ ξ (hsub (Set.Ioo_subset_Icc_self hξ))
-        have habs : |φ θ r₁ - φ θ r₂| = |φ_r θ ξ| * |r₁ - r₂| := by
-          rw [← abs_mul, hmul]
-        rw [habs]; exact mul_le_mul_of_nonneg_right (le_trans hge (le_abs_self _)) (abs_nonneg _)
-  -- Existence and uniqueness of `r_fn θ ∈ (r_min, R)` with `φ θ (r_fn θ) = 0`.
-  have hex_r : ∀ θ : ℝ, ∃ r ∈ Set.Ioo r_min R, φ θ r = 0 := by
-    intro θ
-    have hcont : ContinuousOn (fun u ↦ φ θ u) (Set.Icc r_min R) :=
-      fun u hu ↦ (hφ_dr θ u ⟨le_trans (le_of_lt hr_min) hu.1, hu.2⟩).continuousAt.continuousWithinAt
-    have h1 : φ θ r_min < 0 := hneg θ r_min ⟨le_of_lt hr_min, le_rfl⟩
-    have h2 : 0 < φ θ R := hpos θ
-    obtain ⟨r, hr_mem, hr0⟩ := intermediate_value_Icc (le_of_lt hR) hcont ⟨le_of_lt h1, le_of_lt h2⟩
-    have hr_ne1 : r ≠ r_min := fun h ↦ by rw [h] at hr0; linarith
-    have hr_ne2 : r ≠ R := fun h ↦ by rw [h] at hr0; linarith
-    exact ⟨r, ⟨lt_of_le_of_ne hr_mem.1 hr_ne1.symm, lt_of_le_of_ne hr_mem.2 hr_ne2⟩, hr0⟩
-  choose r_fn hr_mem hr_zero using hex_r
-  have hr_abs_lt1 : ∀ θ, |r_fn θ| < 1 := fun θ ↦ by
-    rw [abs_of_pos (lt_trans hr_min (hr_mem θ).1)]
-    exact lt_trans (hr_mem θ).2 hR1
-  have hr_uniq : ∀ θ, ∀ r₁ ∈ Set.Icc r_min R, ∀ r₂ ∈ Set.Icc r_min R,
-      φ θ r₁ = 0 → φ θ r₂ = 0 → r₁ = r₂ := by
-    intro θ r₁ hr₁ r₂ hr₂ h1 h2
-    have hle := hmvt θ r₁ hr₁ r₂ hr₂
-    rw [h1, h2, sub_self, abs_zero] at hle
-    have habs0 : |r₁ - r₂| = 0 := le_antisymm (by nlinarith) (abs_nonneg _)
-    linarith [abs_eq_zero.mp habs0]
-  have hr_per : ∀ θ, r_fn (θ + 2 * Real.pi) = r_fn θ := fun θ ↦ by
-    refine hr_uniq θ (r_fn (θ + 2 * Real.pi)) (Set.Ioo_subset_Icc_self (hr_mem _))
-      (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem _)) ?_ (hr_zero θ)
-    have h1 : φ (θ + 2 * Real.pi) (r_fn (θ + 2 * Real.pi)) = φ θ (r_fn (θ + 2 * Real.pi)) := by
-      simp [φ, Ψ, Real.cos_add_two_pi, Real.sin_add_two_pi]
-    rw [← h1]; exact hr_zero (θ + 2 * Real.pi)
-  have hr_cont : Continuous r_fn := by
-    rw [Metric.continuous_iff]
-    intro θ₀ η hη
-    have hφt : ContinuousAt (fun θ ↦ φ θ (r_fn θ₀)) θ₀ :=
-      (continuous_eval_mv2 f).continuousAt.comp
-        ((hΨ_contAt θ₀ (r_fn θ₀) (hr_abs_lt1 θ₀)).comp (continuousAt_id.prodMk continuousAt_const))
-    obtain ⟨δ_c, hδ_c, hFc⟩ := Metric.continuousAt_iff.mp hφt (c * η) (by positivity)
-    refine ⟨δ_c, hδ_c, fun θ hθ ↦ ?_⟩
-    have h1 : |φ θ (r_fn θ₀)| < c * η := by
-      have h2 := hFc hθ; rw [Real.dist_eq, hr_zero θ₀, sub_zero] at h2; exact h2
-    have h2 := hmvt θ (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem θ))
-      (r_fn θ₀) (Set.Ioo_subset_Icc_self (hr_mem θ₀))
-    rw [hr_zero θ, zero_sub, abs_neg] at h2
-    rw [Real.dist_eq]; nlinarith
-  let r'_fn : ℝ → ℝ := fun θ ↦ -(φ_θ θ (r_fn θ)) / φ_r θ (r_fn θ)
-  have hφ_r_ne : ∀ θ, φ_r θ (r_fn θ) ≠ 0 := fun θ ↦
-    ne_of_gt (lt_of_lt_of_le hc (hderiv_ge θ (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem θ))))
-  have hr_deriv : ∀ θ, HasDerivAt r_fn (r'_fn θ) θ := fun θ ↦ by
-    have hmem_open : Set.Ioo (0 : ℝ) R ∈ nhds (r_fn θ) :=
-      isOpen_Ioo.mem_nhds ⟨lt_trans hr_min (hr_mem θ).1, (hr_mem θ).2⟩
-    have hEv_dr : ∀ᶠ p : ℝ × ℝ in nhds (θ, r_fn θ),
-        HasDerivAt (fun u ↦ φ p.1 u) (φ_r p.1 p.2) p.2 := by
-      have hopen : IsOpen (Set.univ ×ˢ Set.Ioo (0 : ℝ) R) := isOpen_univ.prod isOpen_Ioo
-      filter_upwards [hopen.mem_nhds ⟨Set.mem_univ θ, lt_trans hr_min (hr_mem θ).1, (hr_mem θ).2⟩]
-        with p hp
-      exact hφ_dr p.1 p.2 ⟨le_of_lt hp.2.1, le_of_lt hp.2.2⟩
-    exact hasDerivAt_implicit_1d
-      (fun p ↦ φ p.1 p.2) (fun p ↦ φ_θ p.1 p.2) (fun p ↦ φ_r p.1 p.2) r_fn θ
-      (Filter.Eventually.of_forall hr_zero)
-      (hφ_dθ θ (r_fn θ) ⟨le_of_lt (lt_trans hr_min (hr_mem θ).1), le_of_lt (hr_mem θ).2⟩)
-      hEv_dr (hφ_r_contAt θ (r_fn θ) (hr_abs_lt1 θ)) (hφ_r_ne θ) hr_cont.continuousAt
-  have hr'_cont : Continuous r'_fn := by
-    refine continuous_iff_continuousAt.mpr fun θ ↦ ?_
-    have hp : ContinuousAt (fun t ↦ (t, r_fn t)) θ := continuousAt_id.prodMk hr_cont.continuousAt
-    exact (((hφ_θ_contAt θ (r_fn θ) (hr_abs_lt1 θ)).comp hp).neg).div
-      ((hφ_r_contAt θ (r_fn θ) (hr_abs_lt1 θ)).comp hp) (hφ_r_ne θ)
   let u_fn : ℝ → ℝ := fun θ ↦ r_fn θ * Real.cos θ
   let u'_fn : ℝ → ℝ := fun θ ↦ r'_fn θ * Real.cos θ - r_fn θ * Real.sin θ
   let v_fn : ℝ → ℝ := fun θ ↦ r_fn θ * Real.sin θ
@@ -518,14 +711,17 @@ theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
   let y'_fn : ℝ → ℝ := fun θ ↦ h' (x_fn θ) * x'_fn θ + a_y * v'_fn θ
   let γ : ℝ → ℝ × ℝ := fun θ ↦ Ψ θ (r_fn θ)
   let γ' : ℝ → ℝ × ℝ := fun θ ↦ (x'_fn θ, y'_fn θ)
-  have hu_abs_lt1 : ∀ θ, |u_fn θ| < 1 := fun θ ↦
-    hu_lt1 θ (r_fn θ) ⟨le_of_lt (lt_trans hr_min (hr_mem θ).1), le_of_lt (hr_mem θ).2⟩
-  have hu_deriv : ∀ θ, HasDerivAt u_fn (u'_fn θ) θ := fun θ ↦ by
-    have h1 := (hr_deriv θ).mul (Real.hasDerivAt_cos θ)
-    convert h1 using 1; dsimp only [u'_fn]; ring
-  have hv_deriv : ∀ θ, HasDerivAt v_fn (v'_fn θ) θ := fun θ ↦ by
-    have h1 := (hr_deriv θ).mul (Real.hasDerivAt_sin θ)
-    convert h1 using 1; dsimp only [v'_fn]; ring
+  have hu_abs_lt1 : ∀ θ, |u_fn θ| < 1 := fun θ ↦ by
+    have hr_pos : 0 < r_fn θ := lt_trans hr_min (hr_mem θ).1
+    have h1 : |r_fn θ * Real.cos θ| = r_fn θ * |Real.cos θ| := by
+      rw [abs_mul, abs_of_pos hr_pos]
+    have h2 : r_fn θ * |Real.cos θ| ≤ r_fn θ * 1 :=
+      mul_le_mul_of_nonneg_left (Real.abs_cos_le_one θ) (le_of_lt hr_pos)
+    linarith [(hr_mem θ).2]
+  have hu_deriv : ∀ θ, HasDerivAt u_fn (u'_fn θ) θ := fun θ ↦
+    ((hr_deriv θ).mul (Real.hasDerivAt_cos θ)).congr_deriv (by dsimp only [u'_fn]; ring)
+  have hv_deriv : ∀ θ, HasDerivAt v_fn (v'_fn θ) θ := fun θ ↦
+    ((hr_deriv θ).mul (Real.hasDerivAt_sin θ)).congr_deriv (by dsimp only [v'_fn]; ring)
   have hx_deriv : ∀ θ, HasDerivAt x_fn (x'_fn θ) θ := fun θ ↦
     (mobiusX_deriv haL haR (le_of_lt (hu_abs_lt1 θ))).comp θ (hu_deriv θ)
   have hγ_deriv : ∀ θ, HasDerivAt γ (γ' θ) θ := fun θ ↦ by
@@ -538,9 +734,14 @@ theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
   have hx_cont : Continuous x_fn := continuous_iff_continuousAt.mpr fun θ ↦ (hx_deriv θ).continuousAt
   have hx'_cont : Continuous x'_fn := by
     refine continuous_iff_continuousAt.mpr fun θ ↦ ?_
-    have hp : ContinuousAt (fun t ↦ (t, r_fn t)) θ := continuousAt_id.prodMk hr_cont.continuousAt
-    have hm' : ContinuousAt (fun t ↦ mobiusX' a_L a_R (u_fn t)) θ :=
-      (hmob'_contAt θ (r_fn θ) (hr_abs_lt1 θ)).comp hp
+    have hd : (a_L + a_R) + (a_L - a_R) * u_fn θ ≠ 0 :=
+      ne_of_gt (mobiusX_denom_pos haL haR (le_of_lt (hu_abs_lt1 θ)))
+    have hu_cont : ContinuousAt u_fn θ := (hu_deriv θ).continuousAt
+    have hm' : ContinuousAt (fun t ↦ mobiusX' a_L a_R (u_fn t)) θ := by
+      unfold mobiusX'
+      exact continuousAt_const.div
+        (((continuousAt_const.add (continuousAt_const.mul hu_cont)).pow 2))
+        (pow_ne_zero 2 hd)
     have hu' : ContinuousAt u'_fn θ :=
       (hr'_cont.continuousAt.mul Real.continuous_cos.continuousAt).sub
         (hr_cont.continuousAt.mul Real.continuous_sin.continuousAt)
@@ -563,7 +764,7 @@ theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
     have hr0 : r_fn θ = 0 := by
       have hcs := Real.cos_sq_add_sin_sq θ
       dsimp only [u'_fn, v'_fn] at hu0 hv0
-      nlinarith [hu0, hv0, hcs]
+      linear_combination -Real.sin θ * hu0 + Real.cos θ * hv0 - r_fn θ * hcs
     linarith [(hr_mem θ).1]
   have hγ_inj : Set.InjOn γ (Set.Ico 0 (2 * Real.pi)) := by
     intro θ₁ hθ₁ θ₂ hθ₂ heq
@@ -583,7 +784,9 @@ theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
       have h1 := Real.cos_sq_add_sin_sq θ₁
       have h2 := Real.cos_sq_add_sin_sq θ₂
       dsimp only [u_fn, v_fn] at hu_eq hv_eq
-      nlinarith
+      linear_combination (r_fn θ₁ * Real.cos θ₁ + r_fn θ₂ * Real.cos θ₂) * hu_eq +
+        (r_fn θ₁ * Real.sin θ₁ + r_fn θ₂ * Real.sin θ₂) * hv_eq -
+        r_fn θ₁ ^ 2 * h1 + r_fn θ₂ ^ 2 * h2
     have hr1_pos : 0 < r_fn θ₁ := lt_trans hr_min (hr_mem θ₁).1
     have hr2_pos : 0 < r_fn θ₂ := lt_trans hr_min (hr_mem θ₂).1
     have hr_eq : r_fn θ₁ = r_fn θ₂ := by nlinarith
@@ -594,7 +797,7 @@ theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
       dsimp only [v_fn] at hv_eq; rw [hr_eq] at hv_eq
       exact mul_left_cancel₀ (ne_of_gt hr2_pos) hv_eq
     have hsub : Real.cos (θ₁ - θ₂) = 1 := by
-      rw [Real.cos_sub, hcos, hsin]; exact Real.cos_sq_add_sin_sq θ₂
+      rw [Real.cos_sub, hcos, hsin]; simpa [sq] using Real.cos_sq_add_sin_sq θ₂
     rw [Real.cos_eq_one_iff] at hsub
     rcases hsub with ⟨k, hk⟩
     have hk0 : k = 0 := by
@@ -609,16 +812,18 @@ theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
       MvPolynomial.eval ![(γ θ).1, (γ θ).2] (pderiv 0 f) ≠ 0 ∨
       MvPolynomial.eval ![(γ θ).1, (γ θ).2] (pderiv 1 f) ≠ 0 := fun θ ↦ by
     by_contra hboth; push Not at hboth
-    have h0 : φ_r θ (r_fn θ) = 0 := by
-      dsimp only [φ_r]
-      rw [show Ψ θ (r_fn θ) = γ θ from rfl, hboth.1, hboth.2]; ring
-    exact hφ_r_ne θ h0
+    have hge := hderiv_ge θ (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem θ))
+    change MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
+      h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 0 f) = 0 ∧
+      MvPolynomial.eval ![mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ),
+      h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ] (pderiv 1 f) = 0 at hboth
+    rw [hboth.1, hboth.2] at hge; linarith
   -- Signed area via `F_ant(θ) = H(x_fn θ) + a_y * v_fn θ * mobiusAreaQ a_L a_R (u_fn θ)`.
   have hγ_area : ∫ θ in (0 : ℝ)..(2 * Real.pi), (γ θ).2 * (γ' θ).1 ≠ 0 := by
     let H : ℝ → ℝ := fun u ↦ ∫ t in (0 : ℝ)..u, h t
     have hH_deriv : ∀ u, HasDerivAt H (h u) u := fun u ↦
       intervalIntegral.integral_hasDerivAt_right (hh_cont.intervalIntegrable 0 u)
-        hh_cont.stronglyMeasurableAtFilter hh_cont.continuousAt
+        (hh_cont.stronglyMeasurableAtFilter MeasureTheory.volume (nhds u)) hh_cont.continuousAt
     let F_ant : ℝ → ℝ := fun θ ↦ H (x_fn θ) + a_y * (v_fn θ * mobiusAreaQ a_L a_R (u_fn θ))
     have hF_deriv : ∀ θ, HasDerivAt F_ant
         ((γ θ).2 * (γ' θ).1 + a_y * mobiusAreaP a_L a_R (u_fn θ) * r_fn θ ^ 2) θ := fun θ ↦ by
@@ -629,18 +834,16 @@ theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
         (hasDerivAt_mobiusAreaQ haL haR (hu_abs_lt1 θ)).comp θ (hu_deriv θ)
       have h2 := ((hv_deriv θ).mul hQ).const_mul a_y
       have hsum := h1.add h2
-      convert hsum using 1
-      have hcs := Real.cos_sq_add_sin_sq θ
-      dsimp only [γ, Ψ, γ', x_fn, x'_fn, u_fn, u'_fn, v_fn, v'_fn, mobiusAreaQ]
-      nlinarith [hcs]
+      exact hsum.congr_deriv (by
+        have hcs := Real.cos_sq_add_sin_sq θ
+        dsimp only [γ, Ψ, γ', x_fn, x'_fn, u_fn, u'_fn, v_fn, v'_fn, mobiusAreaQ]
+        linear_combination a_y * mobiusAreaP a_L a_R (r_fn θ * Real.cos θ) * r_fn θ ^ 2 * hcs)
     have hint1 : IntervalIntegrable (fun θ ↦ (γ θ).2 * (γ' θ).1)
         MeasureTheory.volume 0 (2 * Real.pi) :=
       (((hh_cont.comp hx_cont).add ((hr_cont.mul continuous_const).mul Real.continuous_sin)).mul
         hx'_cont).intervalIntegrable 0 (2 * Real.pi)
     have hP_cont : Continuous (fun θ ↦ a_y * mobiusAreaP a_L a_R (u_fn θ) * r_fn θ ^ 2) := by
-      have h1 : Continuous (fun θ ↦ (γ θ).2 * (γ' θ).1 +
-          a_y * mobiusAreaP a_L a_R (u_fn θ) * r_fn θ ^ 2) := by
-        have hP0 : Continuous (fun θ ↦ mobiusAreaP a_L a_R (u_fn θ)) := by
+      have hP0 : Continuous (fun θ ↦ mobiusAreaP a_L a_R (u_fn θ)) := by
           refine continuous_iff_continuousAt.mpr fun θ ↦ ?_
           have hu_cont : ContinuousAt u_fn θ := (hu_deriv θ).continuousAt
           by_cases hu0 : u_fn θ = 0
@@ -676,13 +879,7 @@ theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
               exact ((hasDerivAt_mobiusAreaJ haL haR (hu_abs_lt1 θ)).continuousAt.div
                 (continuousAt_id.pow 2) (pow_ne_zero 2 hu0)).congr hev.symm
             exact hcontAt.comp hu_cont
-        exact (((hh_cont.comp hx_cont).add
-          ((hr_cont.mul continuous_const).mul Real.continuous_sin)).mul hx'_cont).add
-          ((continuous_const.mul hP0).mul (hr_cont.pow 2))
-      have hsub := h1.sub
-        (((hh_cont.comp hx_cont).add
-          ((hr_cont.mul continuous_const).mul Real.continuous_sin)).mul hx'_cont)
-      simpa using hsub
+      exact (continuous_const.mul hP0).mul (hr_cont.pow 2)
     have hint2 : IntervalIntegrable (fun θ ↦ a_y * mobiusAreaP a_L a_R (u_fn θ) * r_fn θ ^ 2)
         MeasureTheory.volume 0 (2 * Real.pi) :=
       hP_cont.intervalIntegrable 0 (2 * Real.pi)
@@ -742,7 +939,8 @@ theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
     have hu1 : |u_fn θ| < 1 := hu_abs_lt1 θ
     have hx_mem : x_fn θ ∈ Set.Ioo (x₀ - a_L) (x₀ + a_R) := by
       have hmono := mobiusX_strictMonoOn (x₀ := x₀) haL haR
-      have hu_Icc : u_fn θ ∈ Set.Icc (-1 : ℝ) 1 := abs_le.mpr (le_of_lt <$> abs_lt.mp hu1)
+      have hu_Icc : u_fn θ ∈ Set.Icc (-1 : ℝ) 1 :=
+        ⟨le_of_lt (abs_lt.mp hu1).1, le_of_lt (abs_lt.mp hu1).2⟩
       constructor
       · rw [← mobiusX_neg_one haR]
         exact hmono ⟨le_rfl, by norm_num⟩ hu_Icc (abs_lt.mp hu1).1
@@ -782,7 +980,8 @@ theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
           exact h1.symm
         have hp2 : p.2 = h x₀ := by
           have : (p.2 - h p.1) / a_y = 0 := hv0
-          have := (div_eq_zero_iff.mp this).resolve_right (ne_of_gt hay); linarith [hp1]
+          have := (div_eq_zero_iff.mp this).resolve_right (ne_of_gt hay)
+          rw [hp1] at this; linarith
         have hlt := hneg 0 0 ⟨le_rfl, le_of_lt hr_min⟩
         simp only [zero_mul, mobiusX_zero, add_zero] at hlt
         rw [hp1, hp2] at hp0; linarith
@@ -837,7 +1036,14 @@ theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
         · dsimp only [Ψ]; rw [hrcos]; exact (mobiusX_mobiusXInv haL haR hx_Icc).symm
         · dsimp only [Ψ]; rw [hrcos, mobiusX_mobiusXInv haL haR hx_Icc, hsin]
           dsimp only [v]; field_simp [ne_of_gt hr_pos, ne_of_gt hay]; ring
-      have hφ0 : φ θ r = 0 := by dsimp only [φ]; rw [← hp_eq]; exact hp0
+      have hφ0 : MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] f = 0 := by
+        rw [show mobiusX x₀ a_L a_R (r * Real.cos θ) = p.1 from (congr_arg Prod.fst hp_eq).symm,
+            show h p.1 + r * a_y * Real.sin θ = p.2 from by
+              have h2 := congr_arg Prod.snd hp_eq; dsimp only [Ψ] at h2
+              rw [show mobiusX x₀ a_L a_R (r * Real.cos θ) = p.1 from (congr_arg Prod.fst hp_eq).symm] at h2
+              exact h2.symm]
+        exact hp0
       have hr_eq : r = r_fn θ := hr_uniq θ r ⟨le_of_lt hr_le, le_of_lt hr_lt_R⟩
         (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem θ)) hφ0 (hr_zero θ)
       exact ⟨θ, by rw [hp_eq, hr_eq]⟩
@@ -858,6 +1064,399 @@ theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
     hW_open := hW_open
     hγW := hγ_W
     hW_isol := hW_isol
-  }, rfl, fun θ ↦ ⟨r_fn θ, hr_mem θ, rfl⟩⟩
+  }, r_fn, r'_fn, rfl, hr_mem, hr_per, hr_deriv, hr'_cont, fun _ ↦ rfl, fun _ ↦ rfl⟩
+
+
+/-- **Möbius-Reparametrized Star-Shaped Annulus Lemma** (clean wrapper). -/
+theorem smoothOval_of_mobius_annulus (f : MvPolynomial (Fin 2) ℝ)
+    (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x) (hh'_cont : Continuous h')
+    (x₀ a_L a_R a_y r_min R c : ℝ) (haL : 0 < a_L) (haR : 0 < a_R) (hay : 0 < a_y)
+    (hr_min : 0 < r_min) (hR : r_min < R) (hR1 : R < 1) (hc : 0 < c)
+    (hneg : ∀ θ : ℝ, ∀ r ∈ Set.Icc (0 : ℝ) r_min,
+      MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] f < 0)
+    (hpos : ∀ θ : ℝ,
+      0 < MvPolynomial.eval ![mobiusX x₀ a_L a_R (R * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (R * Real.cos θ)) + R * a_y * Real.sin θ] f)
+    (hderiv_ge : ∀ θ : ℝ, ∀ r ∈ Set.Icc r_min R,
+      c ≤ MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+            h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] (pderiv 0 f) *
+            (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) +
+          MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+            h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] (pderiv 1 f) *
+            (h' (mobiusX x₀ a_L a_R (r * Real.cos θ)) *
+              (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ)) :
+    ∃ O : SmoothOval f,
+      O.T = 2 * Real.pi ∧
+      ∀ θ : ℝ, ∃ r ∈ Set.Ioo r_min R,
+        O.γ θ = (mobiusX x₀ a_L a_R (r * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ) := by
+  obtain ⟨O, r_fn, _, hT, hr_mem, _, _, _, hγ, _⟩ :=
+    smoothOval_of_mobius_annulus_with_radius f h h' hh_deriv hh'_cont x₀ a_L a_R a_y r_min R c
+      haL haR hay hr_min hR hR1 hc hneg hpos hderiv_ge
+  exact ⟨O, hT, fun θ ↦ ⟨r_fn θ, hr_mem θ, hγ θ⟩⟩
+
+/-! ## 3. Positive Weighted Area `∫₀^{2π} x'(θ) / y(θ)² dθ > 0` for `{y > 0}` Möbius Ovals -/
+
+/-- Second derivative of `mobiusX x₀ a_L a_R`. -/
+noncomputable def mobiusX'' (a_L a_R u : ℝ) : ℝ :=
+  -4 * a_L * a_R * (a_L + a_R) * (a_L - a_R) / ((a_L + a_R) + (a_L - a_R) * u) ^ 3
+
+lemma mobiusX'_deriv {a_L a_R u : ℝ} (haL : 0 < a_L) (haR : 0 < a_R) (hu : |u| ≤ 1) :
+    HasDerivAt (mobiusX' a_L a_R) (mobiusX'' a_L a_R u) u := by
+  have hd : (a_L + a_R) + (a_L - a_R) * u ≠ 0 := ne_of_gt (mobiusX_denom_pos haL haR hu)
+  have hlin : HasDerivAt (fun t ↦ (a_L + a_R) + (a_L - a_R) * t) (a_L - a_R) u := by
+    have h1 := ((hasDerivAt_id u).const_mul (a_L - a_R)).const_add (a_L + a_R)
+    exact h1.congr_deriv (mul_one _)
+  have hpow : HasDerivAt (fun t ↦ ((a_L + a_R) + (a_L - a_R) * t) ^ 2)
+      (2 * ((a_L + a_R) + (a_L - a_R) * u) * (a_L - a_R)) u :=
+    (hlin.pow 2).congr_deriv (by ring)
+  have hdiv := (hasDerivAt_const u (2 * a_L * a_R * (a_L + a_R))).div hpow (pow_ne_zero 2 hd)
+  exact hdiv.congr_deriv (by unfold mobiusX''; field_simp [hd]; ring)
+
+/-- For a Möbius-annulus oval lying strictly in `{y > 0}` (along with its radial homotopy to
+the center `(x₀, h x₀)`), the pullback area integral `∫₀^{2π} x'(θ) / y(θ)² dθ` is strictly
+positive (proved via 1D FTC in `s ∈ [0, 1]` and Fubini, requiring only `C¹` regularity of `r`). -/
+lemma integral_div_sq_pos_of_mobius_radius
+    (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x) (hh'_cont : Continuous h')
+    (x₀ a_L a_R a_y r_min R : ℝ) (haL : 0 < a_L) (haR : 0 < a_R) (hay : 0 < a_y)
+    (hr_min : 0 < r_min) (hR : r_min < R) (hR1 : R < 1)
+    (r_fn r'_fn : ℝ → ℝ)
+    (hr_mem : ∀ θ, r_fn θ ∈ Set.Ioo r_min R)
+    (hr_per : ∀ θ, r_fn (θ + 2 * Real.pi) = r_fn θ)
+    (hr_deriv : ∀ θ, HasDerivAt r_fn (r'_fn θ) θ)
+    (hr'_cont : Continuous r'_fn)
+    (hy_pos : ∀ s ∈ Set.Icc (0 : ℝ) 1, ∀ θ : ℝ,
+      0 < h (mobiusX x₀ a_L a_R (s * r_fn θ * Real.cos θ)) + s * r_fn θ * a_y * Real.sin θ) :
+    0 < ∫ θ in (0 : ℝ)..(2 * Real.pi),
+      (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * (r'_fn θ * Real.cos θ - r_fn θ * Real.sin θ)) /
+        (h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ) ^ 2 := by
+  have hh_cont : Continuous h := continuous_iff_continuousAt.mpr fun x ↦ (hh_deriv x).continuousAt
+  have hr_cont : Continuous r_fn := continuous_iff_continuousAt.mpr fun θ ↦ (hr_deriv θ).continuousAt
+  let u : ℝ → ℝ → ℝ := fun s θ ↦ s * r_fn θ * Real.cos θ
+  let u_s : ℝ → ℝ := fun θ ↦ r_fn θ * Real.cos θ
+  let u_θ : ℝ → ℝ := fun θ ↦ r'_fn θ * Real.cos θ - r_fn θ * Real.sin θ
+  let X : ℝ → ℝ → ℝ := fun s θ ↦ mobiusX x₀ a_L a_R (u s θ)
+  let Y : ℝ → ℝ → ℝ := fun s θ ↦ h (X s θ) + s * r_fn θ * a_y * Real.sin θ
+  let Xs : ℝ → ℝ → ℝ := fun s θ ↦ mobiusX' a_L a_R (u s θ) * u_s θ
+  let Xθ : ℝ → ℝ → ℝ := fun s θ ↦ mobiusX' a_L a_R (u s θ) * (s * u_θ θ)
+  let Xsθ : ℝ → ℝ → ℝ := fun s θ ↦
+    mobiusX'' a_L a_R (u s θ) * u_s θ * (s * u_θ θ) + mobiusX' a_L a_R (u s θ) * u_θ θ
+  let Ys : ℝ → ℝ → ℝ := fun s θ ↦ h' (X s θ) * Xs s θ + r_fn θ * a_y * Real.sin θ
+  let Yθ : ℝ → ℝ → ℝ := fun s θ ↦
+    h' (X s θ) * Xθ s θ + s * a_y * (r'_fn θ * Real.sin θ + r_fn θ * Real.cos θ)
+  let P : ℝ → ℝ → ℝ := fun s θ ↦ Xθ s θ / Y s θ ^ 2
+  let Q : ℝ → ℝ → ℝ := fun s θ ↦ Xs s θ / Y s θ ^ 2
+  let Ps : ℝ → ℝ → ℝ := fun s θ ↦
+    (Xsθ s θ * Y s θ ^ 2 - Xθ s θ * (2 * Y s θ * Ys s θ)) / (Y s θ ^ 2) ^ 2
+  let Qθ : ℝ → ℝ → ℝ := fun s θ ↦
+    (Xsθ s θ * Y s θ ^ 2 - Xs s θ * (2 * Y s θ * Yθ s θ)) / (Y s θ ^ 2) ^ 2
+  let J : ℝ → ℝ → ℝ := fun s θ ↦
+    2 * mobiusX' a_L a_R (u s θ) * s * a_y * r_fn θ ^ 2 / Y s θ ^ 3
+  have hu_le : ∀ s ∈ Set.Icc (0 : ℝ) 1, ∀ θ, |u s θ| < 1 := fun s hs θ ↦ by
+    have hrp : 0 < r_fn θ := lt_trans hr_min (hr_mem θ).1
+    have h1 : |s * r_fn θ * Real.cos θ| = s * r_fn θ * |Real.cos θ| := by
+      rw [abs_mul, abs_mul, abs_of_nonneg hs.1, abs_of_pos hrp]
+    have h2 : s * r_fn θ * |Real.cos θ| ≤ 1 * R * 1 := by
+      have hsr : s * r_fn θ ≤ 1 * R :=
+        mul_le_mul hs.2 (le_of_lt (hr_mem θ).2) (le_of_lt hrp) zero_le_one
+      exact mul_le_mul hsr (Real.abs_cos_le_one θ) (abs_nonneg _) (by positivity)
+    dsimp only [u]; linarith
+  have hPs_sub_Qθ : ∀ s ∈ Set.Icc (0 : ℝ) 1, ∀ θ, Ps s θ = Qθ s θ + J s θ := fun s hs θ ↦ by
+    have hYp : 0 < Y s θ := hy_pos s hs θ
+    have hYne : Y s θ ≠ 0 := ne_of_gt hYp
+    have hcs := Real.cos_sq_add_sin_sq θ
+    dsimp only [Ps, Qθ, J, Ys, Yθ, Xs, Xθ, u_s, u_θ]
+    field_simp [hYne]
+    linear_combination 2 * mobiusX' a_L a_R (u s θ) * s * a_y * r_fn θ ^ 2 * hcs
+  have hP_ds : ∀ θ, ∀ s ∈ Set.Icc (0 : ℝ) 1, HasDerivAt (fun t ↦ P t θ) (Ps s θ) s := by
+    intro θ s hs
+    have hu1 : |u s θ| ≤ 1 := le_of_lt (hu_le s hs θ)
+    have hYne : Y s θ ≠ 0 := ne_of_gt (hy_pos s hs θ)
+    have hu_d : HasDerivAt (fun t ↦ u t θ) (u_s θ) s := by
+      have h1 := ((hasDerivAt_id s).mul_const (r_fn θ)).mul_const (Real.cos θ)
+      exact h1.congr_deriv (by dsimp only [u_s]; ring)
+    have hX_d : HasDerivAt (fun t ↦ X t θ) (Xs s θ) s :=
+      (mobiusX_deriv haL haR hu1).comp s hu_d
+    have hM'_d : HasDerivAt (fun t ↦ mobiusX' a_L a_R (u t θ))
+        (mobiusX'' a_L a_R (u s θ) * u_s θ) s :=
+      (mobiusX'_deriv haL haR hu1).comp s hu_d
+    have hXθ_d : HasDerivAt (fun t ↦ Xθ t θ) (Xsθ s θ) s := by
+      have h1 := hM'_d.mul ((hasDerivAt_id s).mul_const (u_θ θ))
+      exact h1.congr_deriv (by dsimp only [Xsθ]; ring)
+    have hY_d : HasDerivAt (fun t ↦ Y t θ) (Ys s θ) s := by
+      have h1 := ((hh_deriv (X s θ)).comp s hX_d).add
+        ((((hasDerivAt_id s).mul_const (r_fn θ)).mul_const a_y).mul_const (Real.sin θ))
+      exact (h1.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t ↦ by
+        simp only [Pi.add_apply, Function.comp_apply, id_eq])).congr_deriv (by dsimp only [Ys]; ring)
+    have hY2_d : HasDerivAt (fun t ↦ Y t θ ^ 2) (2 * Y s θ * Ys s θ) s :=
+      (hY_d.pow 2).congr_deriv (by ring)
+    exact (hXθ_d.div hY2_d (pow_ne_zero 2 hYne))
+  have hQ_dθ : ∀ s ∈ Set.Icc (0 : ℝ) 1, ∀ θ, HasDerivAt (fun t ↦ Q s t) (Qθ s θ) θ := by
+    intro s hs θ
+    have hu1 : |u s θ| ≤ 1 := le_of_lt (hu_le s hs θ)
+    have hYne : Y s θ ≠ 0 := ne_of_gt (hy_pos s hs θ)
+    have hus_d : HasDerivAt u_s (u_θ θ) θ :=
+      ((hr_deriv θ).mul (Real.hasDerivAt_cos θ)).congr_deriv (by dsimp only [u_θ]; ring)
+    have hu_d : HasDerivAt (fun t ↦ u s t) (s * u_θ θ) θ := by
+      have h1 := hus_d.const_mul s
+      exact (h1.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t ↦ by
+        dsimp only [u, u_s]; ring))
+    have hX_d : HasDerivAt (fun t ↦ X s t) (Xθ s θ) θ :=
+      (mobiusX_deriv haL haR hu1).comp θ hu_d
+    have hM'_d : HasDerivAt (fun t ↦ mobiusX' a_L a_R (u s t))
+        (mobiusX'' a_L a_R (u s θ) * (s * u_θ θ)) θ :=
+      (mobiusX'_deriv haL haR hu1).comp θ hu_d
+    have hXs_d : HasDerivAt (fun t ↦ Xs s t) (Xsθ s θ) θ := by
+      have h1 := hM'_d.mul hus_d
+      exact h1.congr_deriv (by dsimp only [Xsθ]; ring)
+    have hY_d : HasDerivAt (fun t ↦ Y s t) (Yθ s θ) θ := by
+      have hv_d : HasDerivAt (fun t ↦ r_fn t * Real.sin t)
+          (r'_fn θ * Real.sin θ + r_fn θ * Real.cos θ) θ :=
+        ((hr_deriv θ).mul (Real.hasDerivAt_sin θ)).congr_deriv (by ring)
+      have h1 := ((hh_deriv (X s θ)).comp θ hX_d).add (hv_d.const_mul (s * a_y))
+      exact (h1.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t ↦ by
+        simp only [Pi.add_apply, Function.comp_apply]; dsimp only [Y]; ring)).congr_deriv
+        (by dsimp only [Yθ]; ring)
+    have hY2_d : HasDerivAt (fun t ↦ Y s t ^ 2) (2 * Y s θ * Yθ s θ) θ :=
+      (hY_d.pow 2).congr_deriv (by ring)
+    exact (hXs_d.div hY2_d (pow_ne_zero 2 hYne))
+  let K : Set (ℝ × ℝ) := Set.Icc (0 : ℝ) (2 * Real.pi) ×ˢ Set.Icc (0 : ℝ) 1
+  have hu_cont : Continuous (fun p : ℝ × ℝ ↦ u p.2 p.1) :=
+    (continuous_snd.mul (hr_cont.comp continuous_fst)).mul (Real.continuous_cos.comp continuous_fst)
+  have hden_ne : ∀ p ∈ K, (a_L + a_R) + (a_L - a_R) * u p.2 p.1 ≠ 0 := fun p hp ↦
+    ne_of_gt (mobiusX_denom_pos haL haR (le_of_lt (hu_le p.2 hp.2 p.1)))
+  have hX_contOn : ContinuousOn (fun p : ℝ × ℝ ↦ X p.2 p.1) K := by
+    intro p hp
+    have hd := hden_ne p hp
+    unfold X mobiusX
+    exact (continuousAt_const.add
+      ((continuousAt_const.mul hu_cont.continuousAt).div
+        (continuousAt_const.add (continuousAt_const.mul hu_cont.continuousAt)) hd)).continuousWithinAt
+  have hM'_contOn : ContinuousOn (fun p : ℝ × ℝ ↦ mobiusX' a_L a_R (u p.2 p.1)) K := by
+    intro p hp
+    have hd := hden_ne p hp
+    unfold mobiusX'
+    exact (continuousAt_const.div
+      ((continuousAt_const.add (continuousAt_const.mul hu_cont.continuousAt)).pow 2)
+      (pow_ne_zero 2 hd)).continuousWithinAt
+  have hM''_contOn : ContinuousOn (fun p : ℝ × ℝ ↦ mobiusX'' a_L a_R (u p.2 p.1)) K := by
+    intro p hp
+    have hd := hden_ne p hp
+    unfold mobiusX''
+    exact (continuousAt_const.div
+      ((continuousAt_const.add (continuousAt_const.mul hu_cont.continuousAt)).pow 3)
+      (pow_ne_zero 3 hd)).continuousWithinAt
+  have hY_contOn : ContinuousOn (fun p : ℝ × ℝ ↦ Y p.2 p.1) K :=
+    (hh_cont.comp_continuousOn hX_contOn).add
+      ((((continuous_snd.mul (hr_cont.comp continuous_fst)).mul continuous_const).mul
+        (Real.continuous_sin.comp continuous_fst)).continuousOn)
+  have hY_neK : ∀ p ∈ K, Y p.2 p.1 ≠ 0 := fun p hp ↦ ne_of_gt (hy_pos p.2 hp.2 p.1)
+  have hus_cont : Continuous (fun p : ℝ × ℝ ↦ u_s p.1) :=
+    (hr_cont.comp continuous_fst).mul (Real.continuous_cos.comp continuous_fst)
+  have huθ_cont : Continuous (fun p : ℝ × ℝ ↦ u_θ p.1) :=
+    ((hr'_cont.comp continuous_fst).mul (Real.continuous_cos.comp continuous_fst)).sub
+      ((hr_cont.comp continuous_fst).mul (Real.continuous_sin.comp continuous_fst))
+  have hXs_contOn : ContinuousOn (fun p : ℝ × ℝ ↦ Xs p.2 p.1) K :=
+    hM'_contOn.mul hus_cont.continuousOn
+  have hXθ_contOn : ContinuousOn (fun p : ℝ × ℝ ↦ Xθ p.2 p.1) K :=
+    hM'_contOn.mul (continuous_snd.continuousOn.mul huθ_cont.continuousOn)
+  have hXsθ_contOn : ContinuousOn (fun p : ℝ × ℝ ↦ Xsθ p.2 p.1) K :=
+    ((hM''_contOn.mul hus_cont.continuousOn).mul
+      (continuous_snd.continuousOn.mul huθ_cont.continuousOn)).add
+      (hM'_contOn.mul huθ_cont.continuousOn)
+  have hYs_contOn : ContinuousOn (fun p : ℝ × ℝ ↦ Ys p.2 p.1) K :=
+    ((hh'_cont.comp_continuousOn hX_contOn).mul hXs_contOn).add
+      ((((hr_cont.comp continuous_fst).mul continuous_const).mul
+        (Real.continuous_sin.comp continuous_fst)).continuousOn)
+  have hYθ_contOn : ContinuousOn (fun p : ℝ × ℝ ↦ Yθ p.2 p.1) K :=
+    ((hh'_cont.comp_continuousOn hX_contOn).mul hXθ_contOn).add
+      (((continuous_snd.mul continuous_const).mul
+        (((hr'_cont.comp continuous_fst).mul (Real.continuous_sin.comp continuous_fst)).add
+          ((hr_cont.comp continuous_fst).mul (Real.continuous_cos.comp continuous_fst)))).continuousOn)
+  have hPs_contOn : ContinuousOn (fun p : ℝ × ℝ ↦ Ps p.2 p.1) K :=
+    ((hXsθ_contOn.mul (hY_contOn.pow 2)).sub
+      (hXθ_contOn.mul ((continuousOn_const.mul hY_contOn).mul hYs_contOn))).div
+      ((hY_contOn.pow 2).pow 2) (fun p hp ↦ pow_ne_zero 2 (pow_ne_zero 2 (hY_neK p hp)))
+  have hQθ_contOn : ContinuousOn (fun p : ℝ × ℝ ↦ Qθ p.2 p.1) K :=
+    ((hXsθ_contOn.mul (hY_contOn.pow 2)).sub
+      (hXs_contOn.mul ((continuousOn_const.mul hY_contOn).mul hYθ_contOn))).div
+      ((hY_contOn.pow 2).pow 2) (fun p hp ↦ pow_ne_zero 2 (pow_ne_zero 2 (hY_neK p hp)))
+  have hJ_contOn : ContinuousOn (fun p : ℝ × ℝ ↦ J p.2 p.1) K :=
+    ((((continuousOn_const.mul hM'_contOn).mul continuous_snd.continuousOn).mul
+      continuousOn_const).mul ((hr_cont.comp continuous_fst).pow 2).continuousOn).div
+      (hY_contOn.pow 3) (fun p hp ↦ pow_ne_zero 3 (hY_neK p hp))
+  have hP1_eq : ∀ θ ∈ Set.Icc (0 : ℝ) (2 * Real.pi),
+      P 1 θ = ∫ s in (0 : ℝ)..1, Ps s θ := fun θ hθ ↦ by
+    have hPs_s : ContinuousOn (fun s ↦ Ps s θ) (Set.Icc 0 1) :=
+      hPs_contOn.comp (continuous_const.prodMk continuous_id).continuousOn
+        (fun s hs ↦ ⟨hθ, hs⟩)
+    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (fun s hs ↦ hP_ds θ s (by rw [Set.uIcc_of_le zero_le_one] at hs; exact hs))
+      (hPs_s.intervalIntegrable_of_Icc zero_le_one)
+    have hP0 : P 0 θ = 0 := by simp [P, Xθ]
+    linarith
+  have hPs_prod : MeasureTheory.Integrable (Function.uncurry (fun θ s ↦ Ps s θ))
+      ((MeasureTheory.volume.restrict (Set.uIoc (0 : ℝ) (2 * Real.pi))).prod
+        (MeasureTheory.volume.restrict (Set.uIoc (0 : ℝ) 1))) := by
+    rw [MeasureTheory.Measure.prod_restrict]
+    exact (hPs_contOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      (Set.prod_mono
+        (by rw [Set.uIoc_of_le (le_of_lt Real.two_pi_pos)]; exact Set.Ioc_subset_Icc_self)
+        (by rw [Set.uIoc_of_le zero_le_one]; exact Set.Ioc_subset_Icc_self))
+  have hswap := intervalIntegral.integral_integral_swap hPs_prod
+  have hinner : ∀ s ∈ Set.Icc (0 : ℝ) 1,
+      (∫ θ in (0 : ℝ)..(2 * Real.pi), Ps s θ) = ∫ θ in (0 : ℝ)..(2 * Real.pi), J s θ := by
+    intro s hs
+    have hQθ_θ : ContinuousOn (fun θ ↦ Qθ s θ) (Set.Icc 0 (2 * Real.pi)) :=
+      hQθ_contOn.comp (continuous_id.prodMk continuous_const).continuousOn
+        (fun θ hθ ↦ ⟨hθ, hs⟩)
+    have hJ_θ : ContinuousOn (fun θ ↦ J s θ) (Set.Icc 0 (2 * Real.pi)) :=
+      hJ_contOn.comp (continuous_id.prodMk continuous_const).continuousOn
+        (fun θ hθ ↦ ⟨hθ, hs⟩)
+    have hQ_int := hQθ_θ.intervalIntegrable_of_Icc (le_of_lt Real.two_pi_pos)
+    have hJ_int := hJ_θ.intervalIntegrable_of_Icc (le_of_lt Real.two_pi_pos)
+    have hQ0 : ∫ θ in (0 : ℝ)..(2 * Real.pi), Qθ s θ = 0 := by
+      have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
+        (fun θ _ ↦ hQ_dθ s hs θ) hQ_int
+      have hQper : Q s (2 * Real.pi) = Q s 0 := by
+        have hr2 := hr_per 0; simp only [zero_add] at hr2
+        simp [Q, Xs, Y, X, u, u_s, hr2, Real.cos_two_pi, Real.cos_zero,
+          Real.sin_two_pi, Real.sin_zero]
+      linarith
+    have hcongr : (∫ θ in (0 : ℝ)..(2 * Real.pi), Ps s θ) =
+        ∫ θ in (0 : ℝ)..(2 * Real.pi), (Qθ s θ + J s θ) :=
+      intervalIntegral.integral_congr fun θ _ ↦ hPs_sub_Qθ s hs θ
+    rw [hcongr, intervalIntegral.integral_add hQ_int hJ_int, hQ0, zero_add]
+  have hgoal_eq : (∫ θ in (0 : ℝ)..(2 * Real.pi),
+      (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * (r'_fn θ * Real.cos θ - r_fn θ * Real.sin θ)) /
+        (h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ) ^ 2) =
+      ∫ s in (0 : ℝ)..1, ∫ θ in (0 : ℝ)..(2 * Real.pi), J s θ := by
+    have h1 : (∫ θ in (0 : ℝ)..(2 * Real.pi),
+        (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * (r'_fn θ * Real.cos θ - r_fn θ * Real.sin θ)) /
+          (h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ) ^ 2) =
+        ∫ θ in (0 : ℝ)..(2 * Real.pi), P 1 θ := by
+      refine intervalIntegral.integral_congr fun θ _ ↦ ?_
+      simp only [P, Xθ, Y, X, u, u_θ, one_mul]
+    rw [h1, intervalIntegral.integral_congr (fun θ hθ ↦ hP1_eq θ
+      (by rw [Set.uIcc_of_le (le_of_lt Real.two_pi_pos)] at hθ; exact hθ)), hswap]
+    exact intervalIntegral.integral_congr fun s hs ↦ hinner s
+      (by rw [Set.uIcc_of_le zero_le_one] at hs; exact hs)
+  rw [hgoal_eq]
+  have hJ_prod : MeasureTheory.Integrable (Function.uncurry (fun θ s ↦ J s θ))
+      ((MeasureTheory.volume.restrict (Set.uIoc (0 : ℝ) (2 * Real.pi))).prod
+        (MeasureTheory.volume.restrict (Set.uIoc (0 : ℝ) 1))) := by
+    rw [MeasureTheory.Measure.prod_restrict]
+    exact (hJ_contOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      (Set.prod_mono
+        (by rw [Set.uIoc_of_le (le_of_lt Real.two_pi_pos)]; exact Set.Ioc_subset_Icc_self)
+        (by rw [Set.uIoc_of_le zero_le_one]; exact Set.Ioc_subset_Icc_self))
+  have hJ_outer : IntervalIntegrable (fun s ↦ ∫ θ in (0 : ℝ)..(2 * Real.pi), J s θ)
+      MeasureTheory.volume 0 1 := by
+    have h1 := hJ_prod.integral_prod_right
+    have heq : (fun s ↦ ∫ θ in (0 : ℝ)..(2 * Real.pi), J s θ) =
+        fun s ↦ ∫ θ, Function.uncurry (fun θ s ↦ J s θ) (θ, s)
+          ∂(MeasureTheory.volume.restrict (Set.uIoc (0 : ℝ) (2 * Real.pi))) := by
+      funext s
+      rw [intervalIntegral.integral_of_le (le_of_lt Real.two_pi_pos),
+        Set.uIoc_of_le (le_of_lt Real.two_pi_pos)]
+      rfl
+    rw [heq, intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+    rwa [Set.uIoc_of_le zero_le_one] at h1
+  let K₂ : Set (ℝ × ℝ) := Set.Icc (0 : ℝ) (2 * Real.pi) ×ˢ Set.Icc ((1 : ℝ) / 2) 1
+  have hK₂_sub : K₂ ⊆ K := Set.prod_mono Set.Subset.rfl (fun s hs ↦ ⟨by linarith [hs.1], hs.2⟩)
+  have hK₂_ne : K₂.Nonempty := ⟨(0, 1), ⟨le_rfl, le_of_lt Real.two_pi_pos⟩, ⟨by norm_num, le_rfl⟩⟩
+  obtain ⟨p₀, hp₀K₂, hp₀_min⟩ := (isCompact_Icc.prod isCompact_Icc).exists_isMinOn hK₂_ne
+    (hJ_contOn.mono hK₂_sub)
+  set m_J : ℝ := J p₀.2 p₀.1
+  have hmJ_pos : 0 < m_J := by
+    dsimp only [m_J, J]
+    have hM'p : 0 < mobiusX' a_L a_R (u p₀.2 p₀.1) :=
+      mobiusX'_pos haL haR (le_of_lt (hu_le p₀.2 (hK₂_sub hp₀K₂).2 p₀.1))
+    have hsp : 0 < p₀.2 := by linarith [hp₀K₂.2.1]
+    have hrp : 0 < r_fn p₀.1 := lt_trans hr_min (hr_mem p₀.1).1
+    have hYp : 0 < Y p₀.2 p₀.1 := hy_pos p₀.2 (hK₂_sub hp₀K₂).2 p₀.1
+    positivity
+  have hsplit := (intervalIntegral.integral_add_adjacent_intervals
+    (hJ_outer.mono_set (Set.uIcc_subset_uIcc (by rw [Set.uIcc_of_le zero_le_one]; exact ⟨le_rfl, zero_le_one⟩) (by rw [Set.uIcc_of_le zero_le_one]; constructor <;> norm_num)))
+    (hJ_outer.mono_set (Set.uIcc_subset_uIcc (by rw [Set.uIcc_of_le zero_le_one]; constructor <;> norm_num) (by rw [Set.uIcc_of_le zero_le_one]; exact ⟨zero_le_one, le_rfl⟩)))).symm
+  rw [hsplit]
+  have hnonneg1 : 0 ≤ ∫ s in (0 : ℝ)..(1 / 2), ∫ θ in (0 : ℝ)..(2 * Real.pi), J s θ := by
+    refine intervalIntegral.integral_nonneg (by norm_num) fun s hs ↦ ?_
+    refine intervalIntegral.integral_nonneg (le_of_lt Real.two_pi_pos) fun θ _ ↦ ?_
+    have hs1 : s ∈ Set.Icc (0 : ℝ) 1 := ⟨hs.1, by linarith [hs.2]⟩
+    have hM'p : 0 < mobiusX' a_L a_R (u s θ) := mobiusX'_pos haL haR (le_of_lt (hu_le s hs1 θ))
+    have hYp : 0 < Y s θ := hy_pos s hs1 θ
+    dsimp only [J]; positivity
+  have hpos2 : 0 < ∫ s in ((1 : ℝ) / 2)..1, ∫ θ in (0 : ℝ)..(2 * Real.pi), J s θ := by
+    have hmono := intervalIntegral.integral_mono_on (by norm_num : (1 : ℝ) / 2 ≤ 1)
+      intervalIntegrable_const
+      (hJ_outer.mono_set (Set.uIcc_subset_uIcc (by rw [Set.uIcc_of_le zero_le_one]; constructor <;> norm_num) (by rw [Set.uIcc_of_le zero_le_one]; exact ⟨zero_le_one, le_rfl⟩)))
+      (fun s hs ↦ show 2 * Real.pi * m_J ≤ ∫ θ in (0 : ℝ)..(2 * Real.pi), J s θ by
+        have hJ_θ : ContinuousOn (fun θ ↦ J s θ) (Set.Icc 0 (2 * Real.pi)) :=
+          hJ_contOn.comp (continuous_id.prodMk continuous_const).continuousOn
+            (fun θ hθ ↦ ⟨hθ, ⟨by linarith [hs.1], hs.2⟩⟩)
+        have h1 := intervalIntegral.integral_mono_on (le_of_lt Real.two_pi_pos)
+          intervalIntegrable_const (hJ_θ.intervalIntegrable_of_Icc (le_of_lt Real.two_pi_pos))
+          (fun θ hθ ↦ hp₀_min ⟨hθ, hs⟩)
+        rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul] at h1
+        exact h1)
+    rw [intervalIntegral.integral_const, smul_eq_mul] at hmono
+    have hstrict : 0 < (1 - (1 : ℝ) / 2) * (2 * Real.pi * m_J) := by
+      have := Real.two_pi_pos; positivity
+    linarith
+  linarith
+
+/-- Variant of `smoothOval_of_mobius_annulus` for lenses strictly inside `{y > 0}`, additionally
+returning `∀ θ, 0 < (O.γ θ).2` and `0 < ∫ θ in 0..2π, (O.γ' θ).1 / (O.γ θ).2 ^ 2`. -/
+theorem smoothOval_of_mobius_annulus_pos_y (f : MvPolynomial (Fin 2) ℝ)
+    (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x) (hh'_cont : Continuous h')
+    (x₀ a_L a_R a_y r_min R c : ℝ) (haL : 0 < a_L) (haR : 0 < a_R) (hay : 0 < a_y)
+    (hr_min : 0 < r_min) (hR : r_min < R) (hR1 : R < 1) (hc : 0 < c)
+    (hneg : ∀ θ : ℝ, ∀ r ∈ Set.Icc (0 : ℝ) r_min,
+      MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] f < 0)
+    (hpos : ∀ θ : ℝ,
+      0 < MvPolynomial.eval ![mobiusX x₀ a_L a_R (R * Real.cos θ),
+        h (mobiusX x₀ a_L a_R (R * Real.cos θ)) + R * a_y * Real.sin θ] f)
+    (hderiv_ge : ∀ θ : ℝ, ∀ r ∈ Set.Icc r_min R,
+      c ≤ MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+            h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] (pderiv 0 f) *
+            (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) +
+          MvPolynomial.eval ![mobiusX x₀ a_L a_R (r * Real.cos θ),
+            h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ] (pderiv 1 f) *
+            (h' (mobiusX x₀ a_L a_R (r * Real.cos θ)) *
+              (mobiusX' a_L a_R (r * Real.cos θ) * Real.cos θ) + a_y * Real.sin θ))
+    (hy_pos : ∀ θ : ℝ, ∀ r ∈ Set.Icc (0 : ℝ) R,
+      0 < h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ) :
+    ∃ O : SmoothOval f,
+      O.T = 2 * Real.pi ∧
+      (∀ θ : ℝ, 0 < (O.γ θ).2) ∧
+      0 < ∫ θ in (0 : ℝ)..(2 * Real.pi), (O.γ' θ).1 / (O.γ θ).2 ^ 2 ∧
+      ∀ θ : ℝ, ∃ r ∈ Set.Ioo r_min R,
+        O.γ θ = (mobiusX x₀ a_L a_R (r * Real.cos θ),
+          h (mobiusX x₀ a_L a_R (r * Real.cos θ)) + r * a_y * Real.sin θ) := by
+  obtain ⟨O, r_fn, r'_fn, hT, hr_mem, hr_per, hr_deriv, hr'_cont, hγ, hγ'1⟩ :=
+    smoothOval_of_mobius_annulus_with_radius f h h' hh_deriv hh'_cont x₀ a_L a_R a_y r_min R c
+      haL haR hay hr_min hR hR1 hc hneg hpos hderiv_ge
+  have hy_s : ∀ s ∈ Set.Icc (0 : ℝ) 1, ∀ θ : ℝ,
+      0 < h (mobiusX x₀ a_L a_R (s * r_fn θ * Real.cos θ)) + s * r_fn θ * a_y * Real.sin θ := by
+    intro s hs θ
+    have hrp : 0 < r_fn θ := lt_trans hr_min (hr_mem θ).1
+    have hsr : s * r_fn θ ∈ Set.Icc (0 : ℝ) R :=
+      ⟨mul_nonneg hs.1 (le_of_lt hrp),
+        le_trans (mul_le_of_le_one_left (le_of_lt hrp) hs.2) (le_of_lt (hr_mem θ).2)⟩
+    exact hy_pos θ (s * r_fn θ) hsr
+  have hint_pos := integral_div_sq_pos_of_mobius_radius h h' hh_deriv hh'_cont x₀ a_L a_R a_y
+    r_min R haL haR hay hr_min hR hR1 r_fn r'_fn hr_mem hr_per hr_deriv hr'_cont hy_s
+  refine ⟨O, hT, fun θ ↦ ?_, ?_, fun θ ↦ ⟨r_fn θ, hr_mem θ, hγ θ⟩⟩
+  · rw [hγ θ]; exact hy_pos θ (r_fn θ) ⟨le_of_lt (lt_trans hr_min (hr_mem θ).1), le_of_lt (hr_mem θ).2⟩
+  · have hcongr : (∫ θ in (0 : ℝ)..(2 * Real.pi), (O.γ' θ).1 / (O.γ θ).2 ^ 2) =
+        ∫ θ in (0 : ℝ)..(2 * Real.pi),
+          (mobiusX' a_L a_R (r_fn θ * Real.cos θ) * (r'_fn θ * Real.cos θ - r_fn θ * Real.sin θ)) /
+            (h (mobiusX x₀ a_L a_R (r_fn θ * Real.cos θ)) + r_fn θ * a_y * Real.sin θ) ^ 2 := by
+      refine intervalIntegral.integral_congr fun θ _ ↦ ?_
+      rw [hγ θ, hγ'1 θ]
+    rwa [hcongr]
 
 end LogarithmicRigidity
