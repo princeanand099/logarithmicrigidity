@@ -267,8 +267,7 @@ lemma mobiusX_deriv {x₀ a_L a_R u : ℝ} (haL : 0 < a_L) (haR : 0 < a_R) (hu :
   have hnum : HasDerivAt (fun t ↦ 2 * a_L * a_R * t) (2 * a_L * a_R) u := by
     simpa using (hasDerivAt_id u).const_mul (2 * a_L * a_R)
   have hden : HasDerivAt (fun t ↦ (a_L + a_R) + (a_L - a_R) * t) (a_L - a_R) u := by
-    have h1 := (hasDerivAt_const u (a_L + a_R)).add ((hasDerivAt_id u).const_mul (a_L - a_R))
-    simpa only [zero_add, mul_one] using h1
+    exact (((hasDerivAt_id u).const_mul (a_L - a_R)).const_add (a_L + a_R)).congr_deriv (mul_one _)
   have hq : HasDerivAt (mobiusX x₀ a_L a_R)
       (0 + ((2 * a_L * a_R) * ((a_L + a_R) + (a_L - a_R) * u) -
         (2 * a_L * a_R * u) * (a_L - a_R)) / ((a_L + a_R) + (a_L - a_R) * u) ^ 2) u :=
@@ -295,9 +294,10 @@ lemma mobiusX_one {x₀ a_L a_R : ℝ} (haL : 0 < a_L) : mobiusX x₀ a_L a_R 1 
 
 lemma mobiusX_neg_one {x₀ a_L a_R : ℝ} (haR : 0 < a_R) : mobiusX x₀ a_L a_R (-1) = x₀ - a_L := by
   unfold mobiusX
-  have hne : (a_L + a_R) + (a_L - a_R) * (-1) ≠ 0 := by linarith
+  have heq : (a_L + a_R) + (a_L - a_R) * (-1) = 2 * a_R := by ring
+  rw [heq]
   have haR' : a_R ≠ 0 := ne_of_gt haR
-  field_simp [hne, haR']; ring
+  field_simp [haR']; ring
 
 lemma mobiusX_strictMonoOn {x₀ a_L a_R : ℝ} (haL : 0 < a_L) (haR : 0 < a_R) :
     StrictMonoOn (mobiusX x₀ a_L a_R) (Set.Icc (-1 : ℝ) 1) := by
@@ -337,7 +337,6 @@ lemma mobiusXInv_mobiusX {x₀ a_L a_R u : ℝ} (haL : 0 < a_L) (haR : 0 < a_R) 
   have hne : 2 * a_L * a_R * (a_L + a_R) ≠ 0 := by positivity
   rw [div_eq_iff (div_ne_zero hne hd)]
   field_simp [hd]
-  ring
 
 lemma mobiusX_mobiusXInv {x₀ a_L a_R x : ℝ} (haL : 0 < a_L) (haR : 0 < a_R)
     (hx : x ∈ Set.Icc (x₀ - a_L) (x₀ + a_R)) :
@@ -354,7 +353,7 @@ lemma mobiusX_mobiusXInv {x₀ a_L a_R x : ℝ} (haL : 0 < a_L) (haR : 0 < a_R)
         (2 * a_L * a_R - (a_L - a_R) * (x - x₀)) =
         (a_L + a_R) * (2 * a_L * a_R - (a_L - a_R) * (x - x₀)) +
         (a_L - a_R) * ((a_L + a_R) * (x - x₀)) := by
-      rw [add_mul, mul_assoc, div_mul_cancel₀ _ hd]
+      rw [add_mul, mul_assoc (a_L - a_R), div_mul_cancel₀ _ hd]
     rw [hmul]; ring
   rw [h2]
   have hne : 2 * a_L * a_R * (a_L + a_R) ≠ 0 := by positivity
