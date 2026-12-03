@@ -53,7 +53,7 @@ lemma harnackBasePoly_pderiv0 : pderiv 0 harnackBasePoly = X 0 := by
     pderiv_one, Nat.cast_ofNat]
   norm_num
   have h2 : C (1 / 2 : ℝ) * (2 : MvPolynomial (Fin 2) ℝ) = 1 := by
-    rw [show (2 : MvPolynomial (Fin 2) ℝ) = C (2 : ℝ) from by simp, ← map_mul]; norm_num
+    rw [← map_ofNat C 2, ← map_mul]; norm_num
   linear_combination X 0 * h2
 
 lemma harnackBasePoly_pderiv1 : pderiv 1 harnackBasePoly = X 1 := by
@@ -62,7 +62,7 @@ lemma harnackBasePoly_pderiv1 : pderiv 1 harnackBasePoly = X 1 := by
     pderiv_one, Nat.cast_ofNat]
   norm_num
   have h2 : C (1 / 2 : ℝ) * (2 : MvPolynomial (Fin 2) ℝ) = 1 := by
-    rw [show (2 : MvPolynomial (Fin 2) ℝ) = C (2 : ℝ) from by simp, ← map_mul]; norm_num
+    rw [← map_ofNat C 2, ← map_mul]; norm_num
   linear_combination X 1 * h2
 
 lemma harnackBasePoly_totalDegree_le : harnackBasePoly.totalDegree ≤ 2 := by
