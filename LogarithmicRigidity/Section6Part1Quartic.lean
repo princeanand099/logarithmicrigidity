@@ -96,10 +96,10 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
   -- Step 2: Choose real projective chart `(α, β)` with `1 + α x + β y > 0` on all 3 orbits
   -- AND `D₀ = v₀ 2 + α v₀ 0 + β v₀ 1 ≠ 0`.
   choose Rfn hRfn using fun i : Fin 3 ↦ periodicOrbit_bounded X (hper i)
-  let Rmax : ℝ := (Finset.univ : Finset (Fin 3)).fold max 0 Rfn
+  let Rmax : ℝ := (insert (0 : ℝ) ((Finset.univ : Finset (Fin 3)).image Rfn)).max' (Finset.insert_nonempty _ _)
   let ε : ℝ := 1 / (4 * (Rmax + 1))
   have hε_pos : 0 < ε := by
-    have : 0 ≤ Rmax := Finset.le_fold_max_self (b := (0 : ℝ))
+    have : 0 ≤ Rmax := Finset.le_max' _ _ (Finset.mem_insert_self _ _)
     dsimp only [ε]; positivity
   have hv₀C_ne : (fun i ↦ (v₀ i : ℂ)) ≠ 0 := fun h0 ↦ hv₀_ne (by
     ext i; exact Complex.ofReal_injective (by simpa using congr_fun h0 i))
@@ -108,8 +108,8 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
   have hD_pos : ∀ i t, 0 < 1 + α * (γ i t).1 + β * (γ i t).2 := by
     intro i t
     have hb := hRfn i t
-    have hRle : Rfn i ≤ Rmax := Finset.le_fold_max (Finset.mem_univ i)
-    have hRmax_nn : 0 ≤ Rmax := Finset.le_fold_max_self (b := (0 : ℝ))
+    have hRle : Rfn i ≤ Rmax := Finset.le_max' _ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem Rfn (Finset.mem_univ i)))
+    have hRmax_nn : 0 ≤ Rmax := Finset.le_max' _ _ (Finset.mem_insert_self _ _)
     have h1 : |α * (γ i t).1| ≤ ε * Rmax := by
       rw [abs_mul]
       exact mul_le_mul hα.le (hb.1.trans hRle) (abs_nonneg _) hε_pos.le
@@ -166,7 +166,14 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
         fin_cases i <;> simp [evalZ1, linAlgHom3, M_trans, Fin.sum_univ_three]
     rw [htr, ← h1]
     dsimp only [F₂, transReal]
-    induction F₁ using MvPolynomial.induction_on with
+    suffices ∀ P : MvPolynomial (Fin 2) ℝ,
+        MvPolynomial.eval₂Hom MvPolynomial.C
+          ![MvPolynomial.X 0 + MvPolynomial.C (x₀ : ℂ),
+            MvPolynomial.X 1 + MvPolynomial.C (y₀ : ℂ)] (P.map (algebraMap ℝ ℂ)) =
+        (MvPolynomial.eval₂Hom MvPolynomial.C
+          ![MvPolynomial.X 0 + MvPolynomial.C x₀,
+            MvPolynomial.X 1 + MvPolynomial.C y₀] P).map (algebraMap ℝ ℂ) from this F₁
+    intro P; induction P using MvPolynomial.induction_on with
     | C r => simp
     | add a b ha hb => simp [ha, hb]
     | mul_X a i ha => rw [map_mul, map_mul, ha]; fin_cases i <;> simp
@@ -477,7 +484,9 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
           dsimp only [F_norm, F₂_hom, M_tot]
           exact (AlgHom.congr_fun (linAlgHom3_comp M_ct M_N) F_hom).symm
         rw [hcomp, ← hF₂_z1]
-        induction F₂_hom using MvPolynomial.induction_on with
+        suffices ∀ P : MvPolynomial (Fin 3) ℂ,
+            evalZ1 (linAlgHom3 M_N P) = φN (evalZ1 P) from this F₂_hom
+        intro P; induction P using MvPolynomial.induction_on with
         | C r => simp [evalZ1, linAlgHom3, φN]
         | add p q hp hq => simp [hp, hq]
         | mul_X p i hp =>
@@ -980,17 +989,17 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
         have hu_deg : u.totalDegree = 0 := by
           rw [← MvPolynomial.totalDegree_map_of_injective _ Complex.ofReal_injective, ← hc,
             MvPolynomial.totalDegree_C]
-        obtain ⟨r, rfl⟩ := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp hu_deg
-        have hr0 : r ≠ 0 := fun h0 ↦ hF₁C_irr.ne_zero (by rw [hm, h0, map_zero, zero_mul])
-        exact (IsUnit.mk0 r hr0).map MvPolynomial.C
+        have huc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp hu_deg
+        have hr0 : u.coeff 0 ≠ 0 := fun h0 ↦ hF₁C_irr.ne_zero (by rw [hm, huc, h0, map_zero, zero_mul])
+        rw [huc]; exact (IsUnit.mk0 _ hr0).map MvPolynomial.C
       · right
         rcases mvPoly_isUnit_iff_C.mp hv with ⟨c, hcv, hc⟩
         have hv_deg : v.totalDegree = 0 := by
           rw [← MvPolynomial.totalDegree_map_of_injective _ Complex.ofReal_injective, ← hc,
             MvPolynomial.totalDegree_C]
-        obtain ⟨r, rfl⟩ := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp hv_deg
-        have hr0 : r ≠ 0 := fun h0 ↦ hF₁C_irr.ne_zero (by rw [hm, h0, map_zero, mul_zero])
-        exact (IsUnit.mk0 r hr0).map MvPolynomial.C
+        have hvc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp hv_deg
+        have hr0 : v.coeff 0 ≠ 0 := fun h0 ↦ hF₁C_irr.ne_zero (by rw [hm, hvc, h0, map_zero, mul_zero])
+        rw [hvc]; exact (IsUnit.mk0 _ hr0).map MvPolynomial.C
     have hF₁_deg : F₁.totalDegree = 4 := by
       rwa [← MvPolynomial.totalDegree_map_of_injective (algebraMap ℝ ℂ) Complex.ofReal_injective]
     let eAff : MvPolynomial (Fin 2) ℝ ≃+* MvPolynomial (Fin 2) ℝ :=
@@ -1020,7 +1029,9 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
           MvPolynomial.eval ![x₀, y₀] (MvPolynomial.pderiv 1 F₁) = 0 := by
         have hpd_tr : ∀ j : Fin 2, MvPolynomial.pderiv j F₂ = transReal (MvPolynomial.pderiv j F₁) := by
           intro j
-          induction F₁ using MvPolynomial.induction_on with
+          suffices ∀ P : MvPolynomial (Fin 2) ℝ,
+              MvPolynomial.pderiv j (transReal P) = transReal (MvPolynomial.pderiv j P) from this F₁
+          intro P; induction P using MvPolynomial.induction_on with
           | C r => simp [transReal]
           | add a b ha hb => simp [ha, hb]
           | mul_X a k ha =>
@@ -1117,9 +1128,8 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
     -- and `T = insert (0,0) (T_orb.image affInv)`!
     have hG₃_deg1 : 1 ≤ G₃.totalDegree := by
       by_contra h0
-      obtain ⟨r, rfl⟩ := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (by omega)
-      simp only [MvPolynomial.coeff_C, ↓reduceIte] at hG₃_00
-      exact hG₃_ne (by rw [hG₃_00, map_zero])
+      have hc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (show G₃.totalDegree = 0 by omega)
+      exact hG₃_ne (by rw [hc, hG₃_00, map_zero])
     have hndvd₃ : ¬ (F₃ ∣ G₃) := by
       rintro ⟨Q, hQ⟩
       have hQ_ne : Q ≠ 0 := fun h0 ↦ hG₃_ne (by rw [hQ, h0, mul_zero])
