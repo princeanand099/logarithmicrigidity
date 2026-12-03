@@ -286,10 +286,10 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
       have he0 : e 0 ≠ 0 := fun h0 ↦ MvPolynomial.mem_support_iff.mp he (hcoeff0 e h0)
       rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
       refine congr_arg (fun m ↦ MvPolynomial.monomial m (fC.coeff e)) ?_
-      ext i; fin_cases i
-      · show e 0 = (Finsupp.single (0 : Fin 2) 1 + (e - Finsupp.single 0 1)) 0
-        simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
-      · simp
+      ext i
+      by_cases hi : i = 0
+      · subst hi; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+      · simp [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne (Ne.symm hi)]
     have hsq : Squarefree (mvPolyToPowerSeries fC) :=
       squarefree_mvPolyToPowerSeries_of_not_dvd_X0 hfC_irr.ne_zero hfC_irr.squarefree hX0_ps
     have hfC_ne : mvPolyToPowerSeries fC ≠ 0 := hsq.ne_zero
