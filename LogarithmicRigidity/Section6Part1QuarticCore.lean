@@ -16,6 +16,151 @@ namespace LogarithmicRigidity
 
 open MvPolynomial
 
+lemma totalDegree_map_complex {σ : Type*} (P : MvPolynomial σ ℝ) :
+    (P.map (algebraMap ℝ ℂ)).totalDegree = P.totalDegree := by
+  have hsupp : (P.map (algebraMap ℝ ℂ)).support = P.support := by
+    ext e
+    simp only [MvPolynomial.mem_support_iff, MvPolynomial.coeff_map, ne_eq,
+      map_eq_zero_iff (algebraMap ℝ ℂ) Complex.ofReal_injective]
+  simp only [MvPolynomial.totalDegree, hsupp]
+
+/-- Complex homogenization of a 2-variable polynomial `p ∈ ℂ[x, y]` to degree `d` in `ℂ[X, Y, Z]`. -/
+noncomputable def homogPoly3 (d : ℕ) (p : MvPolynomial (Fin 2) ℂ) :
+    MvPolynomial (Fin 3) ℂ :=
+  ∑ e ∈ p.support,
+    MvPolynomial.monomial
+      (Finsupp.single (0 : Fin 3) (e 0) + Finsupp.single 1 (e 1) +
+        Finsupp.single 2 (d - (e 0 + e 1)))
+      (p.coeff e)
+
+lemma homogPoly3_isHomogeneous {d : ℕ} {a : MvPolynomial (Fin 2) ℂ} (h : a.totalDegree ≤ d) :
+    (homogPoly3 d a).IsHomogeneous d := by
+  unfold homogPoly3
+  refine MvPolynomial.IsHomogeneous.sum _ _ _ fun e he ↦ ?_
+  have hle : e 0 + e 1 ≤ d := by
+    have h1 := MvPolynomial.le_totalDegree he
+    rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at h1; omega
+  intro s hs
+  rw [MvPolynomial.coeff_monomial] at hs
+  split_ifs at hs with hEq
+  · subst hEq
+    rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three]
+    simp only [Finsupp.add_apply, Finsupp.single_apply, Pi.one_apply, smul_eq_mul, mul_one,
+      Fin.reduceEq, ↓reduceIte]
+    omega
+  · exact absurd rfl hs
+
+lemma evalZ1_monomial_public (d : Fin 3 →₀ ℕ) (a : ℂ) :
+    evalZ1 (MvPolynomial.monomial d a) =
+      MvPolynomial.monomial (Finsupp.single (0 : Fin 2) (d 0) + Finsupp.single 1 (d 1)) a := by
+  change (MvPolynomial.aeval
+    ![(MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ), MvPolynomial.X 1, 1])
+    (MvPolynomial.monomial d a) = _
+  rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
+    Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons, one_pow, mul_one]
+  rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
+    MvPolynomial.monomial_mul, mul_one, MvPolynomial.C_mul_monomial, mul_one]
+
+lemma evalZ1_homogPoly3 {d : ℕ} {a : MvPolynomial (Fin 2) ℂ} (_h : a.totalDegree ≤ d) :
+    evalZ1 (homogPoly3 d a) = a := by
+  unfold homogPoly3
+  rw [map_sum]
+  conv_rhs => rw [a.as_sum]
+  refine Finset.sum_congr rfl fun e _ ↦ ?_
+  rw [evalZ1_monomial_public]
+  congr 2
+  refine Finsupp.ext fun i ↦ ?_
+  fin_cases i <;> simp
+
+lemma eq_zero_of_isHomogeneous_of_evalZ1_eq_zero {D : ℕ} {Q : MvPolynomial (Fin 3) ℂ}
+    (hQ : Q.IsHomogeneous D) (h0 : evalZ1 Q = 0) : Q = 0 := by
+  ext e
+  change Q.coeff e = 0
+  by_cases hdeg : Finsupp.weight (1 : Fin 3 → ℕ) e = D
+  · have hc : (evalZ1 Q).coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)) = 0 := by
+      rw [h0]; simp
+    rw [← hc]
+    have hcoeff_evalZ1 :
+        (evalZ1 Q).coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)) = Q.coeff e := by
+      conv_lhs => rw [Q.as_sum]
+      rw [map_sum, MvPolynomial.coeff_sum]
+      rw [Finset.sum_eq_single e]
+      · rw [evalZ1_monomial_public, MvPolynomial.coeff_monomial, if_pos rfl]
+      · intro d hd hne
+        rw [evalZ1_monomial_public, MvPolynomial.coeff_monomial]
+        have hne' : Finsupp.single (0 : Fin 2) (d 0) + Finsupp.single 1 (d 1) ≠
+            Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1) := by
+          intro heq
+          apply hne
+          have hd0 : d 0 = e 0 := by
+            have := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g 0) heq; simpa using this
+          have hd1 : d 1 = e 1 := by
+            have := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g 1) heq; simpa using this
+          have hd_deg : Finsupp.weight (1 : Fin 3 → ℕ) d = D := hQ (MvPolynomial.mem_support_iff.mp hd)
+          have hsum_d : d 0 + d 1 + d 2 = D := by
+            rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp),
+              Fin.sum_univ_three] at hd_deg
+            simpa using hd_deg
+          have hsum_e : e 0 + e 1 + e 2 = D := by
+            rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp),
+              Fin.sum_univ_three] at hdeg
+            simpa using hdeg
+          have hd2 : d 2 = e 2 := by omega
+          exact Finsupp.ext fun i ↦ by fin_cases i <;> simp [hd0, hd1, hd2]
+        rw [if_neg hne']
+      · intro hnot
+        have hQ0 : Q.coeff e = 0 := MvPolynomial.notMem_support_iff.mp hnot
+        simp [hQ0]
+    exact hcoeff_evalZ1.symm
+  · by_contra hne
+    exact hdeg (hQ hne)
+
+lemma periodicOrbit_bounded (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → ℝ × ℝ}
+    (hper : X.IsPeriodicOrbit T γ) :
+    ∃ R : ℝ, ∀ t : ℝ, |(γ t).1| ≤ R ∧ |(γ t).2| ≤ R := by
+  rcases hper with ⟨hT, hdx, hdy, hshift, _⟩
+  have hcont : Continuous γ :=
+    Continuous.prodMk
+      (continuous_iff_continuousAt.mpr fun t ↦ (hdx t).continuousAt)
+      (continuous_iff_continuousAt.mpr fun t ↦ (hdy t).continuousAt)
+  have hcomp : IsCompact (Set.Icc (0 : ℝ) T) := isCompact_Icc
+  have hne : (Set.Icc (0 : ℝ) T).Nonempty := ⟨0, le_refl 0, le_of_lt hT⟩
+  obtain ⟨t₁, _, ht₁⟩ := hcomp.exists_isMaxOn hne (hcont.fst.abs.continuousOn)
+  obtain ⟨t₂, _, ht₂⟩ := hcomp.exists_isMaxOn hne (hcont.snd.abs.continuousOn)
+  refine ⟨max |(γ t₁).1| |(γ t₂).2|, fun t ↦ ?_⟩
+  have hper_int : ∀ (k : ℤ) (s : ℝ), γ (s + k * T) = γ s := by
+    intro k
+    induction k using Int.induction_on with
+    | zero => intro s; simp
+    | succ n ih =>
+      intro s
+      have : s + ↑((n : ℤ) + 1) * T = (s + ↑(n : ℤ) * T) + T := by push_cast; ring
+      rw [this, hshift, ih]
+    | pred n ih =>
+      intro s
+      have : s + ↑(-(n : ℤ) - 1) * T + T = s + ↑(-(n : ℤ)) * T := by push_cast; ring
+      rw [← hshift (s + ↑(-(n : ℤ) - 1) * T), this, ih]
+  set k : ℤ := ⌊t / T⌋
+  set s : ℝ := t - k * T
+  have hs0 : 0 ≤ s := by
+    dsimp only [s, k]
+    have h1 : (⌊t / T⌋ : ℝ) ≤ t / T := Int.floor_le (t / T)
+    have h2 : (⌊t / T⌋ : ℝ) * T ≤ t := (le_div_iff₀ hT).mp h1
+    linarith
+  have hsT : s ≤ T := by
+    dsimp only [s, k]
+    have h1 : t / T < (⌊t / T⌋ : ℝ) + 1 := Int.lt_floor_add_one (t / T)
+    have h2 : t < ((⌊t / T⌋ : ℝ) + 1) * T := (div_lt_iff₀ hT).mp h1
+    linarith
+  have hγt : γ t = γ s := by
+    have : t = s + k * T := by dsimp only [s]; ring
+    rw [this, hper_int]
+  rw [hγt]
+  exact ⟨le_trans (ht₁ ⟨hs0, hsT⟩) (le_max_left _ _),
+    le_trans (ht₂ ⟨hs0, hsT⟩) (le_max_right _ _)⟩
+
 /-! ### Part 4b.3: General Singular Real Quartic Bound (`≤ 2 = rNonZeroBound 3`) -/
 
 /-- Real homogenization of a 2-variable real polynomial `F` to degree `d`. -/
@@ -61,7 +206,7 @@ lemma chartTransformReal_totalDegree_le (d : ℕ) (α β : ℝ) (F : MvPolynomia
   have h1 : (MvPolynomial.C (F.coeff e) *
       (MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ e 1 *
         (1 - MvPolynomial.C α * MvPolynomial.X 0 - MvPolynomial.C β * MvPolynomial.X 1) ^
-          (d - (e 0 + e 1)))).totalDegree ≤
+          (d - (e 0 + e 1))) : MvPolynomial (Fin 2) ℝ).totalDegree ≤
       0 + (e 0 + e 1 + (d - (e 0 + e 1)) * 1) := by
     refine (MvPolynomial.totalDegree_mul _ _).trans (Nat.add_le_add (by simp) ?_)
     refine (MvPolynomial.totalDegree_mul _ _).trans (Nat.add_le_add ?_ ?_)
@@ -100,16 +245,12 @@ lemma eval_chartTransformReal (d : ℕ) (α β : ℝ) {F : MvPolynomial (Fin 2) 
   rw [div_pow, div_pow, one_div, inv_pow]
   have hpow : D ^ e 0 * D ^ e 1 * D ^ (d - (e 0 + e 1)) = D ^ d := by
     rw [← pow_add, ← pow_add, Nat.add_sub_of_le hle]
+  rw [← hpow]
   field_simp [hD]
-  rw [← hpow]; ring
 
 lemma chartTransformReal_inv (d : ℕ) (α β : ℝ) {F : MvPolynomial (Fin 2) ℝ}
     (hF : F.totalDegree ≤ d) :
     chartTransformReal d (-α) (-β) (chartTransformReal d α β F) = F := by
-  -- Both sides are polynomials over `ℝ` that agree on the open ball `|α x| + |β y| < 1/2`.
-  -- Better: prove via `MvPolynomial.funext` on `ℝ` or directly via `eval_chartTransformReal`!
-  -- Actually, even easier: if two polynomials agree on an open set `|x| < r, |y| < r` (`r > 0`),
-  -- they are equal!
   set P := chartTransformReal d (-α) (-β) (chartTransformReal d α β F) - F
   suffices hP : P = 0 from sub_eq_zero.mp hP
   have hdeg : (chartTransformReal d α β F).totalDegree ≤ d :=
@@ -136,11 +277,13 @@ lemma chartTransformReal_inv (d : ℕ) (α β : ℝ) {F : MvPolynomial (Fin 2) �
     have hD_ne : 1 + (-α) * x + (-β) * y ≠ 0 := by linarith
     have hev1 := eval_chartTransformReal d (-α) (-β) hdeg x y hD_ne
     set D₁ := 1 + (-α) * x + (-β) * y
+    have hD₁_ne : 1 + (-α) * x + (-β) * y ≠ 0 := hD_ne
     have hD2_eq : 1 + α * (x / D₁) + β * (y / D₁) = 1 / D₁ := by
-      dsimp only [D₁]; field_simp [hD_ne]; ring
+      dsimp only [D₁]; field_simp [hD₁_ne]; ring
     have hD2_ne : 1 + α * (x / D₁) + β * (y / D₁) ≠ 0 := by
       rw [hD2_eq]; exact one_div_ne_zero hD_ne
     have hev2 := eval_chartTransformReal d α β hF (x / D₁) (y / D₁) hD2_ne
+    dsimp only at hev1 hev2
     have hux : (x / D₁) / (1 + α * (x / D₁) + β * (y / D₁)) = x := by
       rw [hD2_eq]; field_simp [hD_ne]
     have huy : (y / D₁) / (1 + α * (x / D₁) + β * (y / D₁)) = y := by
@@ -152,7 +295,6 @@ lemma chartTransformReal_inv (d : ℕ) (α β : ℝ) {F : MvPolynomial (Fin 2) �
       rw [← mul_pow, one_div_mul_cancel hD_ne, one_pow]
     field_simp [hD_ne, pow_ne_zero d hD_ne]
     linear_combination MvPolynomial.eval ![x, y] F * hpow
-  -- Any bivariate polynomial over `ℝ` vanishing on `(-r, r) × (-r, r)` (`r > 0`) is identically zero.
   have h1d : ∀ x : ℝ, |x| < 1 / (2 * R) →
       MvPolynomial.eval₂Hom Polynomial.C ![Polynomial.C x, Polynomial.X] P = 0 := by
     intro x hx
@@ -166,13 +308,12 @@ lemma chartTransformReal_inv (d : ℕ) (α β : ℝ) {F : MvPolynomial (Fin 2) �
         MvPolynomial.eval ![x, y] P := by
       induction P using MvPolynomial.induction_on with
       | C a => simp
-      | add p q hp hq => simp [hp, hq]
-      | mul_X p i hp => rw [map_mul, map_mul, hp]; fin_cases i <;> simp
+      | add p q hp hq => rw [map_add, Polynomial.eval_add, map_add, hp, hq]
+      | mul_X p i hp => rw [map_mul, Polynomial.eval_mul, map_mul, hp]; fin_cases i <;> simp
     rw [hev]
     exact hvan x y hx (abs_lt.mpr ⟨hy.1, hy.2⟩)
   ext e
-  rw [MvPolynomial.coeff_zero]
-  -- Extract coefficient of `Y ^ (e 1)` as a polynomial in `X`, which vanishes on `(-r, r)`.
+  change P.coeff e = 0
   let qX : Polynomial ℝ :=
     ∑ e' ∈ P.support, if e' 1 = e 1 then Polynomial.C (P.coeff e') * Polynomial.X ^ (e' 0) else 0
   have hqX_eval : ∀ x : ℝ, qX.eval x =
@@ -184,7 +325,7 @@ lemma chartTransformReal_inv (d : ℕ) (α β : ℝ) {F : MvPolynomial (Fin 2) �
     refine Finset.sum_congr rfl fun e' _ ↦ ?_
     rw [MvPolynomial.monomial_eq, map_mul, MvPolynomial.eval₂Hom_C,
       Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
-    simp only [MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one]
+    simp only [map_mul, map_pow, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one]
     rw [show Polynomial.C (P.coeff e') * (Polynomial.C x ^ e' 0 * Polynomial.X ^ e' 1) =
         Polynomial.C (P.coeff e' * x ^ e' 0) * Polynomial.X ^ e' 1 by
           simp only [map_mul, map_pow]; ring]
@@ -224,6 +365,7 @@ lemma chartTransformReal_inv (d : ℕ) (α β : ℝ) {F : MvPolynomial (Fin 2) �
 
 /-- Chain rule for the projective chart Jacobian: at a common zero `(x, y)` of `F` and `G` with
 `D = 1 + α x + β y ≠ 0`, `J(F, G)(x, y) = 0 ↔ J(F', G')(x / D, y / D) = 0`. -/
+set_option maxHeartbeats 800000 in
 lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
     {F G : MvPolynomial (Fin 2) ℝ} (hF : F.totalDegree ≤ d) (hG : G.totalDegree ≤ k)
     (x y : ℝ) (hD : 1 + α * x + β * y ≠ 0)
@@ -238,7 +380,6 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
         (MvPolynomial.pderiv 0 F' * MvPolynomial.pderiv 1 G' -
          MvPolynomial.pderiv 1 F' * MvPolynomial.pderiv 0 G') = 0 := by
   intro D F' G'
-  -- Differentiate `F(x, y) = D^d * F'(x/D, y/D)` directly via `homogReal3` + Euler's identity!
   have hpd_rel : ∀ (m : ℕ) (H : MvPolynomial (Fin 2) ℝ), H.totalDegree ≤ m →
       MvPolynomial.eval ![x, y] H = 0 →
       let H' := chartTransformReal m α β H
@@ -249,52 +390,66 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
         D ^ (m - 1) * ((-β * x / D) * MvPolynomial.eval ![x / D, y / D] (MvPolynomial.pderiv 0 H') +
           (1 + α * x) / D * MvPolynomial.eval ![x / D, y / D] (MvPolynomial.pderiv 1 H')) := by
     intro m H hH hH0 H'
-    -- Compute `H = chartTransformReal m (-α) (-β) H'`:
-    -- `H(X, Y) = H'_hom(X, Y, 1 + α X + β Y)` where `H'_hom = homogReal3 m H'`.
     have hH_rec : H = chartTransformReal m (-α) (-β) H' :=
       (chartTransformReal_inv m α β hH).symm
     have hH'_deg : H'.totalDegree ≤ m := chartTransformReal_totalDegree_le m α β H hH
-    -- For any `P : MvPolynomial (Fin 3) ℝ`, differentiate `eval₂Hom C ![X 0, X 1, 1 + α X 0 + β X 1] P`.
     let φ : MvPolynomial (Fin 3) ℝ →+* MvPolynomial (Fin 2) ℝ :=
       MvPolynomial.eval₂Hom MvPolynomial.C
         ![MvPolynomial.X 0, MvPolynomial.X 1,
           1 + MvPolynomial.C α * MvPolynomial.X 0 + MvPolynomial.C β * MvPolynomial.X 1]
     have hH_phi : H = φ (homogReal3 m H') := by
       rw [hH_rec]; dsimp only [chartTransformReal, φ]
-      congr 1; ext i; fin_cases i <;> simp [sub_eq_add_neg, add_assoc]
+      refine congr_arg (fun v ↦ MvPolynomial.eval₂Hom MvPolynomial.C v (homogReal3 m H')) ?_
+      funext i; fin_cases i <;> simp [sub_eq_add_neg, add_assoc]
     have hpd_phi : ∀ (P : MvPolynomial (Fin 3) ℝ),
         MvPolynomial.pderiv 0 (φ P) = φ (MvPolynomial.pderiv 0 P) +
           MvPolynomial.C α * φ (MvPolynomial.pderiv 2 P) ∧
         MvPolynomial.pderiv 1 (φ P) = φ (MvPolynomial.pderiv 1 P) +
           MvPolynomial.C β * φ (MvPolynomial.pderiv 2 P) := by
       intro P
+      have hφ0 : φ (MvPolynomial.X 0) = MvPolynomial.X 0 := by simp [φ]
+      have hφ1 : φ (MvPolynomial.X 1) = MvPolynomial.X 1 := by simp [φ]
+      have hφ2 : φ (MvPolynomial.X 2) = 1 + MvPolynomial.C α * MvPolynomial.X 0 +
+          MvPolynomial.C β * MvPolynomial.X 1 := by simp [φ]
+      have hpd20 : MvPolynomial.pderiv (0 : Fin 2) (φ (MvPolynomial.X 2)) = MvPolynomial.C α := by
+        rw [hφ2]; simp [Derivation.leibniz, MvPolynomial.pderiv_X_self,
+          MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0),
+          MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]
+      have hpd21 : MvPolynomial.pderiv (1 : Fin 2) (φ (MvPolynomial.X 2)) = MvPolynomial.C β := by
+        rw [hφ2]; simp [Derivation.leibniz, MvPolynomial.pderiv_X_self,
+          MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1),
+          MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)]
       induction P using MvPolynomial.induction_on with
       | C a => simp [φ]
       | add p q hp hq =>
         simp only [map_add, hp.1, hp.2, hq.1, hq.2]; constructor <;> ring
       | mul_X p i hp =>
         fin_cases i
-        · simp only [map_mul, Derivation.leibniz, MvPolynomial.pderiv_X_self,
+        · simp only [map_mul, Derivation.leibniz, hφ0, MvPolynomial.pderiv_X_self,
             MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 1),
-            MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 2),
-            smul_eq_mul, mul_one, mul_zero, add_zero, φ, MvPolynomial.eval₂Hom_X',
-            Matrix.cons_val_zero, MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)] at hp ⊢
-          constructor <;> [rw [hp.1]; rw [hp.2]] <;> ring
-        · simp only [map_mul, Derivation.leibniz, MvPolynomial.pderiv_X_self,
             MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0),
-            MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 2),
-            smul_eq_mul, mul_one, mul_zero, add_zero, φ, MvPolynomial.eval₂Hom_X',
-            Matrix.cons_val_one, MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)] at hp ⊢
-          constructor <;> [rw [hp.1]; rw [hp.2]] <;> ring
-        · simp only [map_mul, Derivation.leibniz, MvPolynomial.pderiv_X_self,
+            MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 2),
             MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 0),
-            MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 1),
-            smul_eq_mul, mul_one, mul_zero, add_zero, φ, MvPolynomial.eval₂Hom_X',
-            Matrix.cons_val, map_add, MvPolynomial.pderiv_C,
             MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1),
-            MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)] at hp ⊢
-          constructor <;> [rw [hp.1]; rw [hp.2]] <;> ring
-    -- Evaluate `φ P` at `![x, y]` = `eval ![x, y, D] P`!
+            MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0),
+            smul_eq_mul, mul_one, mul_zero, add_zero, zero_add, map_add, map_zero, hp.1, hp.2]
+          constructor <;> ring
+        · simp only [map_mul, Derivation.leibniz, hφ1, MvPolynomial.pderiv_X_self,
+            MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0),
+            MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 1),
+            MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 2),
+            MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 1),
+            MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0),
+            MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1),
+            smul_eq_mul, mul_one, mul_zero, add_zero, zero_add, map_add, map_zero, hp.1, hp.2]
+          constructor <;> ring
+        · simp only [map_mul, Derivation.leibniz, hpd20, hpd21, MvPolynomial.pderiv_X_self,
+            MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 0),
+            MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 2),
+            MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 1),
+            MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 2),
+            smul_eq_mul, mul_one, mul_zero, add_zero, zero_add, map_add, map_zero, hp.1, hp.2]
+          constructor <;> ring
     have hev_phi : ∀ P : MvPolynomial (Fin 3) ℝ,
         MvPolynomial.eval ![x, y] (φ P) = MvPolynomial.eval ![x, y, D] P := by
       intro P
@@ -302,9 +457,6 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
       | C a => simp [φ]
       | add p q hp hq => simp [hp, hq]
       | mul_X p i hp => rw [map_mul, map_mul, hp]; fin_cases i <;> simp [φ, D]
-    -- Evaluate `pderiv j (homogReal3 m H')` at `![x, y, D]`:
-    -- By homogeneity of degree `m`: `homogReal3 m H'` satisfies Euler's identity:
-    -- `x H'_x + y H'_y + D H'_z = m H'_hom(x, y, D) = m H(x, y) = 0`!
     set P := homogReal3 m H'
     have hP_hom : P.IsHomogeneous m := by
       dsimp only [P, homogReal3]
@@ -322,7 +474,6 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
     have hP_euler : MvPolynomial.X 0 * MvPolynomial.pderiv 0 P +
         MvPolynomial.X 1 * MvPolynomial.pderiv 1 P +
         MvPolynomial.X 2 * MvPolynomial.pderiv 2 P = (m : MvPolynomial (Fin 3) ℝ) * P := by
-      -- Standard Euler identity for real homogeneous polynomial of degree `m`.
       conv_lhs => rw [P.as_sum]
       conv_rhs => rw [P.as_sum]
       simp only [map_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
@@ -332,20 +483,21 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
         Fin.sum_univ_three] at hw
       simp only [Pi.one_apply, smul_eq_mul, mul_one] at hw
       ext e'
+      rw [show (m : MvPolynomial (Fin 3) ℝ) = MvPolynomial.C (m : ℝ) from (map_natCast MvPolynomial.C m).symm]
       simp only [MvPolynomial.coeff_add, MvPolynomial.coeff_X_mul', MvPolynomial.coeff_pderiv,
-        MvPolynomial.coeff_monomial, MvPolynomial.coeff_natCast_mul]
+        MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial]
       by_cases heq : e' = e
-      · subst heq
+      · subst e'
         have hterm : ∀ i : Fin 3,
             (if i ∈ e.support then (if e - Finsupp.single i 1 + Finsupp.single i 1 = e then
-              P.coeff e else 0) * ↑((e - Finsupp.single i 1) i + 1) else 0) =
+              P.coeff e else 0) * ↑((e - Finsupp.single i 1 : Fin 3 →₀ ℕ) i + 1) else 0) =
               P.coeff e * (e i : ℝ) := by
           intro i
           by_cases hi : i ∈ e.support
           · have hpos : 1 ≤ e i := Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi)
             have hadd : e - Finsupp.single i 1 + Finsupp.single i 1 = e := by
               ext j; by_cases hj : j = i <;> simp [hj]; omega
-            have hval : (e - Finsupp.single i 1) i + 1 = e i := by simp; omega
+            have hval : (e - Finsupp.single i 1 : Fin 3 →₀ ℕ) i + 1 = e i := by simp; omega
             rw [if_pos hi, if_pos hadd, hval]
           · have h0 : e i = 0 := Finsupp.notMem_support_iff.mp hi
             rw [if_neg hi, h0, Nat.cast_zero, mul_zero]
@@ -355,7 +507,7 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
         linear_combination P.coeff e * hcast
       · have hzero : ∀ i : Fin 3,
             (if i ∈ e'.support then (if e' - Finsupp.single i 1 + Finsupp.single i 1 = e then
-              P.coeff e else 0) * ↑((e' - Finsupp.single i 1) i + 1) else 0) = 0 := by
+              P.coeff e else 0) * ↑((e' - Finsupp.single i 1 : Fin 3 →₀ ℕ) i + 1) else 0) = 0 := by
           intro i
           split_ifs with hi hadd
           · exfalso
@@ -375,13 +527,12 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
     have hPz : MvPolynomial.eval ![x, y, D] (MvPolynomial.pderiv 2 P) =
         -(x / D) * MvPolynomial.eval ![x, y, D] (MvPolynomial.pderiv 0 P) -
         (y / D) * MvPolynomial.eval ![x, y, D] (MvPolynomial.pderiv 1 P) := by
-      field_simp [hD]; linear_combination heul_ev
-    -- Relate `eval ![x, y, D] (pderiv i P)` (`i = 0, 1`) to `D^(m-1) * eval ![x/D, y/D] (pderiv i H')`!
+      have hD_ne : D ≠ 0 := hD
+      field_simp [hD_ne]; linear_combination heul_ev
     have hP_pd : ∀ i : Fin 2,
         MvPolynomial.eval ![x, y, D] (MvPolynomial.pderiv i.castSucc P) =
           D ^ (m - 1) * MvPolynomial.eval ![x / D, y / D] (MvPolynomial.pderiv i H') := by
       intro i
-      -- If `m = 0`, then `H'` is constant so both sides are `0`.
       by_cases hm0 : m = 0
       · subst hm0
         have hH'C : H' = MvPolynomial.C (H'.coeff 0) :=
@@ -404,7 +555,8 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
           simp only [Finsupp.add_apply, Finsupp.single_apply, Pi.one_apply, smul_eq_mul, mul_one] at hw ⊢
           fin_cases i <;> simp at hw ⊢ <;> omega
         have hvec : (![x, y, D] : Fin 3 → ℝ) = D • (![x / D, y / D, 1] : Fin 3 → ℝ) := by
-          ext j; fin_cases j <;> simp [hD]
+          have hD_ne : D ≠ 0 := hD
+          ext j; fin_cases j <;> simp [mul_div_cancel₀ _ hD_ne]
         have hscale : MvPolynomial.eval ![x, y, D] (MvPolynomial.pderiv i.castSucc P) =
             D ^ (m - 1) * MvPolynomial.eval ![x / D, y / D, 1] (MvPolynomial.pderiv i.castSucc P) := by
           rw [hvec]
@@ -429,7 +581,6 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
             _ = _ := by rw [hpow]; ring
         rw [hscale]
         congr 1
-        -- Show `eval ![u, v, 1] (pderiv i.castSucc (homogReal3 m H')) = eval ![u, v] (pderiv i H')`.
         set eZ1 : MvPolynomial (Fin 3) ℝ →+* MvPolynomial (Fin 2) ℝ :=
           MvPolynomial.eval₂Hom MvPolynomial.C ![MvPolynomial.X 0, MvPolynomial.X 1, 1]
         have heZ1_ev : ∀ R : MvPolynomial (Fin 3) ℝ,
@@ -532,9 +683,11 @@ lemma exists_small_real_chart_avoiding {ε : ℝ} (hε : 0 < ε)
     intro p hnot
     by_cases h0 : p 0 = 0
     · refine Set.finite_empty.subset fun α hα ↦ ?_
+      simp only [Set.mem_setOf_eq] at hα
       rw [h0, mul_zero, add_zero] at hα
       exact hnot ⟨h0, hα⟩
     · refine (Set.finite_singleton (-((p 2 + (β : ℂ) * p 1) / p 0)).re).subset fun α hα ↦ ?_
+      simp only [Set.mem_setOf_eq] at hα
       simp only [Set.mem_singleton_iff]
       have hαc : (α : ℂ) = -((p 2 + (β : ℂ) * p 1) / p 0) := by
         field_simp [h0]; linear_combination hα
@@ -579,38 +732,29 @@ lemma chartTransformReal_map_complex (d : ℕ) (α β : ℝ) (F : MvPolynomial (
     | mul_X p i hp =>
       simp only [map_mul, hp]; congr 1
       fin_cases i
-      · simp [evalZ1, linAlgHom3, M, Fin.sum_univ_three]
-      · simp [evalZ1, linAlgHom3, M, Fin.sum_univ_three]
-      · simp [evalZ1, linAlgHom3, M, Fin.sum_univ_three, sub_eq_add_neg]; ring
+      · simp [evalZ1, linAlgHom3, linSubst3, M, Fin.sum_univ_three]
+      · simp [evalZ1, linAlgHom3, linSubst3, M, Fin.sum_univ_three]
+      · simp [evalZ1, linAlgHom3, linSubst3, M, Fin.sum_univ_three, sub_eq_add_neg]; ring
   dsimp only [chartTransformReal]
   rw [hcomp, hhom_map]
 
 /-- Helper: If `F` has degree `d` and `F_ℂ` is irreducible, then `chartTransformReal d α β F`
-has complexification irreducible and of total degree `≤ d` (in fact `= d` if `F` has degree `d`
-and we know `F'` has a root or... actually `totalDegree ≤ d` suffices for Bézout `d * 2 ≤ 8`!). -/
+has complexification irreducible and of total degree `d`. -/
 lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : ℝ)
     {F : MvPolynomial (Fin 2) ℝ} (hF_deg : F.totalDegree = d)
-    (hFC_irr : Irreducible (F.map (algebraMap ℝ ℂ)))
-    :
+    (hFC_irr : Irreducible (F.map (algebraMap ℝ ℂ))) :
     Irreducible ((chartTransformReal d α β F).map (algebraMap ℝ ℂ)) ∧
       ((chartTransformReal d α β F).map (algebraMap ℝ ℂ)).totalDegree = d := by
-  -- Use `linAlgHom3 M (homogPoly3 d F_ℂ)`: it is homogeneous of degree `d` and irreducible,
-  -- and `X 2 ∤ linAlgHom3 M (homogPoly3 d F_ℂ)` (Wait: `X 2 ∣ linAlgHom3 M F_hom` iff
-  -- `L = Z + α X + β Y ∣ F_hom`, which is impossible since `deg F_hom = d ≥ 2` or `hnd`!).
-  -- Even simpler: if `d ≥ 2`, `F_hom` is irreducible of degree `d ≥ 2`, so NO linear form divides `F_hom`!
-  -- Here `hnd` covers `d = 1` as well.
   set F_ℂ := F.map (algebraMap ℝ ℂ)
   set F_hom := homogPoly3 d F_ℂ
   set M : Matrix (Fin 3) (Fin 3) ℂ := ![![1, 0, 0], ![0, 1, 0], ![-(α : ℂ), -(β : ℂ), 1]]
   set F'_hom := linAlgHom3 M F_hom
   have hFC_deg : F_ℂ.totalDegree = d := by
-    rw [MvPolynomial.totalDegree_map_of_injective _ Complex.ofReal_injective, hF_deg]
+    rw [totalDegree_map_complex, hF_deg]
   have hF'_eq : (chartTransformReal d α β F).map (algebraMap ℝ ℂ) = evalZ1 F'_hom :=
     chartTransformReal_map_complex d α β F (le_of_eq hF_deg)
-  -- `F_hom` is homogeneous of degree `d` and irreducible in `MvPolynomial (Fin 3) ℂ`.
   have hF_hom_hom : F_hom.IsHomogeneous d := homogPoly3_isHomogeneous (le_of_eq hFC_deg)
   have hF'_hom_hom : F'_hom.IsHomogeneous d := isHomogeneous_linAlgHom3 M hF_hom_hom
-  -- Show `F_hom` is irreducible from `hFC_irr`.
   have hF_hom_irr : Irreducible F_hom := by
     refine ⟨fun hu ↦ ?_, fun a b hab ↦ ?_⟩
     · have := hu.map evalZ1
@@ -632,7 +776,7 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
       obtain ⟨kb, hkb⟩ := isHomogeneous_of_dvd_homogeneous hF_hom_hom hF_hom_ne
         ⟨a, by rw [mul_comm]; exact hab⟩
       have hkab : ka + kb = d := by
-        obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr (MvPolynomial.support_nonempty.mpr hF_hom_ne)
+        obtain ⟨e, he⟩ := MvPolynomial.support_nonempty.mpr hF_hom_ne
         have h1 := (hka.mul hkb) (by rw [← hab]; exact MvPolynomial.mem_support_iff.mp he)
         have h2 := hF_hom_hom (MvPolynomial.mem_support_iff.mp he)
         exact h1.symm.trans h2
@@ -642,8 +786,6 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
       · left
         rcases mvPoly_isUnit_iff_C.mp hua with ⟨c, hc_u, hc⟩
         have hka0 : ka = 0 := by
-          -- If `ka ≥ 1`, then `evalZ1 a = C c` implies `a = C c * X 2 ^ ka`, so `X 2 ∣ F_hom`,
-          -- contradicting `F_ℂ.totalDegree = d`!
           by_contra hkne
           have ha_eq : a = MvPolynomial.C c * MvPolynomial.X 2 ^ ka := by
             have hC_hom : (MvPolynomial.C c * MvPolynomial.X 2 ^ ka).IsHomogeneous ka := by
@@ -660,7 +802,7 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
             obtain ⟨kQ, hkQ⟩ := isHomogeneous_of_dvd_homogeneous hF_hom_hom hF_hom_ne
               ⟨MvPolynomial.X 2, by rw [mul_comm]; exact hQ⟩
             have h1k : 1 + kQ = d := by
-              obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr (MvPolynomial.support_nonempty.mpr hF_hom_ne)
+              obtain ⟨e, he⟩ := MvPolynomial.support_nonempty.mpr hF_hom_ne
               have w1 := ((MvPolynomial.isHomogeneous_X ℂ (2 : Fin 3)).mul hkQ)
                 (by rw [← hQ]; exact MvPolynomial.mem_support_iff.mp he)
               have w2 := hF_hom_hom (MvPolynomial.mem_support_iff.mp he)
@@ -673,18 +815,7 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
             refine Finset.sup_le fun e he ↦ ?_
             rw [Q.as_sum, map_sum, MvPolynomial.mem_support_iff, MvPolynomial.coeff_sum] at he
             obtain ⟨e', he', hcne⟩ := Finset.exists_ne_zero_of_sum_ne_zero he
-            rw [MvPolynomial.monomial_eq, map_mul, evalZ1] at hcne
-            simp only [MvPolynomial.eval₂Hom_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-              Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
-              Matrix.cons_val_one, Matrix.cons_val, one_pow, mul_one] at hcne
-            have hmon : MvPolynomial.C (Q.coeff e') *
-                  (MvPolynomial.X 0 ^ e' 0 * MvPolynomial.X 1 ^ e' 1) =
-                MvPolynomial.monomial (Finsupp.single (0 : Fin 2) (e' 0) + Finsupp.single 1 (e' 1))
-                  (Q.coeff e') := by
-              rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-                Fin.prod_univ_two]
-              simp [Finsupp.add_apply, Finsupp.single_apply]
-            rw [hmon, MvPolynomial.coeff_monomial] at hcne
+            rw [evalZ1_monomial_public, MvPolynomial.coeff_monomial] at hcne
             split_ifs at hcne with hEq
             · subst hEq
               have hw := hQ_hom (MvPolynomial.mem_support_iff.mp he')
@@ -721,7 +852,7 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
             obtain ⟨kQ, hkQ⟩ := isHomogeneous_of_dvd_homogeneous hF_hom_hom hF_hom_ne
               ⟨MvPolynomial.X 2, by rw [mul_comm]; exact hQ⟩
             have h1k : 1 + kQ = d := by
-              obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr (MvPolynomial.support_nonempty.mpr hF_hom_ne)
+              obtain ⟨e, he⟩ := MvPolynomial.support_nonempty.mpr hF_hom_ne
               have w1 := ((MvPolynomial.isHomogeneous_X ℂ (2 : Fin 3)).mul hkQ)
                 (by rw [← hQ]; exact MvPolynomial.mem_support_iff.mp he)
               have w2 := hF_hom_hom (MvPolynomial.mem_support_iff.mp he)
@@ -734,18 +865,7 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
             refine Finset.sup_le fun e he ↦ ?_
             rw [Q.as_sum, map_sum, MvPolynomial.mem_support_iff, MvPolynomial.coeff_sum] at he
             obtain ⟨e', he', hcne⟩ := Finset.exists_ne_zero_of_sum_ne_zero he
-            rw [MvPolynomial.monomial_eq, map_mul, evalZ1] at hcne
-            simp only [MvPolynomial.eval₂Hom_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-              Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
-              Matrix.cons_val_one, Matrix.cons_val, one_pow, mul_one] at hcne
-            have hmon : MvPolynomial.C (Q.coeff e') *
-                  (MvPolynomial.X 0 ^ e' 0 * MvPolynomial.X 1 ^ e' 1) =
-                MvPolynomial.monomial (Finsupp.single (0 : Fin 2) (e' 0) + Finsupp.single 1 (e' 1))
-                  (Q.coeff e') := by
-              rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-                Fin.prod_univ_two]
-              simp [Finsupp.add_apply, Finsupp.single_apply]
-            rw [hmon, MvPolynomial.coeff_monomial] at hcne
+            rw [evalZ1_monomial_public, MvPolynomial.coeff_monomial] at hcne
             split_ifs at hcne with hEq
             · subst hEq
               have hw := hQ_hom (MvPolynomial.mem_support_iff.mp he')
@@ -763,60 +883,55 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
           exact sub_eq_zero.mp (eq_zero_of_isHomogeneous_of_evalZ1_eq_zero
             (hkb.sub (MvPolynomial.isHomogeneous_C (Fin 3) c)) hdiff)
         rw [hb_eq]; exact hc_u.map MvPolynomial.C
-  -- Hence `F'_hom = linAlgHom3 M F_hom` is irreducible!
   let Minv : Matrix (Fin 3) (Fin 3) ℂ := ![![1, 0, 0], ![0, 1, 0], ![(α : ℂ), (β : ℂ), 1]]
   have hMM : M * Minv = 1 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [M, Minv, Matrix.mul_apply, Fin.sum_univ_three]
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [M, Minv, Matrix.mul_apply, Fin.sum_univ_three, Matrix.one_apply]
   have hMM' : Minv * M = 1 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [M, Minv, Matrix.mul_apply, Fin.sum_univ_three]
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [M, Minv, Matrix.mul_apply, Fin.sum_univ_three, Matrix.one_apply]
   let eM : MvPolynomial (Fin 3) ℂ ≃+* MvPolynomial (Fin 3) ℂ :=
     { toFun := linAlgHom3 M
       invFun := linAlgHom3 Minv
       left_inv := fun P ↦ by
-        have := AlgHom.congr_fun (linAlgHom3_comp M Minv) P
-        rw [hMM, linAlgHom3_one] at this; exact this.symm
-      right_inv := fun P ↦ by
         have := AlgHom.congr_fun (linAlgHom3_comp Minv M) P
-        rw [hMM', linAlgHom3_one] at this; exact this.symm
+        rw [hMM', linAlgHom3_one] at this; exact this
+      right_inv := fun P ↦ by
+        have := AlgHom.congr_fun (linAlgHom3_comp M Minv) P
+        rw [hMM, linAlgHom3_one] at this; exact this
       map_mul' := map_mul (linAlgHom3 M)
       map_add' := map_add (linAlgHom3 M) }
-  have hF'_hom_irr : Irreducible F'_hom := (eM.irreducible_iff).mpr hF_hom_irr
-  -- Also `¬ X 2 ∣ F'_hom` (otherwise `1 - α X 0 - β X 1 ∣ F_ℂ`, contradicting `hnd`!).
+  have hF'_hom_irr : Irreducible F'_hom :=
+    ⟨fun hu ↦ hF_hom_irr.not_isUnit (by simpa [eM.left_inv F_hom] using hu.map eM.symm.toRingHom),
+     fun a b hab ↦ by
+       have h1 : F_hom = eM.symm a * eM.symm b := by
+         have := congr_arg eM.symm hab
+         simpa [eM.left_inv F_hom] using this
+       rcases hF_hom_irr.isUnit_or_isUnit h1 with ha | hb
+       · left; simpa [eM.right_inv a] using ha.map eM.toRingHom
+       · right; simpa [eM.right_inv b] using hb.map eM.toRingHom⟩
   have hX2_ndvd : ¬ (MvPolynomial.X 2 : MvPolynomial (Fin 3) ℂ) ∣ F'_hom := by
     rintro ⟨Q, hQ⟩
-    have h1 := congr_arg (linAlgHom3 Minv) hQ
-    have hinv : linAlgHom3 Minv F'_hom = F_hom := eM.left_inv F_hom
-    rw [hinv, map_mul] at h1
-    have hX2m : linAlgHom3 Minv (MvPolynomial.X 2) =
-        MvPolynomial.C (α : ℂ) * MvPolynomial.X 0 + MvPolynomial.C (β : ℂ) * MvPolynomial.X 1 +
-          MvPolynomial.X 2 := by
-      simp [linAlgHom3, Minv, Fin.sum_univ_three]
-    -- Wait: `M` has row 2 `[-α, -β, 1]`, so `Minv` has row 2 `[α, β, 1]`, and `evalZ1 (linAlgHom3 Minv (X 2))`
-    -- is `1 + α X 0 + β X 1`... wait: `evalZ1 (linAlgHom3 M F_hom)` is `chartTransformReal d α β F`,
-    -- where `X 2 ↦ 1 - α X 0 - β X 1`. So `linAlgHom3 M (X 2) = -α X 0 - β X 1 + X 2`!
-    -- Wait: `X 2 ∣ F'_hom` means `F'_hom` vanishes at `Z = 0`? No, `X 2 ∣ F'_hom` means `Z ∣ F'_hom`,
-    -- which means `α X + β Y + Z ∣ F_hom`! Wait: `hnd` says `1 - α X - β Y ∤ F_ℂ`!
-    -- Actually, for `d ≥ 2`, NO linear form can divide irreducible `F'_hom` of degree `d`!
     have hX2_nu : ¬ IsUnit (MvPolynomial.X 2 : MvPolynomial (Fin 3) ℂ) := by
       intro hu; rcases mvPoly_isUnit_iff_C.mp hu with ⟨c, -, hc⟩
       have h2 := congr_arg (fun q ↦ q.coeff (Finsupp.single (2 : Fin 3) 1)) hc
       rw [MvPolynomial.coeff_C, if_neg (by intro hz; have := congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 2) hz; simp at this),
         MvPolynomial.coeff_X] at h2
+      simp only [↓reduceIte] at h2
       exact one_ne_zero h2.symm
     have hQ_u := (hF'_hom_irr.isUnit_or_isUnit hQ).resolve_left hX2_nu
     rcases mvPoly_isUnit_iff_C.mp hQ_u with ⟨c, -, hQc⟩
     have hF1 : F'_hom.IsHomogeneous 1 := by
       rw [hQ, ← hQc, mul_comm]
       simpa using (MvPolynomial.isHomogeneous_C (Fin 3) c).mul (MvPolynomial.isHomogeneous_X ℂ (2 : Fin 3))
-    obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr (MvPolynomial.support_nonempty.mpr hF'_hom_irr.ne_zero)
+    obtain ⟨e, he⟩ := MvPolynomial.support_nonempty.mpr hF'_hom_irr.ne_zero
     have h1d : (1 : ℕ) = d := (hF1 (MvPolynomial.mem_support_iff.mp he)).symm.trans
       (hF'_hom_hom (MvPolynomial.mem_support_iff.mp he))
     omega
-  -- Now deduce `Irreducible (evalZ1 F'_hom)` and `(evalZ1 F'_hom).totalDegree = d`.
   have hdeg_eq : (evalZ1 F'_hom).totalDegree = d := by
     have hle : (evalZ1 F'_hom).totalDegree ≤ d := by
       rw [← hF'_eq]
-      exact (MvPolynomial.totalDegree_map_le _ _).trans
+      exact (MvPolynomial.totalDegree_map _ _).trans
         (chartTransformReal_totalDegree_le d α β F (le_of_eq hF_deg))
     by_contra hne
     have hlt : (evalZ1 F'_hom).totalDegree < d := lt_of_le_of_ne hle hne
@@ -829,31 +944,9 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
       have hev : (evalZ1 F'_hom).coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)) = F'_hom.coeff e := by
         rw [F'_hom.as_sum, map_sum, MvPolynomial.coeff_sum]
         rw [Finset.sum_eq_single e]
-        · rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-          simp only [MvPolynomial.eval₂Hom_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-            Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
-            Matrix.cons_val_one, Matrix.cons_val, one_pow, mul_one]
-          have hmon : MvPolynomial.C (F'_hom.coeff e) *
-                (MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ e 1) =
-              MvPolynomial.monomial (Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single 1 (e 1))
-                (F'_hom.coeff e) := by
-            rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-              Fin.prod_univ_two]
-            simp [Finsupp.add_apply, Finsupp.single_apply]
-          rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl]
+        · rw [evalZ1_monomial_public, MvPolynomial.coeff_monomial, if_pos rfl]
         · intro e' he' hne'
-          rw [MvPolynomial.monomial_eq, map_mul, evalZ1]
-          simp only [MvPolynomial.eval₂Hom_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-            Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
-            Matrix.cons_val_one, Matrix.cons_val, one_pow, mul_one]
-          have hmon : MvPolynomial.C (F'_hom.coeff e') *
-                (MvPolynomial.X 0 ^ e' 0 * MvPolynomial.X 1 ^ e' 1) =
-              MvPolynomial.monomial (Finsupp.single (0 : Fin 2) (e' 0) + Finsupp.single 1 (e' 1))
-                (F'_hom.coeff e') := by
-            rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-              Fin.prod_univ_two]
-            simp [Finsupp.add_apply, Finsupp.single_apply]
-          rw [hmon, MvPolynomial.coeff_monomial, if_neg]
+          rw [evalZ1_monomial_public, MvPolynomial.coeff_monomial, if_neg]
           intro hEq
           have h0' : e' 0 = e 0 := by
             have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
@@ -881,8 +974,8 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
     refine Finset.sum_congr rfl fun e he ↦ ?_
     have h2 := he2_pos e he
     rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
-    congr 1; ext i; fin_cases i <;> simp [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-    omega
+    refine congr_arg (fun s ↦ MvPolynomial.monomial s (F'_hom.coeff e)) ?_
+    ext i; fin_cases i <;> simp; omega
   rw [hF'_eq]
   refine ⟨⟨fun hu ↦ ?_, fun a b hab ↦ ?_⟩, hdeg_eq⟩
   · rcases mvPoly_isUnit_iff_C.mp hu with ⟨c, -, hc⟩
@@ -911,7 +1004,6 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
     rcases hF'_hom_irr.isUnit_or_isUnit hF'_eq_AB with huA | huB
     · left; have h := huA.map evalZ1; rwa [evalZ1_homogPoly3 le_rfl] at h
     · right; have h := huB.map evalZ1; rwa [evalZ1_homogPoly3 le_rfl] at h
-
 
 /-- Given 3 disjoint periodic orbits `γ : Fin 3 → ℝ → ℝ × ℝ` on an irreducible real quartic `F`
 and a real projective chart `(α, β)` with `1 + α x + β y > 0` on all 3 orbits, any nonzero real
@@ -966,16 +1058,17 @@ lemma orbit_weighted_zeros_in_chart (X : PlanarPolyVF) {F : MvPolynomial (Fin 2)
     intro i t D
     have hD_ne : D ≠ 0 := (hD_pos i t).ne'
     have h1 := eval_chartTransformReal 2 α β hG_deg (γ i t).1 (γ i t).2 hD_ne
+    dsimp only at h1
     rw [hG_back] at h1
-    field_simp [hD_ne] at h1 ⊢
-    linear_combination -h1
+    dsimp only [D]
+    rw [h1, mul_div_cancel₀ _ (pow_ne_zero 2 hD_ne)]
   have hG_deg1 : 1 ≤ G.totalDegree := by
     by_contra h0
     have hc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (show G.totalDegree = 0 by omega)
     have h0' := hG_eval_orb 0 0
+    dsimp only at h0'
     rw [hc, hG'_base 0, mul_zero, MvPolynomial.eval_C] at h0'
     exact hG_ne (by rw [hc, h0', map_zero])
-  -- On each orbit `γ i`, get weighted zeros `(Si, Ti)` for `(F, G)`.
   have horb : ∀ i : Fin 3,
       ∃ (Si Ti : Finset (ℝ × ℝ)), Ti ⊆ Si ∧
         (∀ q ∈ Si, q ∈ Set.range (γ i)) ∧
@@ -1004,9 +1097,8 @@ lemma orbit_weighted_zeros_in_chart (X : PlanarPolyVF) {F : MvPolynomial (Fin 2)
     · refine ⟨{p}, {p}, subset_rfl, ?_, ?_, ?_, by simp⟩
       · intro q hq; rw [Finset.mem_singleton.mp hq]; exact hp
       · intro q hq; rw [Finset.mem_singleton.mp hq]; exact hGp
-      · intro q hq; rw [Finset.mem_singleton.mp hq]; exact hJ
+      · intro q hq; rw [Finset.mem_singleton.mp hq]; simp only [map_sub, map_mul]; exact hJ
   choose Si Ti hTSi hSi_rng hSi_G hTi_J hcard_i using horb
-  -- `Φ` is injective on `{p | 1 + α p.1 + β p.2 > 0}`.
   have hΦ_inj : ∀ {p₁ p₂ : ℝ × ℝ}, 0 < 1 + α * p₁.1 + β * p₁.2 → 0 < 1 + α * p₂.1 + β * p₂.2 →
       Φ p₁ = Φ p₂ → p₁ = p₂ := by
     intro p₁ p₂ h1 h2 hEq
@@ -1015,10 +1107,12 @@ lemma orbit_weighted_zeros_in_chart (X : PlanarPolyVF) {F : MvPolynomial (Fin 2)
     have hx : p₁.1 / D₁ = p₂.1 / D₂ := congr_arg Prod.fst hEq
     have hy : p₁.2 / D₁ = p₂.2 / D₂ := congr_arg Prod.snd hEq
     have hD_inv : 1 / D₁ = 1 / D₂ := by
+      have h1_ne : 1 + α * p₁.1 + β * p₁.2 ≠ 0 := h1.ne'
+      have h2_ne : 1 + α * p₂.1 + β * p₂.2 ≠ 0 := h2.ne'
       have h1' : 1 - α * (p₁.1 / D₁) - β * (p₁.2 / D₁) = 1 / D₁ := by
-        dsimp only [D₁]; field_simp [h1.ne']; ring
+        dsimp only [D₁]; field_simp [h1_ne]; ring
       have h2' : 1 - α * (p₂.1 / D₂) - β * (p₂.2 / D₂) = 1 / D₂ := by
-        dsimp only [D₂]; field_simp [h2.ne']; ring
+        dsimp only [D₂]; field_simp [h2_ne]; ring
       rw [← h1', ← h2', hx, hy]
     have hD_eq : D₁ = D₂ := by
       field_simp [h1.ne', h2.ne'] at hD_inv; exact hD_inv.symm
@@ -1029,6 +1123,7 @@ lemma orbit_weighted_zeros_in_chart (X : PlanarPolyVF) {F : MvPolynomial (Fin 2)
   let T_raw : Finset (ℝ × ℝ) := (Finset.univ : Finset (Fin 3)).biUnion Ti
   have hS_disj : Set.PairwiseDisjoint (↑(Finset.univ : Finset (Fin 3))) Si := by
     intro i _ j _ hij
+    change Disjoint (Si i) (Si j)
     rw [Finset.disjoint_left]
     intro q hqi hqj
     have hdisj_ij := periodicOrbit_disjoint_of_range_ne X (hper i) (hper j) (hdisj i j hij)
@@ -1040,7 +1135,7 @@ lemma orbit_weighted_zeros_in_chart (X : PlanarPolyVF) {F : MvPolynomial (Fin 2)
     rcases Finset.mem_biUnion.mp hq with ⟨i, -, hqi⟩
     obtain ⟨t, rfl⟩ := hSi_rng i q hqi
     exact hD_pos i t
-  have hT_sub_S : T_raw ⊆ S_raw := Finset.biUnion_subset_biUnion_of_subset_right _ fun i _ ↦ hTSi i
+  have hT_sub_S : T_raw ⊆ S_raw := Finset.biUnion_subset.mpr fun i hi ↦ (hTSi i).trans (Finset.subset_biUnion_of_mem Si hi)
   refine ⟨S_raw.image Φ, T_raw.image Φ, Finset.image_subset_image hT_sub_S, ?_, ?_, ?_, ?_⟩
   · intro q hq
     rcases Finset.mem_image.mp hq with ⟨p, hp, rfl⟩
@@ -1073,7 +1168,7 @@ lemma orbit_weighted_zeros_in_chart (X : PlanarPolyVF) {F : MvPolynomial (Fin 2)
         hΦ_inj (hS_pos a (hT_sub_S ha)) (hS_pos b (hT_sub_S hb)) hEq
     rw [hSc, hTc, Finset.card_biUnion hS_disj, Finset.card_biUnion hT_disj,
       ← Finset.sum_add_distrib]
-    have hsum : ∑ i : Fin 3, (Si i).card + (Ti i).card ≥ ∑ _i : Fin 3, 2 :=
+    have hsum : ∑ i : Fin 3, ((Si i).card + (Ti i).card) ≥ ∑ _i : Fin 3, 2 :=
       Finset.sum_le_sum fun i _ ↦ hcard_i i
     simpa using hsum
 
@@ -1095,8 +1190,6 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
   classical
   have hFC_irr : Irreducible (F.map (algebraMap ℝ ℂ)) :=
     irreducible_map_complex_of_periodicOrbit X (hper 0) hF_irr (by omega) (hon 0)
-  -- Bound the 3 periodic orbits and pick `(α, β)` with `1 + α x + β y > 0` on all 3 orbits
-  -- and `D₀ = p₀ 2 + α p₀ 0 + β p₀ 1 ≠ 0`, `D₁ = p₁ 2 + α p₁ 0 + β p₁ 1 ≠ 0`.
   choose Rfn hRfn using fun i : Fin 3 ↦ periodicOrbit_bounded X (hper i)
   let Rmax : ℝ := (insert (0 : ℝ) ((Finset.univ : Finset (Fin 3)).image Rfn)).max' (Finset.insert_nonempty _ _)
   have hRmax_nn : 0 ≤ Rmax := Finset.le_max' _ _ (Finset.mem_insert_self _ _)
@@ -1126,7 +1219,6 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
   set F'_ℂ := F'.map (algebraMap ℝ ℂ)
   obtain ⟨hF'_irr, hF'_deg⟩ := chartTransformReal_irreducible_complex (by omega : 2 ≤ 4) α β
     hF_deg hFC_irr
-  -- Affine singular points `a₀, a₁ : ℂ × ℂ` of `F'_ℂ`, with `a₀ ≠ a₁`.
   set D₀ : ℂ := p₀ 2 + (α : ℂ) * p₀ 0 + (β : ℂ) * p₀ 1
   set D₁ : ℂ := p₁ 2 + (α : ℂ) * p₁ 0 + (β : ℂ) * p₁ 1
   set a₀ : ℂ × ℂ := (p₀ 0 / D₀, p₀ 1 / D₀)
@@ -1145,8 +1237,6 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
       have hD_rel : p₁ 2 = D₁ - (α : ℂ) * p₁ 0 - (β : ℂ) * p₁ 1 := by dsimp only [D₁]; ring
       have hD0_rel : p₀ 2 = D₀ - (α : ℂ) * p₀ 0 - (β : ℂ) * p₀ 1 := by dsimp only [D₀]; ring
       rw [hD_rel, hD0_rel, hp10, hp11]; field_simp [hD₀]; ring
-  -- Helper: any projective singular point `p` with `D = p 2 + α p 0 + β p 1 ≠ 0` gives an
-  -- affine singular point `(p 0 / D, p 1 / D)` of `F'_ℂ`.
   have hsing_aff : ∀ (p : Fin 3 → ℂ) (hD : p 2 + (α : ℂ) * p 0 + (β : ℂ) * p 1 ≠ 0),
       (∀ j : Fin 3, MvPolynomial.eval p
         (MvPolynomial.pderiv j (homogPoly3 4 (F.map (algebraMap ℝ ℂ)))) = 0) →
@@ -1168,8 +1258,7 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
           Matrix.cons_val_one, Matrix.cons_val, Pi.smul_apply, smul_eq_mul, one_mul]
         field_simp [hD]; dsimp only [D]; ring
     have hF_hom_hom : F_hom.IsHomogeneous 4 :=
-      homogPoly3_isHomogeneous (by
-        rw [MvPolynomial.totalDegree_map_of_injective _ Complex.ofReal_injective, hF_deg])
+      homogPoly3_isHomogeneous (by rw [totalDegree_map_complex, hF_deg])
     have hF_p0 : MvPolynomial.eval p F_hom = 0 := by
       have heul := congr_arg (MvPolynomial.eval p) (prop_5_1_euler_homogeneous F_hom 4 hF_hom_hom)
       simp only [map_add, map_mul, map_natCast, hps 0, hps 1, hps 2, mul_zero, add_zero] at heul
@@ -1212,11 +1301,6 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
       simp
   obtain ⟨ha0_0, ha0_x, ha0_y⟩ := hsing_aff p₀ hD₀ hp₀_sing
   obtain ⟨ha1_0, ha1_x, ha1_y⟩ := hsing_aff p₁ hD₁ hp₁_sing
-  -- Construct a nonzero real conic `G'` (`totalDegree ≤ 2`, 6 coefficients) vanishing at
-  -- the 3 orbit basepoints AND two distinct singular points `{b₀, b₁}` of `F'_ℂ`!
-  -- Specifically: if `a₀` is non-real, use `{a₀, conj a₀}` (2 real constraints);
-  -- else if `a₁` is non-real, use `{a₁, conj a₁}` (2 real constraints);
-  -- else both `a₀, a₁` are real, use `{a₀, a₁}` (2 real constraints).
   let Φ : ℝ × ℝ → ℝ × ℝ := fun p ↦
     (p.1 / (1 + α * p.1 + β * p.2), p.2 / (1 + α * p.1 + β * p.2))
   have hex_conic : ∃ (G' : MvPolynomial (Fin 2) ℝ) (b₀ b₁ : ℂ × ℂ),
@@ -1231,8 +1315,7 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
        MvPolynomial.eval ![b₁.1, b₁.2] (MvPolynomial.pderiv 1 F'_ℂ) = 0 ∧
        MvPolynomial.eval ![b₁.1, b₁.2] (G'.map (algebraMap ℝ ℂ)) = 0) := by
     by_cases ha0_im : a₀.1.im ≠ 0 ∨ a₀.2.im ≠ 0
-    · -- Non-real `a₀`: use `{a₀, conj a₀}`!
-      let a₀c : ℂ × ℂ := (star a₀.1, star a₀.2)
+    · let a₀c : ℂ × ℂ := (star a₀.1, star a₀.2)
       have ha0_ne_c : a₀ ≠ a₀c := by
         intro hEq
         rcases ha0_im with h1 | h2
@@ -1274,8 +1357,7 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
       · simpa [L] using hG'_L ⟨1, by omega⟩
       · simpa [L] using hG'_L ⟨2, by omega⟩
     · by_cases ha1_im : a₁.1.im ≠ 0 ∨ a₁.2.im ≠ 0
-      · -- Non-real `a₁`: use `{a₁, conj a₁}`!
-        let a₁c : ℂ × ℂ := (star a₁.1, star a₁.2)
+      · let a₁c : ℂ × ℂ := (star a₁.1, star a₁.2)
         have ha1_ne_c : a₁ ≠ a₁c := by
           intro hEq
           rcases ha1_im with h1 | h2
@@ -1316,8 +1398,7 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
         · simpa [L] using hG'_L ⟨0, by omega⟩
         · simpa [L] using hG'_L ⟨1, by omega⟩
         · simpa [L] using hG'_L ⟨2, by omega⟩
-      · -- Both `a₀, a₁` are real!
-        push Not at ha0_im ha1_im
+      · push Not at ha0_im ha1_im
         let L : Fin 5 → MvPolynomial (Fin 2) ℝ →ₗ[ℝ] ℝ := fun j ↦
           match j with
           | ⟨0, _⟩ => (MvPolynomial.aeval ![(Φ (γ 0 0)).1, (Φ (γ 0 0)).2]).toLinearMap
@@ -1362,7 +1443,6 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
   obtain ⟨S_orb, T_orb, hTS_orb, hS_rng, hS_ev, hT_J, hcard_orb⟩ :=
     orbit_weighted_zeros_in_chart X hF_irr hF_deg hF_inv T γ hper hon hdisj α β hD_pos
       G' hG'_ne hG'_deg hG'_base
-  -- Lift `S_orb, T_orb` to `ℂ × ℂ` and verify `b₀, b₁ ∉ S_orb_ℂ` (since every point on `γ i` is smooth!).
   let emb : ℝ × ℝ → ℂ × ℂ := fun p ↦ ((p.1 : ℂ), (p.2 : ℂ))
   have hemb_inj : Function.Injective emb := fun a b h ↦
     Prod.ext (Complex.ofReal_injective (congr_arg Prod.fst h))
@@ -1374,7 +1454,6 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
     intro b hbx hby hmem
     rcases Finset.mem_image.mp hmem with ⟨q, hq, rfl⟩
     obtain ⟨i, t, rfl⟩ := hS_rng q hq
-    -- `(γ i t)` would be a singular point of `F`, contradicting `periodicOrbit_avoids_singular_point`!
     have hD_ne : 1 + α * (γ i t).1 + β * (γ i t).2 ≠ 0 := (hD_pos i t).ne'
     have hF'x_r : MvPolynomial.eval ![(Φ (γ i t)).1, (Φ (γ i t)).2] (MvPolynomial.pderiv 0 F') = 0 := by
       have h1 : MvPolynomial.eval ![((Φ (γ i t)).1 : ℂ), ((Φ (γ i t)).2 : ℂ)]
@@ -1404,8 +1483,6 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
         | add p q hp hq => simp [hp, hq]
         | mul_X p j hp => rw [map_mul, map_mul, hp]; fin_cases j <;> simp
       exact Complex.ofReal_injective (by rw [← h1]; exact hby)
-    -- Any `H` with `H(γ i t) = 0` has `J(F, H)(γ i t) = 0` iff `J(F', H')(Φ(γ i t)) = 0`.
-    -- Take `H₁ = X - (γ i t).1` and `H₂ = Y - (γ i t).2` to deduce `F_x(γ i t) = F_y(γ i t) = 0`!
     have hFx0 : MvPolynomial.eval ![(γ i t).1, (γ i t).2] (MvPolynomial.pderiv 0 F) = 0 := by
       set H := MvPolynomial.X 1 - MvPolynomial.C (γ i t).2
       have hH_deg : H.totalDegree ≤ 1 := by
@@ -1447,7 +1524,7 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
   have hG'C_ne : G'.map (algebraMap ℝ ℂ) ≠ 0 := fun h0 ↦
     hG'_ne (MvPolynomial.map_injective (algebraMap ℝ ℂ) Complex.ofReal_injective (by rw [h0, map_zero]))
   have hG'C_deg : (G'.map (algebraMap ℝ ℂ)).totalDegree ≤ 2 :=
-    (MvPolynomial.totalDegree_map_le _ _).trans hG'_deg
+    (MvPolynomial.totalDegree_map _ _).trans hG'_deg
   have hG'C_deg1 : 1 ≤ (G'.map (algebraMap ℝ ℂ)).totalDegree := by
     by_contra h0
     have hc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (show (G'.map (algebraMap ℝ ℂ)).totalDegree = 0 by omega)
@@ -1517,13 +1594,5 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
   rw [hSc, hTc, hF'_deg] at hbez
   have hprod : 4 * (G'.map (algebraMap ℝ ℂ)).totalDegree ≤ 8 := by omega
   omega
-
-/-- Case 2 of `singular_quartic_orbit_bound`: if `F_hom` has a UNIQUE projective singular point
-`p₀` (hence proportional to a real vector `v₀`), then:
-- if `p₀` is an ordinary node (`b² - 4 a c ≠ 0`), `one_nodal_quartic_normalized_not_nondicritical`
-  contradicts non-dicriticality of `ω` along `F_hom`;
-- if `p₀` is degenerate (`b² - 4 a c = 0`), a real affine normalization + conic through `(0,0)`
-  tangent to `{y = 0}` + the 3 orbit basepoints contradicts `bezout_weighted_count_with_cusp`
-  (`3 + 6 = 9 > 8`). -/
 
 end LogarithmicRigidity
