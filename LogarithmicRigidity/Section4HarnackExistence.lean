@@ -690,6 +690,8 @@ private lemma starShaped_continuous_dθ (f : MvPolynomial (Fin 2) ℝ)
   have hh'x : Continuous (fun p : ℝ × ℝ ↦ h' (x₀ + p.2 * a_x * Real.cos p.1)) := hh'_cont.comp hx
   fun_prop
 
+set_option maxHeartbeats 800000 in
+-- implicit radius proof involves large polynomial partial-derivative terms
 /-- Implicit radius function `r_fn(θ) ∈ (r_min, R)` for a star-shaped annular level set. -/
 private lemma exists_starShaped_radius (f : MvPolynomial (Fin 2) ℝ)
     (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x) (hh'_cont : Continuous h')
