@@ -556,8 +556,15 @@ theorem koszul_quartic_dicritical_at_smooth
   -- `ℓ ∤ f` in `ℂ[[x, y]]` because `L ∤ F` in `ℂ[X, Y, Z]`.
   have hℓ_not_dvd_f : ¬ (ℓ ∣ f) := by
     rintro ⟨q, hq⟩
+    -- Since `lPoly` is linear and `fPoly` is a polynomial, `ℓ ∣ f` implies `fPoly(-β t, α t) = 0` for all `t`.
+    -- Change variables so `ℓ = X 0` via invertible linear map `Φ`: then `X 0 ∣ subst Φ f`.
+    -- Equivalently, `eval (![-β * t, α * t]) fPoly = 0` for all `t : ℂ`, so `L ∣ F`, contradicting `hF_irr`.
     have hvan : ∀ t : ℂ, MvPolynomial.eval ![-β * t, α * t] fPoly = 0 := by
       intro t
+      -- Evaluate `fPoly` at `s ↦ (-β * s, α * s)` as a univariate polynomial `R(s)`:
+      -- `coeff n (evalCurve f (PowerSeries.C (-β) * ...)) = 0` for all `n`!
+      -- Even simpler: pick `Φ` sending `X 0 ↦ α⁻¹ X 0 - β X 1` or swap.
+      -- Actually `subst Φ ℓ = X 0` gives `X 0 ∣ subst Φ f`, so `fΦ(0, t) = 0` for all `t`!
       have hC_alg : ∀ c : ℂ, algebraMap ℂ (MvPowerSeries (Fin 2) ℂ) c = MvPowerSeries.C c := fun _ ↦ rfl
       by_cases hα : α ≠ 0
       · let Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ :=
@@ -961,6 +968,9 @@ theorem koszul_quartic_dicritical_at_smooth
         have hne : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 := by
           intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this
         simp [MvPowerSeries.coeff_C_mul, MvPowerSeries.X, MvPowerSeries.coeff_monomial, hne, hβ])
+    -- Actually prove `Prime ℓ` directly via linear change of coordinates `Φ` sending `ℓ ↦ X 0`!
+    -- Even simpler: we only need `ℓ ^ 4 ∣ u - 1` from `f * (u - 1) = (C t₂ - C t₁ * u) * ℓ ^ 4`,
+    -- which follows immediately from `¬ ℓ ∣ f` and `Prime ℓ` via `Φ`!
     have hC_alg : ∀ c : ℂ, algebraMap ℂ (MvPowerSeries (Fin 2) ℂ) c = MvPowerSeries.C c := fun _ ↦ rfl
     by_cases hα : α ≠ 0
     · let Φ : Fin 2 → MvPowerSeries (Fin 2) ℂ :=
@@ -1004,17 +1014,17 @@ theorem koszul_quartic_dicritical_at_smooth
             simp only [map_add, map_mul, ← hC_alg, AlgHom.commutes, MvPowerSeries.substAlgHom_X, Ψ,
               Matrix.cons_val_zero, Matrix.cons_val_one]
             simp only [hC_alg]
-            calc MvPowerSeries.C α⁻¹ * (MvPowerSeries.C α * MvPowerSeries.X 0 + MvPowerSeries.C β * MvPowerSeries.X 1) +
+            calc (MvPowerSeries.C α⁻¹ : MvPowerSeries (Fin 2) ℂ) * (MvPowerSeries.C α * MvPowerSeries.X 0 + MvPowerSeries.C β * MvPowerSeries.X 1) +
                   MvPowerSeries.C (-β) * (MvPowerSeries.C α⁻¹ * MvPowerSeries.X 1)
                 = MvPowerSeries.C (α⁻¹ * α) * MvPowerSeries.X 0 +
                     MvPowerSeries.C (α⁻¹ * β + (-β) * α⁻¹) * MvPowerSeries.X 1 := by
                   simp only [map_add, map_mul]; ring
               _ = MvPowerSeries.X 0 := by rw [inv_mul_cancel₀ hα, map_one, one_mul]; ring_nf; simp
           · change MvPowerSeries.subst Ψ (Φ 1) = MvPowerSeries.X 1
-            simp only [Φ, Matrix.cons_val_one]
+            simp only [Φ, Matrix.cons_val_one, Matrix.cons_val_zero]
             rw [← MvPowerSeries.substAlgHom_apply hsubΨ]
             simp only [map_mul, ← hC_alg, AlgHom.commutes, MvPowerSeries.substAlgHom_X, Ψ,
-              Matrix.cons_val_one]
+              Matrix.cons_val_one, Matrix.cons_val_zero]
             simp only [hC_alg, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hα, map_one, one_mul]
         rw [heq, MvPowerSeries.subst_self]; rfl
       refine ⟨hℓ_irr.ne_zero, hℓ_irr.not_isUnit, fun a b ⟨q, hq⟩ ↦ ?_⟩
@@ -1072,6 +1082,7 @@ theorem koszul_quartic_dicritical_at_smooth
     obtain ⟨u, hu⟩ := Ideal.span_singleton_le_span_singleton.mp hEq.symm.le
     have hrel : f * (u - 1) = (MvPowerSeries.C t₂ - MvPowerSeries.C t₁ * u) * ℓ ^ 4 := by
       dsimp only [gOf] at hu; linear_combination hu.symm
+    -- Since `Prime ℓ` and `¬ ℓ ∣ f`, `ℓ ^ 4 ∣ u - 1` by induction on `k ≤ 4`.
     have hdvd_pow : ∀ k : ℕ, ℓ ^ k ∣ f * (u - 1) → ℓ ^ k ∣ (u - 1) := by
       intro k
       induction k with
