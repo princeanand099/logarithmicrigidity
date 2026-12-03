@@ -845,7 +845,7 @@ theorem christopherForm_nonDicritical_Z0_nonreal {m : ℕ} (F : MvPolynomial (Fi
         Matrix.head_cons, map_zero, map_one, zero_mul, one_mul, zero_add, add_zero]
     rw [hPA_eq, Derivation.leibniz, pderiv_X, Pi.single_eq_same, smul_eq_mul, smul_eq_mul,
       map_add, map_mul, map_mul, eval_X, Matrix.cons_val_one, Matrix.cons_val_zero, zero_mul,
-      zero_add, eval_one, mul_one, eval_chartLinearSubst_infChartMat]
+      zero_add, map_one, mul_one, eval_chartLinearSubst_infChartMat]
     simp [hF0, lam₂, FX0]
   have hBx : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries PB) = -lam₁ := by
     rw [coeff_single_mvPolyToPowerSeries, eval_zero_pderiv0_chartLinearSubst_infChartMat]
@@ -966,7 +966,7 @@ theorem christopherForm_nonDicritical_Z0_ustar {m : ℕ} (F : MvPolynomial (Fin 
         Matrix.head_cons, map_zero, map_one, zero_mul, one_mul, zero_add, add_zero]
     rw [hPA_eq, Derivation.leibniz, pderiv_X, Pi.single_eq_same, smul_eq_mul, smul_eq_mul,
       map_add, map_mul, map_mul, eval_X, Matrix.cons_val_one, Matrix.cons_val_zero, zero_mul,
-      zero_add, eval_one, mul_one, eval_chartLinearSubst_infChartMat]
+      zero_add, map_one, mul_one, eval_chartLinearSubst_infChartMat]
     simp [lam₂, FX0, F0]
   have hBx : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries PB) = -lam₁ := by
     rw [coeff_single_mvPolyToPowerSeries, eval_zero_pderiv0_chartLinearSubst_infChartMat]
@@ -1194,7 +1194,7 @@ theorem christopherForm_nonDicritical_Z0_root_nonresonant {m : ℕ} (F : MvPolyn
         Matrix.head_cons, map_zero, map_one, zero_mul, one_mul, zero_add, add_zero]
     rw [hPA_eq, Derivation.leibniz, pderiv_X, Pi.single_eq_same, smul_eq_mul, smul_eq_mul,
       map_add, map_mul, map_mul, eval_X, Matrix.cons_val_one, Matrix.cons_val_zero, zero_mul,
-      zero_add, eval_one, mul_one, eval_chartLinearSubst_infChartMat]
+      zero_add, map_one, mul_one, eval_chartLinearSubst_infChartMat]
     simp [hF0, μ₂, FX0]
   have hBx : MvPowerSeries.coeff (Finsupp.single 0 1) (mvPolyToPowerSeries PB) = -μ₁ := by
     rw [coeff_single_mvPolyToPowerSeries, eval_zero_pderiv0_chartLinearSubst_infChartMat]
