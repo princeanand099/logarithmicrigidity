@@ -287,7 +287,8 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
       rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
       refine congr_arg (fun m ↦ MvPolynomial.monomial m (fC.coeff e)) ?_
       ext i; fin_cases i
-      · simp only [Fin.isValue, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+      · show e 0 = (Finsupp.single (0 : Fin 2) 1 + (e - Finsupp.single 0 1)) 0
+        simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
       · simp
     have hsq : Squarefree (mvPolyToPowerSeries fC) :=
       squarefree_mvPolyToPowerSeries_of_not_dvd_X0 hfC_irr.ne_zero hfC_irr.squarefree hX0_ps
