@@ -45,7 +45,7 @@ lemma christopherDetJ_alpha_zero (fC : MvPolynomial (Fin 2) ℂ) (M β x₀ y₀
           MvPolynomial.eval ![x₀, y₀] (pderiv 1 (pderiv 1 fC))) := by
   have hp0PB : pderiv 0 (christopherPB fC M 0) =
       pderiv 1 fC + (MvPolynomial.X 0 + MvPolynomial.C M) * pderiv 0 (pderiv 1 fC) := by
-    simp [christopherPB, Derivation.leibniz, pderiv_X]
+    simp [christopherPB, Derivation.leibniz, pderiv_X]; ring
   have hp1PB : pderiv 1 (christopherPB fC M 0) =
       (MvPolynomial.X 0 + MvPolynomial.C M) * pderiv 1 (pderiv 1 fC) := by
     simp [christopherPB, Derivation.leibniz, pderiv_X]
@@ -57,7 +57,7 @@ lemma christopherDetJ_alpha_zero (fC : MvPolynomial (Fin 2) ℂ) (M β x₀ y₀
       (MvPolynomial.X 0 + MvPolynomial.C M) * pderiv 1 (pderiv 0 fC) +
         MvPolynomial.C β * pderiv 1 fC := by
     simp [christopherPA, Derivation.leibniz, pderiv_X]
-  have hcomm : pderiv 1 (pderiv 0 fC) = pderiv 0 (pderiv 1 fC) := pderiv_comm fC 1 0
+  have hcomm : pderiv 1 (pderiv 0 fC) = pderiv 0 (pderiv 1 fC) := pderiv_comm 1 0 fC
   unfold christopherDetJ hessianC
   rw [hp0PB, hp1PB, hp0PA, hp1PA, hcomm]
   simp only [map_add, map_mul, map_sub, map_pow, MvPolynomial.eval_X, MvPolynomial.eval_C,
@@ -89,7 +89,7 @@ lemma continuous_eval_mv3C_Z0 (P : MvPolynomial (Fin 3) ℂ) :
       exact hp.mul continuous_snd
     · simp only [map_mul, MvPolynomial.eval_X, Matrix.cons_val_two, Matrix.tail_cons,
         Matrix.head_cons, mul_zero]
-      exact continuous_const
+      exact (continuous_const : Continuous (fun _ : ℂ × ℂ ↦ (0 : ℂ)))
 
 /-! ## 2. Uniform Asymptotic Bound & Non-Escape to `L_∞` -/
 
@@ -112,9 +112,23 @@ lemma norm_scaled_sub_homog_le {d : ℕ} (g : MvPolynomial (Fin 2) ℝ) (hg : g.
       ∑ e ∈ g.support,
         if e 0 + e 1 = d then 0
         else ((g.coeff e : ℝ) : ℂ) * u ^ e 0 * v ^ e 1 / (R : ℂ) ^ (d - (e 0 + e 1)) := by
-    unfold liftRtoC2 homogenizeC
-    conv_lhs => rw [g.as_sum]
-    simp only [map_sum, Finset.sum_div, ← Finset.sum_sub_distrib]
+    have h1 : MvPolynomial.eval ![(R : ℂ) * u, (R : ℂ) * v] (liftRtoC2 g) / (R : ℂ) ^ d =
+        ∑ e ∈ g.support,
+          MvPolynomial.eval ![(R : ℂ) * u, (R : ℂ) * v]
+            (MvPolynomial.map (algebraMap ℝ ℂ) (MvPolynomial.monomial e (g.coeff e))) /
+          (R : ℂ) ^ d := by
+      unfold liftRtoC2
+      conv_lhs => rw [g.as_sum]
+      simp only [map_sum, Finset.sum_div]
+    have h2 : MvPolynomial.eval ![u, v, 0] (homogenizeC d g) =
+        ∑ e ∈ g.support,
+          MvPolynomial.eval ![u, v, 0]
+            (MvPolynomial.monomial
+              (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1) +
+                Finsupp.single 2 (d - (e 0 + e 1))) ((g.coeff e : ℝ) : ℂ)) := by
+      unfold homogenizeC
+      simp only [map_sum]
+    rw [h1, h2, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun e he ↦ ?_
     have hle : e 0 + e 1 ≤ d := by
       have h1 := MvPolynomial.le_totalDegree he
@@ -158,8 +172,8 @@ lemma norm_scaled_sub_homog_le {d : ℕ} (g : MvPolynomial (Fin 2) ℝ) (hg : g.
           omega
         split_ifs with htop
         · rw [norm_zero]; exact div_nonneg (norm_nonneg _) (le_of_lt hR_pos)
-        · rw [norm_div, norm_mul, norm_mul, norm_pow, norm_pow, norm_pow, Complex.norm_real,
-            Real.norm_of_nonneg (le_of_lt hR_pos)]
+        · have hRn : ‖(R : ℂ)‖ = R := by rw [Complex.norm_real, Real.norm_of_nonneg (le_of_lt hR_pos)]
+          rw [norm_div, norm_mul, norm_mul, norm_pow, norm_pow, norm_pow, hRn]
           have hnum : ‖((g.coeff e : ℝ) : ℂ)‖ * ‖u‖ ^ e 0 * ‖v‖ ^ e 1 ≤ ‖((g.coeff e : ℝ) : ℂ)‖ := by
             have hu1 : ‖u‖ ^ e 0 ≤ 1 := pow_le_one₀ (norm_nonneg u) hu
             have hv1 : ‖v‖ ^ e 1 ≤ 1 := pow_le_one₀ (norm_nonneg v) hv
@@ -171,8 +185,8 @@ lemma norm_scaled_sub_homog_le {d : ℕ} (g : MvPolynomial (Fin 2) ℝ) (hg : g.
           exact div_le_div₀ (norm_nonneg _) hnum hR_pos hden
     _ = C / R := by rw [← Finset.sum_div]
 
-/-- Non-escape to `L_∞`: for fixed `M : ℝ`, there exist `R₁ > 0`, `δ_∞ > 0`, `c_ratio > 0` such
-that whenever `|β| < δ_∞` and `|α| < |β| * c_ratio`, every Type 1 singularity `(x₀, y₀)` with
+/-- Non-escape to `L_∞`: for fixed `M : ℝ`, there exist `R₁ > 0`, `δ_inf > 0`, `c_ratio > 0` such
+that whenever `|β| < δ_inf` and `|α| < |β| * c_ratio`, every Type 1 singularity `(x₀, y₀)` with
 `x₀ + M ≠ 0` lies in the compact polydisc `max ‖x₀‖ ‖y₀‖ ≤ R₁`. -/
 theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
     {f : MvPolynomial (Fin 2) ℝ} (hf : f.totalDegree ≤ m) (M : ℝ)
@@ -180,8 +194,8 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
     (hF010 : MvPolynomial.eval ![0, 1, 0] (homogenizeC m f) ≠ 0)
     (hF_simple : ∀ u₀ : ℂ, MvPolynomial.eval ![u₀, 1, 0] (homogenizeC m f) = 0 →
       MvPolynomial.eval ![u₀, 1, 0] (pderiv 0 (homogenizeC m f)) ≠ 0) :
-    ∃ (R₁ δ_∞ c_ratio : ℝ), 0 < R₁ ∧ 0 < δ_∞ ∧ 0 < c_ratio ∧
-      ∀ (α β : ℝ), |β| < δ_∞ → |α| < |β| * c_ratio →
+    ∃ (R₁ δ_inf c_ratio : ℝ), 0 < R₁ ∧ 0 < δ_inf ∧ 0 < c_ratio ∧
+      ∀ (α β : ℝ), |β| < δ_inf → |α| < |β| * c_ratio →
       ∀ (x₀ y₀ : ℂ), x₀ + (M : ℂ) ≠ 0 →
         MvPolynomial.eval ![x₀, y₀] (christopherPA (liftRtoC2 f) (M : ℂ) (β : ℂ)) = 0 →
         MvPolynomial.eval ![x₀, y₀] (christopherPB (liftRtoC2 f) (M : ℂ) (α : ℂ)) = 0 →
@@ -324,15 +338,15 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
   obtain ⟨Cf, hCf_nn, hCf⟩ := norm_scaled_sub_homog_le f hf
   obtain ⟨Cx, hCx_nn, hCx⟩ := norm_scaled_sub_homog_le (pderiv 0 f) hpd0_le
   obtain ⟨Cy, hCy_nn, hCy⟩ := norm_scaled_sub_homog_le (pderiv 1 f) hpd1_le
-  -- Choose `R₁`, `δ_∞`, `c_ratio`:
+  -- Choose `R₁`, `δ_inf`, `c_ratio`:
   let R₁ : ℝ := max 1 (max (2 * |M| / ε_M + 1) (max (Cf + 1)
     (max (4 * Cx / c_grad + 1) (max (4 * Cy / c_grad + 1) (max (4 * Cy / c_y0 + 1) (Cx + 1))))))
   have hR₁_pos : 0 < R₁ := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
-  let δ_∞ : ℝ := min 1 (ε_M * c_grad / (4 * (C_top + 1)))
-  have hδ_∞_pos : 0 < δ_∞ := lt_min zero_lt_one (by positivity)
+  let δ_inf : ℝ := min 1 (ε_M * c_grad / (4 * (C_top + 1)))
+  have hδ_inf_pos : 0 < δ_inf := lt_min zero_lt_one (by positivity)
   let c_ratio : ℝ := min 1 (c_y0 / (8 * (C_fx + 1)))
   have hc_ratio_pos : 0 < c_ratio := lt_min zero_lt_one (by positivity)
-  refine ⟨R₁, δ_∞, c_ratio, hR₁_pos, hδ_∞_pos, hc_ratio_pos, fun α β hβ_lt hα_lt x₀ y₀ hxM hPA hPB ↦ ?_⟩
+  refine ⟨R₁, δ_inf, c_ratio, hR₁_pos, hδ_inf_pos, hc_ratio_pos, fun α β hβ_lt hα_lt x₀ y₀ hxM hPA hPB ↦ ?_⟩
   by_contra hgt; push Not at hgt
   set R : ℝ := max ‖x₀‖ ‖y₀‖
   have hR_ge1 : 1 ≤ R := le_trans (le_max_left _ _) (le_of_lt hgt)
@@ -559,30 +573,32 @@ lemma exists_delta_beta_detJ_ne_zero
   obtain ⟨p, _, φ, hφ_mono, hφ_lim⟩ := hK_comp.tendsto_subseq hmemK
   have hβ_lim : Filter.Tendsto (fun k ↦ (βn (φ k) : ℂ)) Filter.atTop (nhds 0) := by
     rw [tendsto_zero_iff_norm_tendsto_zero]
-    refine squeeze_zero (fun k ↦ norm_nonneg _) (fun k ↦ by
-      rw [Complex.norm_real]; exact le_of_lt (hβ_lt (φ k))) ?_
+    refine squeeze_zero (g := fun k ↦ (1 : ℝ) / ((φ k : ℝ) + 1))
+      (fun k ↦ norm_nonneg _)
+      (fun k ↦ by rw [Complex.norm_real, Real.norm_eq_abs]; exact le_of_lt (hβ_lt (φ k))) ?_
     exact tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ_mono.tendsto_atTop
+  have hxk : Filter.Tendsto (fun k ↦ xn (φ k)) Filter.atTop (nhds p.1) :=
+    continuous_fst.continuousAt.tendsto.comp hφ_lim
+  have heval : ∀ P : MvPolynomial (Fin 2) ℂ,
+      Filter.Tendsto (fun k ↦ MvPolynomial.eval ![xn (φ k), yn (φ k)] P) Filter.atTop
+        (nhds (MvPolynomial.eval ![p.1, p.2] P)) := fun P ↦
+    ((continuous_eval_mv2C P).continuousAt (x := p)).tendsto.comp hφ_lim
   -- Limit of `f_y(xn, yn) = 0`:
   have hfy_lim : MvPolynomial.eval ![p.1, p.2] (pderiv 1 fC) = 0 := by
-    have h1 := ((continuous_eval_mv2C (pderiv 1 fC)).continuousAt (x := p)).tendsto.comp hφ_lim
-    have h2 : (fun k ↦ MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 1 fC)) = fun _ ↦ 0 :=
-      funext fun k ↦ hfy (φ k)
-    rw [h2] at h1
+    have h1 : Filter.Tendsto (fun _ : ℕ ↦ (0 : ℂ)) Filter.atTop
+        (nhds (MvPolynomial.eval ![p.1, p.2] (pderiv 1 fC))) :=
+      (heval (pderiv 1 fC)).congr (fun k ↦ hfy (φ k))
     exact tendsto_nhds_unique h1 tendsto_const_nhds
   -- Limit of `(xn + M) * f_x(xn, yn) + βn * f(xn, yn) = 0`:
   have hPA_lim : (p.1 + (M : ℂ)) * MvPolynomial.eval ![p.1, p.2] (pderiv 0 fC) = 0 := by
-    have h1 : Filter.Tendsto (fun k ↦ (xn (φ k) + (M : ℂ)) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 0 fC) +
-        (βn (φ k) : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] fC) Filter.atTop
+    have h1 := ((hxk.add tendsto_const_nhds).mul (heval (pderiv 0 fC))).add
+      (hβ_lim.mul (heval fC))
+    have h1' : Filter.Tendsto (fun _ : ℕ ↦ (0 : ℂ)) Filter.atTop
         (nhds ((p.1 + (M : ℂ)) * MvPolynomial.eval ![p.1, p.2] (pderiv 0 fC) +
           0 * MvPolynomial.eval ![p.1, p.2] fC)) :=
-      (((continuous_fst.continuousAt.tendsto.comp hφ_lim).add tendsto_const_nhds).mul
-        ((continuous_eval_mv2C (pderiv 0 fC)).continuousAt.tendsto.comp hφ_lim)).add
-        (hβ_lim.mul ((continuous_eval_mv2C fC).continuousAt.tendsto.comp hφ_lim))
-    have h2 : (fun k ↦ (xn (φ k) + (M : ℂ)) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 0 fC) +
-        (βn (φ k) : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] fC) = fun _ ↦ 0 :=
-      funext fun k ↦ by simpa [christopherPA] using hPA (φ k)
-    rw [h2, zero_mul, add_zero] at h1
-    exact tendsto_nhds_unique h1 tendsto_const_nhds
+      h1.congr (fun k ↦ by simpa [christopherPA] using hPA (φ k))
+    rw [zero_mul, add_zero] at h1'
+    exact tendsto_nhds_unique h1' tendsto_const_nhds
   -- Cancel `(xn + M) ≠ 0` from `hdet`:
   have hdet_red : ∀ k, (xn (φ k) + (M : ℂ)) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (hessianC fC) +
       (1 + (βn (φ k) : ℂ)) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 0 fC) *
@@ -593,23 +609,12 @@ lemma exists_delta_beta_detJ_ne_zero
   have hdet_lim : (p.1 + (M : ℂ)) * MvPolynomial.eval ![p.1, p.2] (hessianC fC) +
       MvPolynomial.eval ![p.1, p.2] (pderiv 0 fC) *
         MvPolynomial.eval ![p.1, p.2] (pderiv 1 (pderiv 1 fC)) = 0 := by
-    have h1 : Filter.Tendsto (fun k ↦
-        (xn (φ k) + (M : ℂ)) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (hessianC fC) +
-        (1 + (βn (φ k) : ℂ)) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 0 fC) *
-          MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 1 (pderiv 1 fC))) Filter.atTop
-        (nhds ((p.1 + (M : ℂ)) * MvPolynomial.eval ![p.1, p.2] (hessianC fC) +
-          (1 + 0) * MvPolynomial.eval ![p.1, p.2] (pderiv 0 fC) *
-            MvPolynomial.eval ![p.1, p.2] (pderiv 1 (pderiv 1 fC)))) :=
-      (((continuous_fst.continuousAt.tendsto.comp hφ_lim).add tendsto_const_nhds).mul
-        ((continuous_eval_mv2C (hessianC fC)).continuousAt.tendsto.comp hφ_lim)).add
-        (((tendsto_const_nhds.add hβ_lim).mul
-          ((continuous_eval_mv2C (pderiv 0 fC)).continuousAt.tendsto.comp hφ_lim)).mul
-          ((continuous_eval_mv2C (pderiv 1 (pderiv 1 fC))).continuousAt.tendsto.comp hφ_lim))
-    rw [show (fun k ↦ (xn (φ k) + (M : ℂ)) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (hessianC fC) +
-        (1 + (βn (φ k) : ℂ)) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 0 fC) *
-          MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 1 (pderiv 1 fC))) = fun _ ↦ 0 from
-      funext hdet_red, add_zero, one_mul] at h1
-    exact tendsto_nhds_unique h1 tendsto_const_nhds
+    have h1 := ((hxk.add tendsto_const_nhds).mul (heval (hessianC fC))).add
+      (((tendsto_const_nhds.add hβ_lim).mul (heval (pderiv 0 fC))).mul
+        (heval (pderiv 1 (pderiv 1 fC))))
+    have h1' := h1.congr hdet_red
+    rw [add_zero, one_mul] at h1'
+    exact tendsto_nhds_unique h1' tendsto_const_nhds
   rcases mul_eq_zero.mp hPA_lim with hpM | hfx_lim
   · -- `p.1 = -M`: `f_x(-M, p.2) * f_yy(-M, p.2) = 0`!
     have hp1 : p.1 = -(M : ℂ) := by linear_combination hpM
@@ -625,9 +630,9 @@ lemma exists_delta_beta_detJ_ne_zero
     · exact hMorse p.1 p.2 hfx_lim hfy_lim hH0
 
 lemma exists_delta_alpha_type1_and_3b {m : ℕ} (hm : 2 ≤ m)
-    {f : MvPolynomial (Fin 2) ℝ} (hf : f.totalDegree ≤ m) (M β R₁ δ_∞ c_ratio : ℝ)
+    {f : MvPolynomial (Fin 2) ℝ} (hf : f.totalDegree ≤ m) (M β R₁ δ_inf c_ratio : ℝ)
     (hR₁ : 0 < R₁) (hβ_neg : β < 0) (hmb_pos : 0 < (m : ℝ) + β)
-    (hβ_lt : |β| < δ_∞) (hc_ratio : 0 < c_ratio)
+    (hβ_lt : |β| < δ_inf) (hc_ratio : 0 < c_ratio)
     (hF010 : MvPolynomial.eval ![0, 1, 0] (homogenizeC m f) ≠ 0)
     (hF_M_fy : ∀ y₀ : ℂ, MvPolynomial.eval ![-(M : ℂ), y₀] (liftRtoC2 f) = 0 →
       MvPolynomial.eval ![-(M : ℂ), y₀] (pderiv 1 (liftRtoC2 f)) ≠ 0)
@@ -713,25 +718,22 @@ lemma exists_delta_alpha_type1_and_3b {m : ℕ} (hm : 2 ≤ m)
     obtain ⟨p, hp_mem, φ, hφ_mono, hφ_lim⟩ := hK_comp.tendsto_subseq hmemK
     have hα_lim : Filter.Tendsto (fun k ↦ (αn (φ k) : ℂ)) Filter.atTop (nhds 0) := by
       rw [tendsto_zero_iff_norm_tendsto_zero]
-      refine squeeze_zero (fun k ↦ norm_nonneg _) (fun k ↦ by
-        rw [Complex.norm_real]; exact le_of_lt (lt_of_lt_of_le (hαn (φ k)) (min_le_right _ _))) ?_
+      refine squeeze_zero (g := fun k ↦ (1 : ℝ) / ((φ k : ℝ) + 1))
+        (fun k ↦ norm_nonneg _)
+        (fun k ↦ by
+          rw [Complex.norm_real, Real.norm_eq_abs]
+          exact le_of_lt (lt_of_lt_of_le (hαn (φ k)) (min_le_right _ _))) ?_
       exact tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ_mono.tendsto_atTop
+    have hxk : Filter.Tendsto (fun k ↦ xn (φ k)) Filter.atTop (nhds p.1) :=
+      continuous_fst.continuousAt.tendsto.comp hφ_lim
+    have heval : ∀ P : MvPolynomial (Fin 2) ℂ,
+        Filter.Tendsto (fun k ↦ MvPolynomial.eval ![xn (φ k), yn (φ k)] P) Filter.atTop
+          (nhds (MvPolynomial.eval ![p.1, p.2] P)) := fun P ↦
+      ((continuous_eval_mv2C P).continuousAt (x := p)).tendsto.comp hφ_lim
     have hPA_lim : MvPolynomial.eval ![p.1, p.2] (christopherPA fC (M : ℂ) (β : ℂ)) = 0 := by
-      have h1 := ((continuous_eval_mv2C (christopherPA fC (M : ℂ) (β : ℂ))).continuousAt (x := p)).tendsto.comp hφ_lim
-      rw [show (fun k ↦ MvPolynomial.eval ![xn (φ k), yn (φ k)] (christopherPA fC (M : ℂ) (β : ℂ))) =
-        fun _ ↦ 0 from funext fun k ↦ hPA (φ k)] at h1
-      exact tendsto_nhds_unique h1 tendsto_const_nhds
-    have hPB_lim : (p.1 + (M : ℂ)) * MvPolynomial.eval ![p.1, p.2] (pderiv 1 fC) = 0 := by
-      have h1 : Filter.Tendsto (fun k ↦ (xn (φ k) + (M : ℂ)) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 1 fC) -
-          (αn (φ k) : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] fC) Filter.atTop
-          (nhds ((p.1 + (M : ℂ)) * MvPolynomial.eval ![p.1, p.2] (pderiv 1 fC) -
-            0 * MvPolynomial.eval ![p.1, p.2] fC)) :=
-        (((continuous_fst.continuousAt.tendsto.comp hφ_lim).add tendsto_const_nhds).mul
-          ((continuous_eval_mv2C (pderiv 1 fC)).continuousAt.tendsto.comp hφ_lim)).sub
-          (hα_lim.mul ((continuous_eval_mv2C fC).continuousAt.tendsto.comp hφ_lim))
-      rw [show (fun k ↦ (xn (φ k) + (M : ℂ)) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 1 fC) -
-          (αn (φ k) : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] fC) = fun _ ↦ 0 from
-        funext fun k ↦ by simpa [christopherPB] using hPB (φ k), zero_mul, sub_zero] at h1
+      have h1 : Filter.Tendsto (fun _ : ℕ ↦ (0 : ℂ)) Filter.atTop
+          (nhds (MvPolynomial.eval ![p.1, p.2] (christopherPA fC (M : ℂ) (β : ℂ)))) :=
+        (heval (christopherPA fC (M : ℂ) (β : ℂ))).congr (fun k ↦ hPA (φ k))
       exact tendsto_nhds_unique h1 tendsto_const_nhds
     -- Also `αn * f_x + β * f_y = 0`, so taking `k → ∞`: `β * f_y(p) = 0`, hence `f_y(p) = 0`!
     have hfy_lim : MvPolynomial.eval ![p.1, p.2] (pderiv 1 fC) = 0 := by
@@ -744,16 +746,11 @@ lemma exists_delta_alpha_type1_and_3b {m : ℕ} (hm : 2 ≤ m)
             (β : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 1 fC)) = 0 := by
           linear_combination (αn (φ k) : ℂ) * hPAk + (β : ℂ) * hPBk
         exact (mul_eq_zero.mp hmul).resolve_left (hxM (φ k))
-      have h1 : Filter.Tendsto (fun k ↦ (αn (φ k) : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 0 fC) +
-          (β : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 1 fC)) Filter.atTop
-          (nhds (0 * MvPolynomial.eval ![p.1, p.2] (pderiv 0 fC) +
-            (β : ℂ) * MvPolynomial.eval ![p.1, p.2] (pderiv 1 fC))) :=
-        (hα_lim.mul ((continuous_eval_mv2C (pderiv 0 fC)).continuousAt.tendsto.comp hφ_lim)).add
-          (tendsto_const_nhds.mul ((continuous_eval_mv2C (pderiv 1 fC)).continuousAt.tendsto.comp hφ_lim))
-      rw [show (fun k ↦ (αn (φ k) : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 0 fC) +
-          (β : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 1 fC)) = fun _ ↦ 0 from
-        funext hlin, zero_mul, zero_add] at h1
-      exact (mul_eq_zero.mp (tendsto_nhds_unique h1 tendsto_const_nhds)).resolve_left hβ_ne
+      have h1 := (hα_lim.mul (heval (pderiv 0 fC))).add
+        (tendsto_const_nhds.mul (heval (pderiv 1 fC)))
+      have h1' := h1.congr hlin
+      rw [zero_mul, zero_add] at h1'
+      exact (mul_eq_zero.mp (tendsto_nhds_unique h1' tendsto_const_nhds)).resolve_left hβ_ne
     -- Hence `p.1 + M ≠ 0`!
     have hpM_ne : p.1 + (M : ℂ) ≠ 0 := by
       intro hpM
@@ -781,12 +778,8 @@ lemma exists_delta_alpha_type1_and_3b {m : ℕ} (hm : 2 ≤ m)
         simp only [christopherDetJ, christopherPB, map_sub, Derivation.leibniz, pderiv_C,
           zero_mul, zero_add, smul_eq_mul, map_mul, MvPolynomial.eval_C]
       simp_rw [hexp]
-      refine (((((continuous_eval_mv2C _).continuousAt.tendsto.comp hφ_lim).sub
-        (hα_lim.mul ((continuous_eval_mv2C _).continuousAt.tendsto.comp hφ_lim))).neg).mul
-        ((continuous_eval_mv2C _).continuousAt.tendsto.comp hφ_lim)).sub
-        (((((continuous_eval_mv2C _).continuousAt.tendsto.comp hφ_lim).sub
-        (hα_lim.mul ((continuous_eval_mv2C _).continuousAt.tendsto.comp hφ_lim))).neg).mul
-        ((continuous_eval_mv2C _).continuousAt.tendsto.comp hφ_lim))
+      exact ((((heval _).sub (hα_lim.mul (heval _))).neg).mul (heval _)).sub
+        ((((heval _).sub (hα_lim.mul (heval _))).neg).mul (heval _))
     have hlhs_tend : Filter.Tendsto (fun k ↦ 4 * ‖christopherDetJ fC (M : ℂ) (αn (φ k) : ℂ) (β : ℂ) (xn (φ k)) (yn (φ k))‖)
         Filter.atTop (nhds (4 * ‖christopherDetJ fC (M : ℂ) 0 (β : ℂ) p.1 p.2‖)) :=
       tendsto_const_nhds.mul hdet_tend.norm
@@ -794,8 +787,7 @@ lemma exists_delta_alpha_type1_and_3b {m : ℕ} (hm : 2 ≤ m)
         (xn (φ k) + (M : ℂ))‖ ^ 2) Filter.atTop (nhds 0) := by
       have h1 : Filter.Tendsto (fun k ↦ -(αn (φ k) : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] fC /
           (xn (φ k) + (M : ℂ))) Filter.atTop (nhds (-0 * MvPolynomial.eval ![p.1, p.2] fC / (p.1 + (M : ℂ)))) :=
-        (hα_lim.neg.mul ((continuous_eval_mv2C fC).continuousAt.tendsto.comp hφ_lim)).div
-          ((continuous_fst.continuousAt.tendsto.comp hφ_lim).add tendsto_const_nhds) hpM_ne
+        (hα_lim.neg.mul (heval fC)).div (hxk.add tendsto_const_nhds) hpM_ne
       simpa using (h1.norm).pow 2
     have hle_ev : ∀ k, 4 * ‖christopherDetJ fC (M : ℂ) (αn (φ k) : ℂ) (β : ℂ) (xn (φ k)) (yn (φ k))‖ ≤
         ‖-(αn (φ k) : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] fC / (xn (φ k) + (M : ℂ))‖ ^ 2 := fun k ↦ by
@@ -816,6 +808,8 @@ lemma exists_delta_alpha_type1_and_3b {m : ℕ} (hm : 2 ≤ m)
 lemma christopherForm_isSaturated_of_detJ_ne_zero {m : ℕ} (hm : 2 ≤ m)
     {f : MvPolynomial (Fin 2) ℝ} (hf : f.totalDegree ≤ m) (M α β : ℝ)
     (hβ_ne : β ≠ 0)
+    (hmb_ne : (m : ℝ) + β ≠ 0)
+    (hF100 : MvPolynomial.eval ![1, 0, 0] (homogenizeC m f) ≠ 0)
     (hF010 : MvPolynomial.eval ![0, 1, 0] (homogenizeC m f) ≠ 0)
     (hdet_ne : ∀ x₀ y₀ : ℂ, x₀ + (M : ℂ) ≠ 0 →
       MvPolynomial.eval ![x₀, y₀] (christopherPA (liftRtoC2 f) (M : ℂ) (β : ℂ)) = 0 →
@@ -827,15 +821,24 @@ lemma christopherForm_isSaturated_of_detJ_ne_zero {m : ℕ} (hm : 2 ≤ m)
   have hF_hom : F.IsHomogeneous m := homogenizeC_isHomogeneous hf
   set ω := christopherForm F hF_hom (M : ℂ) (α : ℂ) (β : ℂ)
   set fC : MvPolynomial (Fin 2) ℂ := liftRtoC2 f
-  -- First, `ω.A(0, 1, 0) = β * F(0, 1, 0) ≠ 0`, so `ω.A ≠ 0` and `X 2 ∤ ω.A`!
-  have hωA_010 : MvPolynomial.eval ![0, 1, 0] ω.A ≠ 0 := by
-    simp only [ω, christopherForm, map_add, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C,
+  -- First, `ω.C(1, 0, 0) = -((m + β) * F(1, 0, 0)) ≠ 0`, so `X 2 ∤ ω.C`, and `ω.A ≠ 0`!
+  have hωC_100 : MvPolynomial.eval ![1, 0, 0] ω.C ≠ 0 := by
+    simp only [ω, christopherForm, map_sub, map_add, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
+      mul_zero, zero_mul, mul_one, sub_zero, add_zero, zero_sub]
+    have hmbC : (m : ℂ) + (β : ℂ) ≠ 0 := by exact_mod_cast hmb_ne
+    exact neg_ne_zero.mpr (mul_ne_zero hmbC hF100)
+  have hnot_X2 : ¬ ((MvPolynomial.X 2 : MvPolynomial (Fin 3) ℂ) ∣ ω.C) := fun ⟨q, hq⟩ ↦
+    hωC_100 (by rw [hq, map_mul, MvPolynomial.eval_X]; simp)
+  have hωA_ne : ω.A ≠ 0 := by
+    change MvPolynomial.X 2 * ((MvPolynomial.X 0 + MvPolynomial.C (M : ℂ) * MvPolynomial.X 2) *
+      pderiv 0 F + MvPolynomial.C (β : ℂ) * F) ≠ 0
+    refine mul_ne_zero (MvPolynomial.X_ne_zero 2) fun h0 ↦ ?_
+    have h1 := congr_arg (MvPolynomial.eval ![0, 1, 0]) h0
+    simp only [map_zero, map_add, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C,
       Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
-      mul_zero, add_zero, zero_mul, zero_add]
-    exact mul_ne_zero (Complex.ofReal_ne_zero.mpr hβ_ne) hF010
-  have hωA_ne : ω.A ≠ 0 := fun h0 ↦ hωA_010 (by rw [h0, map_zero])
-  have hnot_X2 : ¬ ((MvPolynomial.X 2 : MvPolynomial (Fin 3) ℂ) ∣ ω.A) := fun ⟨q, hq⟩ ↦
-    hωA_010 (by rw [hq, map_mul, MvPolynomial.eval_X]; simp)
+      mul_zero, add_zero, zero_mul, zero_add] at h1
+    exact mul_ne_zero (Complex.ofReal_ne_zero.mpr hβ_ne) hF010 h1
   -- Dehomogenizations: `dehomogC ω.A = PA`, `dehomogC ω.B = PB`:
   have hdeA : dehomogC ω.A = christopherPA fC (M : ℂ) (β : ℂ) := by
     simp only [ω, christopherForm, christopherPA, map_add, map_mul,
@@ -843,22 +846,21 @@ lemma christopherForm_isSaturated_of_detJ_ne_zero {m : ℕ} (hm : 2 ≤ m)
       show dehomogC (MvPolynomial.X 2) = 1 by simp [dehomogC],
       show dehomogC (MvPolynomial.C (M : ℂ)) = MvPolynomial.C (M : ℂ) by simp [dehomogC],
       show dehomogC (MvPolynomial.C (β : ℂ)) = MvPolynomial.C (β : ℂ) by simp [dehomogC],
-      mul_one, dehomogC_pderiv_zero, dehomogC_homogenizeC]
-    rfl
+      mul_one, one_mul, dehomogC_pderiv_zero, F, fC, dehomogC_homogenizeC]
   have hdeB : dehomogC ω.B = christopherPB fC (M : ℂ) (α : ℂ) := by
     simp only [ω, christopherForm, christopherPB, map_sub, map_add, map_mul,
       show dehomogC (MvPolynomial.X 0) = MvPolynomial.X 0 by simp [dehomogC],
       show dehomogC (MvPolynomial.X 2) = 1 by simp [dehomogC],
       show dehomogC (MvPolynomial.C (M : ℂ)) = MvPolynomial.C (M : ℂ) by simp [dehomogC],
       show dehomogC (MvPolynomial.C (α : ℂ)) = MvPolynomial.C (α : ℂ) by simp [dehomogC],
-      mul_one, dehomogC_pderiv_one, dehomogC_homogenizeC]
-    rfl
-  intro G hGA hGB _
+      mul_one, one_mul, dehomogC_pderiv_one, F, fC, dehomogC_homogenizeC]
+  intro G hGA hGB hGC
   by_contra hnu
   have hG_ne : G ≠ 0 := fun h0 ↦ hωA_ne (by rcases hGA with ⟨q, hq⟩; rw [h0, zero_mul] at hq; exact hq)
   obtain ⟨P, hP_irr, hP_dvd⟩ := WfDvdMonoid.exists_irreducible_factor hnu hG_ne
   have hPA_dvd : P ∣ ω.A := dvd_trans hP_dvd hGA
   have hPB_dvd : P ∣ ω.B := dvd_trans hP_dvd hGB
+  have hPC_dvd : P ∣ ω.C := dvd_trans hP_dvd hGC
   obtain ⟨dP, hP_hom⟩ := isHomogeneous_of_dvd_homogeneous ω.homA hωA_ne hPA_dvd
   have hdP_pos : 1 ≤ dP := by
     by_contra h0; push Not at h0
@@ -876,7 +878,7 @@ lemma christopherForm_isSaturated_of_detJ_ne_zero {m : ℕ} (hm : 2 ≤ m)
         apply he; ext i; fin_cases i <;> simp <;> omega
     exact hP_irr.not_isUnit (mvPoly_isUnit_iff_eq_C.mpr ⟨P.coeff 0,
       fun hc ↦ hP_irr.ne_zero (by rw [hPc, hc, map_zero]), hPc⟩)
-  -- `p = dehomogC P` is non-constant (since `X 2 ∤ P`, otherwise `X 2 ∣ ω.A`) and divides `PA` and `PB`!
+  -- `p = dehomogC P` is non-constant (since `X 2 ∤ P`, otherwise `X 2 ∣ ω.C`) and divides `PA` and `PB`!
   set p : MvPolynomial (Fin 2) ℂ := dehomogC P
   have hp_PA : p ∣ christopherPA fC (M : ℂ) (β : ℂ) := by
     rw [← hdeA]; rcases hPA_dvd with ⟨q, hq⟩; exact ⟨dehomogC q, by rw [hq, map_mul]⟩
@@ -888,18 +890,14 @@ lemma christopherForm_isSaturated_of_detJ_ne_zero {m : ℕ} (hm : 2 ≤ m)
       refine eq_of_isHomogeneous_dehomogC_eq hP_hom ?_ ?_
       · simpa using (MvPolynomial.isHomogeneous_C (Fin 3) c).mul
           ((MvPolynomial.isHomogeneous_X ℂ (2 : Fin 3)).pow dP)
-      · rw [hpc]; simp [dehomogC]
-    exact hnot_X2 (dvd_trans (by rw [hP_eq]; exact dvd_mul_of_dvd_right (dvd_pow_self _ (by omega)) _) hPA_dvd)
+      · change p = _; rw [hpc]; simp [dehomogC]
+    exact hnot_X2 (dvd_trans (by rw [hP_eq]; exact dvd_mul_of_dvd_right (dvd_pow_self _ (by omega)) _) hPC_dvd)
   have hp_ne : p ≠ 0 := fun h0 ↦ hP_irr.ne_zero (eq_of_isHomogeneous_dehomogC_eq hP_hom
     (MvPolynomial.isHomogeneous_zero _ _ _) (by simpa [p] using h0))
-  -- Also `¬ (X 0 + C M ∣ p)`? Actually we only need a zero `(x₀, y₀)` of `p` with `x₀ + M ≠ 0`!
-  -- Any irreducible factor `q ∣ p` cannot be associated to `X 0 + C M`, because otherwise `(X 0 + C M) ∣ PA`,
-  -- so `(X 0 + C M) ∣ fC`, so `fC(-M, y) ≡ 0`, contradicting `F(0, 1, 0) ≠ 0`!
   obtain ⟨q, hq_irr, hq_dvd⟩ := WfDvdMonoid.exists_irreducible_factor hp_not_unit hp_ne
   have hq_PA : q ∣ christopherPA fC (M : ℂ) (β : ℂ) := dvd_trans hq_dvd hp_PA
   have hq_PB : q ∣ christopherPB fC (M : ℂ) (α : ℂ) := dvd_trans hq_dvd hp_PB
   have hq_not_xM : ¬ (q ∣ MvPolynomial.X 0 + MvPolynomial.C (M : ℂ)) := fun hdvd ↦ by
-    -- If `q ∣ X 0 + C M`, since `X 0 + C M` is irreducible (degree 1), `X 0 + C M ∣ q ∣ PA`!
     have hxM_irr : Irreducible (MvPolynomial.X 0 + MvPolynomial.C (M : ℂ) : MvPolynomial (Fin 2) ℂ) := by
       have hdeg1 : (MvPolynomial.X 0 + MvPolynomial.C (M : ℂ) : MvPolynomial (Fin 2) ℂ).totalDegree = 1 := by
         apply le_antisymm
@@ -937,109 +935,102 @@ lemma christopherForm_isSaturated_of_detJ_ne_zero {m : ℕ} (hm : 2 ≤ m)
         simp only [christopherPA, map_add, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C,
           Matrix.cons_val_zero, neg_add_cancel, zero_mul, zero_add] at he
         exact (mul_eq_zero.mp he).resolve_left (Complex.ofReal_ne_zero.mpr hβ_ne)
-      -- Contradicts `F(0, 1, 0) ≠ 0` (the `y^m` coeff of `y ↦ fC(-M, y)` is `F(0, 1, 0) ≠ 0`)!
-      have hlim : Filter.Tendsto (fun R : ℝ ↦ MvPolynomial.eval ![-(M : ℂ), (R : ℂ)] fC / (R : ℂ) ^ m)
-          Filter.atTop (nhds (MvPolynomial.eval ![0, 1, 0] F)) := by
-        -- Use `norm_scaled_sub_homog_le` at `(u, v) = (-M / R, 1)` → actually just evaluate polynomial `y ↦ fC(-M, y)`:
-        have hpy : ∀ y : ℂ, (MvPolynomial.aeval ![Polynomial.C (-(M : ℂ)), Polynomial.X] fC).eval y = 0 := fun y ↦ by
-          have hev : (MvPolynomial.aeval ![Polynomial.C (-(M : ℂ)), Polynomial.X] fC).eval y =
-              MvPolynomial.eval ![-(M : ℂ), y] fC := by
-            suffices ∀ P : MvPolynomial (Fin 2) ℂ,
-                (MvPolynomial.aeval ![Polynomial.C (-(M : ℂ)), Polynomial.X] P).eval y =
-                  MvPolynomial.eval ![-(M : ℂ), y] P from this fC
-            intro P; induction P using MvPolynomial.induction_on with
-            | C c => simp
-            | add a b ha hb => rw [map_add, Polynomial.eval_add, map_add, ha, hb]
-            | mul_X a i ha => rw [map_mul, Polynomial.eval_mul, map_mul, ha]; fin_cases i <;> simp
-          rw [hev, hf_zero_M y]
-        have hpy0 : MvPolynomial.aeval ![Polynomial.C (-(M : ℂ)), Polynomial.X] fC = 0 :=
-          Polynomial.funext fun y ↦ by simp [hpy y]
-        exfalso
-        have htop_c : (MvPolynomial.aeval ![Polynomial.C (-(M : ℂ)), Polynomial.X] fC).coeff m =
-            MvPolynomial.eval ![0, 1, 0] F := by
-          have h1 : (homogenizeC m f).coeff (Finsupp.single 1 m) = MvPolynomial.eval ![0, 1, 0] F := by
-            rw [F.as_sum, map_sum, MvPolynomial.coeff_sum]
-            refine Finset.sum_congr rfl fun e he ↦ ?_
-            have hdeg := hF_hom (MvPolynomial.mem_support_iff.mp he)
-            rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three] at hdeg
-            simp only [smul_eq_mul, Pi.one_apply, mul_one] at hdeg
-            rw [MvPolynomial.coeff_monomial, MvPolynomial.eval_monomial,
-              Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
-            simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-              Matrix.tail_cons, Matrix.head_cons, one_pow]
-            by_cases he1 : e = Finsupp.single 1 m
-            · rw [if_pos he1, he1]; simp
-            · rw [if_neg he1]
-              have h02 : e 0 ≠ 0 ∨ e 2 ≠ 0 := by
-                by_contra h0; push Not at h0
-                apply he1; ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
-              rcases h02 with h0 | h2 <;> [rw [zero_pow h0]; rw [zero_pow h2]] <;> ring
-          rw [← h1, fC.as_sum, map_sum, Polynomial.finset_sum_coeff]
-          have hfC_deg : fC.totalDegree ≤ m := (MvPolynomial.totalDegree_map _ f).trans hf
-          have h2 : ∑ x ∈ fC.support, (MvPolynomial.aeval ![Polynomial.C (-(M : ℂ)), Polynomial.X]
-              (MvPolynomial.monomial x (fC.coeff x))).coeff m = fC.coeff (Finsupp.single 1 m) := by
-            by_cases hmem : Finsupp.single (1 : Fin 2) m ∈ fC.support
-            · rw [Finset.sum_eq_single (Finsupp.single 1 m)]
-              · simp [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
-                  Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
-              · intro e he hne
-                have hle : e 0 + e 1 ≤ m := by
-                  have h' := MvPolynomial.le_totalDegree he
-                  rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at h'; omega
-                have hne1 : e 1 ≠ m := fun hm1 ↦ hne (by ext i; fin_cases i <;> simp [hm1] <;> omega)
-                simp only [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
-                  Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two,
-                  Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
-                rw [show Polynomial.C (fC.coeff e) * (Polynomial.C (-(M : ℂ)) ^ e 0 * Polynomial.X ^ e 1) =
-                    Polynomial.C (fC.coeff e * (-(M : ℂ)) ^ e 0) * Polynomial.X ^ e 1 by
-                      rw [← map_pow, ← map_mul]; ring,
-                  Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg hne1, mul_zero]
-              · intro hnot; exact absurd hmem hnot
-            · rw [MvPolynomial.notMem_support_iff.mp hmem]
-              refine Finset.sum_eq_zero fun e he ↦ ?_
+      have hpy : ∀ y : ℂ, (MvPolynomial.aeval ![Polynomial.C (-(M : ℂ)), Polynomial.X] fC).eval y = 0 := fun y ↦ by
+        have hev : (MvPolynomial.aeval ![Polynomial.C (-(M : ℂ)), Polynomial.X] fC).eval y =
+            MvPolynomial.eval ![-(M : ℂ), y] fC := by
+          suffices ∀ P : MvPolynomial (Fin 2) ℂ,
+              (MvPolynomial.aeval ![Polynomial.C (-(M : ℂ)), Polynomial.X] P).eval y =
+                MvPolynomial.eval ![-(M : ℂ), y] P from this fC
+          intro P; induction P using MvPolynomial.induction_on with
+          | C c => simp
+          | add a b ha hb => rw [map_add, Polynomial.eval_add, map_add, ha, hb]
+          | mul_X a i ha => rw [map_mul, Polynomial.eval_mul, map_mul, ha]; fin_cases i <;> simp
+        rw [hev, hf_zero_M y]
+      have hpy0 : MvPolynomial.aeval ![Polynomial.C (-(M : ℂ)), Polynomial.X] fC = 0 :=
+        Polynomial.funext fun y ↦ by rw [hpy y, Polynomial.eval_zero]
+      have htop_c : (MvPolynomial.aeval ![Polynomial.C (-(M : ℂ)), Polynomial.X] fC).coeff m =
+          MvPolynomial.eval ![0, 1, 0] F := by
+        have h1 : F.coeff (Finsupp.single 1 m) = MvPolynomial.eval ![0, 1, 0] F := by
+          conv_lhs => rw [F.as_sum]
+          conv_rhs => rw [F.as_sum]
+          rw [map_sum, MvPolynomial.coeff_sum]
+          refine Finset.sum_congr rfl fun e he ↦ ?_
+          have hdeg := hF_hom (MvPolynomial.mem_support_iff.mp he)
+          rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three] at hdeg
+          simp only [smul_eq_mul, Pi.one_apply, mul_one] at hdeg
+          rw [MvPolynomial.coeff_monomial, MvPolynomial.eval_monomial,
+            Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
+          simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+            Matrix.tail_cons, Matrix.head_cons, one_pow]
+          by_cases he1 : e = Finsupp.single 1 m
+          · rw [if_pos he1, he1]; simp
+          · rw [if_neg he1]
+            have h02 : e 0 ≠ 0 ∨ e 2 ≠ 0 := by
+              by_contra h0; push Not at h0
+              apply he1; ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
+            rcases h02 with h0 | h2 <;> [rw [zero_pow h0]; rw [zero_pow h2]] <;> ring
+        rw [← h1, fC.as_sum, map_sum, Polynomial.finset_sum_coeff]
+        have hfC_deg : fC.totalDegree ≤ m := (totalDegree_liftRtoC2_le f).trans hf
+        have h2 : ∑ x ∈ fC.support, (MvPolynomial.aeval ![Polynomial.C (-(M : ℂ)), Polynomial.X]
+            (MvPolynomial.monomial x (fC.coeff x))).coeff m = fC.coeff (Finsupp.single 1 m) := by
+          by_cases hmem : Finsupp.single (1 : Fin 2) m ∈ fC.support
+          · rw [Finset.sum_eq_single (Finsupp.single 1 m)]
+            · simp [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
+                Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
+            · intro e he hne
               have hle : e 0 + e 1 ≤ m := by
                 have h' := MvPolynomial.le_totalDegree he
                 rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at h'; omega
-              have hne1 : e 1 ≠ m := fun hm1 ↦ hmem (by
-                have : e = Finsupp.single 1 m := by ext i; fin_cases i <;> simp [hm1] <;> omega
-                rwa [← this])
+              have hne1 : e 1 ≠ m := fun hm1 ↦ hne (by ext i; fin_cases i <;> simp [hm1] <;> omega)
               simp only [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
+                Polynomial.algebraMap_eq,
                 Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two,
                 Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
               rw [show Polynomial.C (fC.coeff e) * (Polynomial.C (-(M : ℂ)) ^ e 0 * Polynomial.X ^ e 1) =
                   Polynomial.C (fC.coeff e * (-(M : ℂ)) ^ e 0) * Polynomial.X ^ e 1 by
-                    rw [← map_pow, ← map_mul]; ring,
+                    rw [← map_pow, ← mul_assoc, ← map_mul],
                 Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg hne1, mul_zero]
-          rw [h2]
-          -- `fC.coeff (single 1 m) = (homogenizeC m f).coeff (single 1 m)`
-          unfold fC liftRtoC2 homogenizeC
-          rw [MvPolynomial.coeff_map, MvPolynomial.coeff_sum]
-          by_cases hmem : Finsupp.single (1 : Fin 2) m ∈ f.support
-          · rw [Finset.sum_eq_single (Finsupp.single 1 m)]
-            · rw [MvPolynomial.coeff_monomial, if_pos (by ext i; fin_cases i <;> simp)]; rfl
-            · intro e _ hne
-              rw [MvPolynomial.coeff_monomial, if_neg]
-              intro hEq; apply hne
-              have h0 := congr_arg (fun g : Fin 3 →₀ ℕ ↦ g 0) hEq
-              have h1 := congr_arg (fun g : Fin 3 →₀ ℕ ↦ g 1) hEq
-              simp at h0 h1; ext i; fin_cases i <;> simp [h0, h1]
             · intro hnot; exact absurd hmem hnot
-          · rw [MvPolynomial.notMem_support_iff.mp hmem, map_zero]
-            symm; refine Finset.sum_eq_zero fun e he ↦ ?_
+          · rw [MvPolynomial.notMem_support_iff.mp hmem]
+            refine Finset.sum_eq_zero fun e he ↦ ?_
+            have hle : e 0 + e 1 ≤ m := by
+              have h' := MvPolynomial.le_totalDegree he
+              rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at h'; omega
+            have hne1 : e 1 ≠ m := fun hm1 ↦ hmem (by
+              have : e = Finsupp.single 1 m := by ext i; fin_cases i <;> simp [hm1] <;> omega
+              rwa [← this])
+            simp only [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
+              Polynomial.algebraMap_eq,
+              Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two,
+              Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+            rw [show Polynomial.C (fC.coeff e) * (Polynomial.C (-(M : ℂ)) ^ e 0 * Polynomial.X ^ e 1) =
+                Polynomial.C (fC.coeff e * (-(M : ℂ)) ^ e 0) * Polynomial.X ^ e 1 by
+                  rw [← map_pow, ← mul_assoc, ← map_mul],
+              Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg hne1, mul_zero]
+        rw [h2]
+        unfold fC liftRtoC2 F homogenizeC
+        rw [MvPolynomial.coeff_map, MvPolynomial.coeff_sum]
+        by_cases hmem : Finsupp.single (1 : Fin 2) m ∈ f.support
+        · rw [Finset.sum_eq_single (Finsupp.single 1 m)]
+          · rw [MvPolynomial.coeff_monomial, if_pos (by ext i; fin_cases i <;> simp)]; rfl
+          · intro e _ hne
             rw [MvPolynomial.coeff_monomial, if_neg]
-            intro hEq; apply hmem
+            intro hEq; apply hne
             have h0 := congr_arg (fun g : Fin 3 →₀ ℕ ↦ g 0) hEq
             have h1 := congr_arg (fun g : Fin 3 →₀ ℕ ↦ g 1) hEq
-            simp at h0 h1
-            have : e = Finsupp.single 1 m := by ext i; fin_cases i <;> simp [h0, h1]
-            rwa [← this]
-        rw [hpy0, Polynomial.coeff_zero] at htop_c
-        exact hF010 htop_c.symm
-      exact hF010 (by
-        have hconst : (fun R : ℝ ↦ MvPolynomial.eval ![-(M : ℂ), (R : ℂ)] fC / (R : ℂ) ^ m) = fun _ ↦ 0 :=
-          funext fun R ↦ by rw [hf_zero_M (R : ℂ), zero_div]
-        rw [hconst] at hlim
-        exact (tendsto_nhds_unique hlim tendsto_const_nhds).symm)
+            simp at h0 h1; ext i; fin_cases i <;> simp [h0, h1]
+          · intro hnot; exact absurd hmem hnot
+        · rw [MvPolynomial.notMem_support_iff.mp hmem, map_zero]
+          symm; refine Finset.sum_eq_zero fun e he ↦ ?_
+          rw [MvPolynomial.coeff_monomial, if_neg]
+          intro hEq; apply hmem
+          have h0 := congr_arg (fun g : Fin 3 →₀ ℕ ↦ g 0) hEq
+          have h1 := congr_arg (fun g : Fin 3 →₀ ℕ ↦ g 1) hEq
+          simp at h0 h1
+          have : e = Finsupp.single 1 m := by ext i; fin_cases i <;> simp [h0, h1]
+          rwa [← this]
+      rw [hpy0, Polynomial.coeff_zero] at htop_c
+      exact hF010 htop_c.symm
   -- Find a zero `(x₀, y₀)` of `q` with `x₀ + M ≠ 0`:
   have hex_zero : ∃ x₀ y₀ : ℂ, x₀ + (M : ℂ) ≠ 0 ∧ MvPolynomial.eval ![x₀, y₀] q = 0 := by
     by_cases hy : ∃ e ∈ q.support, 0 < e 1
@@ -1053,16 +1044,20 @@ lemma christopherForm_isSaturated_of_detJ_ne_zero {m : ℕ} (hm : 2 ≤ m)
         intro h0
         have hc := congr_arg (fun r : Polynomial ℂ ↦ r.coeff (e_max 0)) h0
         rw [Polynomial.coeff_zero, Polynomial.finset_sum_coeff, Finset.sum_eq_single e_max] at hc
-        · simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_pos rfl, mul_one] at hc
+        · simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] at hc
           exact MvPolynomial.mem_support_iff.mp he_max hc
         · intro e he hne
           have he1' : e 1 = e_max 1 := (Finset.mem_filter.mp he).2
           have hne0 : e 0 ≠ e_max 0 := fun h0 ↦ hne (by ext i; fin_cases i <;> simp [h0, he1'])
           simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, hne0]
-        · intro hnot; exact absurd (Finset.mem_filter.mpr ⟨he_max, rfl⟩) hnot
+        · intro hnot
+          exact absurd (Finset.mem_filter.mpr ⟨he_max, rfl⟩ :
+            e_max ∈ q.support.filter (fun e ↦ e 1 = e_max 1)) hnot
       obtain ⟨x₀, hx₀⟩ := Infinite.exists_notMem_finset (insert (-(M : ℂ)) lc.roots.toFinset)
-      have hxM : x₀ + (M : ℂ) ≠ 0 := fun h0 ↦ hx₀ (Finset.mem_insert_self _ _ |> fun hm ↦
-        by rwa [show -(M : ℂ) = x₀ by linear_combination -h0] at hm)
+      have hxM : x₀ + (M : ℂ) ≠ 0 := by
+        intro h0; apply hx₀
+        rw [show x₀ = -(M : ℂ) by linear_combination h0]
+        exact Finset.mem_insert_self _ _
       have hlc_x0 : lc.eval x₀ ≠ 0 := fun h0 ↦ hx₀ (Finset.mem_insert_of_mem
         (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hlc_ne).mpr h0)))
       let py : Polynomial ℂ := MvPolynomial.aeval ![Polynomial.C x₀, Polynomial.X] q
@@ -1075,22 +1070,24 @@ lemma christopherForm_isSaturated_of_detJ_ne_zero {m : ℕ} (hm : 2 ≤ m)
           refine Finset.sum_eq_zero fun e he ↦ ?_
           have hne1 : e 1 ≠ e_max 1 := (Finset.mem_filter.mp he).2
           simp only [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
+            Polynomial.algebraMap_eq,
             Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two,
             Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
           rw [show Polynomial.C (q.coeff e) * (Polynomial.C x₀ ^ e 0 * Polynomial.X ^ e 1) =
               Polynomial.C (q.coeff e * x₀ ^ e 0) * Polynomial.X ^ e 1 by
-                rw [← map_pow, ← map_mul]; ring,
+                rw [← map_pow, ← mul_assoc, ← map_mul],
             Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg hne1, mul_zero]
         rw [hrest, add_zero]
         refine Finset.sum_congr rfl fun e he ↦ ?_
         have he1' : e 1 = e_max 1 := (Finset.mem_filter.mp he).2
         simp only [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
+          Polynomial.algebraMap_eq,
           Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two,
           Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
           Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
         rw [show Polynomial.C (q.coeff e) * (Polynomial.C x₀ ^ e 0 * Polynomial.X ^ e 1) =
             Polynomial.C (q.coeff e * x₀ ^ e 0) * Polynomial.X ^ e 1 by
-              rw [← map_pow, ← map_mul]; ring,
+              rw [← map_pow, ← mul_assoc, ← map_mul],
           Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_pos he1', mul_one]
       have hpy_ne : py ≠ 0 := fun h0 ↦ hlc_x0 (by rw [← hpy_coeff, h0, Polynomial.coeff_zero])
       have hpy_deg : 0 < py.degree := by
@@ -1113,7 +1110,8 @@ lemma christopherForm_isSaturated_of_detJ_ne_zero {m : ℕ} (hm : 2 ≤ m)
       push Not at hy
       let px : Polynomial ℂ := MvPolynomial.aeval ![Polynomial.X, (0 : Polynomial ℂ)] q
       have hq_eq_px : q = Polynomial.aeval (MvPolynomial.X (0 : Fin 2)) px := by
-        rw [q.as_sum, map_sum, map_sum]
+        conv_lhs => rw [q.as_sum]
+        conv_rhs => dsimp only [px]; rw [q.as_sum, map_sum, map_sum]
         refine Finset.sum_congr rfl fun e he ↦ ?_
         have he1 : e 1 = 0 := Nat.le_zero.mp (hy e he)
         simp only [px, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
@@ -1142,8 +1140,7 @@ lemma christopherForm_isSaturated_of_detJ_ne_zero {m : ℕ} (hm : 2 ≤ m)
           simp [sub_neg_eq_add]
         rcases hq_div with ⟨s, hs⟩
         rcases hq_irr.isUnit_or_isUnit hs with hu | hu
-        · -- `X 0 + C M` is not a unit!
-          rcases mvPoly_isUnit_iff_eq_C.mp hu with ⟨c, _, hc⟩
+        · rcases mvPoly_isUnit_iff_eq_C.mp hu with ⟨c, _, hc⟩
           have h1 := congr_arg (fun t ↦ t.coeff (Finsupp.single 0 1)) hc
           have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 :=
             Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)
@@ -1228,9 +1225,10 @@ theorem theorem_1_2_sharpness_of_harnack_curve {m : ℕ} (hm : 2 ≤ m)
       p.1 + (M : ℂ) ≠ 0 := fun p hp h0 ↦ by
     have hnorm : ‖p.1‖ = |M| := by
       have hp1 : p.1 = -(M : ℂ) := by linear_combination h0
-      rw [hp1, norm_neg, Complex.norm_real]
+      rw [hp1, norm_neg, Complex.norm_real, Real.norm_eq_abs]
     have hle : ‖p.1‖ ≤ B_bad.sup' ⟨0, Finset.mem_insert_self _ _⟩ id :=
-      Finset.le_sup' id (Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨p, hp, rfl⟩))
+      Finset.le_sup' (f := id)
+        (show ‖p.1‖ ∈ B_bad from Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨p, hp, rfl⟩))
     have hM_pos : 0 < M := lt_of_lt_of_le hM₀_pos hM_ge
     rw [abs_of_pos hM_pos] at hnorm
     have h2 : B_bad.sup' ⟨0, Finset.mem_insert_self _ _⟩ id + 1 ≤ M := le_max_right _ _
@@ -1249,12 +1247,12 @@ theorem theorem_1_2_sharpness_of_harnack_curve {m : ℕ} (hm : 2 ≤ m)
       (Finset.mem_union_right _ (Finset.mem_union_right _ (hFyy_fin.mem_toFinset.mpr ⟨hfy0, hfyy0⟩)))
       (by ring)
   -- Step 4: Non-escape + small `β` compactness + choose irrational `β < 0`:
-  obtain ⟨R₁, δ_∞, c_ratio, hR₁_pos, hδ_∞_pos, hc_ratio_pos, hbounded⟩ :=
+  obtain ⟨R₁, δ_inf, c_ratio, hR₁_pos, hδ_inf_pos, hc_ratio_pos, hbounded⟩ :=
     type1_bounded_of_small_params hm hf_deg_le M hF100 hF010 hF_simple
   obtain ⟨δ_β, hδ_β_pos, hdet_β⟩ :=
     exists_delta_beta_detJ_ne_zero fC M R₁ hR₁_pos hCrit_M hMorse hFyy_M
-  let δ_b : ℝ := min δ_∞ (min δ_β (1 / 2))
-  have hδ_b_pos : 0 < δ_b := lt_min hδ_∞_pos (lt_min hδ_β_pos (by norm_num))
+  let δ_b : ℝ := min δ_inf (min δ_β (1 / 2))
+  have hδ_b_pos : 0 < δ_b := lt_min hδ_inf_pos (lt_min hδ_β_pos (by norm_num))
   obtain ⟨K_β, hK_β⟩ := exists_nat_gt (Real.sqrt 2 / δ_b)
   have hK_β_pos : (0 : ℝ) < (K_β : ℝ) := lt_of_le_of_lt (by positivity) hK_β
   set β : ℝ := -(Real.sqrt 2 / (K_β : ℝ))
@@ -1271,11 +1269,11 @@ theorem theorem_1_2_sharpness_of_harnack_curve {m : ℕ} (hm : 2 ≤ m)
     have h1 : |β| < 1 / 2 := lt_of_lt_of_le hβ_abs_lt (le_trans (min_le_right _ _) (min_le_right _ _))
     have h2 : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
     linarith [(abs_lt.mp h1).1]
-  have hβ_lt_inf : |β| < δ_∞ := lt_of_lt_of_le hβ_abs_lt (min_le_left _ _)
+  have hβ_lt_inf : |β| < δ_inf := lt_of_lt_of_le hβ_abs_lt (min_le_left _ _)
   have hβ_lt_det : |β| < δ_β := lt_of_lt_of_le hβ_abs_lt (le_trans (min_le_right _ _) (min_le_left _ _))
   -- Step 5: Small `α` compactness + avoid countable resonances (`hType2`, `hType3a_res`):
   obtain ⟨δ_α, hδ_α_pos, hα_good⟩ :=
-    exists_delta_alpha_type1_and_3b hm hf_deg_le M β R₁ δ_∞ c_ratio hR₁_pos hβ_neg hmb_pos
+    exists_delta_alpha_type1_and_3b hm hf_deg_le M β R₁ δ_inf c_ratio hR₁_pos hβ_neg hmb_pos
       hβ_lt_inf hc_ratio_pos hF010 hF_M_fy
       (fun α hα ↦ hbounded α β hβ_lt_inf hα)
       (hdet_β β (abs_pos.mpr (ne_of_lt hβ_neg)) hβ_lt_det)
@@ -1295,12 +1293,10 @@ theorem theorem_1_2_sharpness_of_harnack_curve {m : ℕ} (hm : 2 ≤ m)
     refine Set.Subsingleton.countable fun α₁ h1 α₂ h2 ↦ ?_
     rcases h1 with ⟨heq1, hr, hs⟩; rcases h2 with ⟨heq2, _, _⟩
     by_cases hfx0 : MvPolynomial.eval ![-(M : ℂ), y₀.1] (pderiv 0 fC) = 0
-    · -- Impossible since `β` is irrational and `f_y(-M, y₀) ≠ 0`!
-      exfalso
+    · exfalso
       have hy_root : MvPolynomial.eval ![-(M : ℂ), y₀.1] fC = 0 := by
         have hpM_ne : pM ≠ 0 := by
           intro h0
-          -- `pM.coeff m = F(0, 1, 0) ≠ 0`!
           have hev : ∀ y : ℂ, MvPolynomial.eval ![-(M : ℂ), y] fC = 0 := fun y ↦ by
             have h1 : pM.eval y = MvPolynomial.eval ![-(M : ℂ), y] fC := by
               suffices ∀ P : MvPolynomial (Fin 2) ℂ,
@@ -1449,7 +1445,7 @@ theorem theorem_1_2_sharpness_of_harnack_curve {m : ℕ} (hm : 2 ≤ m)
     rw [hsum]
     exact mul_ne_zero (ne_of_gt hmb_pos) hcoeff_ne
   have hsat : ω.IsSaturated :=
-    christopherForm_isSaturated_of_detJ_ne_zero hm hf_deg_le M α β (ne_of_lt hβ_neg) hF010
+    christopherForm_isSaturated_of_detJ_ne_zero hm hf_deg_le M α β (ne_of_lt hβ_neg) (ne_of_gt hmb_pos) hF100 hF010
       (fun x₀ y₀ hxM hPA hPB ↦ (hType1_det x₀ y₀ hxM hPA hPB).1)
   have hind : X.InducesSaturatedFoliation m m ω :=
     christopherVF_inducesSaturatedFoliation (by omega) hf_deg_le M α β hsat
