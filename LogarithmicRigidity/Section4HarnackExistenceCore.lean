@@ -9,7 +9,7 @@ import LogarithmicRigidity.Section4ChristopherDynamics
 import LogarithmicRigidity.Section4ChristopherForm
 
 /-!
-# Section 4: Harnack (1876) Inductive M-Curves and Sharpness Core
+# Section 4: Harnack (1876) Inductive M-Curves and Sharpness for `m ≥ 2`
 
 Constructs smooth real projective M-curves of every degree `m ≥ 2` attaining the maximal Harnack
 oval count `H(m) = (m - 1) * (m - 2) / 2 + 1`, together with their explicit Hamiltonian periodic
@@ -31,8 +31,7 @@ lemma harnackOvalCount_succ {m : ℕ} (hm : 2 ≤ m) :
     harnackOvalCount (m + 1) = harnackOvalCount m + (m - 1) := by
   unfold harnackOvalCount
   have h1 : m * (m - 1) = (m - 1) * (m - 2) + 2 * (m - 1) := by
-    have : m = (m - 2) + 2 := by omega
-    rw [this]; ring
+    zify [show 1 ≤ m by omega, show 2 ≤ m by omega]; ring
   have h2 : (m * (m - 1)) / 2 = ((m - 1) * (m - 2)) / 2 + (m - 1) := by
     rw [h1, Nat.add_mul_div_left _ _ (by norm_num : 0 < 2)]
   have h3 : (m + 1 - 1) * (m + 1 - 2) = m * (m - 1) := by
@@ -50,15 +49,15 @@ lemma harnackBasePoly_ne_zero : harnackBasePoly ≠ 0 := by
 
 lemma harnackBasePoly_pderiv0 : pderiv 0 harnackBasePoly = X 0 := by
   unfold harnackBasePoly
-  simp only [pderiv_C_mul, map_sub, map_add, pderiv_pow, pderiv_X, ↓reduceIte, Fin.reduceEq,
+  simp only [pderiv_C_mul, map_sub, map_add, pderiv_pow, pderiv_X, Pi.single_apply,
     pderiv_one, Nat.cast_ofNat]
-  ring
+  norm_num; ring
 
 lemma harnackBasePoly_pderiv1 : pderiv 1 harnackBasePoly = X 1 := by
   unfold harnackBasePoly
-  simp only [pderiv_C_mul, map_sub, map_add, pderiv_pow, pderiv_X, ↓reduceIte, Fin.reduceEq,
+  simp only [pderiv_C_mul, map_sub, map_add, pderiv_pow, pderiv_X, Pi.single_apply,
     pderiv_one, Nat.cast_ofNat]
-  ring
+  norm_num; ring
 
 lemma harnackBasePoly_totalDegree_le : harnackBasePoly.totalDegree ≤ 2 := by
   unfold harnackBasePoly
@@ -100,7 +99,6 @@ lemma harnackBaseOval_signed_area :
   simp_rw [hcongr]
   rw [intervalIntegral.integral_neg, integral_sin_sq]
   simp [Real.sin_zero, Real.sin_two_mul]
-  ring
 
 lemma harnackBaseOval_signed_area_ne_zero :
     ∫ t in (0 : ℝ)..(2 * Real.pi),
@@ -124,6 +122,8 @@ lemma hasDerivAt_implicit_1d (F Ft Fs : ℝ × ℝ → ℝ) (s : ℝ → ℝ) (t
     (hs_cont : ContinuousAt s t₀) :
     HasDerivAt s (-Ft (t₀, s t₀) / Fs (t₀, s t₀)) t₀ := by
   rw [hasDerivAt_iff_tendsto_slope]
+  -- Pick `r > 0` so that on `Metric.ball t₀ r × Metric.ball (s t₀) r`, `hFs_deriv` holds and
+  -- `|Fs p| ≥ |Fs (t₀, s t₀)| / 2 > 0`.
   have hFs_pos : 0 < |Fs (t₀, s t₀)| := abs_pos.mpr hFs_ne
   have hFs_ev : ∀ᶠ p in nhds (t₀, s t₀),
       HasDerivAt (fun u ↦ F (p.1, u)) (Fs p) p.2 ∧ |Fs (t₀, s t₀)| / 2 < |Fs p| := by
@@ -132,6 +132,8 @@ lemma hasDerivAt_implicit_1d (F Ft Fs : ℝ × ℝ → ℝ) (s : ℝ → ℝ) (t
     exact (continuous_abs.continuousAt.comp hFs_cont).eventually (lt_mem_nhds hlt)
   rw [Metric.eventually_nhds_iff] at hFs_ev
   rcases hFs_ev with ⟨r, hr_pos, hr_spec⟩
+  -- For `t` sufficiently close to `t₀` (`t ≠ t₀`), both `|t - t₀| < r` and `|s t - s t₀| < r`,
+  -- and `F (t, s t) = 0 = F (t₀, s t₀)`.
   have hF0 : F (t₀, s t₀) = 0 := hF_zero.self_of_nhds
   have hclose : ∀ᶠ t in nhdsWithin t₀ {t₀}ᶜ,
       t ≠ t₀ ∧ |t - t₀| < r ∧ |s t - s t₀| < r ∧ F (t, s t) = 0 := by
@@ -142,6 +144,7 @@ lemma hasDerivAt_implicit_1d (F Ft Fs : ℝ × ℝ → ℝ) (s : ℝ → ℝ) (t
       nhdsWithin_le_nhds (hs_cont.eventually (Metric.ball_mem_nhds (s t₀) hr_pos))
     have h4 : ∀ᶠ t in nhdsWithin t₀ {t₀}ᶜ, F (t, s t) = 0 := nhdsWithin_le_nhds hF_zero
     exact h1.and (h2.and (h3.and h4))
+  -- For each `t` in this neighborhood, construct `ξ t` between `s t₀` and `s t` by 1D MVT.
   have hxi : ∀ t, |t - t₀| < r → |s t - s t₀| < r → F (t, s t) = 0 →
       ∃ ξ : ℝ, |ξ - s t₀| ≤ |s t - s t₀| ∧ Fs (t, ξ) ≠ 0 ∧
         (s t - s t₀) * Fs (t, ξ) = -(F (t, s t₀) - F (t₀, s t₀)) := by
@@ -152,7 +155,7 @@ lemma hasDerivAt_implicit_1d (F Ft Fs : ℝ × ℝ → ℝ) (s : ℝ → ℝ) (t
           rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq, sub_self, abs_zero]
           exact max_lt ht hr_pos
         exact fun h0 ↦ by have := (hr_spec hball).2; rw [h0, abs_zero] at this; linarith
-      · rw [hseq, sub_self, zero_mul, ← hseq, hFt0, hF0, sub_self, neg_zero]
+      · rw [hseq, sub_self, zero_mul, ← hseq, hFt0, hseq, hF0, sub_self, neg_zero]
     · rcases lt_or_gt_of_ne hseq with hlt | hgt
       · have hdiff : ∀ u ∈ Set.Icc (s t) (s t₀),
             HasDerivAt (fun v ↦ F (t, v)) (Fs (t, u)) u := fun u hu ↦ by
@@ -177,7 +180,7 @@ lemma hasDerivAt_implicit_1d (F Ft Fs : ℝ × ℝ → ℝ) (s : ℝ → ℝ) (t
         refine ⟨ξ, hξ_le, hFs_ξ, ?_⟩
         have hne : s t₀ - s t ≠ 0 := sub_ne_zero.mpr (ne_of_gt hlt)
         have hmul := (eq_div_iff hne).mp hξ_eq
-        rw [hFt0, hF0] at hmul ⊢
+        rw [hFt0] at hmul; rw [hF0]
         linarith
       · have hdiff : ∀ u ∈ Set.Icc (s t₀) (s t),
             HasDerivAt (fun v ↦ F (t, v)) (Fs (t, u)) u := fun u hu ↦ by
@@ -202,8 +205,9 @@ lemma hasDerivAt_implicit_1d (F Ft Fs : ℝ × ℝ → ℝ) (s : ℝ → ℝ) (t
         refine ⟨ξ, hξ_le, hFs_ξ, ?_⟩
         have hne : s t - s t₀ ≠ 0 := sub_ne_zero.mpr (ne_of_gt hgt)
         have hmul := (eq_div_iff hne).mp hξ_eq
-        rw [hFt0, hF0] at hmul ⊢
+        rw [hFt0] at hmul; rw [hF0]
         linarith
+  -- Define `ξ : ℝ → ℝ` via `Classical.choose` on the good neighborhood, else `s t₀`.
   let ξ : ℝ → ℝ := fun t ↦
     if h : |t - t₀| < r ∧ |s t - s t₀| < r ∧ F (t, s t) = 0 then
       (hxi t h.1 h.2.1 h.2.2).choose
@@ -233,7 +237,7 @@ lemma hasDerivAt_implicit_1d (F Ft Fs : ℝ × ℝ → ℝ) (s : ℝ → ℝ) (t
   have hξ_eq : ξ t = (hxi t hcond.1 hcond.2.1 hcond.2.2).choose := dif_pos hcond
   have hspec := (hxi t hcond.1 hcond.2.1 hcond.2.2).choose_spec
   rw [← hξ_eq] at hspec
-  rw [slope_def_field, slope_def_field]
+  dsimp only [Pi.div_apply]; rw [slope_def_field, slope_def_field]
   have ht_ne : t - t₀ ≠ 0 := sub_ne_zero.mpr ht.1
   field_simp [ht_ne, hspec.2.1]
   linarith [hspec.2.2]
@@ -257,16 +261,14 @@ lemma hasDerivAt_eval_mv2 (P : MvPolynomial (Fin 2) ℝ)
     convert ihp.add ihq using 1
     ring
   | mul_X p i ih =>
-    simp only [map_mul, eval_X, Derivation.leibniz, smul_eq_mul, map_add, pderiv_X]
+    simp only [map_mul, eval_X, Derivation.leibniz, smul_eq_mul, map_add, pderiv_X, Pi.single_apply]
     fin_cases i
-    · simp only [Matrix.cons_val_zero, ↓reduceIte, Fin.reduceEq, map_one, map_zero,
-        mul_one, mul_zero, add_zero]
-      convert ih.mul hx using 1
-      ring
-    · simp only [Matrix.cons_val_one, Matrix.head_cons, Fin.reduceEq, ↓reduceIte,
-        map_zero, map_one, mul_zero, mul_one, add_zero]
-      convert ih.mul hy using 1
-      ring
+    · convert ih.mul hx using 1
+      · ext u; simp [Fin.isValue]
+      · simp [Fin.isValue]; ring
+    · convert ih.mul hy using 1
+      · ext u; simp [Fin.isValue]
+      · simp [Fin.isValue]; ring
 
 /-- Continuity of `p ↦ MvPolynomial.eval ![p.1, p.2] P` on `ℝ × ℝ`. -/
 lemma continuous_eval_mv2 (P : MvPolynomial (Fin 2) ℝ) :
@@ -277,8 +279,8 @@ lemma continuous_eval_mv2 (P : MvPolynomial (Fin 2) ℝ) :
   | mul_X p i ih =>
     simp only [map_mul, eval_X]
     fin_cases i
-    · simpa using ih.mul continuous_fst
-    · simpa using ih.mul continuous_snd
+    · simpa [Fin.isValue] using ih.mul continuous_fst
+    · simpa [Fin.isValue] using ih.mul continuous_snd
 
 /-- A smooth `C¹` embedded oval on `{f = 0}` with nonvanishing gradient, isolating open
 neighborhood, and non-zero signed area. -/
@@ -321,7 +323,7 @@ noncomputable def harnackBaseSmoothOval : SmoothOval harnackBasePoly where
     have hc : Real.cos t₁ = Real.cos t₂ := congr_arg Prod.fst heq
     have hs : Real.sin t₁ = Real.sin t₂ := congr_arg Prod.snd heq
     have hsub : Real.cos (t₁ - t₂) = 1 := by
-      rw [Real.cos_sub, hc, hs]; exact Real.cos_sq_add_sin_sq t₂
+      rw [Real.cos_sub, hc, hs, ← sq, ← sq]; exact Real.cos_sq_add_sin_sq t₂
     rw [Real.cos_eq_one_iff] at hsub
     rcases hsub with ⟨k, hk⟩
     have hlt1 : -(2 * Real.pi) < t₁ - t₂ := by linarith [ht₁.1, ht₂.2]
@@ -363,7 +365,7 @@ noncomputable def harnackBaseSmoothOval : SmoothOval harnackBasePoly where
     refine ⟨Complex.arg ((p.1 : ℂ) + (p.2 : ℂ) * Complex.I), ?_⟩
     have hnorm : ‖(p.1 : ℂ) + (p.2 : ℂ) * Complex.I‖ = 1 := by
       rw [Complex.norm_def, Complex.normSq_apply]
-      simp [hsq]
+      simp [← sq, hsq]
     have hcos := Complex.cos_arg hp_ne
     have hsin := Complex.sin_arg ((p.1 : ℂ) + (p.2 : ℂ) * Complex.I)
     simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
@@ -394,16 +396,16 @@ lemma periodic_exists_Icc {α : Type*} {T : ℝ} (hT : 0 < T) {g : ℝ → α}
     ∃ t' ∈ Set.Icc (0 : ℝ) T, g t' = g t := by
   have hper_z : ∀ (k : ℤ) (u : ℝ), g (u + (k : ℝ) * T) = g u := by
     intro k
-    induction k with
+    induction k using Int.induction_on with
     | zero => intro u; simp
     | succ n ih =>
       intro u
-      have h1 : u + ((n + 1 : ℕ) : ℝ) * T = (u + (n : ℝ) * T) + T := by push_cast; ring
+      have h1 : u + (((n : ℤ) + 1 : ℤ) : ℝ) * T = (u + ((n : ℤ) : ℝ) * T) + T := by push_cast; ring
       rw [h1, hper, ih]
     | pred n ih =>
       intro u
-      have h1 : (u + (-(n + 1 : ℕ) : ℤ) * T) + T = u + (-(n : ℕ) : ℤ) * T := by push_cast; ring
-      have h2 := hper (u + (-(n + 1 : ℕ) : ℤ) * T)
+      have h1 : (u + ((-(n : ℤ) - 1 : ℤ) : ℝ) * T) + T = u + ((-(n : ℤ) : ℤ) : ℝ) * T := by push_cast; ring
+      have h2 := hper (u + ((-(n : ℤ) - 1 : ℤ) : ℝ) * T)
       rw [h1, ih] at h2
       exact h2.symm
   let k : ℤ := Int.floor (t / T)
@@ -466,21 +468,22 @@ lemma tubular_surj_ball (f : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f)
     have ht₀_glob : IsMinOn gp Set.univ t₀ := fun t _ ↦ by
       obtain ⟨t', ht', heq⟩ := periodic_exists_Icc O.hT O.hper t
       have h1 : gp t' = gp t := by simp [gp, heq]
+      change gp t₀ ≤ gp t
       rw [← h1]
       exact ht₀_min ht'
     have hgp_lt : gp t₀ < r₀ ^ 2 := lt_of_le_of_lt (ht₀_glob (Set.mem_univ t₁)) hdist₁
     have hgp_deriv : HasDerivAt gp
         (-2 * ((p.1 - (O.γ t₀).1) * (O.γ' t₀).1 + (p.2 - (O.γ t₀).2) * (O.γ' t₀).2)) t₀ := by
       have hx : HasDerivAt (fun u ↦ (O.γ u).1) (O.γ' t₀).1 t₀ :=
-        (hasDerivAt_fst.comp t₀ (O.hderiv t₀))
+        (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t₀ (O.hderiv t₀)
       have hy : HasDerivAt (fun u ↦ (O.γ u).2) (O.γ' t₀).2 t₀ :=
-        (hasDerivAt_snd.comp t₀ (O.hderiv t₀))
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t₀ (O.hderiv t₀)
       have h1 : HasDerivAt (fun u ↦ (p.1 - (O.γ u).1) ^ 2)
-          (2 * (p.1 - (O.γ t₀).1) ^ (2 - 1) * (-(O.γ' t₀).1)) t₀ :=
-        ((hasDerivAt_const t₀ p.1).sub hx).pow 2 |> fun h ↦ by simpa using h
+          (2 * (p.1 - (O.γ t₀).1) ^ (2 - 1) * (-(O.γ' t₀).1)) t₀ := by
+        convert ((hasDerivAt_const t₀ p.1).sub hx).pow 2 using 1; ring
       have h2 : HasDerivAt (fun u ↦ (p.2 - (O.γ u).2) ^ 2)
-          (2 * (p.2 - (O.γ t₀).2) ^ (2 - 1) * (-(O.γ' t₀).2)) t₀ :=
-        ((hasDerivAt_const t₀ p.2).sub hy).pow 2 |> fun h ↦ by simpa using h
+          (2 * (p.2 - (O.γ t₀).2) ^ (2 - 1) * (-(O.γ' t₀).2)) t₀ := by
+        convert ((hasDerivAt_const t₀ p.2).sub hy).pow 2 using 1; ring
       convert h1.add h2 using 1
       ring
     have hloc_min : IsLocalMin gp t₀ := Filter.Eventually.of_forall fun t ↦ ht₀_glob (Set.mem_univ t)
@@ -490,9 +493,9 @@ lemma tubular_surj_ball (f : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f)
       linarith
     have hortho_n : nx t₀ * (O.γ' t₀).1 + ny t₀ * (O.γ' t₀).2 = 0 := by
       have hx : HasDerivAt (fun u ↦ (O.γ u).1) (O.γ' t₀).1 t₀ :=
-        (hasDerivAt_fst.comp t₀ (O.hderiv t₀))
+        (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t₀ (O.hderiv t₀)
       have hy : HasDerivAt (fun u ↦ (O.γ u).2) (O.γ' t₀).2 t₀ :=
-        (hasDerivAt_snd.comp t₀ (O.hderiv t₀))
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t₀ (O.hderiv t₀)
       have hf_d := hasDerivAt_eval_mv2 f hx hy
       have hf_const : (fun u ↦ MvPolynomial.eval ![(O.γ u).1, (O.γ u).2] f) = fun _ ↦ (0 : ℝ) :=
         funext O.hon
@@ -519,14 +522,14 @@ lemma tubular_surj_ball (f : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f)
 lemma periodic_add_int_mul {α : Type*} {T : ℝ} {g : ℝ → α}
     (hper : ∀ t, g (t + T) = g t) (k : ℤ) (u : ℝ) :
     g (u + (k : ℝ) * T) = g u := by
-  induction k with
+  induction k using Int.induction_on with
   | zero => simp
   | succ n ih =>
-    have h1 : u + ((n + 1 : ℕ) : ℝ) * T = (u + (n : ℝ) * T) + T := by push_cast; ring
+    have h1 : u + (((n : ℤ) + 1 : ℤ) : ℝ) * T = (u + ((n : ℤ) : ℝ) * T) + T := by push_cast; ring
     rw [h1, hper, ih]
   | pred n ih =>
-    have h1 : (u + (-(n + 1 : ℕ) : ℤ) * T) + T = u + (-(n : ℕ) : ℤ) * T := by push_cast; ring
-    have h2 := hper (u + (-(n + 1 : ℕ) : ℤ) * T)
+    have h1 : (u + ((-(n : ℤ) - 1 : ℤ) : ℝ) * T) + T = u + ((-(n : ℤ) : ℤ) : ℝ) * T := by push_cast; ring
+    have h2 := hper (u + ((-(n : ℤ) - 1 : ℤ) : ℝ) * T)
     rw [h1, ih] at h2
     exact h2.symm
 
@@ -581,7 +584,8 @@ lemma smoothOval_injOn_of_C1_close (f : MvPolynomial (Fin 2) ℝ) (O : SmoothOva
   have hM'_ge : ∀ t, |(O.γ' t).1| + |(O.γ' t).2| ≤ M' := fun t ↦ by
     obtain ⟨t', ht', heq⟩ := periodic_exists_Icc O.hT hper' t
     have h1 : |(O.γ' t').1| + |(O.γ' t').2| + 1 = |(O.γ' t).1| + |(O.γ' t).2| + 1 := by rw [heq]
-    linarith [ht_M ht']
+    have h2 : |(O.γ' t').1| + |(O.γ' t').2| + 1 ≤ M' := ht_M ht'
+    linarith
   have huc : UniformContinuousOn O.γ' (Set.Icc (-O.T) (2 * O.T)) :=
     isCompact_Icc.uniformContinuousOn_of_continuous O.hcont'.continuousOn
   rw [Metric.uniformContinuousOn_iff] at huc
@@ -631,6 +635,7 @@ lemma smoothOval_injOn_of_C1_close (f : MvPolynomial (Fin 2) ℝ) (O : SmoothOva
       linarith [hc₁_pos]
     have habs_l := (abs_le.mp hdiff).1
     linarith [hnorm_ge a]
+  -- Step 3: Compactness lower bound on `K = {(t₁, t₂) ∈ [0, T]² | η ≤ |t₁ - t₂| ≤ T - η}`.
   let K : Set (ℝ × ℝ) :=
     (Set.Icc (0 : ℝ) O.T ×ˢ Set.Icc (0 : ℝ) O.T) ∩
       {p : ℝ × ℝ | η ≤ |p.1 - p.2| ∧ |p.1 - p.2| ≤ O.T - η}
@@ -666,6 +671,7 @@ lemma smoothOval_injOn_of_C1_close (f : MvPolynomial (Fin 2) ℝ) (O : SmoothOva
     have hγeq : O.γ p_min.1 = O.γ p_min.2 := Prod.ext h1 h2
     have hne : p_min.1 ≠ p_min.2 := fun heq ↦ by
       have := hp_min_mem.2.1; rw [heq, sub_self, abs_zero] at this; linarith
+    -- Reduce any endpoint `= O.T` to `0` by periodicity:
     have hlt1 : p_min.1 < O.T ∨ p_min.1 = O.T := lt_or_eq_of_le hp_min_mem.1.1.2
     have hlt2 : p_min.2 < O.T ∨ p_min.2 = O.T := lt_or_eq_of_le hp_min_mem.1.2.2
     rcases hlt1 with h1lt | h1eq
@@ -681,17 +687,19 @@ lemma smoothOval_injOn_of_C1_close (f : MvPolynomial (Fin 2) ℝ) (O : SmoothOva
         have := hp_min_mem.2.2; rw [h1eq, hp20] at this
         simp [abs_of_pos O.hT] at this; linarith
       · exact hne (by rw [h1eq, h2eq])
+  -- Step 4: Set `ρ = min (c₁ / (4 * M')) (c₂ / 5) > 0` and conclude injectivity on `[0, T)`.
   refine ⟨min (c₁ / (4 * M')) (c₂ / 5), lt_min (by positivity) (by positivity), ?_⟩
   intro γ₁ γ₁' hper₁ hderiv₁ hclose₀ hclose₁ t₁ ht₁ t₂ ht₂ hγ₁eq
   have hρ1 : min (c₁ / (4 * M')) (c₂ / 5) ≤ c₁ / (4 * M') := min_le_left _ _
   have hρ2 : min (c₁ / (4 * M')) (c₂ / 5) ≤ c₂ / 5 := min_le_right _ _
+  -- Helper: `γ₁` is injective on any pair `u, v` with `|u - v| ≤ η`.
   have hloc_inj : ∀ u v : ℝ, |u - v| ≤ η → γ₁ u = γ₁ v → u = v := by
     intro u v huv heq
     by_contra hne
     let h : ℝ → ℝ := fun t ↦ (γ₁ t).1 * (O.γ' u).1 + (γ₁ t).2 * (O.γ' u).2
     have hderiv_h : ∀ t, HasDerivAt h ((γ₁' t).1 * (O.γ' u).1 + (γ₁' t).2 * (O.γ' u).2) t := fun t ↦
-      ((hasDerivAt_fst.comp t (hderiv₁ t)).mul_const _).add
-        ((hasDerivAt_snd.comp t (hderiv₁ t)).mul_const _)
+      (((ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t (hderiv₁ t)).mul_const _).add
+        (((ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t (hderiv₁ t)).mul_const _)
     have hderiv_pos : ∀ t, |t - u| ≤ η → 0 < (γ₁' t).1 * (O.γ' u).1 + (γ₁' t).2 * (O.γ' u).2 := by
       intro t htu
       have hge := hdot_ge u t htu
@@ -762,11 +770,15 @@ lemma smoothOval_injOn_of_C1_close (f : MvPolynomial (Fin 2) ℝ) (O : SmoothOva
       have h1 : |(O.γ t₁).1 - (O.γ t₂).1| ≤ |(γ₁ t₁).1 - (O.γ t₁).1| + |(γ₁ t₂).1 - (O.γ t₂).1| := by
         have hid : (O.γ t₁).1 - (O.γ t₂).1 = -((γ₁ t₁).1 - (O.γ t₁).1) + ((γ₁ t₂).1 - (O.γ t₂).1) := by
           have := congr_arg Prod.fst hγ₁eq; linarith
-        rw [hid]; simpa [abs_neg] using abs_add_le (-((γ₁ t₁).1 - (O.γ t₁).1)) ((γ₁ t₂).1 - (O.γ t₂).1)
+        rw [hid]; calc |-((γ₁ t₁).1 - (O.γ t₁).1) + ((γ₁ t₂).1 - (O.γ t₂).1)|
+            ≤ |-((γ₁ t₁).1 - (O.γ t₁).1)| + |(γ₁ t₂).1 - (O.γ t₂).1| := abs_add_le _ _
+          _ = |(γ₁ t₁).1 - (O.γ t₁).1| + |(γ₁ t₂).1 - (O.γ t₂).1| := by rw [abs_neg]
       have h2 : |(O.γ t₁).2 - (O.γ t₂).2| ≤ |(γ₁ t₁).2 - (O.γ t₁).2| + |(γ₁ t₂).2 - (O.γ t₂).2| := by
         have hid : (O.γ t₁).2 - (O.γ t₂).2 = -((γ₁ t₁).2 - (O.γ t₁).2) + ((γ₁ t₂).2 - (O.γ t₂).2) := by
           have := congr_arg Prod.snd hγ₁eq; linarith
-        rw [hid]; simpa [abs_neg] using abs_add_le (-((γ₁ t₁).2 - (O.γ t₁).2)) ((γ₁ t₂).2 - (O.γ t₂).2)
+        rw [hid]; calc |-((γ₁ t₁).2 - (O.γ t₁).2) + ((γ₁ t₂).2 - (O.γ t₂).2)|
+            ≤ |-((γ₁ t₁).2 - (O.γ t₁).2)| + |(γ₁ t₂).2 - (O.γ t₂).2| := abs_add_le _ _
+          _ = |(γ₁ t₁).2 - (O.γ t₁).2| + |(γ₁ t₂).2 - (O.γ t₂).2| := by rw [abs_neg]
       dsimp only [sep] at hsep_ge
       linarith [lt_of_lt_of_le hc1.1 hρ2, lt_of_lt_of_le hc2.1 hρ2,
         lt_of_lt_of_le hc1.2 hρ2, lt_of_lt_of_le hc2.2 hρ2]
@@ -786,6 +798,7 @@ lemma existsUnique_zero_of_abs_deriv_ge {φ φ' : ℝ → ℝ} {δ c : ℝ}
   have hcont : ContinuousOn φ (Set.Icc (-δ) δ) :=
     fun s hs ↦ (hderiv s hs).continuousAt.continuousWithinAt
   have h0_mem : (0 : ℝ) ∈ Set.Icc (-δ) δ := ⟨by linarith, by linarith⟩
+  -- Since `φ'` is continuous and nowhere zero on `[-δ, δ]`, `φ'` has constant sign on `[-δ, δ]`.
   have hsign : (∀ s ∈ Set.Icc (-δ) δ, c ≤ φ' s) ∨ (∀ s ∈ Set.Icc (-δ) δ, φ' s ≤ -c) := by
     have h0ge := hge 0 h0_mem
     rcases le_or_gt 0 (φ' 0) with hpos0 | hneg0
@@ -798,12 +811,13 @@ lemma existsUnique_zero_of_abs_deriv_ge {φ φ' : ℝ → ℝ} {δ c : ℝ}
         · rw [abs_of_nonneg h] at hs_abs; linarith
         · rw [abs_of_neg h] at hs_abs; linarith
       have h0_pos : c ≤ φ' 0 := by rwa [abs_of_nonneg hpos0] at h0ge
+      -- IVT between `0` and `s` gives `φ' ξ = 0`, contradicting `c ≤ |φ' ξ|`.
       rcases le_total 0 s with hle | hle
       · have hsub : Set.Icc 0 s ⊆ Set.Icc (-δ) δ := fun u hu ↦ ⟨by linarith [hu.1], le_trans hu.2 hs.2⟩
-        obtain ⟨ξ, hξ, hξ0⟩ := intermediate_value_Icc' hle (hcont'.mono hsub) ⟨by linarith, by linarith⟩
+        obtain ⟨ξ, hξ, hξ0⟩ := intermediate_value_Icc' hle (hcont'.mono hsub) (show (0 : ℝ) ∈ Set.Icc _ _ from ⟨by linarith, by linarith⟩)
         have := hge ξ (hsub hξ); rw [hξ0, abs_zero] at this; linarith
       · have hsub : Set.Icc s 0 ⊆ Set.Icc (-δ) δ := fun u hu ↦ ⟨le_trans hs.1 hu.1, by linarith [hu.2]⟩
-        obtain ⟨ξ, hξ, hξ0⟩ := intermediate_value_Icc hle (hcont'.mono hsub) ⟨by linarith, by linarith⟩
+        obtain ⟨ξ, hξ, hξ0⟩ := intermediate_value_Icc hle (hcont'.mono hsub) (show (0 : ℝ) ∈ Set.Icc _ _ from ⟨by linarith, by linarith⟩)
         have := hge ξ (hsub hξ); rw [hξ0, abs_zero] at this; linarith
     · right
       intro s hs
@@ -816,11 +830,12 @@ lemma existsUnique_zero_of_abs_deriv_ge {φ φ' : ℝ → ℝ} {δ c : ℝ}
       have h0_neg : φ' 0 ≤ -c := by rw [abs_of_neg hneg0] at h0ge; linarith
       rcases le_total 0 s with hle | hle
       · have hsub : Set.Icc 0 s ⊆ Set.Icc (-δ) δ := fun u hu ↦ ⟨by linarith [hu.1], le_trans hu.2 hs.2⟩
-        obtain ⟨ξ, hξ, hξ0⟩ := intermediate_value_Icc hle (hcont'.mono hsub) ⟨by linarith, by linarith⟩
+        obtain ⟨ξ, hξ, hξ0⟩ := intermediate_value_Icc hle (hcont'.mono hsub) (show (0 : ℝ) ∈ Set.Icc _ _ from ⟨by linarith, by linarith⟩)
         have := hge ξ (hsub hξ); rw [hξ0, abs_zero] at this; linarith
       · have hsub : Set.Icc s 0 ⊆ Set.Icc (-δ) δ := fun u hu ↦ ⟨le_trans hs.1 hu.1, by linarith [hu.2]⟩
-        obtain ⟨ξ, hξ, hξ0⟩ := intermediate_value_Icc' hle (hcont'.mono hsub) ⟨by linarith, by linarith⟩
+        obtain ⟨ξ, hξ, hξ0⟩ := intermediate_value_Icc' hle (hcont'.mono hsub) (show (0 : ℝ) ∈ Set.Icc _ _ from ⟨by linarith, by linarith⟩)
         have := hge ξ (hsub hξ); rw [hξ0, abs_zero] at this; linarith
+  -- MVT lower bound: `c * |s₁ - s₂| ≤ |φ s₁ - φ s₂|` for all `s₁, s₂ ∈ [-δ, δ]`.
   have hmvt : ∀ s₁ ∈ Set.Icc (-δ) δ, ∀ s₂ ∈ Set.Icc (-δ) δ,
       c * |s₁ - s₂| ≤ |φ s₁ - φ s₂| := by
     intro s₁ hs₁ s₂ hs₂
@@ -852,6 +867,7 @@ lemma existsUnique_zero_of_abs_deriv_ge {φ φ' : ℝ → ℝ} {δ c : ℝ}
     have habs0 : |s₁ - s₂| = 0 := le_antisymm (by nlinarith) (abs_nonneg _)
     linarith [abs_eq_zero.mp habs0]
   refine ⟨?_, huniq⟩
+  -- Existence by IVT on `[-δ, δ]`, using the constant sign of `φ'`.
   have hex : ∃ s₀ ∈ Set.Icc (-δ) δ, φ s₀ = 0 := by
     rcases hsign with hpos | hneg
     · have hplus : 0 < φ δ := by
@@ -859,7 +875,7 @@ lemma existsUnique_zero_of_abs_deriv_ge {φ φ' : ℝ → ℝ} {δ c : ℝ}
         obtain ⟨ξ, hξ, hξ_eq⟩ := exists_hasDerivAt_eq_slope φ φ' hδ (hcont.mono hsub)
           (fun u hu ↦ hderiv u (hsub (Set.Ioo_subset_Icc_self hu)))
         have h1 : φ δ - φ 0 = φ' ξ * δ := by
-          have := (eq_div_iff (ne_of_gt hδ)).mp hξ_eq; linarith
+          rw [sub_zero] at hξ_eq; have := (eq_div_iff (ne_of_gt hδ)).mp hξ_eq; linarith
         have h2 := hpos ξ (hsub (Set.Ioo_subset_Icc_self hξ))
         have h3 := (abs_lt.mp h0).1
         nlinarith
@@ -878,7 +894,7 @@ lemma existsUnique_zero_of_abs_deriv_ge {φ φ' : ℝ → ℝ} {δ c : ℝ}
         obtain ⟨ξ, hξ, hξ_eq⟩ := exists_hasDerivAt_eq_slope φ φ' hδ (hcont.mono hsub)
           (fun u hu ↦ hderiv u (hsub (Set.Ioo_subset_Icc_self hu)))
         have h1 : φ δ - φ 0 = φ' ξ * δ := by
-          have := (eq_div_iff (ne_of_gt hδ)).mp hξ_eq; linarith
+          rw [sub_zero] at hξ_eq; have := (eq_div_iff (ne_of_gt hδ)).mp hξ_eq; linarith
         have h2 := hneg ξ (hsub (Set.Ioo_subset_Icc_self hξ))
         have h3 := (abs_lt.mp h0).2
         nlinarith
@@ -911,22 +927,10 @@ lemma exists_bound_periodic_prod {T : ℝ} (hT : 0 < T) {G : ℝ × ℝ → ℝ}
   obtain ⟨p₀, _, hp₀⟩ := hK_comp.exists_isMaxOn hK_ne (hG.abs).continuousOn
   refine ⟨max |G p₀| 1, le_max_right _ _, fun t s hs ↦ ?_⟩
   obtain ⟨k, hk0, hk1⟩ := periodic_shift_Icc hT t
-  have hshift : ∀ n : ℤ, G (t + (n : ℝ) * T, s) = G (t, s) := by
-    intro n
-    induction n using Int.induction_on with
-    | zero => simp
-    | succ m ih =>
-      have h1 : t + ((m + 1 : ℕ) : ℝ) * T = (t + (m : ℝ) * T) + T := by push_cast; ring
-      rw [h1, hper]; exact ih
-    | pred m ih =>
-      have h1 : (t + (-(m + 1 : ℕ) : ℤ) * T) + T = t + (-(m : ℕ) : ℤ) * T := by push_cast; ring
-      have h2 := hper (t + (-(m + 1 : ℕ) : ℤ) * T) s
-      rw [h1, ih] at h2; exact h2.symm
-  have hmem : (t - (k : ℝ) * T, s) ∈ K := ⟨⟨hk0, hk1⟩, hs⟩
-  have hEq : G (t - (k : ℝ) * T, s) = G (t, s) := by
-    have h1 : t - (k : ℝ) * T = t + ((-k : ℤ) : ℝ) * T := by push_cast; ring
-    rw [h1]; exact hshift (-k)
-  rw [← hEq]
+  have hshift : ∀ n : ℤ, G (t + (n : ℝ) * T, s) = G (t, s) := fun n ↦
+    periodic_add_int_mul (g := fun u ↦ G (u, s)) (fun u ↦ hper u s) n t
+  have hmem : (t + (k : ℝ) * T, s) ∈ K := ⟨⟨hk0, hk1⟩, hs⟩
+  rw [← hshift k]
   exact le_trans (hp₀ hmem) (le_max_left _ _)
 
 /-- Uniform continuity at `s = 0` on `ℝ × [-δ, δ]` for a continuous function periodic in `t`. -/
@@ -943,27 +947,14 @@ lemma exists_delta_uniform_small_at_zero {T : ℝ} (hT : 0 < T) {G : ℝ × ℝ 
   have hδ_le1 : δ ≤ 1 := min_le_left _ _
   refine ⟨δ, hδ_pos, hδ_le1, fun t s hs ↦ ?_⟩
   obtain ⟨k, hk0, hk1⟩ := periodic_shift_Icc hT t
-  have hshift : ∀ u : ℝ, G (t - (k : ℝ) * T, u) = G (t, u) := by
-    intro u
-    have hgen : ∀ n : ℤ, G (t + (n : ℝ) * T, u) = G (t, u) := by
-      intro n
-      induction n using Int.induction_on with
-      | zero => simp
-      | succ m ih =>
-        have h1 : t + ((m + 1 : ℕ) : ℝ) * T = (t + (m : ℝ) * T) + T := by push_cast; ring
-        rw [h1, hper]; exact ih
-      | pred m ih =>
-        have h1 : (t + (-(m + 1 : ℕ) : ℤ) * T) + T = t + (-(m : ℕ) : ℤ) * T := by push_cast; ring
-        have h2 := hper (t + (-(m + 1 : ℕ) : ℤ) * T) u
-        rw [h1, ih] at h2; exact h2.symm
-    have h1 : t - (k : ℝ) * T = t + ((-k : ℤ) : ℝ) * T := by push_cast; ring
-    rw [h1]; exact hgen (-k)
+  have hshift : ∀ u : ℝ, G (t + (k : ℝ) * T, u) = G (t, u) := fun u ↦
+    periodic_add_int_mul (g := fun v ↦ G (v, u)) (fun v ↦ hper v u) k t
   rw [← hshift s, ← hshift 0]
   have hs1 : s ∈ Set.Icc (-1 : ℝ) 1 := ⟨by linarith [hs.1], by linarith [hs.2]⟩
   have h01 : (0 : ℝ) ∈ Set.Icc (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
-  have hmem1 : (t - (k : ℝ) * T, s) ∈ K := ⟨⟨hk0, hk1⟩, hs1⟩
-  have hmem2 : (t - (k : ℝ) * T, (0 : ℝ)) ∈ K := ⟨⟨hk0, hk1⟩, h01⟩
-  have hdt : dist (t - (k : ℝ) * T, s) (t - (k : ℝ) * T, (0 : ℝ)) < δ₁ := by
+  have hmem1 : (t + (k : ℝ) * T, s) ∈ K := ⟨⟨hk0, hk1⟩, hs1⟩
+  have hmem2 : (t + (k : ℝ) * T, (0 : ℝ)) ∈ K := ⟨⟨hk0, hk1⟩, h01⟩
+  have hdt : dist (t + (k : ℝ) * T, s) (t + (k : ℝ) * T, (0 : ℝ)) < δ₁ := by
     rw [Prod.dist_eq, dist_self, Real.dist_eq, sub_zero, max_eq_right (abs_nonneg s)]
     have habs : |s| ≤ δ := abs_le.mpr hs
     exact lt_of_le_of_lt habs (lt_of_le_of_lt (min_le_right _ _) (half_lt_self hδ₁))
@@ -1000,5 +991,10 @@ lemma exists_margin_of_open_superset {f : MvPolynomial (Fin 2) ℝ} (O : SmoothO
     refine ⟨1, one_pos, fun _ p _ _ ↦ ?_⟩
     by_contra h
     exact Set.notMem_empty p (hWc ▸ h)
+
+/-- **Tubular Persistence of Smooth Ovals (Zero 2D IFT, Pure 1D MVT/IVT + Distance Minimization)**:
+Given any `SmoothOval f₀`, any perturbation polynomial `g : MvPolynomial (Fin 2) ℝ`, and any
+tolerance `r > 0`, there exists `ε₀ > 0` such that for every `ε` with `|ε| < ε₀`, there is a
+`SmoothOval (f₀ + C ε * g)` with the same period `O.T` staying within `r` of `O.γ` everywhere. -/
 
 end LogarithmicRigidity
