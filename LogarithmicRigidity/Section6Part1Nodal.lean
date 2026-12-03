@@ -9,6 +9,8 @@ namespace LogarithmicRigidity
 
 open MvPolynomial
 
+-- Multi-step projective shear, resultant elimination, and local nodal germ reduction.
+set_option maxHeartbeats 1600000 in
 theorem one_nodal_quartic_normalized_not_nondicritical
     (ω : HomogOneForm 3) (hω_sat : ω.IsSaturated)
     (F : MvPolynomial (Fin 3) ℂ) (hF_hom : F.IsHomogeneous 4) (hF_irr : Irreducible F)
@@ -22,32 +24,28 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     (hinv : ω.IsInvariantCurve F)
     (hnd : ω.IsNonDicriticalCurve F) : False := by
   classical
+  -- Step 1: Choose `β : ℂ` so that after `Z ↦ Z + β Y` we have
+  -- `evalZ0 (pderiv 1 F') ≠ 0` and `IsRelPrime (evalZ0 (pderiv 0 F')) (evalZ0 (pderiv 1 F'))`.
   set fY := evalY1 F
   set gY := evalY1 (MvPolynomial.pderiv 0 F)
   have hfY_irr : Irreducible fY := irreducible_evalY1_of_nodal_quartic hF_hom hF_irr hg hF_z1
   have hgY_eq : gY = MvPolynomial.pderiv 0 fY := by
-    induction F using MvPolynomial.induction_on with
-    | C a => simp [fY, gY, evalY1]
-    | add p q hp hq => simp only [fY, gY, map_add] at hp hq ⊢; rw [hp, hq]
+    suffices ∀ P : MvPolynomial (Fin 3) ℂ,
+        evalY1 (MvPolynomial.pderiv 0 P) = MvPolynomial.pderiv 0 (evalY1 P) from this F
+    intro P
+    induction P using MvPolynomial.induction_on with
+    | C a => simp [evalY1]
+    | add p q hp hq => rw [map_add, map_add, map_add, map_add, hp, hq]
     | mul_X p i hp =>
-      fin_cases i
-      · simp only [fY, gY, map_mul, Derivation.leibniz, MvPolynomial.pderiv_X_self,
-          smul_eq_mul, mul_one, evalY1, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero] at hp ⊢
-        rw [hp]
-      · simp only [fY, gY, map_mul, Derivation.leibniz,
-          MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0),
-          smul_eq_mul, mul_zero, add_zero, evalY1, MvPolynomial.eval₂Hom_X',
-          Matrix.cons_val_one, mul_one] at hp ⊢
-        rw [hp]
-      · simp only [fY, gY, map_mul, Derivation.leibniz,
-          MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 0),
-          MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0),
-          smul_eq_mul, mul_zero, add_zero, evalY1, MvPolynomial.eval₂Hom_X',
-          Matrix.cons_val] at hp ⊢
-        rw [hp]
+      fin_cases i <;>
+        simp [evalY1, Derivation.leibniz, MvPolynomial.pderiv_X_self,
+          MvPolynomial.pderiv_X_of_ne, hp]
+  -- `gY ≠ 0` because `fY` has monomial `X 0 * X 1 ^ 2`.
   have hgY_ne : gY ≠ 0 := by
     intro h0
     have hX0_zero : MvPolynomial.pderiv 0 fY = 0 := by rw [← hgY_eq, h0]
+    -- Show `evalZ1 (pderiv 0 F) = X 1 + pderiv 0 g`, which evaluates to `1` at `X = 0, Y = 1`?
+    -- Better: compute `coeff (single 1 2) (pderiv 0 fY) = 1`.
     have hcoeff112 : F.coeff (Finsupp.single 0 1 + Finsupp.single 1 1 + Finsupp.single 2 2) = 1 := by
       have h1 := congr_arg (fun q ↦ q.coeff (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1))
         hF_z1
@@ -136,6 +134,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
       rw [map_zero]; exact h0
     rw [hzero, MvPolynomial.coeff_zero] at hpd0_c
     exact one_ne_zero hpd0_c.symm
+  -- `gY.totalDegree < fY.totalDegree`, so `¬ fY ∣ gY` and `1 ≤ gY.totalDegree`.
   have hgY_deg_lt : gY.totalDegree < fY.totalDegree := by
     rw [hgY_eq]
     have hfY_pos : 0 < fY.totalDegree := by
@@ -159,6 +158,8 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     have hdeg := MvPolynomial.totalDegree_mul_of_isDomain hfY_irr.ne_zero hq0
     rw [← hq] at hdeg
     omega
+  -- Common roots of `fY` and `gY` have cardinality at most `fY.totalDegree * gY.totalDegree`
+  -- (or `0` if `gY` is a nonzero constant).
   have hbad_pair_finite : Set.Finite
       { β : ℂ | ∃ u : ℂ, MvPolynomial.eval ![u, β] fY = 0 ∧ MvPolynomial.eval ![u, β] gY = 0 } := by
     by_cases hgY_deg : 1 ≤ gY.totalDegree
@@ -183,7 +184,8 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         (fun _ hx ↦ (Finset.notMem_empty _ hx).elim)
       simp only [Finset.card_empty, add_zero, hS_card] at hle
       omega
-    · have h0 : gY.totalDegree = 0 := by omega
+    · -- `gY.totalDegree = 0` and `gY ≠ 0`, so `gY` is a nonzero constant and has NO roots.
+      have h0 : gY.totalDegree = 0 := by omega
       have hc : gY = MvPolynomial.C (gY.coeff 0) := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp h0
       have hcne : gY.coeff 0 ≠ 0 := by intro h; exact hgY_ne (by rw [hc, h, map_zero])
       have hempty : { β : ℂ | ∃ u : ℂ, MvPolynomial.eval ![u, β] fY = 0 ∧
@@ -191,6 +193,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         ext β; simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_exists, not_and]
         intro u _; rw [hc, MvPolynomial.eval_C]; exact hcne
       rw [hempty]; exact Set.finite_empty
+  -- Also `F(0, 1, β) = 0` has only finitely many solutions `β : ℂ` (since `X 0 ∤ F`).
   let p01 : Polynomial ℂ := MvPolynomial.eval₂Hom Polynomial.C ![0, 1, Polynomial.X] F
   have hp01_eval : ∀ β : ℂ, p01.eval β = MvPolynomial.eval ![0, 1, β] F := by
     intro β
@@ -198,10 +201,12 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     simpa [p01, Function.comp_def, Matrix.vecCons] using h1
   have hp01_ne : p01 ≠ 0 := by
     intro h0
+    -- If `F(0, 1, β) = 0` for all `β`, then `X 0 ∣ F`, contradicting `Irreducible F`.
     have hF_0yz : ∀ y z : ℂ, MvPolynomial.eval ![0, y, z] F = 0 := by
       intro y z
       by_cases hy : y = 0
       · subst hy
+        -- `F(0, 0, z) = z^4 * F(0, 0, 1) = z^4 * (evalZ1 F)(0, 0) = 0`
         have h001 : MvPolynomial.eval ![0, 0, 1] F = 0 := by
           have hev : MvPolynomial.eval ![0, 0, 1] F = MvPolynomial.eval ![0, 0] (evalZ1 F) := by
             have := mvEval_aeval_eq (![MvPolynomial.X 0, MvPolynomial.X 1, 1] :
@@ -226,8 +231,10 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         have hvec : y • (![0, 1, z / y] : Fin 3 → ℂ) = ![0, y, z] := by
           ext i; fin_cases i <;> simp [hy]
         rw [hvec, hval, mul_zero] at hsc; exact hsc
+    -- Hence `MvPolynomial.eval₂Hom MvPolynomial.C ![0, X 0, X 1] F = 0`, so `X 0 ∣ F`.
     have hX0_dvd : (MvPolynomial.X 0 : MvPolynomial (Fin 3) ℂ) ∣ F := by
       have hcoeff0 : ∀ e : Fin 3 →₀ ℕ, e 0 = 0 → F.coeff e = 0 := by
+        -- Evaluate `Q(Y, Z) = F(0, Y, Z)` at all `(y, z) ∈ ℂ²`.
         set Q : MvPolynomial (Fin 2) ℂ :=
           MvPolynomial.eval₂Hom MvPolynomial.C ![0, MvPolynomial.X 0, MvPolynomial.X 1] F
         have hQ0 : Q = 0 := by
@@ -301,7 +308,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
       intro hu; rcases mvPoly_isUnit_iff_C.mp hu with ⟨c, -, hc⟩
       have h1 := congr_arg (fun q ↦ q.coeff (Finsupp.single (0 : Fin 3) 1)) hc
       rw [MvPolynomial.coeff_C, if_neg (by intro h0; have := congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 0) h0; simp at this),
-        MvPolynomial.coeff_X] at h1
+        MvPolynomial.coeff_X'] at h1
       exact one_ne_zero h1.symm
     have hq_u := (hF_irr.isUnit_or_isUnit hq).resolve_left hX0_nu
     rcases mvPoly_isUnit_iff_C.mp hq_u with ⟨c, -, hqc⟩
@@ -313,6 +320,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     have h14 : (1 : ℕ) = 4 := (hF1 (MvPolynomial.mem_support_iff.mp he)).symm.trans
       (hF_hom (MvPolynomial.mem_support_iff.mp he))
     omega
+  -- Collect all finitely many bad `β ∈ ℂ`.
   set badSet : Set ℂ :=
     { β : ℂ | ∃ u : ℂ, MvPolynomial.eval ![u, β] fY = 0 ∧ MvPolynomial.eval ![u, β] gY = 0 } ∪
     { β : ℂ | p01.eval β = 0 } ∪
@@ -339,6 +347,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
       MvPolynomial.eval ![1, 0, 0] (MvPolynomial.pderiv 1 F) +
         β * MvPolynomial.eval ![1, 0, 0] (MvPolynomial.pderiv 2 F) ≠ 0 :=
     fun h2 h0 ↦ hβ_not.2 (Or.inr ⟨h2, h0⟩)
+  -- Step 2: Apply the `GL₃(ℂ)` matrix `M : (X, Y, Z) ↦ (X, Y, Z + β Y)`.
   let M : Matrix (Fin 3) (Fin 3) ℂ := ![![1, 0, 0], ![0, 1, 0], ![0, β, 1]]
   have hM_det : M.det = 1 := by
     simp [M, Matrix.det_fin_three]
@@ -367,6 +376,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
   have hω'_sat : ω'.IsSaturated := pullbackForm_isSaturated hM_unit hω_sat
   have hnd' : ω'.IsNonDicriticalCurve F' := pullbackForm_isNonDicriticalCurve hM_unit hnd
   have hinv' : ω'.IsInvariantCurve F' := hnd'.1
+  -- Chain rule for `pderiv` of `F' = linAlgHom3 M F`.
   have hpderiv_F' : ∀ q : Fin 3 → ℂ,
       MvPolynomial.eval q (MvPolynomial.pderiv 0 F') =
         MvPolynomial.eval (M.mulVec q) (MvPolynomial.pderiv 0 F) ∧
@@ -383,6 +393,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
       simp [M, eval_linAlgHom3]
     · rw [pderiv_linAlgHom3, map_sum, Fin.sum_univ_three]
       simp [M, eval_linAlgHom3]
+  -- Unique singular point of `F'` is still `[0 : 0 : 1]`.
   have huniq' : ∀ q : Fin 3 → ℂ, q ≠ 0 →
       MvPolynomial.eval q (MvPolynomial.pderiv 0 F') = 0 →
       MvPolynomial.eval q (MvPolynomial.pderiv 1 F') = 0 →
@@ -404,9 +415,14 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         rw [h0', mul_zero, zero_add] at h2'; exact h2'
     have hres := huniq (M.mulVec q) hMq0 h0 h1' h2
     simpa [M, Matrix.mulVec, dotProduct, Fin.sum_univ_three] using hres
+  -- `evalZ1 F' = X 0 * X 1 + g'` with `∀ e ∈ g'.support, 3 ≤ e 0 + e 1`.
   let g' : MvPolynomial (Fin 2) ℂ := evalZ1 F' - MvPolynomial.X 0 * MvPolynomial.X 1
   have hF'_z1 : evalZ1 F' = MvPolynomial.X 0 * MvPolynomial.X 1 + g' := by ring
   have hg' : ∀ e ∈ g'.support, 3 ≤ e 0 + e 1 := by
+    -- Express `evalZ1 F'` as `F(X, Y, 1 + β Y)` via `F(X, Y, Z) = X Y Z^2 + ...`
+    -- Every monomial `e` of `F'` with `e 0 + e 1 ≤ 2` has `F'.coeff e = F.coeff e`
+    -- except `e = (0, 1, 3)` (which has `e 0 + e 1 = 1`? No! `F` has NO monomials with `e 0 + e 1 ≤ 1`
+    -- and only `X Y Z^2` with `e 0 + e 1 = 2`!).
     have hF_low : ∀ e ∈ F.support, 2 ≤ e 0 + e 1 := by
       intro e he
       have hne := MvPolynomial.mem_support_iff.mp he
@@ -478,18 +494,23 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         omega
       rw [MvPolynomial.coeff_add, hxy0, hg0, add_zero] at hev
       exact hne hev.symm
+    -- Now compute `evalZ1 F' = ∑ e ∈ F.support, C (F.coeff e) * X 0 ^ e 0 * X 1 ^ e 1 * (1 + β X 1) ^ e 2`.
     have hevalZ1_F' : evalZ1 F' =
         ∑ e ∈ F.support, MvPolynomial.C (F.coeff e) *
           (MvPolynomial.X 0 ^ e 0 * MvPolynomial.X 1 ^ e 1 *
             (1 + MvPolynomial.C β * MvPolynomial.X 1) ^ e 2) := by
       have hcomp : evalZ1 F' = MvPolynomial.eval₂Hom MvPolynomial.C
           ![MvPolynomial.X 0, MvPolynomial.X 1, 1 + MvPolynomial.C β * MvPolynomial.X 1] F := by
-        induction F using MvPolynomial.induction_on with
-        | C a => simp [F', linAlgHom3, evalZ1]
-        | add p q hp hq => simp only [F', map_add] at hp hq ⊢; rw [hp, hq]
+        suffices ∀ P : MvPolynomial (Fin 3) ℂ,
+            evalZ1 (linAlgHom3 M P) = MvPolynomial.eval₂Hom MvPolynomial.C
+              ![MvPolynomial.X 0, MvPolynomial.X 1, 1 + MvPolynomial.C β * MvPolynomial.X 1] P from
+          this F
+        intro P
+        induction P using MvPolynomial.induction_on with
+        | C a => simp [linAlgHom3, evalZ1]
+        | add p q hp hq => rw [map_add, map_add, map_add, hp, hq]
         | mul_X p i hp =>
-          simp only [F', map_mul] at hp ⊢
-          rw [hp]; congr 1
+          rw [map_mul, map_mul, map_mul, hp]; congr 1
           fin_cases i <;> simp [linAlgHom3, evalZ1, M, Fin.sum_univ_three, add_comm]
       rw [hcomp]
       conv_lhs => rw [F.as_sum]
@@ -500,6 +521,8 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         Fin.prod_univ_three, MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val]
       ring
+    -- Every term in `evalZ1 F' - evalZ1 F` has `e 0 + e 1 ≥ 3`:
+    -- `(1 + β Y)^k - 1` is divisible by `Y` (so increases `e 1` by ≥ 1 on top of `e 0 + e 1 ≥ 2`)!
     have hdiff_high : ∀ e : Fin 2 →₀ ℕ, e 0 + e 1 < 3 →
         (evalZ1 F' - evalZ1 F).coeff e = 0 := by
       intro e he3
@@ -525,6 +548,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
             (MvPolynomial.X 0 ^ e' 0 * MvPolynomial.X 1 ^ e' 1 *
               ((1 + MvPolynomial.C β * MvPolynomial.X 1) ^ e' 2 - 1)) := by ring
       rw [hsub_eq]
+      -- `X 1 ∣ (1 + β X 1)^k - 1`
       have hdvdY : (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ) ∣
           ((1 + MvPolynomial.C β * MvPolynomial.X 1) ^ e' 2 - 1) := by
         have h1 : ((1 + MvPolynomial.C β * MvPolynomial.X 1) - 1) ∣
@@ -569,6 +593,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     have hg'eq : g' = (evalZ1 F' - evalZ1 F) + g := by dsimp only [g']; rw [hF_z1]; ring
     rw [MvPolynomial.mem_support_iff, hg'eq, MvPolynomial.coeff_add, h1, hg0, add_zero] at he
     exact he rfl
+  -- Verify `hFY0'_ne : evalZ0 (pderiv 1 F') ≠ 0`.
   have hFY0'_ne : evalZ0 (MvPolynomial.pderiv 1 F') ≠ 0 := by
     intro h0
     have hev0 : MvPolynomial.eval ![0, 1, 0] (MvPolynomial.pderiv 1 F') = 0 := by
@@ -587,6 +612,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
       congr 1; ext i; fin_cases i <;> simp [M, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
     rw [hF'010] at h4
     exact hβ_p01 ((mul_eq_zero.mp h4.symm).resolve_left (by norm_num))
+  -- Verify `hcop0' : IsRelPrime (evalZ0 (pderiv 0 F')) (evalZ0 (pderiv 1 F'))`.
   have hcop0' : IsRelPrime (evalZ0 (MvPolynomial.pderiv 0 F'))
       (evalZ0 (MvPolynomial.pderiv 1 F')) := by
     set A0 := evalZ0 (MvPolynomial.pderiv 0 F')
@@ -669,6 +695,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     have hMv : M.mulVec ![v 0, v 1, 0] = ![v 0, v 1, β * v 1] := by
       ext i; fin_cases i <;> simp [M, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
     rw [hMv] at hv_A0 hv_B0
+    -- Also `F(v 0, v 1, β * v 1) = F'(v 0, v 1, 0) = 0` by Euler's identity.
     have hv_F : MvPolynomial.eval ![v 0, v 1, β * v 1] F = 0 := by
       have heuler := euler_identity F' 4 hF'_hom
       have h4 := congr_arg (MvPolynomial.eval ![v 0, v 1, 0]) heuler
@@ -712,7 +739,8 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         have hres := huniq ![1, 0, 0] h100_ne hA100 hY100 hZ100
         exact one_ne_zero hres.1
       · exact hβ_100 hZ100 hB100
-    · set u := v 0 / v 1
+    · -- `v 1 ≠ 0`: set `u = v 0 / v 1`, contradicting `hβ_pair u`.
+      set u := v 0 / v 1
       have hvec : ![v 0, v 1, β * v 1] = v 1 • (![u, 1, β] : Fin 3 → ℂ) := by
         ext i; fin_cases i <;> simp [u, hv1, mul_comm]
       rw [hvec, eval_smul_of_isHomogeneous hF_hom] at hv_F
@@ -736,6 +764,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           Fin 3 → MvPolynomial (Fin 2) ℂ) P ![u, β]
         simpa [evalY1, MvPolynomial.aeval_def, Matrix.vecCons] using h1
       exact hβ_pair u ⟨by rw [hev_Y1]; exact hFu, by rw [hev_Y1]; exact hFXu⟩
+  -- Step 3: Extract homogeneous degree-3 Jacobian syzygy `(P₁', P₂', P₃')` for `(ω', F')`.
   obtain ⟨V₁, V₂, V₃, hVform⟩ := prop_5_1_euler_kernel_surj ω'.A ω'.B ω'.C ω'.euler
   have hsyz_corr := prop_5_1_syzygy_correspondence F' 4 (by omega) hF'_hom hF'_irr.ne_zero
   have hV_id := hsyz_corr.1 V₁ V₂ V₃
@@ -843,6 +872,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     rw [hmul_comm, hmul_comm, ω'.homB.homogeneousComponent_eq] at hhc_B
     rw [hmul_comm, hmul_comm, ω'.homC.homogeneousComponent_eq] at hhc_C
     exact Prod.ext hhc_A (Prod.ext hhc_B hhc_C)
+  -- Step 4: Apply `nodal_quartic_syzygy_koszul` + `formOfSyzygy_of_koszul_quartic`.
   have hV' : ∀ q : Fin 2 → ℂ,
       MvPolynomial.eval q (evalZ1 (MvPolynomial.pderiv 0 F')) = 0 →
       MvPolynomial.eval q (evalZ1 (MvPolynomial.pderiv 1 F')) = 0 →
@@ -858,12 +888,16 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     rw [hev] at h0 h1 h2
     have hq_ne : (![q 0, q 1, 1] : Fin 3 → ℂ) ≠ 0 := fun hz ↦ one_ne_zero (congr_fun hz 2)
     simpa using huniq' ![q 0, q 1, 1] hq_ne h0 h1 h2
+  -- Show `evalZ1 (pderiv 0 F') - X 1 ∈ (X 0, X 1)^2` and `evalZ1 (pderiv 1 F') - X 0 ∈ (X 0, X 1)^2`.
   have hpderiv_evalZ1 : ∀ i : Fin 2,
       evalZ1 (MvPolynomial.pderiv i.castSucc F') = MvPolynomial.pderiv i (evalZ1 F') := by
     intro i
-    induction F' using MvPolynomial.induction_on with
+    suffices ∀ P : MvPolynomial (Fin 3) ℂ,
+        evalZ1 (MvPolynomial.pderiv i.castSucc P) = MvPolynomial.pderiv i (evalZ1 P) from this F'
+    intro P
+    induction P using MvPolynomial.induction_on with
     | C a => simp [evalZ1]
-    | add p q hp hq => simp only [map_add] at hp hq ⊢; rw [hp, hq]
+    | add p q hp hq => rw [map_add, map_add, map_add, map_add, hp, hq]
     | mul_X p j hp =>
       fin_cases i <;> fin_cases j <;>
         simp [evalZ1, Derivation.leibniz, MvPolynomial.pderiv_X_self,
@@ -949,15 +983,19 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     have hA0 : ω'.A = 0 := by rw [hω'A, hL0, h0]; simp
     have hB0 : ω'.B = 0 := by rw [hω'B, hL0, h1]; simp
     have hC0 : ω'.C = 0 := by rw [hω'C, hL0, h2]; simp
+    -- Contradicts `ω'.IsSaturated`: `X 0` divides `0, 0, 0` and is not a unit.
     have hu := hω'_sat (MvPolynomial.X 0) (by rw [hA0]; exact dvd_zero _)
       (by rw [hB0]; exact dvd_zero _) (by rw [hC0]; exact dvd_zero _)
     rcases mvPoly_isUnit_iff_C.mp hu with ⟨a, -, ha⟩
     have h1' := congr_arg (fun q ↦ q.coeff (Finsupp.single (0 : Fin 3) 1)) ha
     rw [MvPolynomial.coeff_C, if_neg (by intro hz; have := congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 0) hz; simp at this),
-      MvPolynomial.coeff_X] at h1'
+      MvPolynomial.coeff_X'] at h1'
     exact one_ne_zero h1'.symm
+  -- Step 5: Case split on `(c₀, c₁, c₂)`.
   by_cases hc2 : c₂ ≠ 0
-  · have hL_hom : L.IsHomogeneous 1 := by
+  · -- Case A: `c₂ ≠ 0` — `{F' = 0} ∩ {L = 0}` contains a projective point `p ≠ [0 : 0 : 1]`,
+    -- hence smooth on `F'`, contradicting `koszul_quartic_dicritical_at_smooth`.
+    have hL_hom : L.IsHomogeneous 1 := by
       have h0 := (MvPolynomial.isHomogeneous_C (Fin 3) c₀).mul (MvPolynomial.isHomogeneous_X ℂ (0 : Fin 3))
       have h1 := (MvPolynomial.isHomogeneous_C (Fin 3) c₁).mul (MvPolynomial.isHomogeneous_X ℂ (1 : Fin 3))
       have h2 := (MvPolynomial.isHomogeneous_C (Fin 3) c₂).mul (MvPolynomial.isHomogeneous_X ℂ (2 : Fin 3))
@@ -978,13 +1016,17 @@ theorem one_nodal_quartic_normalized_not_nondicritical
       hω'A hω'B hω'C p hp0 hFp hLp hsm hnd'
   · push Not at hc2
     by_cases hc01 : c₀ ≠ 0 ∧ c₁ ≠ 0
-    · let qZ : Polynomial ℂ := MvPolynomial.eval₂Hom Polynomial.C
+    · -- Case B: `c₂ = 0`, `c₀ ≠ 0`, `c₁ ≠ 0` — solve `F'(-c₁, c₀, Z) = 0` (quadratic in `Z` with
+      -- leading coeff `-c₀ c₁ ≠ 0`), giving a smooth point `p = ![-c₁, c₀, z₀]` on `{F' = L = 0}`.
+      let qZ : Polynomial ℂ := MvPolynomial.eval₂Hom Polynomial.C
         ![Polynomial.C (-c₁), Polynomial.C c₀, Polynomial.X] F'
       have hqZ_eval : ∀ z : ℂ, qZ.eval z = MvPolynomial.eval ![-c₁, c₀, z] F' := by
         intro z
         have h1 := polyEval_mvEval₂_eq ![Polynomial.C (-c₁), Polynomial.C c₀, Polynomial.X] F' z
         simpa [qZ, Function.comp_def, Matrix.vecCons] using h1
+      -- Show `qZ.coeff 2 = -c₀ * c₁ ≠ 0`, hence `qZ.degree ≠ 0`, so `qZ` has a root in `ℂ`.
       have hqZ_c2 : qZ.coeff 2 = -(c₀ * c₁) := by
+        -- Compute from `F'`'s monomials of `Z`-degree `2`: only `X Y Z^2` (coeff `1`)!
         have hF'_deg2 : ∀ e ∈ F'.support, e 2 = 2 →
             e = Finsupp.single 0 1 + Finsupp.single 1 1 + Finsupp.single 2 2 := by
           intro e he he2
@@ -1171,13 +1213,17 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         exact hc01.1 hp1
       exact koszul_quartic_dicritical_at_smooth ω' F' hF'_hom hF'_irr c₀ c₁ c₂ hc_ne
         hω'A hω'B hω'C p hp0 hFp hLp hsm hnd'
-    · have hc0_or_c1 : (c₀ ≠ 0 ∧ c₁ = 0) ∨ (c₀ = 0 ∧ c₁ ≠ 0) := by
+    · -- Cases C & D: `c₂ = 0` and either `c₀ ≠ 0, c₁ = 0` or `c₀ = 0, c₁ ≠ 0`.
+      -- In Case C (`c₀ ≠ 0, c₁ = 0`), `L = c₀ X 0` and `M = 1` gives `nodal_tangent_line_dicritical`.
+      -- In Case D (`c₀ = 0, c₁ ≠ 0`), `L = c₁ X 1` and swap `X ↔ Y` gives `nodal_tangent_line_dicritical`.
+      have hc0_or_c1 : (c₀ ≠ 0 ∧ c₁ = 0) ∨ (c₀ = 0 ∧ c₁ ≠ 0) := by
         rcases hc_ne with h0 | h1 | h2
         · left; exact ⟨h0, by by_contra h1; exact hc01 ⟨h0, h1⟩⟩
         · right; exact ⟨by by_contra h0; exact hc01 ⟨h0, h1⟩, h1⟩
         · exact absurd h2 (not_not.mpr hc2)
       rcases hc0_or_c1 with ⟨hc0, hc1⟩ | ⟨hc0, hc1⟩
-      · have hF'_001 : MvPolynomial.eval ![0, 0, 1] F' = 0 := by
+      · -- Case C: `L = c₀ X 0`. Evaluate `hnd'` at `M = 1` (center `[0 : 0 : 1]`).
+        have hF'_001 : MvPolynomial.eval ![0, 0, 1] F' = 0 := by
           have hev : MvPolynomial.eval ![0, 0, 1] F' = MvPolynomial.eval ![0, 0] (evalZ1 F') := by
             have := mvEval_aeval_eq (![MvPolynomial.X 0, MvPolynomial.X 1, 1] :
               Fin 3 → MvPolynomial (Fin 2) ℂ) F' ![0, 0]
@@ -1227,7 +1273,8 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           ring
         rw [hchartA, hchartB] at hnd1
         exact nodal_tangent_line_dicritical g' hg' (isNonDicriticalGerm_of_const_mul hc0 hnd1)
-      · let Smat : Matrix (Fin 3) (Fin 3) ℂ := ![![0, 1, 0], ![1, 0, 0], ![0, 0, 1]]
+      · -- Case D: `L = c₁ X 1`. Evaluate `hnd'` at swap matrix `S = ![![0, 1, 0], ![1, 0, 0], ![0, 0, 1]]`.
+        let Smat : Matrix (Fin 3) (Fin 3) ℂ := ![![0, 1, 0], ![1, 0, 0], ![0, 0, 1]]
         have hSdet : IsUnit Smat.det := by
           have : Smat.det = -1 := by simp [Smat, Matrix.det_fin_three]
           rw [this]; exact isUnit_one.neg
@@ -1249,6 +1296,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           · simp [h0', zero_pow (by omega : e 1 ≠ 0)]
           · simp [zero_pow h0']
         have hndS := hnd'.2 Smat hSdet hF'_001
+        -- Let `g''` be `g'` with `X 0 ↔ X 1` swapped.
         let swap2 : MvPolynomial (Fin 2) ℂ →+* MvPolynomial (Fin 2) ℂ :=
           MvPolynomial.eval₂Hom MvPolynomial.C ![MvPolynomial.X 1, MvPolynomial.X 0]
         let g'' : MvPolynomial (Fin 2) ℂ := swap2 g'
@@ -1332,5 +1380,6 @@ theorem one_nodal_quartic_normalized_not_nondicritical
           ring
         rw [hchartA, hchartB] at hndS
         exact nodal_tangent_line_dicritical g'' hg'' (isNonDicriticalGerm_of_const_mul hc1 hndS)
+
 
 end LogarithmicRigidity
