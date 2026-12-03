@@ -742,7 +742,7 @@ private lemma exists_starShaped_radius (f : MvPolynomial (Fin 2) ℝ)
     · rcases lt_or_gt_of_ne heq with hlt | hgt
       · have hsub : Set.Icc r₁ r₂ ⊆ Set.Icc r_min R :=
           fun u hu ↦ ⟨le_trans hr₁.1 hu.1, le_trans hu.2 hr₂.2⟩
-        obtain ⟨ξ, hξ, hξ_eq⟩ := exists_hasDerivAt_eq_slope _ _ hlt (hcont.mono hsub)
+        obtain ⟨ξ, hξ, hξ_eq⟩ := exists_hasDerivAt_eq_slope (fun u ↦ MvPolynomial.eval ![x₀ + u * a_x * Real.cos θ, h (x₀ + u * a_x * Real.cos θ) + u * a_y * Real.sin θ] f) _ hlt (hcont.mono hsub)
           (fun u _ ↦ starShaped_hasDerivAt_r f h h' hh_deriv x₀ a_x a_y θ u)
         have hmul := (eq_div_iff (sub_ne_zero.mpr (ne_of_gt hlt))).mp hξ_eq
         have hge := hderiv_ge θ ξ (hsub (Set.Ioo_subset_Icc_self hξ))
@@ -761,7 +761,7 @@ private lemma exists_starShaped_radius (f : MvPolynomial (Fin 2) ℝ)
         rw [habs]; exact mul_le_mul_of_nonneg_right (le_trans hge (le_abs_self _)) (abs_nonneg _)
       · have hsub : Set.Icc r₂ r₁ ⊆ Set.Icc r_min R :=
           fun u hu ↦ ⟨le_trans hr₂.1 hu.1, le_trans hu.2 hr₁.2⟩
-        obtain ⟨ξ, hξ, hξ_eq⟩ := exists_hasDerivAt_eq_slope _ _ hgt (hcont.mono hsub)
+        obtain ⟨ξ, hξ, hξ_eq⟩ := exists_hasDerivAt_eq_slope (fun u ↦ MvPolynomial.eval ![x₀ + u * a_x * Real.cos θ, h (x₀ + u * a_x * Real.cos θ) + u * a_y * Real.sin θ] f) _ hgt (hcont.mono hsub)
           (fun u _ ↦ starShaped_hasDerivAt_r f h h' hh_deriv x₀ a_x a_y θ u)
         have hmul := (eq_div_iff (sub_ne_zero.mpr (ne_of_gt hgt))).mp hξ_eq
         have hge := hderiv_ge θ ξ (hsub (Set.Ioo_subset_Icc_self hξ))
@@ -828,46 +828,28 @@ private lemma exists_starShaped_radius (f : MvPolynomial (Fin 2) ℝ)
       (r_fn θ₀) (Set.Ioo_subset_Icc_self (hr_mem θ₀))
     rw [hr_zero θ, zero_sub, abs_neg] at h2
     rw [Real.dist_eq]; nlinarith
-  let r'_fn : ℝ → ℝ := fun θ ↦
-    -(MvPolynomial.eval ![x₀ + r_fn θ * a_x * Real.cos θ,
-          h (x₀ + r_fn θ * a_x * Real.cos θ) + r_fn θ * a_y * Real.sin θ] (pderiv 0 f) *
-          (-r_fn θ * a_x * Real.sin θ) +
-        MvPolynomial.eval ![x₀ + r_fn θ * a_x * Real.cos θ,
-          h (x₀ + r_fn θ * a_x * Real.cos θ) + r_fn θ * a_y * Real.sin θ] (pderiv 1 f) *
-          (h' (x₀ + r_fn θ * a_x * Real.cos θ) * (-r_fn θ * a_x * Real.sin θ) +
-            r_fn θ * a_y * Real.cos θ)) /
-      (MvPolynomial.eval ![x₀ + r_fn θ * a_x * Real.cos θ,
-          h (x₀ + r_fn θ * a_x * Real.cos θ) + r_fn θ * a_y * Real.sin θ] (pderiv 0 f) *
-          (a_x * Real.cos θ) +
-        MvPolynomial.eval ![x₀ + r_fn θ * a_x * Real.cos θ,
-          h (x₀ + r_fn θ * a_x * Real.cos θ) + r_fn θ * a_y * Real.sin θ] (pderiv 1 f) *
-          (h' (x₀ + r_fn θ * a_x * Real.cos θ) * (a_x * Real.cos θ) + a_y * Real.sin θ))
-  have hφ_r_ne : ∀ θ,
-      MvPolynomial.eval ![x₀ + r_fn θ * a_x * Real.cos θ,
-          h (x₀ + r_fn θ * a_x * Real.cos θ) + r_fn θ * a_y * Real.sin θ] (pderiv 0 f) *
-          (a_x * Real.cos θ) +
-        MvPolynomial.eval ![x₀ + r_fn θ * a_x * Real.cos θ,
-          h (x₀ + r_fn θ * a_x * Real.cos θ) + r_fn θ * a_y * Real.sin θ] (pderiv 1 f) *
-          (h' (x₀ + r_fn θ * a_x * Real.cos θ) * (a_x * Real.cos θ) + a_y * Real.sin θ) ≠ 0 :=
+  let φ : ℝ × ℝ → ℝ := fun p ↦ MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
+    h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] f
+  let φ_θ : ℝ × ℝ → ℝ := fun p ↦
+    MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
+      h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 0 f) *
+      (-p.2 * a_x * Real.sin p.1) +
+    MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
+      h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
+      (h' (x₀ + p.2 * a_x * Real.cos p.1) * (-p.2 * a_x * Real.sin p.1) +
+        p.2 * a_y * Real.cos p.1)
+  let φ_r : ℝ × ℝ → ℝ := fun p ↦
+    MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
+      h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 0 f) *
+      (a_x * Real.cos p.1) +
+    MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
+      h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
+      (h' (x₀ + p.2 * a_x * Real.cos p.1) * (a_x * Real.cos p.1) + a_y * Real.sin p.1)
+  let r'_fn : ℝ → ℝ := fun θ ↦ -φ_θ (θ, r_fn θ) / φ_r (θ, r_fn θ)
+  have hφ_r_ne : ∀ θ, φ_r (θ, r_fn θ) ≠ 0 :=
     fun θ ↦ ne_of_gt (lt_of_lt_of_le hc (hderiv_ge θ (r_fn θ) (Set.Ioo_subset_Icc_self (hr_mem θ))))
   have hr_deriv : ∀ θ, HasDerivAt r_fn (r'_fn θ) θ := fun θ ↦
-    hasDerivAt_implicit_1d
-      (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
-        h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] f)
-      (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
-          h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 0 f) *
-          (-p.2 * a_x * Real.sin p.1) +
-        MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
-          h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
-          (h' (x₀ + p.2 * a_x * Real.cos p.1) * (-p.2 * a_x * Real.sin p.1) +
-            p.2 * a_y * Real.cos p.1))
-      (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
-          h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 0 f) *
-          (a_x * Real.cos p.1) +
-        MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
-          h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
-          (h' (x₀ + p.2 * a_x * Real.cos p.1) * (a_x * Real.cos p.1) + a_y * Real.sin p.1))
-      r_fn θ
+    hasDerivAt_implicit_1d φ φ_θ φ_r r_fn θ
       (Filter.Eventually.of_forall hr_zero)
       (starShaped_hasDerivAt_θ f h h' hh_deriv x₀ a_x a_y θ (r_fn θ))
       (Filter.Eventually.of_forall fun p ↦ starShaped_hasDerivAt_r f h h' hh_deriv x₀ a_x a_y p.1 p.2)
