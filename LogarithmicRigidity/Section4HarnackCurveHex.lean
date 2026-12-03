@@ -135,7 +135,7 @@ lemma hexDir_to_cos_sin (a b θ : ℝ) :
     unfold hexDirA hexDirB
     constructor
     · rw [hc, hs]; field_simp [hne]; ring
-    · rw [hs]; field_simp [hne]; ring
+    · rw [hs]; field_simp [hne]
 
 /-- Every nonzero `(a, b) ∈ ℝ²` has a unique `Q`-polar representation `r > 0`, `θ ∈ [0, 2π)`. -/
 lemma hexDir_polar_exists {a b : ℝ} (hne : a ≠ 0 ∨ b ≠ 0) :
@@ -161,7 +161,7 @@ lemma hexDir_polar_exists {a b : ℝ} (hne : a ≠ 0 ∨ b ≠ 0) :
     have hnum : (a + b / 2) ^ 2 + (Real.sqrt 3 * b / 2) ^ 2 = hexQ a b := by
       unfold hexQ
       linear_combination (b ^ 2 / 4) * h3
-    show ((a + b / 2) / r) ^ 2 + ((Real.sqrt 3 * b / 2) / r) ^ 2 = 1
+    change ((a + b / 2) / r) ^ 2 + ((Real.sqrt 3 * b / 2) / r) ^ 2 = 1
     rw [div_pow, div_pow, ← add_div, hnum, ← hr_sq, div_self (pow_ne_zero 2 hr_ne)]
   let z : ℂ := ⟨u, v⟩
   have hz_norm : ‖z‖ = 1 := by
@@ -181,7 +181,7 @@ lemma hexDir_polar_exists {a b : ℝ} (hne : a ≠ 0 ∨ b ≠ 0) :
     have harg := Complex.neg_pi_lt_arg z
     have harg2 := Complex.arg_le_pi z
     by_cases h0 : 0 ≤ φ
-    · simp only [θ, h0, ↓reduceIte, Set.mem_Ico]; exact ⟨h0, by linarith [Real.pi_pos]⟩
+    · simp only [θ, if_pos h0, Set.mem_Ico]; exact ⟨h0, by linarith [Real.pi_pos]⟩
     · simp only [θ, h0, ↓reduceIte, Set.mem_Ico]; exact ⟨by linarith [Real.pi_pos], by linarith⟩
   have hcos_θ : Real.cos θ = u := by
     by_cases h0 : 0 ≤ φ
@@ -260,10 +260,12 @@ lemma continuous_hexLogInv {L : ℝ} (hL : 0 < L) {x y : ℝ} (hx : x ≠ 0) (hy
     ContinuousAt (fun p : ℝ × ℝ ↦ hexLogInv L p.1 p.2) (x, y) := by
   unfold hexLogInv
   have hcx : ContinuousAt (fun p : ℝ × ℝ ↦ Real.log |p.1|) (x, y) :=
-    ((Real.continuousAt_log (abs_ne_zero.mpr hx)).comp continuous_abs.continuousAt).comp
+    ((Real.continuousAt_log (abs_ne_zero.mpr hx)).comp
+      (continuous_abs.continuousAt : ContinuousAt abs x)).comp
       continuous_fst.continuousAt
   have hcy : ContinuousAt (fun p : ℝ × ℝ ↦ Real.log |p.2|) (x, y) :=
-    ((Real.continuousAt_log (abs_ne_zero.mpr hy)).comp continuous_abs.continuousAt).comp
+    ((Real.continuousAt_log (abs_ne_zero.mpr hy)).comp
+      (continuous_abs.continuousAt : ContinuousAt abs y)).comp
       continuous_snd.continuousAt
   exact (((continuousAt_const.mul hcx).sub hcy).div_const (3 * L)).prodMk
     (((continuousAt_const.mul hcy).sub hcx).div_const (3 * L))
@@ -394,7 +396,7 @@ lemma hexStar_signedArea_ne_zero {σx σy L cα cβ : ℝ}
         rw [Set.uIoc_of_le (by linarith [Real.pi_pos])] at hθ
         rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hlam
         exact hM (lam, θ) ⟨⟨by linarith, by linarith⟩, ⟨le_of_lt hθ.1, hθ.2⟩⟩)
-      intervalIntegrable_const
+      (intervalIntegrable_const : IntervalIntegrable (fun _ ↦ M) MeasureTheory.volume 0 (2 * Real.pi))
       (Filter.Eventually.of_forall fun θ _ lam _ ↦ hF_deriv θ lam)
     have hFl_int : IntervalIntegrable (fun θ ↦ F_lam lam₀ θ) MeasureTheory.volume 0 (2 * Real.pi) :=
       (hFl_cont2.comp (continuous_const.prodMk continuous_id)).intervalIntegrable 0 (2 * Real.pi)
@@ -575,11 +577,19 @@ private lemma hasDerivAt_hexStarPhi_r (f : MvPolynomial (Fin 2) ℝ)
     simpa using ((hasDerivAt_id r).mul_const (hexDirB θ)).const_add cβ
   have hx : HasDerivAt (fun u ↦ (hexStarPsi σx σy L cα cβ θ u).1)
       ((hexStarPsi σx σy L cα cβ θ r).1 * (L * (2 * hexDirA θ + hexDirB θ))) r := by
-    refine ((((hαd.const_mul 2).add hβd).const_mul L).exp.const_mul σx).congr_deriv ?_
+    have hlin : HasDerivAt (fun u ↦ L * (2 * (cα + u * hexDirA θ) + (cβ + u * hexDirB θ)))
+        (L * (2 * hexDirA θ + hexDirB θ)) r :=
+      (((hαd.const_mul 2).add hβd).const_mul L).congr_of_eventuallyEq
+        (Filter.Eventually.of_forall fun u ↦ by simp only [Pi.add_apply]; ring)
+    refine (hlin.exp.const_mul σx).congr_deriv ?_
     simp only [hexStarPsi, hexLogMap]; ring
   have hy : HasDerivAt (fun u ↦ (hexStarPsi σx σy L cα cβ θ u).2)
       ((hexStarPsi σx σy L cα cβ θ r).2 * (L * (hexDirA θ + 2 * hexDirB θ))) r := by
-    refine (((hαd.add (hβd.const_mul 2)).const_mul L).exp.const_mul σy).congr_deriv ?_
+    have hlin : HasDerivAt (fun u ↦ L * ((cα + u * hexDirA θ) + 2 * (cβ + u * hexDirB θ)))
+        (L * (hexDirA θ + 2 * hexDirB θ)) r :=
+      ((hαd.add (hβd.const_mul 2)).const_mul L).congr_of_eventuallyEq
+        (Filter.Eventually.of_forall fun u ↦ by simp only [Pi.add_apply]; ring)
+    refine (hlin.exp.const_mul σy).congr_deriv ?_
     simp only [hexStarPsi, hexLogMap]; ring
   have hF := (hasDerivAt_eval_mv2 f hx hy).const_mul sgn
   have hQ : HasDerivAt (fun u ↦ hexQ (cα + u * hexDirA θ) (cβ + u * hexDirB θ))
@@ -590,7 +600,7 @@ private lemma hasDerivAt_hexStarPhi_r (f : MvPolynomial (Fin 2) ℝ)
       (hexStarE L cα cβ θ r *
         (-L * hexInner (cα + r * hexDirA θ) (cβ + r * hexDirB θ) (hexDirA θ) (hexDirB θ))) r := by
     refine ((hQ.const_mul (-L)).exp).congr_deriv ?_
-    simp only [hexStarE]; ring
+    simp only [hexStarE]
   refine (hE.mul hF).congr_deriv ?_
   simp only [hexStarPhiR]; ring
 
@@ -604,11 +614,21 @@ private lemma hasDerivAt_hexStarPhi_θ (f : MvPolynomial (Fin 2) ℝ)
     ((hasDerivAt_hexDirB θ).const_mul r).const_add cβ
   have hx : HasDerivAt (fun t ↦ (hexStarPsi σx σy L cα cβ t r).1)
       ((hexStarPsi σx σy L cα cβ θ r).1 * (L * r * (2 * hexDirA' θ + hexDirB' θ))) θ := by
-    refine ((((hαd.const_mul 2).add hβd).const_mul L).exp.const_mul σx).congr_deriv ?_
+    have hlin : HasDerivAt (fun t ↦ L * (2 * (cα + r * hexDirA t) + (cβ + r * hexDirB t)))
+        (L * r * (2 * hexDirA' θ + hexDirB' θ)) θ :=
+      ((((hαd.const_mul 2).add hβd).const_mul L).congr_of_eventuallyEq
+        (Filter.Eventually.of_forall fun t ↦ by simp only [Pi.add_apply]; ring)).congr_deriv
+        (by ring)
+    refine (hlin.exp.const_mul σx).congr_deriv ?_
     simp only [hexStarPsi, hexLogMap]; ring
   have hy : HasDerivAt (fun t ↦ (hexStarPsi σx σy L cα cβ t r).2)
       ((hexStarPsi σx σy L cα cβ θ r).2 * (L * r * (hexDirA' θ + 2 * hexDirB' θ))) θ := by
-    refine (((hαd.add (hβd.const_mul 2)).const_mul L).exp.const_mul σy).congr_deriv ?_
+    have hlin : HasDerivAt (fun t ↦ L * ((cα + r * hexDirA t) + 2 * (cβ + r * hexDirB t)))
+        (L * r * (hexDirA' θ + 2 * hexDirB' θ)) θ :=
+      (((hαd.add (hβd.const_mul 2)).const_mul L).congr_of_eventuallyEq
+        (Filter.Eventually.of_forall fun t ↦ by simp only [Pi.add_apply]; ring)).congr_deriv
+        (by ring)
+    refine (hlin.exp.const_mul σy).congr_deriv ?_
     simp only [hexStarPsi, hexLogMap]; ring
   have hF := (hasDerivAt_eval_mv2 f hx hy).const_mul sgn
   have hQ : HasDerivAt (fun t ↦ hexQ (cα + r * hexDirA t) (cβ + r * hexDirB t))
@@ -620,7 +640,7 @@ private lemma hasDerivAt_hexStarPhi_θ (f : MvPolynomial (Fin 2) ℝ)
         (-L * (r * hexInner (cα + r * hexDirA θ) (cβ + r * hexDirB θ)
           (hexDirA' θ) (hexDirB' θ)))) θ := by
     refine ((hQ.const_mul (-L)).exp).congr_deriv ?_
-    simp only [hexStarE]; ring
+    simp only [hexStarE]
   refine (hE.mul hF).congr_deriv ?_
   simp only [hexStarPhiTheta]; ring
 
@@ -667,11 +687,11 @@ private lemma implicit_root_continuous {r_min R : ℝ}
   have hlt1 : r₀ - ε' < r_fn θ := by
     by_contra hge; push Not at hge
     have hle := (hmono θ).monotoneOn ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩ hmem1 hge
-    dsimp only at hle; rw [hr_zero θ] at hle; linarith
+    rw [hr_zero θ] at hle; linarith
   have hlt2 : r_fn θ < r₀ + ε' := by
     by_contra hge; push Not at hge
     have hle := (hmono θ).monotoneOn hmem2 ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩ hge
-    dsimp only at hle; rw [hr_zero θ] at hle; linarith
+    rw [hr_zero θ] at hle; linarith
   rw [Real.dist_eq, abs_lt]
   have hε'_le : ε' ≤ ε / 2 := min_le_left _ _
   constructor <;> linarith
@@ -692,8 +712,10 @@ private lemma isOpen_hexStarW {σx σy L cα cβ R : ℝ} (hL : 0 < L) :
   have hcQ : ContinuousAt (fun q : ℝ × ℝ ↦
       hexQ ((hexLogInv L q.1 q.2).1 - cα) ((hexLogInv L q.1 q.2).2 - cβ)) p := by
     have hinv := continuous_hexLogInv hL hx_ne hy_ne
-    have h1 := (continuous_fst.continuousAt.comp hinv).sub continuousAt_const
-    have h2 := (continuous_snd.continuousAt.comp hinv).sub continuousAt_const
+    have h1 : ContinuousAt (fun q : ℝ × ℝ ↦ (hexLogInv L q.1 q.2).1 - cα) p :=
+      (continuous_fst.continuousAt.comp hinv).sub continuousAt_const
+    have h2 : ContinuousAt (fun q : ℝ × ℝ ↦ (hexLogInv L q.1 q.2).2 - cβ) p :=
+      (continuous_snd.continuousAt.comp hinv).sub continuousAt_const
     exact ((h1.pow 2).add (h2.pow 2)).add (h1.mul h2)
   filter_upwards [hc1.eventually (lt_mem_nhds hp.1), hc2.eventually (lt_mem_nhds hp.2.1),
     hcQ.eventually (gt_mem_nhds hp.2.2)] with q hq1 hq2 hq3
@@ -704,7 +726,9 @@ private lemma hexStar_loop_inj {σx σy L cα cβ : ℝ}
     (r_fn : ℝ → ℝ) (hr_pos : ∀ θ, 0 < r_fn θ) :
     Set.InjOn (fun θ ↦ hexStarPsi σx σy L cα cβ θ (r_fn θ)) (Set.Ico 0 (2 * Real.pi)) := by
   intro s hs t ht hEq
-  have hinj_log := hexLogMap_injective hσx_abs hσy_abs hL hEq
+  have hinj_log := @hexLogMap_injective σx σy L hσx_abs hσy_abs hL
+    (cα + r_fn s * hexDirA s, cβ + r_fn s * hexDirB s)
+    (cα + r_fn t * hexDirA t, cβ + r_fn t * hexDirB t) hEq
   have h1 : r_fn s * hexDirA s = r_fn t * hexDirA t := by
     have := congr_arg Prod.fst hinj_log; dsimp only at this; linarith
   have h2 : r_fn s * hexDirB s = r_fn t * hexDirB t := by
@@ -755,11 +779,11 @@ private lemma hexStar_loop_deriv_ne_zero {σx σy L cα cβ : ℝ}
   have hx_ne : p.1 ≠ 0 := by
     have hq := (hexLogMap_quad_pos (L := L) (α := cα + r_fn θ * hexDirA θ)
       (β := cβ + r_fn θ * hexDirB θ) hσx hσy).1
-    intro hz; rw [hz, mul_zero] at hq; exact lt_irrefl 0 hq
+    intro hz; change 0 < σx * p.1 at hq; rw [hz, mul_zero] at hq; exact lt_irrefl 0 hq
   have hy_ne : p.2 ≠ 0 := by
     have hq := (hexLogMap_quad_pos (L := L) (α := cα + r_fn θ * hexDirA θ)
       (β := cβ + r_fn θ * hexDirB θ) hσx hσy).2
-    intro hz; rw [hz, mul_zero] at hq; exact lt_irrefl 0 hq
+    intro hz; change 0 < σy * p.2 at hq; rw [hz, mul_zero] at hq; exact lt_irrefl 0 hq
   have hLne : L ≠ 0 := ne_of_gt hL
   have hA : 2 * α' + β' = 0 := by
     rcases mul_eq_zero.mp h1 with h | h
@@ -909,12 +933,20 @@ lemma smoothOval_of_hexStar (f : MvPolynomial (Fin 2) ℝ)
         ((hr_deriv θ).mul (hasDerivAt_hexDirA θ)).const_add cα
       have hβd : HasDerivAt (fun t ↦ cβ + r_fn t * hexDirB t) (β' θ) θ :=
         ((hr_deriv θ).mul (hasDerivAt_hexDirB θ)).const_add cβ
-      have hx : HasDerivAt (fun t ↦ (γ t).1) ((γ θ).1 * (L * (2 * α' θ + β' θ))) θ :=
-        ((((hαd.const_mul 2).add hβd).const_mul L).exp.const_mul σx).congr_deriv
-          (by simp only [γ, hexStarPsi, hexLogMap]; ring)
-      have hy : HasDerivAt (fun t ↦ (γ t).2) ((γ θ).2 * (L * (α' θ + 2 * β' θ))) θ :=
-        (((hαd.add (hβd.const_mul 2)).const_mul L).exp.const_mul σy).congr_deriv
-          (by simp only [γ, hexStarPsi, hexLogMap]; ring)
+      have hx : HasDerivAt (fun t ↦ (γ t).1) ((γ θ).1 * (L * (2 * α' θ + β' θ))) θ := by
+        have hlin : HasDerivAt (fun t ↦ L * (2 * (cα + r_fn t * hexDirA t) + (cβ + r_fn t * hexDirB t)))
+            (L * (2 * α' θ + β' θ)) θ :=
+          (((hαd.const_mul 2).add hβd).const_mul L).congr_of_eventuallyEq
+            (Filter.Eventually.of_forall fun t ↦ by simp only [Pi.add_apply]; ring)
+        refine (hlin.exp.const_mul σx).congr_deriv ?_
+        simp only [γ, hexStarPsi, hexLogMap]; ring
+      have hy : HasDerivAt (fun t ↦ (γ t).2) ((γ θ).2 * (L * (α' θ + 2 * β' θ))) θ := by
+        have hlin : HasDerivAt (fun t ↦ L * ((cα + r_fn t * hexDirA t) + 2 * (cβ + r_fn t * hexDirB t)))
+            (L * (α' θ + 2 * β' θ)) θ :=
+          ((hαd.add (hβd.const_mul 2)).const_mul L).congr_of_eventuallyEq
+            (Filter.Eventually.of_forall fun t ↦ by simp only [Pi.add_apply]; ring)
+        refine (hlin.exp.const_mul σy).congr_deriv ?_
+        simp only [γ, hexStarPsi, hexLogMap]; ring
       exact hx.prodMk hy
     hcont' := by
       have hα'_cont : Continuous α' :=
