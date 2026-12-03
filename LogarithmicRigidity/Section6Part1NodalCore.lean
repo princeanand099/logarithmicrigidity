@@ -314,6 +314,36 @@ lemma pullbackForm_isNonDicriticalCurve {m : ℕ} {M : Matrix (Fin 3) (Fin 3) �
       Matrix.mul_nonsing_inv M hM, Matrix.one_mul]
     exact hN₀_nd
 
+private lemma irreducible_of_linear_term (g : MvPowerSeries (Fin 2) ℂ)
+    (hg0 : MvPowerSeries.constantCoeff g = 0)
+    (hglin : MvPowerSeries.coeff (Finsupp.single 0 1) g ≠ 0 ∨
+      MvPowerSeries.coeff (Finsupp.single 1 1) g ≠ 0) :
+    Irreducible g := by
+  refine ⟨fun hu ↦ ?_, fun a b hab ↦ ?_⟩
+  · have h1 := isUnit_iff_ne_zero.mp (hu.map MvPowerSeries.constantCoeff)
+    exact h1 hg0
+  · have hcc : MvPowerSeries.constantCoeff a * MvPowerSeries.constantCoeff b = 0 := by
+      rw [← map_mul, ← hab, hg0]
+    by_cases ha : MvPowerSeries.constantCoeff a = 0
+    · by_cases hb : MvPowerSeries.constantCoeff b = 0
+      · exfalso
+        have hzero : ∀ j : Fin 2, MvPowerSeries.coeff (Finsupp.single j 1) (a * b) = 0 := fun j ↦ by
+          refine coeff_mul_eq_zero_of_totalDeg_lt (k := 1) (m := 1) ?_ ?_ (by
+            fin_cases j <;> simp [totalDeg])
+          · intro x hx
+            have hx0 : x = 0 := by
+              ext i; fin_cases i <;> (simp only [Finsupp.coe_zero, Pi.zero_apply, totalDeg] at hx ⊢; omega)
+            subst hx0; rw [MvPowerSeries.coeff_zero_eq_constantCoeff]; exact ha
+          · intro y hy
+            have hy0 : y = 0 := by
+              ext i; fin_cases i <;> (simp only [Finsupp.coe_zero, Pi.zero_apply, totalDeg] at hy ⊢; omega)
+            subst hy0; rw [MvPowerSeries.coeff_zero_eq_constantCoeff]; exact hb
+        rcases hglin with h0 | h1
+        · exact h0 (hab ▸ hzero 0)
+        · exact h1 (hab ▸ hzero 1)
+      · right; exact MvPowerSeries.isUnit_iff_constantCoeff.mpr (isUnit_iff_ne_zero.mpr hb)
+    · left; exact MvPowerSeries.isUnit_iff_constantCoeff.mpr (isUnit_iff_ne_zero.mpr ha)
+
 set_option maxHeartbeats 2400000 in
 /-- **Koszul Dicriticality at a Smooth Point**:
 If `ω = L dF - 4 F dL` for an irreducible homogeneous quartic `F` and nonzero linear form
@@ -865,11 +895,11 @@ theorem koszul_quartic_dicritical_at_smooth
     refine coeff_mul_eq_zero_of_totalDeg_lt (k := 1) (m := 1) ?_ ?_ (by omega)
     · intro x hx
       have hx0 : x = 0 := by
-        ext i; fin_cases i <;> (dsimp only [totalDeg] at hx; omega)
+        ext i; fin_cases i <;> (simp only [Finsupp.coe_zero, Pi.zero_apply, totalDeg] at hx ⊢; omega)
       subst hx0; rw [MvPowerSeries.coeff_zero_eq_constantCoeff]; exact hℓ0
     · intro y hy
       have hy0 : y = 0 := by
-        ext i; fin_cases i <;> (dsimp only [totalDeg] at hy; omega)
+        ext i; fin_cases i <;> (simp only [Finsupp.coe_zero, Pi.zero_apply, totalDeg] at hy ⊢; omega)
       subst hy0; rw [MvPowerSeries.coeff_zero_eq_constantCoeff, map_mul, hℓ0, zero_mul]
   have hmem : ∀ t : ℂ, Ideal.span {gOf t} ∈
       { I : Ideal (MvPowerSeries (Fin 2) ℂ) |
@@ -936,7 +966,8 @@ theorem koszul_quartic_dicritical_at_smooth
       have hΦℓ : MvPowerSeries.subst Φ ℓ = MvPowerSeries.X 0 := by
         rw [hℓ_eq, ← MvPowerSeries.substAlgHom_apply hsubΦ]
         simp only [map_add, map_mul, ← hC_alg, AlgHom.commutes, MvPowerSeries.substAlgHom_X, Φ,
-          Matrix.cons_val_zero, Matrix.cons_val_one, hC_alg]
+          Matrix.cons_val_zero, Matrix.cons_val_one]
+        simp only [hC_alg]
         have h1 : (MvPowerSeries.C α : MvPowerSeries (Fin 2) ℂ) *
               (MvPowerSeries.C α⁻¹ * MvPowerSeries.X 0 + MvPowerSeries.C (-β) * MvPowerSeries.X 1) +
               MvPowerSeries.C β * (MvPowerSeries.C α * MvPowerSeries.X 1) =
@@ -949,20 +980,21 @@ theorem koszul_quartic_dicritical_at_smooth
         exact h1.trans (by rw [mul_inv_cancel₀ hα, map_one, one_mul])
       have hΨΦ : ∀ g, MvPowerSeries.subst Ψ (MvPowerSeries.subst Φ g) = g := by
         intro g
-        rw [MvPowerSeries.subst_comp_subst hsubΦ hsubΨ]
+        rw [← Function.comp_apply (f := MvPowerSeries.subst Ψ), MvPowerSeries.subst_comp_subst hsubΦ hsubΨ]
         have heq : (fun j ↦ MvPowerSeries.subst Ψ (Φ j)) = MvPowerSeries.X := by
           funext j; fin_cases j
           · simp only [Φ, ← MvPowerSeries.substAlgHom_apply hsubΨ, map_add, map_mul,
               ← hC_alg, AlgHom.commutes, MvPowerSeries.substAlgHom_X, Ψ,
-              Matrix.cons_val_zero, Matrix.cons_val_one, hC_alg]
+              Matrix.cons_val_zero, Matrix.cons_val_one]
+            simp only [hC_alg]
             calc _ = MvPowerSeries.C (α⁻¹ * α) * MvPowerSeries.X 0 +
                     MvPowerSeries.C (α⁻¹ * β + (-β) * α⁻¹) * MvPowerSeries.X 1 := by
                   simp only [map_add, map_mul]; ring
               _ = MvPowerSeries.X 0 := by rw [inv_mul_cancel₀ hα, map_one, one_mul]; ring_nf; simp
           · simp only [Φ, ← MvPowerSeries.substAlgHom_apply hsubΨ, map_mul,
               ← hC_alg, AlgHom.commutes, MvPowerSeries.substAlgHom_X, Ψ,
-              Matrix.cons_val_one, hC_alg, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hα,
-              map_one, one_mul]
+              Matrix.cons_val_one]
+            simp only [hC_alg, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hα, map_one, one_mul]
         rw [heq, MvPowerSeries.subst_self]
       refine ⟨hℓ_irr.ne_zero, hℓ_irr.not_isUnit, fun a b ⟨q, hq⟩ ↦ ?_⟩
       have hdvd' : (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ) ∣
@@ -996,7 +1028,10 @@ theorem koszul_quartic_dicritical_at_smooth
       rw [hℓ_b]
       have huβ : IsUnit (MvPowerSeries.C β : MvPowerSeries (Fin 2) ℂ) :=
         (IsUnit.mk0 β hβ).map MvPowerSeries.C
-      refine (huβ.prime_mul_iff).mpr ?_
+      have hassoc : Associated (MvPowerSeries.X 1 : MvPowerSeries (Fin 2) ℂ)
+          (MvPowerSeries.C β * MvPowerSeries.X 1) :=
+        ⟨huβ.unit, by rw [IsUnit.unit_spec, mul_comm]⟩
+      refine hassoc.prime ?_
       have hprimeX0 : Prime (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ) := by
         refine ⟨fun h0 ↦ (one_ne_zero (α := ℂ)) (by simpa using congr_arg (MvPowerSeries.coeff (Finsupp.single (0 : Fin 2) 1)) h0),
           fun hu ↦ (one_ne_zero (α := ℂ)) (by have := isUnit_iff_ne_zero.mp (hu.map MvPowerSeries.constantCoeff); simp at this),
