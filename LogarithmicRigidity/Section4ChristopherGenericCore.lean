@@ -1606,16 +1606,13 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
     have hle : ((-k : ℤ) * O.T : ℝ) ≤ (k : ℤ) * O.T := by push_cast; nlinarith [O.hT]
     obtain ⟨t, _, ht⟩ := intermediate_value_Icc hle hτ_cont.continuousOn ⟨hlo, hhi⟩
     exact ⟨t, ht⟩
-  let e : ℝ ≃ ℝ := Equiv.ofBijective τ ⟨hτ_strict.injective, hτ_surj⟩
-  let τInv : ℝ → ℝ := e.symm
-  have hτ_inv : ∀ s, τ (τInv s) = s := e.apply_symm_apply
-  have hinv_τ : ∀ t, τInv (τ t) = t := e.symm_apply_apply
+  let eIso := StrictMono.orderIsoOfSurjective τ hτ_strict hτ_surj
+  let τInv : ℝ → ℝ := eIso.toHomeomorph.symm
+  have hτ_inv : ∀ s, τ (τInv s) = s := eIso.apply_symm_apply
+  have hinv_τ : ∀ t, τInv (τ t) = t := eIso.symm_apply_apply
+  have hτInv_cont : Continuous τInv := eIso.toHomeomorph.symm.continuous
   have hτInv_deriv : ∀ s, HasDerivAt τInv (1 / w (τInv s)) s := fun s ↦ by
-    have hcont_inv : ContinuousAt τInv s := by
-      have hcont_all : Continuous τInv :=
-        (StrictMono.orderIsoOfSurjective τ hτ_strict hτ_surj).toHomeomorph.symm.continuous
-      exact hcont_all.continuousAt
-    have h1 := HasDerivAt.of_local_left_inverse hcont_inv (hτ_deriv (τInv s))
+    have h1 := HasDerivAt.of_local_left_inverse hτInv_cont.continuousAt (hτ_deriv (τInv s))
       (ne_of_gt (hw_pos (τInv s))) (Filter.Eventually.of_forall hτ_inv)
     simpa [one_div] using h1
   let γ_H : ℝ → ℝ × ℝ := fun s ↦ γ₁ (τInv s)
@@ -1623,14 +1620,20 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
       (w t * (-MvPolynomial.eval ![(γ₁ t).1, (γ₁ t).2] (pderiv 1 f))) t := fun t ↦ by
     have h1 := ((ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt (σ * t) (O.hderiv (σ * t))).comp t
       ((hasDerivAt_id t).const_mul σ)
-    convert h1 using 1
-    simp only [mul_one, hlam_dx (σ * t), w, γ₁]; ring
+    have hval : (ContinuousLinearMap.fst ℝ ℝ ℝ) (O.γ' (σ * t)) * (σ * 1) =
+        w t * (-MvPolynomial.eval ![(γ₁ t).1, (γ₁ t).2] (pderiv 1 f)) := by
+      simp only [ContinuousLinearMap.fst_apply, mul_one, hlam_dx (σ * t), w, γ₁]; ring
+    rw [← hval]
+    exact h1
   have hγ₁_dy : ∀ t, HasDerivAt (fun u ↦ (γ₁ u).2)
       (w t * MvPolynomial.eval ![(γ₁ t).1, (γ₁ t).2] (pderiv 0 f)) t := fun t ↦ by
     have h1 := ((ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt (σ * t) (O.hderiv (σ * t))).comp t
       ((hasDerivAt_id t).const_mul σ)
-    convert h1 using 1
-    simp only [mul_one, hlam_dy (σ * t), w, γ₁]; ring
+    have hval : (ContinuousLinearMap.snd ℝ ℝ ℝ) (O.γ' (σ * t)) * (σ * 1) =
+        w t * MvPolynomial.eval ![(γ₁ t).1, (γ₁ t).2] (pderiv 0 f) := by
+      simp only [ContinuousLinearMap.snd_apply, mul_one, hlam_dy (σ * t), w, γ₁]; ring
+    rw [← hval]
+    exact h1
   refine ⟨T_H, γ_H, hTH_pos, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro s
     have h1 := (hγ₁_dx (τInv s)).comp s (hτInv_deriv s)
@@ -1652,20 +1655,19 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
       rw [hτ_inv, hτ_shift, hτ_inv]
     simp only [γ_H, hinv_shift, hγ₁_per]
   · intro s hs hEq
+    have h0inv : τInv 0 = 0 := by
+      calc τInv 0 = τInv (τ 0) := by rw [show τ 0 = 0 from intervalIntegral.integral_same]
+        _ = 0 := hinv_τ 0
     have hs1 : 0 < τInv s := by
-      have h0 : τInv 0 = 0 := by rw [← hinv_τ 0]; simp [τ]
       by_contra hle; push Not at hle
       have hle' : τ (τInv s) ≤ τ 0 := hτ_strict.monotone hle
-      rw [hτ_inv, show τ 0 = 0 by exact intervalIntegral.integral_same] at hle'
+      rw [hτ_inv, show τ 0 = 0 from intervalIntegral.integral_same] at hle'
       linarith [hs.1]
     have hs2 : τInv s < O.T := by
       by_contra hge; push Not at hge
       have hge' : τ O.T ≤ τ (τInv s) := hτ_strict.monotone hge
       rw [hτ_inv] at hge'
       linarith [hs.2]
-    have h0inv : τInv 0 = 0 := by
-      have hτ0 : τ 0 = 0 := intervalIntegral.integral_same
-      rw [← hτ0, hinv_τ]
     simp only [γ_H, h0inv, γ₁, mul_zero] at hEq
     by_cases h : 0 < lam 0
     · simp only [σ, if_pos h, one_mul] at hEq
@@ -1692,8 +1694,7 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
       have hcont_H : Continuous (fun s ↦ (γ_H s).2 *
           (-MvPolynomial.eval ![(γ_H s).1, (γ_H s).2] (pderiv 1 f))) := by
         have hcont_γH : Continuous γ_H :=
-          (hcont_γ.comp (continuous_const.mul continuous_id)).comp
-            (StrictMono.orderIsoOfSurjective τ hτ_strict hτ_surj).toHomeomorph.symm.continuous
+          (hcont_γ.comp (continuous_const.mul continuous_id)).comp hτInv_cont
         exact (continuous_snd.comp hcont_γH).mul
           ((continuous_eval_mv2 (pderiv 1 f)).comp hcont_γH).neg
       have hsub := intervalIntegral.integral_comp_mul_deriv
@@ -1726,7 +1727,7 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
           intro u
           have hγ'_per : O.γ' (u + O.T) = O.γ' u := by
             have hd1 : HasDerivAt (fun s ↦ O.γ (s + O.T)) (O.γ' (u + O.T)) u := by
-              simpa using (O.hderiv (u + O.T)).comp u ((hasDerivAt_id' u).add_const O.T)
+              simpa using (O.hderiv (u + O.T)).scomp u ((hasDerivAt_id u).add_const O.T)
             have hd2 : (fun s ↦ O.γ (s + O.T)) = O.γ := funext O.hper
             rw [hd2] at hd1
             exact hd1.unique (O.hderiv u)
