@@ -576,6 +576,11 @@ lemma smoothOval_persist (f₀ g : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f�
   exact ⟨lt_of_lt_of_le (hclose0 t).1 hρr, lt_of_lt_of_le (hclose0 t).2 hρr⟩
 
 
+private lemma continuous_eval_mv2_comp {α : Type*} [TopologicalSpace α]
+    (P : MvPolynomial (Fin 2) ℝ) {g₁ g₂ : α → ℝ} (h₁ : Continuous g₁) (h₂ : Continuous g₂) :
+    Continuous (fun a ↦ MvPolynomial.eval ![g₁ a, g₂ a] P) :=
+  (continuous_eval_mv2 P).comp (h₁.prodMk h₂)
+
 private lemma starShaped_hasDerivAt_r (f : MvPolynomial (Fin 2) ℝ)
     (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x)
     (x₀ a_x a_y θ r : ℝ) :
@@ -643,14 +648,16 @@ private lemma starShaped_continuous_dr (f : MvPolynomial (Fin 2) ℝ)
       MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
         h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
         (h' (x₀ + p.2 * a_x * Real.cos p.1) * (a_x * Real.cos p.1) + a_y * Real.sin p.1)) := by
-  have hΨ := starShaped_continuous_pair h hh_cont x₀ a_x a_y
   have hx : Continuous (fun p : ℝ × ℝ ↦ x₀ + p.2 * a_x * Real.cos p.1) := by fun_prop
+  have hy : Continuous (fun p : ℝ × ℝ ↦
+      h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1) :=
+    (hh_cont.comp hx).add (by fun_prop)
   have hf0 : Continuous (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
       h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 0 f)) :=
-    (continuous_eval_mv2 (pderiv 0 f)).comp hΨ
+    continuous_eval_mv2_comp (pderiv 0 f) hx hy
   have hf1 : Continuous (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
       h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 1 f)) :=
-    (continuous_eval_mv2 (pderiv 1 f)).comp hΨ
+    continuous_eval_mv2_comp (pderiv 1 f) hx hy
   have hh'x : Continuous (fun p : ℝ × ℝ ↦ h' (x₀ + p.2 * a_x * Real.cos p.1)) := hh'_cont.comp hx
   fun_prop
 
@@ -664,14 +671,16 @@ private lemma starShaped_continuous_dθ (f : MvPolynomial (Fin 2) ℝ)
         h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 1 f) *
         (h' (x₀ + p.2 * a_x * Real.cos p.1) * (-p.2 * a_x * Real.sin p.1) +
           p.2 * a_y * Real.cos p.1)) := by
-  have hΨ := starShaped_continuous_pair h hh_cont x₀ a_x a_y
   have hx : Continuous (fun p : ℝ × ℝ ↦ x₀ + p.2 * a_x * Real.cos p.1) := by fun_prop
+  have hy : Continuous (fun p : ℝ × ℝ ↦
+      h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1) :=
+    (hh_cont.comp hx).add (by fun_prop)
   have hf0 : Continuous (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
       h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 0 f)) :=
-    (continuous_eval_mv2 (pderiv 0 f)).comp hΨ
+    continuous_eval_mv2_comp (pderiv 0 f) hx hy
   have hf1 : Continuous (fun p : ℝ × ℝ ↦ MvPolynomial.eval ![x₀ + p.2 * a_x * Real.cos p.1,
       h (x₀ + p.2 * a_x * Real.cos p.1) + p.2 * a_y * Real.sin p.1] (pderiv 1 f)) :=
-    (continuous_eval_mv2 (pderiv 1 f)).comp hΨ
+    continuous_eval_mv2_comp (pderiv 1 f) hx hy
   have hh'x : Continuous (fun p : ℝ × ℝ ↦ h' (x₀ + p.2 * a_x * Real.cos p.1)) := hh'_cont.comp hx
   fun_prop
 
@@ -706,7 +715,6 @@ private lemma exists_starShaped_radius (f : MvPolynomial (Fin 2) ℝ)
       (∀ θ, HasDerivAt r_fn (r'_fn θ) θ) ∧
       Continuous r'_fn := by
   have hh_cont : Continuous h := continuous_iff_continuousAt.mpr fun x ↦ (hh_deriv x).continuousAt
-  have hΨ_cont := starShaped_continuous_pair h hh_cont x₀ a_x a_y
   have hφ_r_cont := starShaped_continuous_dr f h h' hh_cont hh'_cont x₀ a_x a_y
   have hφ_θ_cont := starShaped_continuous_dθ f h h' hh_cont hh'_cont x₀ a_x a_y
   have hmvt : ∀ θ, ∀ r₁ ∈ Set.Icc r_min R, ∀ r₂ ∈ Set.Icc r_min R,
@@ -795,9 +803,13 @@ private lemma exists_starShaped_radius (f : MvPolynomial (Fin 2) ℝ)
   have hr_cont : Continuous r_fn := by
     rw [Metric.continuous_iff]
     intro θ₀ η hη
+    have hxt : Continuous (fun θ ↦ x₀ + r_fn θ₀ * a_x * Real.cos θ) := by fun_prop
+    have hyt : Continuous (fun θ ↦
+        h (x₀ + r_fn θ₀ * a_x * Real.cos θ) + r_fn θ₀ * a_y * Real.sin θ) :=
+      (hh_cont.comp hxt).add (by fun_prop)
     have hφt : Continuous (fun θ ↦ MvPolynomial.eval ![x₀ + r_fn θ₀ * a_x * Real.cos θ,
         h (x₀ + r_fn θ₀ * a_x * Real.cos θ) + r_fn θ₀ * a_y * Real.sin θ] f) :=
-      (continuous_eval_mv2 f).comp (hΨ_cont.comp (continuous_id.prodMk continuous_const))
+      continuous_eval_mv2_comp f hxt hyt
     obtain ⟨δ_c, hδ_c, hFc⟩ := Metric.continuous_iff.mp hφt θ₀ (c * η) (by positivity)
     refine ⟨δ_c, hδ_c, fun θ hθ ↦ ?_⟩
     have h1 : |MvPolynomial.eval ![x₀ + r_fn θ₀ * a_x * Real.cos θ,
