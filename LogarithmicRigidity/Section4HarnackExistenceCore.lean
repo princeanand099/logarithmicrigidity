@@ -51,13 +51,19 @@ lemma harnackBasePoly_pderiv0 : pderiv 0 harnackBasePoly = X 0 := by
   unfold harnackBasePoly
   simp only [pderiv_C_mul, map_sub, map_add, pderiv_pow, pderiv_X, Pi.single_apply,
     pderiv_one, Nat.cast_ofNat]
-  norm_num; ring
+  norm_num
+  have h2 : C (1 / 2 : ℝ) * (2 : MvPolynomial (Fin 2) ℝ) = 1 := by
+    rw [show (2 : MvPolynomial (Fin 2) ℝ) = C (2 : ℝ) from by simp, ← map_mul]; norm_num
+  linear_combination X 0 * h2
 
 lemma harnackBasePoly_pderiv1 : pderiv 1 harnackBasePoly = X 1 := by
   unfold harnackBasePoly
   simp only [pderiv_C_mul, map_sub, map_add, pderiv_pow, pderiv_X, Pi.single_apply,
     pderiv_one, Nat.cast_ofNat]
-  norm_num; ring
+  norm_num
+  have h2 : C (1 / 2 : ℝ) * (2 : MvPolynomial (Fin 2) ℝ) = 1 := by
+    rw [show (2 : MvPolynomial (Fin 2) ℝ) = C (2 : ℝ) from by simp, ← map_mul]; norm_num
+  linear_combination X 1 * h2
 
 lemma harnackBasePoly_totalDegree_le : harnackBasePoly.totalDegree ≤ 2 := by
   unfold harnackBasePoly
@@ -279,8 +285,8 @@ lemma continuous_eval_mv2 (P : MvPolynomial (Fin 2) ℝ) :
   | mul_X p i ih =>
     simp only [map_mul, eval_X]
     fin_cases i
-    · simpa [Fin.isValue] using ih.mul continuous_fst
-    · simpa [Fin.isValue] using ih.mul continuous_snd
+    · simp only [Fin.isValue, Matrix.cons_val_zero]; exact ih.mul continuous_fst
+    · simp only [Fin.isValue, Matrix.cons_val_one]; exact ih.mul continuous_snd
 
 /-- A smooth `C¹` embedded oval on `{f = 0}` with nonvanishing gradient, isolating open
 neighborhood, and non-zero signed area. -/
@@ -480,10 +486,10 @@ lemma tubular_surj_ball (f : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f)
         (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t₀ (O.hderiv t₀)
       have h1 : HasDerivAt (fun u ↦ (p.1 - (O.γ u).1) ^ 2)
           (2 * (p.1 - (O.γ t₀).1) ^ (2 - 1) * (-(O.γ' t₀).1)) t₀ := by
-        convert ((hasDerivAt_const t₀ p.1).sub hx).pow 2 using 1; ring
+        convert ((hasDerivAt_const t₀ p.1).sub hx).pow 2 using 1; simp only [Pi.sub_apply]; ring
       have h2 : HasDerivAt (fun u ↦ (p.2 - (O.γ u).2) ^ 2)
           (2 * (p.2 - (O.γ t₀).2) ^ (2 - 1) * (-(O.γ' t₀).2)) t₀ := by
-        convert ((hasDerivAt_const t₀ p.2).sub hy).pow 2 using 1; ring
+        convert ((hasDerivAt_const t₀ p.2).sub hy).pow 2 using 1; simp only [Pi.sub_apply]; ring
       convert h1.add h2 using 1
       ring
     have hloc_min : IsLocalMin gp t₀ := Filter.Eventually.of_forall fun t ↦ ht₀_glob (Set.mem_univ t)
@@ -991,10 +997,5 @@ lemma exists_margin_of_open_superset {f : MvPolynomial (Fin 2) ℝ} (O : SmoothO
     refine ⟨1, one_pos, fun _ p _ _ ↦ ?_⟩
     by_contra h
     exact Set.notMem_empty p (hWc ▸ h)
-
-/-- **Tubular Persistence of Smooth Ovals (Zero 2D IFT, Pure 1D MVT/IVT + Distance Minimization)**:
-Given any `SmoothOval f₀`, any perturbation polynomial `g : MvPolynomial (Fin 2) ℝ`, and any
-tolerance `r > 0`, there exists `ε₀ > 0` such that for every `ε` with `|ε| < ε₀`, there is a
-`SmoothOval (f₀ + C ε * g)` with the same period `O.T` staying within `r` of `O.γ` everywhere. -/
 
 end LogarithmicRigidity
