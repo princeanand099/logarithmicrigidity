@@ -9,6 +9,28 @@ namespace LogarithmicRigidity
 
 open MvPolynomial
 
+private lemma pderiv_linAlgHom3_eq_zero_of_unit
+    (M : Matrix (Fin 3) (Fin 3) ℂ) (hM : IsUnit M.det)
+    (F : MvPolynomial (Fin 3) ℂ) (q : Fin 3 → ℂ)
+    (h0 : MvPolynomial.eval q (MvPolynomial.pderiv 0 (linAlgHom3 M F)) = 0)
+    (h1 : MvPolynomial.eval q (MvPolynomial.pderiv 1 (linAlgHom3 M F)) = 0)
+    (h2 : MvPolynomial.eval q (MvPolynomial.pderiv 2 (linAlgHom3 M F)) = 0) :
+    ∀ j : Fin 3, MvPolynomial.eval (M.mulVec q) (MvPolynomial.pderiv j F) = 0 := by
+  let v : Fin 3 → ℂ := fun j ↦ MvPolynomial.eval (M.mulVec q) (MvPolynomial.pderiv j F)
+  have hv_zero : M.transpose.mulVec v = 0 := by
+    ext k
+    have hk : MvPolynomial.eval q (MvPolynomial.pderiv k (linAlgHom3 M F)) = 0 := by
+      fin_cases k <;> assumption
+    rw [pderiv_linAlgHom3, map_sum] at hk
+    simpa [Matrix.mulVec, dotProduct, v, eval_linAlgHom3] using hk
+  have hdetT : IsUnit M.transpose.det := by rwa [Matrix.det_transpose]
+  have hv0 : v = 0 := by
+    have := congr_arg ((M.transpose)⁻¹.mulVec) hv_zero
+    rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hdetT, Matrix.one_mulVec,
+      Matrix.mulVec_zero] at this
+    exact this
+  intro j; exact congr_fun hv0 j
+
 set_option maxHeartbeats 1600000 in
 private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
     (ω : HomogOneForm 3) (hω_sat : ω.IsSaturated)
@@ -168,28 +190,32 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
     rw [htr, ← h1]
     dsimp only [F₂, transReal]
     suffices ∀ P : MvPolynomial (Fin 2) ℝ,
-        MvPolynomial.eval₂Hom MvPolynomial.C
+        MvPolynomial.aeval
           ![MvPolynomial.X 0 + MvPolynomial.C (x₀ : ℂ),
             MvPolynomial.X 1 + MvPolynomial.C (y₀ : ℂ)] (P.map (algebraMap ℝ ℂ)) =
-        (MvPolynomial.eval₂Hom MvPolynomial.C
+        (MvPolynomial.aeval
           ![MvPolynomial.X 0 + MvPolynomial.C x₀,
             MvPolynomial.X 1 + MvPolynomial.C y₀] P).map (algebraMap ℝ ℂ) from this F₁
     intro P; induction P using MvPolynomial.induction_on with
     | C r => simp
-    | add a b ha hb => simp [ha, hb]
-    | mul_X a i ha => rw [map_mul, map_mul, ha]; fin_cases i <;> simp
+    | add a b ha hb => rw [map_add, map_add, map_add, map_add, ha, hb]
+    | mul_X a i ha =>
+      rw [map_mul, map_mul, map_mul, map_mul, ha]
+      fin_cases i <;> simp
   -- `[0 : 0 : 1]` is the unique projective singular point of `F₂_hom`!
-  have hMct_001 : M_ct.mulVec ![0, 0, 1] = (D₀⁻¹ * c₀_sc) • p₀ := by
-    have hv : M_ct.mulVec ![0, 0, 1] = (D₀⁻¹ : ℂ) • (fun i ↦ (v₀ i : ℂ)) := by
+  have hMct_001 : M_ct.mulVec ![0, 0, 1] = ((D₀ : ℂ)⁻¹ * c₀_sc) • p₀ := by
+    have hD₀C' : (D₀ : ℂ) ≠ 0 := by exact_mod_cast hD₀
+    have h1 : M_trans.mulVec ![0, 0, 1] = ![(x₀ : ℂ), (y₀ : ℂ), 1] := by
+      ext i; fin_cases i <;>
+        simp [M_trans, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+    have hv : M_ct.mulVec ![0, 0, 1] = (D₀ : ℂ)⁻¹ • (fun i ↦ (v₀ i : ℂ)) := by
+      rw [show M_ct = M_chart * M_trans from rfl, Matrix.mulVec_mulVec, h1]
       ext i; fin_cases i
-      · simp [M_ct, M_chart, M_trans, Matrix.mul_apply, Matrix.mulVec, dotProduct,
-          Fin.sum_univ_three, x₀, div_eq_inv_mul]
-      · simp [M_ct, M_chart, M_trans, Matrix.mul_apply, Matrix.mulVec, dotProduct,
-          Fin.sum_univ_three, y₀, div_eq_inv_mul]
-      · simp only [M_ct, M_chart, M_trans, Matrix.mul_apply, Matrix.mulVec, dotProduct,
-          Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
+      · simp [M_chart, Matrix.mulVec, dotProduct, Fin.sum_univ_three, x₀, div_eq_inv_mul]
+      · simp [M_chart, Matrix.mulVec, dotProduct, Fin.sum_univ_three, y₀, div_eq_inv_mul]
+      · simp only [M_chart, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
+          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
           Pi.smul_apply, smul_eq_mul, mul_one, mul_zero, add_zero, zero_add, one_mul]
-        have hD₀C' : (D₀ : ℂ) ≠ 0 := by exact_mod_cast hD₀
         dsimp only [x₀, y₀]
         push_cast
         field_simp [hD₀C']
@@ -226,29 +252,14 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
       rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hM_ct_unit, Matrix.one_mulVec,
         Matrix.mulVec_zero] at this
       exact this
-    have hMq_sing : ∀ j : Fin 3, MvPolynomial.eval (M_ct.mulVec q) (MvPolynomial.pderiv j F_hom) = 0 := by
-      -- Since `pderiv k (linAlgHom3 M_ct F_hom)(q) = ∑ j, M_ct j k * (pderiv j F_hom)(M_ct.mulVec q) = 0`,
-      -- `M_ct.transpose * v = 0` where `v j = (pderiv j F_hom)(M_ct.mulVec q)`.
-      let v : Fin 3 → ℂ := fun j ↦ MvPolynomial.eval (M_ct.mulVec q) (MvPolynomial.pderiv j F_hom)
-      have hv_zero : M_ct.transpose.mulVec v = 0 := by
-        ext k
-        have hk : MvPolynomial.eval q (MvPolynomial.pderiv k F₂_hom) = 0 := by
-          fin_cases k <;> assumption
-        rw [pderiv_linAlgHom3, map_sum] at hk
-        simpa [Matrix.mulVec, dotProduct, v, eval_linAlgHom3] using hk
-      have hdetT : IsUnit M_ct.transpose.det := by rwa [Matrix.det_transpose]
-      have hv0 : v = 0 := by
-        have := congr_arg ((M_ct.transpose)⁻¹.mulVec) hv_zero
-        rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hdetT, Matrix.one_mulVec,
-          Matrix.mulVec_zero] at this
-        exact this
-      intro j; exact congr_fun hv0 j
+    have hMq_sing : ∀ j : Fin 3, MvPolynomial.eval (M_ct.mulVec q) (MvPolynomial.pderiv j F_hom) = 0 :=
+      pderiv_linAlgHom3_eq_zero_of_unit M_ct hM_ct_unit F_hom q h0 h1 h2
     obtain ⟨c, hc⟩ := huniq (M_ct.mulVec q) hMq_ne hMq_sing
     have hD₀C' : (D₀ : ℂ) ≠ 0 := by exact_mod_cast hD₀
-    have hsc_ne : (D₀⁻¹ : ℂ) * c₀_sc ≠ 0 := mul_ne_zero (inv_ne_zero hD₀C') hc₀_ne
-    have hEq : M_ct.mulVec q = M_ct.mulVec ((c / ((D₀⁻¹ : ℂ) * c₀_sc)) • (![0, 0, 1] : Fin 3 → ℂ)) := by
+    have hsc_ne : (D₀ : ℂ)⁻¹ * c₀_sc ≠ 0 := mul_ne_zero (inv_ne_zero hD₀C') hc₀_ne
+    have hEq : M_ct.mulVec q = M_ct.mulVec ((c / ((D₀ : ℂ)⁻¹ * c₀_sc)) • (![0, 0, 1] : Fin 3 → ℂ)) := by
       rw [Matrix.mulVec_smul, hMct_001, smul_smul, div_mul_cancel₀ _ hsc_ne, hc]
-    have hq_eq : q = (c / ((D₀⁻¹ : ℂ) * c₀_sc)) • (![0, 0, 1] : Fin 3 → ℂ) := by
+    have hq_eq : q = (c / ((D₀ : ℂ)⁻¹ * c₀_sc)) • (![0, 0, 1] : Fin 3 → ℂ) := by
       have := congr_arg (M_ct⁻¹.mulVec) hEq
       rwa [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hM_ct_unit,
         Matrix.one_mulVec, Matrix.one_mulVec] at this
@@ -608,19 +619,9 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
         have := congr_arg (M_N⁻¹.mulVec) hz
         rwa [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hMN_unit, Matrix.one_mulVec,
           Matrix.mulVec_zero] at this
-      let v : Fin 3 → ℂ := fun j ↦ MvPolynomial.eval (M_N.mulVec q) (MvPolynomial.pderiv j F₂_hom)
-      have hv_zero : M_N.transpose.mulVec v = 0 := by
-        ext k
-        have hk : MvPolynomial.eval q (MvPolynomial.pderiv k (linAlgHom3 M_N F₂_hom)) = 0 := by
-          rw [← hcomp]; fin_cases k <;> assumption
-        rw [pderiv_linAlgHom3, map_sum] at hk
-        simpa [Matrix.mulVec, dotProduct, v, eval_linAlgHom3] using hk
-      have hdetT : IsUnit M_N.transpose.det := by rwa [Matrix.det_transpose]
-      have hv0 : v = 0 := by
-        have := congr_arg ((M_N.transpose)⁻¹.mulVec) hv_zero
-        rwa [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hdetT, Matrix.one_mulVec,
-          Matrix.mulVec_zero] at this
-      obtain ⟨r0, r1⟩ := hF₂_uniq (M_N.mulVec q) hMNq_ne (congr_fun hv0 0) (congr_fun hv0 1) (congr_fun hv0 2)
+      have hMNq_sing := pderiv_linAlgHom3_eq_zero_of_unit M_N hMN_unit F₂_hom q
+        (by rwa [← hcomp]) (by rwa [← hcomp]) (by rwa [← hcomp])
+      obtain ⟨r0, r1⟩ := hF₂_uniq (M_N.mulVec q) hMNq_ne (hMNq_sing 0) (hMNq_sing 1) (hMNq_sing 2)
       -- Since `M_N` is block-diagonal `diag(N, 1)` with `N` invertible, `(M_N.mulVec q) 0 = (M_N.mulVec q) 1 = 0`
       -- implies `q 0 = 0 ∧ q 1 = 0`!
       let q2 : Fin 2 → ℂ := ![q 0, q 1]
