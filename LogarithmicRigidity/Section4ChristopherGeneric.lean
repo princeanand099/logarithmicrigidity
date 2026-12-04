@@ -213,6 +213,47 @@ private lemma isCompact_closedBall_prodC_fast (R : ℝ) :
   rw [heq]
   exact (isCompact_closedBall_C_fast R).prod (isCompact_closedBall_C_fast R)
 
+private lemma tendsto_subseq_prodC {R : ℝ} {xn yn : ℕ → ℂ}
+    (hK : ∀ n, max ‖xn n‖ ‖yn n‖ ≤ R) :
+    ∃ (p : ℂ × ℂ) (φ : ℕ → ℕ), StrictMono φ ∧ max ‖p.1‖ ‖p.2‖ ≤ R ∧
+      Filter.Tendsto (fun k ↦ (xn (φ k), yn (φ k))) Filter.atTop (nhds p) := by
+  have hre_mem : ∀ (z : ℂ), ‖z‖ ≤ R → z.re ∈ Set.Icc (-R) R := fun z hz ↦ by
+    have h := (Complex.abs_re_le_norm z).trans hz
+    exact ⟨(abs_le.mp h).1, (abs_le.mp h).2⟩
+  have him_mem : ∀ (z : ℂ), ‖z‖ ≤ R → z.im ∈ Set.Icc (-R) R := fun z hz ↦ by
+    have h := (Complex.abs_im_le_norm z).trans hz
+    exact ⟨(abs_le.mp h).1, (abs_le.mp h).2⟩
+  obtain ⟨a₁, _, φ₁, hφ₁, ha₁⟩ := isCompact_Icc.tendsto_subseq
+    (fun n ↦ hre_mem (xn n) (le_trans (le_max_left _ _) (hK n)))
+  obtain ⟨b₁, _, φ₂, hφ₂, hb₁⟩ := isCompact_Icc.tendsto_subseq
+    (fun n ↦ him_mem (xn (φ₁ n)) (le_trans (le_max_left _ _) (hK (φ₁ n))))
+  obtain ⟨a₂, _, φ₃, hφ₃, ha₂⟩ := isCompact_Icc.tendsto_subseq
+    (fun n ↦ hre_mem (yn (φ₁ (φ₂ n))) (le_trans (le_max_right _ _) (hK (φ₁ (φ₂ n)))))
+  obtain ⟨b₂, _, φ₄, hφ₄, hb₂⟩ := isCompact_Icc.tendsto_subseq
+    (fun n ↦ him_mem (yn (φ₁ (φ₂ (φ₃ n)))) (le_trans (le_max_right _ _) (hK (φ₁ (φ₂ (φ₃ n))))))
+  let φ : ℕ → ℕ := fun k ↦ φ₁ (φ₂ (φ₃ (φ₄ k)))
+  have hφ_mono : StrictMono φ := hφ₁.comp (hφ₂.comp (hφ₃.comp hφ₄))
+  have hre1 : Filter.Tendsto (fun k ↦ (xn (φ k)).re) Filter.atTop (nhds a₁) :=
+    ha₁.comp (hφ₂.comp (hφ₃.comp hφ₄)).tendsto_atTop
+  have him1 : Filter.Tendsto (fun k ↦ (xn (φ k)).im) Filter.atTop (nhds b₁) :=
+    hb₁.comp (hφ₃.comp hφ₄).tendsto_atTop
+  have hre2 : Filter.Tendsto (fun k ↦ (yn (φ k)).re) Filter.atTop (nhds a₂) :=
+    ha₂.comp hφ₄.tendsto_atTop
+  have him2 : Filter.Tendsto (fun k ↦ (yn (φ k)).im) Filter.atTop (nhds b₂) := hb₂
+  let p₁ : ℂ := (a₁ : ℂ) + (b₁ : ℂ) * Complex.I
+  let p₂ : ℂ := (a₂ : ℂ) + (b₂ : ℂ) * Complex.I
+  have hx_tend : Filter.Tendsto (fun k ↦ xn (φ k)) Filter.atTop (nhds p₁) := by
+    have h := (Complex.continuous_ofReal.continuousAt.tendsto.comp hre1).add
+      ((Complex.continuous_ofReal.continuousAt.tendsto.comp him1).mul (tendsto_const_nhds (x := Complex.I)))
+    simpa only [Complex.re_add_im] using h
+  have hy_tend : Filter.Tendsto (fun k ↦ yn (φ k)) Filter.atTop (nhds p₂) := by
+    have h := (Complex.continuous_ofReal.continuousAt.tendsto.comp hre2).add
+      ((Complex.continuous_ofReal.continuousAt.tendsto.comp him2).mul (tendsto_const_nhds (x := Complex.I)))
+    simpa only [Complex.re_add_im] using h
+  have hp_le : max ‖p₁‖ ‖p₂‖ ≤ R :=
+    le_of_tendsto (hx_tend.norm.max hy_tend.norm) (Filter.Eventually.of_forall fun k ↦ hK (φ k))
+  exact ⟨(p₁, p₂), φ, hφ_mono, hp_le, hx_tend.prodMk_nhds hy_tend⟩
+
 set_option maxHeartbeats 8000000 in
 /-- Non-escape to `L_∞`: for fixed `M : ℝ`, there exist `R₁ > 0`, `δ_inf > 0`, `c_ratio > 0` such
 that whenever `|β| < δ_inf` and `|α| < |β| * c_ratio`, every Type 1 singularity `(x₀, y₀)` with
@@ -328,11 +369,12 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
       hall (1 / (8 * ((n : ℝ) + 1))) (by positivity)
         (by rw [div_lt_div_iff₀ (by positivity) (by norm_num)]; linarith)
     choose un vn hun hvn hlt using hseq
-    have hmemS : ∀ n, (un n, vn n) ∈ S := fun n ↦ by
-      simp only [S, Set.mem_setOf_eq, hvn n, max_eq_right_iff]
+    have hK_S : ∀ n, max ‖un n‖ ‖vn n‖ ≤ 1 := fun n ↦ by
+      rw [hvn n, max_le_iff]
+      refine ⟨?_, le_rfl⟩
       calc ‖un n‖ ≤ 2 * (1 / (8 * ((n : ℝ) + 1))) := hun n
         _ ≤ 1 := by rw [mul_one_div, div_le_one (by positivity)]; linarith
-    obtain ⟨p_lim, hp_lim_mem, φ, hφ_mono, hφ_lim⟩ := hS_comp.tendsto_subseq hmemS
+    obtain ⟨p_lim, φ, hφ_mono, _, hφ_lim⟩ := tendsto_subseq_prodC hK_S
     have hu_lim : Filter.Tendsto (fun k ↦ un (φ k)) Filter.atTop (nhds 0) := by
       rw [tendsto_zero_iff_norm_tendsto_zero]
       refine squeeze_zero (fun k ↦ norm_nonneg _) (fun k ↦ hun (φ k)) ?_
@@ -345,7 +387,11 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
     have hp1_zero : p_lim.1 = 0 :=
       tendsto_nhds_unique (continuous_fst.continuousAt.tendsto.comp hφ_lim) hu_lim
     have hp2_one : ‖p_lim.2‖ = 1 := by
-      have := hp_lim_mem; simp [S, hp1_zero] at this; exact this
+      have h1 : Filter.Tendsto (fun k ↦ ‖vn (φ k)‖) Filter.atTop (nhds ‖p_lim.2‖) :=
+        (continuous_snd.continuousAt.tendsto.comp hφ_lim).norm
+      have h2 : Filter.Tendsto (fun _ : ℕ ↦ (1 : ℝ)) Filter.atTop (nhds ‖p_lim.2‖) :=
+        h1.congr fun k ↦ hvn (φ k)
+      exact (tendsto_nhds_unique h2 tendsto_const_nhds).symm
     have hval_lim : Filter.Tendsto (fun k ↦ ‖MvPolynomial.eval ![(un (φ k)), (vn (φ k)), 0] (pderiv 1 F)‖)
         Filter.atTop (nhds c_y0) := by
       have h1 := ((continuous_eval_mv3C_Z0 (pderiv 1 F)).norm.continuousAt (x := p_lim)).tendsto.comp hφ_lim
@@ -455,7 +501,7 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
   have hf_upper : ‖MvPolynomial.eval ![x₀, y₀] (liftRtoC2 f) / (R : ℂ) ^ m‖ ≤ C_top + 1 := by
     have h1 := norm_sub_norm_le (MvPolynomial.eval ![x₀, y₀] (liftRtoC2 f) / (R : ℂ) ^ m)
       (MvPolynomial.eval ![u, v, 0] F)
-    have h2 : ‖MvPolynomial.eval ![u, v, 0] F‖ ≤ C_top := by simpa only [C_top] using hp_Fmax huv_S
+    have h2 : ‖MvPolynomial.eval ![u, v, 0] F‖ ≤ C_top := isMaxOn_iff.mp hp_Fmax (u, v) huv_S
     linarith
   -- From `hPA` and `hPB`:
   simp only [christopherPA, christopherPB, map_add, map_sub, map_mul, MvPolynomial.eval_X,
@@ -534,7 +580,7 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
         have htri : ‖x₀‖ ≤ ‖x₀ + (M : ℂ)‖ + ‖(M : ℂ)‖ := by
           have := norm_add_le (x₀ + (M : ℂ)) (-(M : ℂ))
           simpa [norm_neg] using this
-        rw [Complex.norm_real] at htri
+        rw [Complex.norm_real, Real.norm_eq_abs] at htri
         linarith
       simp only [u, norm_div, Complex.norm_real, Real.norm_of_nonneg (le_of_lt hR_pos)]
       exact (div_le_iff₀ hR_pos).mpr hx_le
@@ -555,7 +601,7 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
     have hfx_le : ‖MvPolynomial.eval ![x₀, y₀] (pderiv 0 (liftRtoC2 f)) / (R : ℂ) ^ (m - 1)‖ ≤ C_fx + 1 := by
       have := norm_sub_norm_le (MvPolynomial.eval ![x₀, y₀] (pderiv 0 (liftRtoC2 f)) / (R : ℂ) ^ (m - 1))
         (MvPolynomial.eval ![u, v, 0] (pderiv 0 F))
-      have h2 : ‖MvPolynomial.eval ![u, v, 0] (pderiv 0 F)‖ ≤ C_fx := hp_fxmax huv_S
+      have h2 : ‖MvPolynomial.eval ![u, v, 0] (pderiv 0 F)‖ ≤ C_fx := isMaxOn_iff.mp hp_fxmax (u, v) huv_S
       linarith [min_le_right (c_grad / 4) 1]
     -- Use `(x₀ + M) * (α f_x + β f_y) = α PA + β PB = 0` → `α f_x + β f_y = 0`!
     have hlin : (α : ℂ) * MvPolynomial.eval ![x₀, y₀] (pderiv 0 (liftRtoC2 f)) +
@@ -609,11 +655,7 @@ lemma exists_delta_beta_detJ_ne_zero
         christopherDetJ fC (M : ℂ) 0 (β : ℂ) x₀ y₀ = 0 := fun n ↦
     hall (1 / ((n : ℝ) + 1)) (by positivity)
   choose βn hβ_pos hβ_lt xn yn hK hxM hPA hfy hdet using hseq
-  let K : Set (ℂ × ℂ) := Metric.closedBall (0 : ℂ × ℂ) R₁
-  have hK_comp : IsCompact K := isCompact_closedBall_prodC_fast R₁
-  have hmemK : ∀ n, (xn n, yn n) ∈ K := fun n ↦ by
-    rw [Metric.mem_closedBall, dist_zero_right, Prod.norm_def]; exact hK n
-  obtain ⟨p, _, φ, hφ_mono, hφ_lim⟩ := hK_comp.tendsto_subseq hmemK
+  obtain ⟨p, φ, hφ_mono, _, hφ_lim⟩ := tendsto_subseq_prodC hK
   have hβ_lim : Filter.Tendsto (fun k ↦ (βn (φ k) : ℂ)) Filter.atTop (nhds 0) := by
     rw [tendsto_zero_iff_norm_tendsto_zero]
     refine squeeze_zero (g := fun k ↦ (1 : ℝ) / ((φ k : ℝ) + 1))
@@ -753,13 +795,10 @@ lemma exists_delta_alpha_type1_and_3b {m : ℕ} (hm : 2 ≤ m)
       · exact Or.inl hd0
       · exact Or.inr (le_of_not_gt (hbad hd0))
     choose αn hαn xn yn hxM hPA hPB hbad using hseq
-    let K : Set (ℂ × ℂ) := Metric.closedBall (0 : ℂ × ℂ) R₁
-    have hK_comp : IsCompact K := isCompact_closedBall_prodC_fast R₁
-    have hmemK : ∀ n, (xn n, yn n) ∈ K := fun n ↦ by
-      rw [Metric.mem_closedBall, dist_zero_right, Prod.norm_def]
-      exact hbounded (αn n) (lt_of_lt_of_le (hαn n) (min_le_left _ _)) (xn n) (yn n)
+    have hK_seq : ∀ n, max ‖xn n‖ ‖yn n‖ ≤ R₁ := fun n ↦
+      hbounded (αn n) (lt_of_lt_of_le (hαn n) (min_le_left _ _)) (xn n) (yn n)
         (hxM n) (hPA n) (hPB n)
-    obtain ⟨p, hp_mem, φ, hφ_mono, hφ_lim⟩ := hK_comp.tendsto_subseq hmemK
+    obtain ⟨p, φ, hφ_mono, hp_K, hφ_lim⟩ := tendsto_subseq_prodC hK_seq
     have hα_lim : Filter.Tendsto (fun k ↦ (αn (φ k) : ℂ)) Filter.atTop (nhds 0) := by
       rw [tendsto_zero_iff_norm_tendsto_zero]
       refine squeeze_zero (g := fun k ↦ (1 : ℝ) / ((φ k : ℝ) + 1))
@@ -804,8 +843,7 @@ lemma exists_delta_alpha_type1_and_3b {m : ℕ} (hm : 2 ≤ m)
         rw [← hp1]; exact (mul_eq_zero.mp hPA_lim).resolve_left hβ_ne
       exact hF_M_fy p.2 hf0 (hp1 ▸ hfy_lim)
     -- Therefore `det J(p; 0, β) ≠ 0` by `hdet0`!
-    have hp_K : max ‖p.1‖ ‖p.2‖ ≤ R₁ := by
-      rw [Metric.mem_closedBall, dist_zero_right, Prod.norm_def] at hp_mem; exact hp_mem
+    -- `hp_K : max ‖p.1‖ ‖p.2‖ ≤ R₁` already given by `tendsto_subseq_prodC`
     have hdet_p_ne : christopherDetJ fC (M : ℂ) 0 (β : ℂ) p.1 p.2 ≠ 0 :=
       hdet0 p.1 p.2 hp_K hpM_ne hPA_lim hfy_lim
     -- By continuity of `detJ` and `-(α f)/(x+M)` at `(p, 0)`, take `k → ∞` in `hbad (φ k)`!
