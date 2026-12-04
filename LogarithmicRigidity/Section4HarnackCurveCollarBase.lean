@@ -736,7 +736,7 @@ lemma collar_det_base_pos {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m) (θ :
     apply mul_left_cancel₀ hne
     have hmul : (gx * (B.r₀ θ * Real.cos θ) + gy * (B.r₀ θ * Real.sin θ)) * lam = B.r₀ θ ^ 2 :=
       mul_div_cancel₀ _ hne
-    rw [h1]; linear_combination -gy * hmul
+    rw [h1]; linear_combination gy * hmul
   have hb'_eq : collarB₀' B θ = lam * gx := by
     have h1 : (gx * (B.r₀ θ * Real.cos θ) + gy * (B.r₀ θ * Real.sin θ)) * collarB₀' B θ =
         B.r₀ θ ^ 2 * gx := by
@@ -745,7 +745,7 @@ lemma collar_det_base_pos {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m) (θ :
     apply mul_left_cancel₀ hne
     have hmul : (gx * (B.r₀ θ * Real.cos θ) + gy * (B.r₀ θ * Real.sin θ)) * lam = B.r₀ θ ^ 2 :=
       mul_div_cancel₀ _ hne
-    rw [h1]; linear_combination gx * hmul
+    rw [h1]; linear_combination -gx * hmul
   have hdot : collarNa B θ * gx + collarNb B θ * gy =
       ((pa - pb) ^ 2 + (pb - pc) ^ 2 + (pc - pa) ^ 2) / (3 * collarDen B θ) := by
     have hDne : collarDen B θ ≠ 0 := ne_of_gt hD
@@ -798,7 +798,7 @@ lemma collar_det_deriv_nonneg {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m) (
     apply mul_left_cancel₀ hne
     have hmul : (gx * (B.r₀ θ * Real.cos θ) + gy * (B.r₀ θ * Real.sin θ)) * lam = B.r₀ θ ^ 2 :=
       mul_div_cancel₀ _ hne
-    rw [h1]; linear_combination -gy * hmul
+    rw [h1]; linear_combination gy * hmul
   have hb'_eq : collarB₀' B θ = lam * gx := by
     have h1 : (gx * (B.r₀ θ * Real.cos θ) + gy * (B.r₀ θ * Real.sin θ)) * collarB₀' B θ =
         B.r₀ θ ^ 2 * gx := by
@@ -807,7 +807,7 @@ lemma collar_det_deriv_nonneg {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m) (
     apply mul_left_cancel₀ hne
     have hmul : (gx * (B.r₀ θ * Real.cos θ) + gy * (B.r₀ θ * Real.sin θ)) * lam = B.r₀ θ ^ 2 :=
       mul_div_cancel₀ _ hne
-    rw [h1]; linear_combination gx * hmul
+    rw [h1]; linear_combination -gx * hmul
   have heq : collarNa B θ * collarNb' B θ - collarNb B θ * collarNa' B θ =
       8 * lam * (pa * (pb - pc) ^ 2 + pb * (pc - pa) ^ 2 + pc * (pa - pb) ^ 2) /
         (3 * collarDen B θ ^ 2) := by
