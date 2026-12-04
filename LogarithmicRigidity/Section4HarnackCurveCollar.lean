@@ -20,7 +20,7 @@ open MvPolynomial
 /-! ## 4. `S₃`-Symmetric Outer-Collar Uniform Analytic Gaps -/
 
 /-- Modified energy `E(q, a, b) = hexQ(q.1 - a, q.2 - b) + evenBdyBump m q.1 q.2`. -/
-def evenEnergy (m : ℕ) (q : ℕ × ℕ) (a b : ℝ) : ℝ :=
+noncomputable def evenEnergy (m : ℕ) (q : ℕ × ℕ) (a b : ℝ) : ℝ :=
   hexQ ((q.1 : ℝ) - a) ((q.2 : ℝ) - b) + evenBdyBump m q.1 q.2
 
 private lemma hexQ_split (x y : ℝ) :
@@ -145,9 +145,9 @@ private lemma outer_gaps_ordered {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
     dsimp only [nb]; exact div_le_div_of_nonneg_right (by linarith) (by linarith)
   have hmem_even0 : ∀ k : ℕ, 2 * k ≤ m → (0, 2 * k) ∈ evenSupport m ∧ evenViroSign 0 (2 * k) = 1 :=
     fun k hk ↦ by
-      refine ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ even_two_mul k, fun _ ↦ even_zero,
-        fun _ ↦ even_zero⟩, ?_⟩
-      unfold evenViroSign; rw [if_pos ⟨even_zero, even_two_mul k⟩]
+      refine ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ even_two_mul k, fun _ ↦ ⟨0, rfl⟩,
+        fun _ ↦ ⟨0, rfl⟩⟩, ?_⟩
+      unfold evenViroSign; rw [if_pos ⟨⟨0, rfl⟩, even_two_mul k⟩]
   -- Helper: `(0, 2k)` has `bump = 1/4`.
   have hE_0 : ∀ k : ℕ, ∀ a b : ℝ,
       evenEnergy m (0, 2 * k) a b =
@@ -1040,6 +1040,7 @@ private lemma pderiv_posSum_hexLogMap11 (m : ℕ) (S : Finset (ℕ × ℕ)) (L �
     linear_combination (L * (uA + 2 * uB)) * hd1
   rw [h1, h2, hmon]; unfold hexInner; ring
 
+set_option maxHeartbeats 2400000 in
 /-- **Main Outer-Oval Theorem**: for every even `m ≥ 4` and `L ≥ 200 * (1000 * (m + 1)^3 + 1)`,
 `evenViroPoly m L` carries a `SmoothOval` in the first quadrant `(0, ∞)²` isolated by
 `W = {q ∈ (0, ∞)² | outerTarget < phiTri m (hexLogInv L q.1 q.2)}`. -/
@@ -1360,8 +1361,8 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
           2 * (collarB₀ B θ + u * collarNb B θ))) (L * (collarNa B θ + 2 * collarNb B θ)) s := by
         convert (h1.add h2).const_mul L using 1; ring
       convert hlin.exp.const_mul 1 using 1; simp [Ψ, hexLogMap]; ring
-    exact ((hasDerivAt_eval_mv2 f_opp _ _ _ _ s hx hy).div
-      (hasDerivAt_eval_mv2 f_same _ _ _ _ s hx hy) (hB_ne θ s)).sub_const 1
+    exact ((hasDerivAt_eval_mv2 f_opp hx hy).div
+      (hasDerivAt_eval_mv2 f_same hx hy) (hB_ne θ s)).sub_const 1
   have hφ_dθ : ∀ θ s, HasDerivAt (fun t ↦ φ t s) (φ_θ θ s) θ := fun θ s ↦ by
     have hαd := (collarA₀_deriv B θ).add ((collarNa_deriv B θ).const_mul s)
     have hβd := (collarB₀_deriv B θ).add ((collarNb_deriv B θ).const_mul s)
@@ -1375,8 +1376,8 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
           2 * (collarB₀' B θ + s * collarNb' B θ)))) θ := by
       convert ((hαd.add (hβd.const_mul 2)).const_mul L).exp.const_mul 1 using 1
       simp [Ψ, hexLogMap]; ring
-    exact ((hasDerivAt_eval_mv2 f_opp _ _ _ _ θ hx hy).div
-      (hasDerivAt_eval_mv2 f_same _ _ _ _ θ hx hy) (hB_ne θ s)).sub_const 1
+    exact ((hasDerivAt_eval_mv2 f_opp hx hy).div
+      (hasDerivAt_eval_mv2 f_same hx hy) (hB_ne θ s)).sub_const 1
   have hφs_pos : ∀ θ, ∀ s ∈ Set.Icc (0 : ℝ) (27 / 20), 0 < φ_s θ s := fun θ s hs ↦
     div_pos (hderiv_pos θ s hs) (sq_pos_of_pos (hB_pos θ s))
   have hmono : ∀ θ, StrictMonoOn (fun s ↦ φ θ s) (Set.Icc 0 (27 / 20)) := fun θ ↦ by
@@ -1404,7 +1405,7 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
   have hnb_per : ∀ θ, collarNb B (θ + 2 * Real.pi) = collarNb B θ := fun θ ↦ by
     simp [collarNb, collarDen, collarPa, collarPb, collarPc, collarC₀, ha₀_per, hb₀_per]
   have hs_per : ∀ θ, s_fn (θ + 2 * Real.pi) = s_fn θ := fun θ ↦ by
-    apply hs_uniq (θ + 2 * Real.pi) (s_fn θ) ⟨le_of_lt (hs_mem θ).1, le_of_lt (hs_mem θ).2⟩
+    refine (hs_uniq (θ + 2 * Real.pi) (s_fn θ) ⟨le_of_lt (hs_mem θ).1, le_of_lt (hs_mem θ).2⟩ ?_).symm
     have hΨ_per : Ψ (θ + 2 * Real.pi) (s_fn θ) = Ψ θ (s_fn θ) := by
       simp only [Ψ, ha₀_per, hb₀_per, hna_per, hnb_per]
     simp only [φ, A, Bk, hΨ_per]; exact hs_zero θ
@@ -1460,10 +1461,10 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
        by linarith [min_le_right (ε / 2) (min s₀ (27 / 20 - s₀)), min_le_right s₀ (27 / 20 - s₀)]⟩
     have hlo_lt : φ θ₀ (s₀ - ε') < 0 := by
       have := hmono θ₀ hm1 ⟨le_of_lt (hs_mem θ₀).1, le_of_lt (hs_mem θ₀).2⟩ (by linarith)
-      rwa [hs_zero θ₀] at this
+      dsimp only at this; rwa [hs_zero θ₀] at this
     have hhi_gt : 0 < φ θ₀ (s₀ + ε') := by
       have := hmono θ₀ ⟨le_of_lt (hs_mem θ₀).1, le_of_lt (hs_mem θ₀).2⟩ hm2 (by linarith)
-      rwa [hs_zero θ₀] at this
+      dsimp only at this; rwa [hs_zero θ₀] at this
     obtain ⟨δ₁, hδ₁, h1⟩ := Metric.eventually_nhds_iff.mp
       ((hφ_cont.comp (continuous_id.prodMk continuous_const)).continuousAt.eventually (gt_mem_nhds hlo_lt))
     obtain ⟨δ₂, hδ₂, h2⟩ := Metric.eventually_nhds_iff.mp
@@ -1484,10 +1485,10 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
     constructor <;> linarith
   let s_fn' : ℝ → ℝ := fun θ ↦ -φ_θ θ (s_fn θ) / φ_s θ (s_fn θ)
   have hs_deriv : ∀ θ, HasDerivAt s_fn (s_fn' θ) θ := fun θ ↦
-    hasDerivAt_implicit_1d (fun p ↦ φ p.1 p.2) (fun p ↦ φ_θ p.1 p.2) (fun p ↦ φ_s p.1 p.2)
-      s_fn θ (fun p ↦ hφ_dθ p.1 p.2) (fun p ↦ hφ_ds p.1 p.2)
-      hφθ_cont.continuousAt hφs_cont.continuousAt hs_cont.continuousAt hs_zero
-      (ne_of_gt (hφs_pos θ (s_fn θ) ⟨le_of_lt (hs_mem θ).1, le_of_lt (hs_mem θ).2⟩))
+    hasDerivAt_implicit_1d (fun p : ℝ × ℝ ↦ φ p.1 p.2) (fun p : ℝ × ℝ ↦ φ_θ p.1 p.2) (fun p : ℝ × ℝ ↦ φ_s p.1 p.2)
+      s_fn θ (Filter.Eventually.of_forall hs_zero) (hφ_dθ θ (s_fn θ))
+      (Filter.Eventually.of_forall fun p ↦ hφ_ds p.1 p.2) hφs_cont.continuousAt
+      (ne_of_gt (hφs_pos θ (s_fn θ) ⟨le_of_lt (hs_mem θ).1, le_of_lt (hs_mem θ).2⟩)) hs_cont.continuousAt
   have hs'_cont : Continuous s_fn' :=
     (hφθ_cont.comp (continuous_id.prodMk hs_cont)).neg.div
       (hφs_cont.comp (continuous_id.prodMk hs_cont))
@@ -1511,7 +1512,7 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
     have hc2 : ContinuousAt (fun p : ℝ × ℝ ↦ p.2) q := continuous_snd.continuousAt
     have hcPhi : ContinuousAt (fun p : ℝ × ℝ ↦
         phiTri m (hexLogInv L p.1 p.2).1 (hexLogInv L p.1 p.2).2) q :=
-      (continuous_phiTri m).continuousAt.comp (continuous_hexLogInv hL (ne_of_gt hq.1) (ne_of_gt hq.2))
+      (continuous_phiTri m).continuousAt.comp (continuous_hexLogInv hL (ne_of_gt hq.1) (ne_of_gt hq.2.1))
     filter_upwards [hc1.eventually (lt_mem_nhds hq.1), hc2.eventually (lt_mem_nhds hq.2.1),
       hcPhi.eventually (lt_mem_nhds hq.2.2)] with p hp1 hp2 hp3
     exact ⟨hp1, hp2, hp3⟩
@@ -1684,7 +1685,11 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
       have hspos := (hs_mem θ).1
       nlinarith
     hinj := fun t₁ ht₁ t₂ ht₂ hEq ↦ by
-      have hinj_log := hexLogMap_injective (by norm_num) (by norm_num) hL hEq
+      have hEq' : hexLogMap 1 1 L (collarA₀ B t₁ + s_fn t₁ * collarNa B t₁)
+            (collarB₀ B t₁ + s_fn t₁ * collarNb B t₁) =
+          hexLogMap 1 1 L (collarA₀ B t₂ + s_fn t₂ * collarNa B t₂)
+            (collarB₀ B t₂ + s_fn t₂ * collarNb B t₂) := hEq
+      have hinj_log := hexLogMap_injective (by norm_num) (by norm_num) hL hEq'
       exact (collar_map_injective hm B (hs_mem t₁).1 (hs_mem t₂).1 ht₁ ht₂ hinj_log).1
     hon := fun θ ↦ by
       have hab := hAB_eq θ
