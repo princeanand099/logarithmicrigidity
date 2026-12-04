@@ -9,6 +9,7 @@ namespace LogarithmicRigidity
 
 open MvPolynomial
 
+set_option maxHeartbeats 1600000 in
 private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
     (ω : HomogOneForm 3) (hω_sat : ω.IsSaturated)
     {F : MvPolynomial (Fin 2) ℝ} (hF_irr : Irreducible F) (hF_deg : F.totalDegree = 4)
@@ -75,7 +76,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
         ext i
         have hi := congr_fun hlam i
         simp only [w, Pi.smul_apply, smul_eq_mul, star_mul'] at hi ⊢
-        rw [hi]; field_simp [hj₀]; ring
+        rw [hi]; field_simp [hj₀]
       have hcoeff1 : star (p₀ j₀)⁻¹ * lamc * p₀ j₀ = 1 := by
         have h := congr_fun hconj_w j₀
         simpa [hwj] using h.symm
@@ -91,7 +92,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
       have him : (w i).im = 0 := by
         have h := congr_arg Complex.im (hw_real i)
         simp at h; linarith
-      exact Complex.ext rfl (by simp [him])
+      exact Complex.ext rfl (by change ((w i).re : ℂ).im = (w i).im; rw [Complex.ofReal_im, him])
   obtain ⟨v₀, hv₀_ne, c₀_sc, hc₀_ne, hv₀_eq⟩ := hex_real_v₀
   -- Step 2: Choose real projective chart `(α, β)` with `1 + α x + β y > 0` on all 3 orbits
   -- AND `D₀ = v₀ 2 + α v₀ 0 + β v₀ 1 ≠ 0`.
@@ -122,8 +123,8 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
       have hpos : (0 : ℝ) < 4 * (Rmax + 1) := by positivity
       rw [div_lt_div_iff₀ hpos (by norm_num : (0 : ℝ) < 4)]
       linarith
-    have ha1 := (abs_le.mp h1).2
-    have hb1 := (abs_le.mp h2).2
+    have ha1 := (abs_le.mp h1).1
+    have hb1 := (abs_le.mp h2).1
     linarith
   set F₁ := chartTransformReal 4 α β F
   set D₀ := v₀ 2 + α * v₀ 0 + β * v₀ 1
@@ -141,8 +142,8 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
   let M_ct : Matrix (Fin 3) (Fin 3) ℂ := M_chart * M_trans
   have hM_ct_det : M_ct.det = 1 := by
     rw [Matrix.det_mul]
-    have h1 : M_chart.det = 1 := by simp [M_chart, Matrix.det_fin_three]
-    have h2 : M_trans.det = 1 := by simp [M_trans, Matrix.det_fin_three]
+    have h1 : M_chart.det = 1 := by rw [Matrix.det_fin_three]; simp [M_chart]
+    have h2 : M_trans.det = 1 := by rw [Matrix.det_fin_three]; simp [M_trans]
     rw [h1, h2, mul_one]
   have hM_ct_unit : IsUnit M_ct.det := by rw [hM_ct_det]; exact isUnit_one
   set F₂_hom := linAlgHom3 M_ct F_hom
@@ -227,17 +228,17 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
       exact this
     have hMq_sing : ∀ j : Fin 3, MvPolynomial.eval (M_ct.mulVec q) (MvPolynomial.pderiv j F_hom) = 0 := by
       -- Since `pderiv k (linAlgHom3 M_ct F_hom)(q) = ∑ j, M_ct j k * (pderiv j F_hom)(M_ct.mulVec q) = 0`,
-      -- `M_ctᵀ * v = 0` where `v j = (pderiv j F_hom)(M_ct.mulVec q)`.
+      -- `M_ct.transpose * v = 0` where `v j = (pderiv j F_hom)(M_ct.mulVec q)`.
       let v : Fin 3 → ℂ := fun j ↦ MvPolynomial.eval (M_ct.mulVec q) (MvPolynomial.pderiv j F_hom)
-      have hv_zero : M_ctᵀ.mulVec v = 0 := by
+      have hv_zero : M_ct.transpose.mulVec v = 0 := by
         ext k
         have hk : MvPolynomial.eval q (MvPolynomial.pderiv k F₂_hom) = 0 := by
           fin_cases k <;> assumption
         rw [pderiv_linAlgHom3, map_sum] at hk
         simpa [Matrix.mulVec, dotProduct, v, eval_linAlgHom3] using hk
-      have hdetT : IsUnit M_ctᵀ.det := by rwa [Matrix.det_transpose]
+      have hdetT : IsUnit M_ct.transpose.det := by rwa [Matrix.det_transpose]
       have hv0 : v = 0 := by
-        have := congr_arg (M_ctᵀ⁻¹.mulVec) hv_zero
+        have := congr_arg ((M_ct.transpose)⁻¹.mulVec) hv_zero
         rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hdetT, Matrix.one_mulVec,
           Matrix.mulVec_zero] at this
         exact this
@@ -357,7 +358,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
     obtain ⟨N, hN_unit, hN0, hN1, hN01⟩ := hex_N
     let M_N : Matrix (Fin 3) (Fin 3) ℂ :=
       ![![N 0 0, N 0 1, 0], ![N 1 0, N 1 1, 0], ![0, 0, 1]]
-    have hMN_det : M_N.det = N.det := by simp [M_N, Matrix.det_fin_three, Matrix.det_fin_two]; ring
+    have hMN_det : M_N.det = N.det := by rw [Matrix.det_fin_three, Matrix.det_fin_two]; simp [M_N]; ring
     have hMN_unit : IsUnit M_N.det := by rw [hMN_det]; exact hN_unit
     let M_tot : Matrix (Fin 3) (Fin 3) ℂ := M_ct * M_N
     have hMtot_unit : IsUnit M_tot.det := by rw [Matrix.det_mul]; exact hM_ct_unit.mul hMN_unit
@@ -608,15 +609,15 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
         rwa [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hMN_unit, Matrix.one_mulVec,
           Matrix.mulVec_zero] at this
       let v : Fin 3 → ℂ := fun j ↦ MvPolynomial.eval (M_N.mulVec q) (MvPolynomial.pderiv j F₂_hom)
-      have hv_zero : M_Nᵀ.mulVec v = 0 := by
+      have hv_zero : M_N.transpose.mulVec v = 0 := by
         ext k
         have hk : MvPolynomial.eval q (MvPolynomial.pderiv k (linAlgHom3 M_N F₂_hom)) = 0 := by
           rw [← hcomp]; fin_cases k <;> assumption
         rw [pderiv_linAlgHom3, map_sum] at hk
         simpa [Matrix.mulVec, dotProduct, v, eval_linAlgHom3] using hk
-      have hdetT : IsUnit M_Nᵀ.det := by rwa [Matrix.det_transpose]
+      have hdetT : IsUnit M_N.transpose.det := by rwa [Matrix.det_transpose]
       have hv0 : v = 0 := by
-        have := congr_arg (M_Nᵀ⁻¹.mulVec) hv_zero
+        have := congr_arg ((M_N.transpose)⁻¹.mulVec) hv_zero
         rwa [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hdetT, Matrix.one_mulVec,
           Matrix.mulVec_zero] at this
       obtain ⟨r0, r1⟩ := hF₂_uniq (M_N.mulVec q) hMNq_ne (congr_fun hv0 0) (congr_fun hv0 1) (congr_fun hv0 2)
@@ -1203,7 +1204,7 @@ theorem singular_quartic_orbit_bound (X : PlanarPolyVF)
   have hper3 : ∀ i, X.IsPeriodicOrbit (T3 i) (γ3 i) := fun i ↦ hper ⟨i.1, by omega⟩
   have hon3 : ∀ i t, MvPolynomial.eval ![(γ3 i t).1, (γ3 i t).2] F = 0 := fun i t ↦ hon ⟨i.1, by omega⟩ t
   have hdisj3 : ∀ i j : Fin 3, i ≠ j → Set.range (γ3 i) ≠ Set.range (γ3 j) := fun i j hij ↦
-    hdisj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ (fun h ↦ hij (Fin.ext (congr_arg Fin.val h)))
+    hdisj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ (fun h ↦ hij (Fin.ext (congr_arg (Fin.val : Fin N → ℕ) h)))
   by_cases h2 : ∃ p₁ : Fin 3 → ℂ, p₁ ≠ 0 ∧ (∀ c : ℂ, p₁ ≠ c • p₀) ∧
       (∀ j : Fin 3, MvPolynomial.eval p₁
         (MvPolynomial.pderiv j (homogPoly3 4 (F.map (algebraMap ℝ ℂ)))) = 0)
