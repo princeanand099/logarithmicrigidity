@@ -735,12 +735,24 @@ private lemma exists_delta_alpha_type3b {m : ℕ} (F : MvPolynomial (Fin 3) ℂ)
       |α| * ‖MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (pderiv 0 F) /
         MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] F‖ <
         (-β) * ((m : ℝ) + β) := by
-  have hpair : Continuous (fun α : ℝ ↦ ((α : ℂ) / ((m : ℂ) + (β : ℂ)), (1 : ℂ))) :=
-    (Complex.continuous_ofReal.div_const _).prodMk continuous_const
+  have hcont_eval : ∀ P : MvPolynomial (Fin 3) ℂ,
+      Continuous (fun α : ℝ ↦ MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] P) := by
+    intro P
+    induction P using MvPolynomial.induction_on with
+    | C c => simpa using (continuous_const : Continuous (fun _ : ℝ ↦ c))
+    | add p q hp hq => simpa [map_add] using hp.add hq
+    | mul_X p i hp =>
+      have hi : Continuous (fun α : ℝ ↦
+          MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (MvPolynomial.X i)) := by
+        fin_cases i
+        · simpa using (Complex.continuous_ofReal.div_const ((m : ℂ) + (β : ℂ)))
+        · simpa using (continuous_const : Continuous (fun _ : ℝ ↦ (1 : ℂ)))
+        · simpa using (continuous_const : Continuous (fun _ : ℝ ↦ (0 : ℂ)))
+      simpa [map_mul] using hp.mul hi
   have hcont_3b : Continuous (fun α : ℝ ↦ MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] F) :=
-    (continuous_eval_mv3C_Z0 F).comp hpair
+    hcont_eval F
   have hcont_3b_d : Continuous (fun α : ℝ ↦ MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (pderiv 0 F)) :=
-    (continuous_eval_mv3C_Z0 (pderiv 0 F)).comp hpair
+    hcont_eval (pderiv 0 F)
   have h3b_at0 : MvPolynomial.eval ![(0 : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] F ≠ 0 := by
     simpa using hF010
   have hcont_lhs : ContinuousAt (fun α : ℝ ↦ |α| *
