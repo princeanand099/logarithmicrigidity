@@ -27,6 +27,32 @@ private lemma hexQ_split (x y : ℝ) :
     hexQ x y = (3 / 4 : ℝ) * x ^ 2 + (y + x / 2) ^ 2 := by
   unfold hexQ; ring
 
+/-- Outer-collar gap bundle at base point `(a₀, b₀)` with third coordinate `c₀ = m - a₀ - b₀`. -/
+private def OuterGapsAt (m : ℕ) (a₀ b₀ : ℝ) : Prop :=
+  let c₀ := (m : ℝ) - a₀ - b₀
+  let pa := Real.exp (-8 * a₀) / outerTarget
+  let pb := Real.exp (-8 * b₀) / outerTarget
+  let pc := Real.exp (-8 * c₀) / outerTarget
+  let D := pa ^ 2 + pb ^ 2 + pc ^ 2
+  let na := (1 - 3 * pa) / (3 * D)
+  let nb := (1 - 3 * pb) / (3 * D)
+  (∃ qs ∈ evenSupport m, evenViroSign qs.1 qs.2 = -1 ∧
+    ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = 1 →
+      evenEnergy m qs a₀ b₀ + 3 / 40 ≤ evenEnergy m q a₀ b₀) ∧
+  (∃ qo ∈ evenSupport m, evenViroSign qo.1 qo.2 = 1 ∧
+    pa * (qo.1 : ℝ) + pb * (qo.2 : ℝ) + pc * ((m : ℝ) - qo.1 - qo.2) ≤ 9 / 10 ∧
+    ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = -1 →
+      evenEnergy m qo (a₀ + (27 / 20) * na) (b₀ + (27 / 20) * nb) + 1 / 5 ≤
+        evenEnergy m q (a₀ + (27 / 20) * na) (b₀ + (27 / 20) * nb)) ∧
+  (∀ s ∈ Set.Icc (0 : ℝ) (27 / 20),
+    ∃ qo ∈ evenSupport m, evenViroSign qo.1 qo.2 = 1 ∧
+      ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = 1 →
+        9 / 10 < pa * (q.1 : ℝ) + pb * (q.2 : ℝ) + pc * ((m : ℝ) - q.1 - q.2) →
+        evenEnergy m qo (a₀ + s * na) (b₀ + s * nb) + 1 / 20 ≤
+          evenEnergy m q (a₀ + s * na) (b₀ + s * nb))
+
+set_option maxHeartbeats 1200000 in
+-- Three uniform analytic gap estimates across ordered barycentric coordinates
 /-- Core ordered-coordinate (`a₀ ≤ b₀ ≤ c₀`) outer-collar gaps:
 1. At `s = 0`, `∃ q_s ∈ S_same` beating every `q ∈ S_opp` by `3/40`.
 2. At `s = 27/20`, `∃ q_o ∈ S_opp` with `dot(q_o) ≤ 9/10` beating every `q ∈ S_same` by `1/5`.
@@ -75,8 +101,8 @@ private lemma outer_gaps_ordered {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
       have h2 : Real.exp (-8 * c₀) ≤ Real.exp (-8 * a₀) := Real.exp_le_exp.mpr (by linarith)
       unfold outerTarget at hphi; linarith
     have h3 : (3 : ℝ) < Real.exp (6 / 5) := by
-      have hpow := exp_ge_pow_add_one (by norm_num : (0 : ℝ) ≤ 6 / 5) 4 (by norm_num)
-      have hnum : (3 : ℝ) < (1 + (6 / 5 : ℝ) / (4 : ℕ)) ^ 4 := by norm_num
+      have hpow := exp_ge_pow_add_one (by norm_num : (0 : ℝ) ≤ 6 / 5) 8 (by norm_num)
+      have hnum : (3 : ℝ) < (1 + (6 / 5 : ℝ) / (8 : ℕ)) ^ 8 := by norm_num
       linarith
     have hlt : Real.exp (-8 * (7 / 10)) < Real.exp (-8 * a₀) := by
       have hsp : Real.exp (-22 / 5) = Real.exp (6 / 5) * Real.exp (-8 * (7 / 10)) := by
@@ -121,26 +147,32 @@ private lemma outer_gaps_ordered {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
         rw [← Real.exp_add]; congr 1; norm_num
       have h2 : (999 / 2000 : ℝ) * Real.exp (-22 / 5) < Real.exp (-8 * a₀) := by
         dsimp only [pa] at h2pa; unfold outerTarget at h2pa
-        rw [div_eq_mul_inv] at h2pa
-        have := mul_lt_mul_of_pos_right h2pa (Real.exp_pos (-22 / 5))
-        rw [mul_assoc, inv_mul_cancel₀ (ne_of_gt (Real.exp_pos _)), mul_one] at this
+        have hmul := mul_lt_mul_of_pos_right h2pa (Real.exp_pos (-22 / 5))
+        have hne : Real.exp (-22 / 5) ≠ 0 := ne_of_gt (Real.exp_pos _)
+        have hcancel : 2 * (Real.exp (-8 * a₀) / Real.exp (-22 / 5)) * Real.exp (-22 / 5) =
+            2 * Real.exp (-8 * a₀) := by rw [mul_assoc, div_mul_cancel₀ _ hne]
+        rw [hcancel] at hmul
         linarith
       rw [h1] at h2
       nlinarith [exp_72_100_gt, Real.exp_pos (-8 * (16 / 25))]
     linarith [Real.exp_lt_exp.mp hlt]
   have hpa_ge_half : (499 / 1000 : ℝ) < pa := by linarith
   have hpb_le_half : pb < 501 / 1000 := by linarith
+  have hpa_le1 : pa ≤ 1 := by linarith only [hpsum, hpb_pos, hpc_pos]
   have hD_ge : (49 / 100 : ℝ) < D := by
-    dsimp only [D]; nlinarith [sq_nonneg (pa - pb)]
-  have hD_le : D ≤ 1 := by dsimp only [D]; nlinarith
+    dsimp only [D]; nlinarith only [sq_nonneg (pa - pb), hpsum, hpc_lt, hpc_pos, hpa_ge_half, hpb_pos]
+  have hD_le : D ≤ 1 := by
+    dsimp only [D]; nlinarith only [hpsum, hpa_pos, hpb_pos, hpc_pos]
+  have hD_ub : D ≤ pa ^ 2 + (1 - pa) ^ 2 := by
+    dsimp only [D]; nlinarith only [hpsum, hpb_pos, hpc_pos]
   have hna_le : na ≤ -(3 / 10 : ℝ) := by
-    dsimp only [na, D]
-    rw [div_le_iff₀ (by linarith)]
-    nlinarith [sq_nonneg (pa - 1), hpc_pos, hpb_pos]
+    dsimp only [na]
+    rw [div_le_iff₀ (by linarith only [hD_ge])]
+    nlinarith only [hD_ub, hpa_ge_half, hpa_le1]
   have hna_ge : -(4 / 5 : ℝ) < na := by
     dsimp only [na, D]
-    rw [lt_div_iff₀ (by linarith)]
-    nlinarith [sq_nonneg (pa - 5 / 8), sq_nonneg pb, sq_nonneg pc]
+    rw [lt_div_iff₀ (by linarith only [hD_ge])]
+    nlinarith only [sq_nonneg (pa - 5 / 8), sq_nonneg pb, sq_nonneg pc]
   have hnb_le : nb ≤ 1 / (3 * D) := by
     dsimp only [nb]; exact div_le_div_of_nonneg_right (by linarith) (by linarith)
   have hmem_even0 : ∀ k : ℕ, 2 * k ≤ m → (0, 2 * k) ∈ evenSupport m ∧ evenViroSign 0 (2 * k) = 1 :=
@@ -639,52 +671,19 @@ lemma outer_collar_gaps {m : ℕ} (hm : 4 ≤ m) (heven : Even m) (B : OuterColl
             (collarB₀ B θ + s * collarNb B θ) + 1 / 20 ≤
           evenEnergy m q (collarA₀ B θ + s * collarNa B θ)
             (collarB₀ B θ + s * collarNb B θ)) := by
-  -- Helper: any of the 6 `S₃` permutations of barycentric coordinates `(i, j, m - i - j)`
-  -- preserves `evenSupport m`, `evenViroSign`, `evenBdyBump`, `hexQ`, and `n_Q`.
-  have hswap12 : ∀ (a₀ b₀ : ℝ),
-      (let c₀ := (m : ℝ) - a₀ - b₀
-       let pa := Real.exp (-8 * a₀) / outerTarget
-       let pb := Real.exp (-8 * b₀) / outerTarget
-       let pc := Real.exp (-8 * c₀) / outerTarget
-       let D := pa ^ 2 + pb ^ 2 + pc ^ 2
-       let na := (1 - 3 * pa) / (3 * D)
-       let nb := (1 - 3 * pb) / (3 * D)
-       (∃ qs ∈ evenSupport m, evenViroSign qs.1 qs.2 = -1 ∧
-         ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = 1 →
-           evenEnergy m qs b₀ a₀ + 3 / 40 ≤ evenEnergy m q b₀ a₀) ∧
-       (∃ qo ∈ evenSupport m, evenViroSign qo.1 qo.2 = 1 ∧
-         pb * (qo.1 : ℝ) + pa * (qo.2 : ℝ) + pc * ((m : ℝ) - qo.1 - qo.2) ≤ 9 / 10 ∧
-         ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = -1 →
-           evenEnergy m qo (b₀ + (27 / 20) * nb) (a₀ + (27 / 20) * na) + 1 / 5 ≤
-             evenEnergy m q (b₀ + (27 / 20) * nb) (a₀ + (27 / 20) * na)) ∧
-       (∀ s ∈ Set.Icc (0 : ℝ) (27 / 20),
-         ∃ qo ∈ evenSupport m, evenViroSign qo.1 qo.2 = 1 ∧
-           ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = 1 →
-             9 / 10 < pb * (q.1 : ℝ) + pa * (q.2 : ℝ) + pc * ((m : ℝ) - q.1 - q.2) →
-             evenEnergy m qo (b₀ + s * nb) (a₀ + s * na) + 1 / 20 ≤
-               evenEnergy m q (b₀ + s * nb) (a₀ + s * na))) →
-      (let c₀ := (m : ℝ) - a₀ - b₀
-       let pa := Real.exp (-8 * a₀) / outerTarget
-       let pb := Real.exp (-8 * b₀) / outerTarget
-       let pc := Real.exp (-8 * c₀) / outerTarget
-       let D := pa ^ 2 + pb ^ 2 + pc ^ 2
-       let na := (1 - 3 * pa) / (3 * D)
-       let nb := (1 - 3 * pb) / (3 * D)
-       (∃ qs ∈ evenSupport m, evenViroSign qs.1 qs.2 = -1 ∧
-         ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = 1 →
-           evenEnergy m qs a₀ b₀ + 3 / 40 ≤ evenEnergy m q a₀ b₀) ∧
-       (∃ qo ∈ evenSupport m, evenViroSign qo.1 qo.2 = 1 ∧
-         pa * (qo.1 : ℝ) + pb * (qo.2 : ℝ) + pc * ((m : ℝ) - qo.1 - qo.2) ≤ 9 / 10 ∧
-         ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = -1 →
-           evenEnergy m qo (a₀ + (27 / 20) * na) (b₀ + (27 / 20) * nb) + 1 / 5 ≤
-             evenEnergy m q (a₀ + (27 / 20) * na) (b₀ + (27 / 20) * nb)) ∧
-       (∀ s ∈ Set.Icc (0 : ℝ) (27 / 20),
-         ∃ qo ∈ evenSupport m, evenViroSign qo.1 qo.2 = 1 ∧
-           ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = 1 →
-             9 / 10 < pa * (q.1 : ℝ) + pb * (q.2 : ℝ) + pc * ((m : ℝ) - q.1 - q.2) →
-             evenEnergy m qo (a₀ + s * na) (b₀ + s * nb) + 1 / 20 ≤
-               evenEnergy m q (a₀ + s * na) (b₀ + s * nb))) := by
+  have hord_at : ∀ a₀ b₀ : ℝ, a₀ ≤ b₀ → b₀ ≤ (m : ℝ) - a₀ - b₀ →
+      Real.exp (-8 * a₀) + Real.exp (-8 * b₀) + Real.exp (-8 * ((m : ℝ) - a₀ - b₀)) = outerTarget →
+      OuterGapsAt m a₀ b₀ := fun a₀ b₀ h1 h2 hphi ↦
+    outer_gaps_ordered hm heven rfl h1 h2 hphi
+  have hswap12 : ∀ a₀ b₀ : ℝ, OuterGapsAt m b₀ a₀ → OuterGapsAt m a₀ b₀ := by
     intro a₀ b₀ ⟨h1, h2, h3⟩
+    have hc_eq : (m : ℝ) - b₀ - a₀ = (m : ℝ) - a₀ - b₀ := by ring
+    have hD_eq : (Real.exp (-8 * b₀) / outerTarget) ^ 2 + (Real.exp (-8 * a₀) / outerTarget) ^ 2 +
+        (Real.exp (-8 * ((m : ℝ) - a₀ - b₀)) / outerTarget) ^ 2 =
+        (Real.exp (-8 * a₀) / outerTarget) ^ 2 + (Real.exp (-8 * b₀) / outerTarget) ^ 2 +
+        (Real.exp (-8 * ((m : ℝ) - a₀ - b₀)) / outerTarget) ^ 2 := by ring
+    dsimp only [OuterGapsAt] at h1 h2 h3 ⊢
+    rw [hc_eq, hD_eq] at h1 h2 h3
     have hmem : ∀ p : ℕ × ℕ, p ∈ evenSupport m → (p.2, p.1) ∈ evenSupport m := fun p hp ↦ by
       rw [mem_evenSupport] at hp ⊢
       refine ⟨by omega, hp.2.2.1, hp.2.1, fun h ↦ ?_⟩
@@ -699,62 +698,28 @@ lemma outer_collar_gaps {m : ℕ} (hm : 4 ≤ m) (heven : Even m) (B : OuterColl
     refine ⟨?_, ?_, ?_⟩
     · rcases h1 with ⟨qs, hqs, hqss, hle⟩
       exact ⟨(qs.2, qs.1), hmem qs hqs, by rwa [hsign], fun q hq hq1 ↦ by
-        rw [hE qs, ← hE (q.2, q.1)]; exact hle (q.2, q.1) (hmem q hq) (by rwa [hsign])⟩
+        rw [hE qs, ← hE q]; exact hle (q.2, q.1) (hmem q hq) (by rwa [hsign])⟩
     · rcases h2 with ⟨qo, hqo, hqos, hdot, hle⟩
       refine ⟨(qo.2, qo.1), hmem qo hqo, by rwa [hsign], by dsimp only; linarith, fun q hq hq1 ↦ ?_⟩
-      rw [hE qo, ← hE (q.2, q.1)]
+      rw [hE qo, ← hE q]
       exact hle (q.2, q.1) (hmem q hq) (by rwa [hsign])
     · intro s hs
       rcases h3 s hs with ⟨qo, hqo, hqos, hle⟩
       refine ⟨(qo.2, qo.1), hmem qo hqo, by rwa [hsign], fun q hq hq1 hbad ↦ ?_⟩
-      rw [hE qo, ← hE (q.2, q.1)]
+      rw [hE qo, ← hE q]
       exact hle (q.2, q.1) (hmem q hq) (by rwa [hsign]) (by dsimp only; linarith)
-  have hcyc : ∀ (a₀ b₀ : ℝ),
+  have hcyc : ∀ a₀ b₀ : ℝ,
       Real.exp (-8 * a₀) + Real.exp (-8 * b₀) + Real.exp (-8 * ((m : ℝ) - a₀ - b₀)) = outerTarget →
-      (let c₀ := (m : ℝ) - a₀ - b₀
-       let pa := Real.exp (-8 * a₀) / outerTarget
-       let pb := Real.exp (-8 * b₀) / outerTarget
-       let pc := Real.exp (-8 * c₀) / outerTarget
-       let D := pa ^ 2 + pb ^ 2 + pc ^ 2
-       let na := (1 - 3 * pa) / (3 * D)
-       let nb := (1 - 3 * pb) / (3 * D)
-       let nc := (1 - 3 * pc) / (3 * D)
-       (∃ qs ∈ evenSupport m, evenViroSign qs.1 qs.2 = -1 ∧
-         ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = 1 →
-           evenEnergy m qs b₀ c₀ + 3 / 40 ≤ evenEnergy m q b₀ c₀) ∧
-       (∃ qo ∈ evenSupport m, evenViroSign qo.1 qo.2 = 1 ∧
-         pb * (qo.1 : ℝ) + pc * (qo.2 : ℝ) + pa * ((m : ℝ) - qo.1 - qo.2) ≤ 9 / 10 ∧
-         ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = -1 →
-           evenEnergy m qo (b₀ + (27 / 20) * nb) (c₀ + (27 / 20) * nc) + 1 / 5 ≤
-             evenEnergy m q (b₀ + (27 / 20) * nb) (c₀ + (27 / 20) * nc)) ∧
-       (∀ s ∈ Set.Icc (0 : ℝ) (27 / 20),
-         ∃ qo ∈ evenSupport m, evenViroSign qo.1 qo.2 = 1 ∧
-           ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = 1 →
-             9 / 10 < pb * (q.1 : ℝ) + pc * (q.2 : ℝ) + pa * ((m : ℝ) - q.1 - q.2) →
-             evenEnergy m qo (b₀ + s * nb) (c₀ + s * nc) + 1 / 20 ≤
-               evenEnergy m q (b₀ + s * nb) (c₀ + s * nc))) →
-      (let c₀ := (m : ℝ) - a₀ - b₀
-       let pa := Real.exp (-8 * a₀) / outerTarget
-       let pb := Real.exp (-8 * b₀) / outerTarget
-       let pc := Real.exp (-8 * c₀) / outerTarget
-       let D := pa ^ 2 + pb ^ 2 + pc ^ 2
-       let na := (1 - 3 * pa) / (3 * D)
-       let nb := (1 - 3 * pb) / (3 * D)
-       (∃ qs ∈ evenSupport m, evenViroSign qs.1 qs.2 = -1 ∧
-         ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = 1 →
-           evenEnergy m qs a₀ b₀ + 3 / 40 ≤ evenEnergy m q a₀ b₀) ∧
-       (∃ qo ∈ evenSupport m, evenViroSign qo.1 qo.2 = 1 ∧
-         pa * (qo.1 : ℝ) + pb * (qo.2 : ℝ) + pc * ((m : ℝ) - qo.1 - qo.2) ≤ 9 / 10 ∧
-         ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = -1 →
-           evenEnergy m qo (a₀ + (27 / 20) * na) (b₀ + (27 / 20) * nb) + 1 / 5 ≤
-             evenEnergy m q (a₀ + (27 / 20) * na) (b₀ + (27 / 20) * nb)) ∧
-       (∀ s ∈ Set.Icc (0 : ℝ) (27 / 20),
-         ∃ qo ∈ evenSupport m, evenViroSign qo.1 qo.2 = 1 ∧
-           ∀ q ∈ evenSupport m, evenViroSign q.1 q.2 = 1 →
-             9 / 10 < pa * (q.1 : ℝ) + pb * (q.2 : ℝ) + pc * ((m : ℝ) - q.1 - q.2) →
-             evenEnergy m qo (a₀ + s * na) (b₀ + s * nb) + 1 / 20 ≤
-               evenEnergy m q (a₀ + s * na) (b₀ + s * nb))) := by
+      OuterGapsAt m b₀ ((m : ℝ) - a₀ - b₀) → OuterGapsAt m a₀ b₀ := by
     intro a₀ b₀ hphi ⟨h1, h2, h3⟩
+    have hc_eq : (m : ℝ) - b₀ - ((m : ℝ) - a₀ - b₀) = a₀ := by ring
+    have hD_eq : (Real.exp (-8 * b₀) / outerTarget) ^ 2 +
+        (Real.exp (-8 * ((m : ℝ) - a₀ - b₀)) / outerTarget) ^ 2 +
+        (Real.exp (-8 * a₀) / outerTarget) ^ 2 =
+        (Real.exp (-8 * a₀) / outerTarget) ^ 2 + (Real.exp (-8 * b₀) / outerTarget) ^ 2 +
+        (Real.exp (-8 * ((m : ℝ) - a₀ - b₀)) / outerTarget) ^ 2 := by ring
+    dsimp only [OuterGapsAt] at h1 h2 h3 ⊢
+    rw [hc_eq, hD_eq] at h1 h2 h3
     have hsum_n : (1 - 3 * (Real.exp (-8 * a₀) / outerTarget)) /
         (3 * ((Real.exp (-8 * a₀) / outerTarget) ^ 2 + (Real.exp (-8 * b₀) / outerTarget) ^ 2 +
           (Real.exp (-8 * ((m : ℝ) - a₀ - b₀)) / outerTarget) ^ 2)) +
@@ -770,7 +735,6 @@ lemma outer_collar_gaps {m : ℕ} (hm : 4 ≤ m) (heven : Even m) (B : OuterColl
       rw [← add_div, ← add_div]; rw [show 1 - 3 * (Real.exp (-8 * a₀) / outerTarget) +
         (1 - 3 * (Real.exp (-8 * b₀) / outerTarget)) +
         (1 - 3 * (Real.exp (-8 * ((m : ℝ) - a₀ - b₀)) / outerTarget)) = 0 by linarith]; simp
-    -- Bijection `φ(i, j) = (j, m - i - j)` with inverse `ψ(u, v) = (m - u - v, u)`.
     have hφ_mem : ∀ p ∈ evenSupport m, (p.2, m - p.1 - p.2) ∈ evenSupport m := fun p hp ↦ by
       rw [mem_evenSupport] at hp ⊢
       refine ⟨by omega, fun h0 ↦ ?_, fun h0 ↦ ?_, fun h0 ↦ ?_⟩
@@ -785,7 +749,8 @@ lemma outer_collar_gaps {m : ℕ} (hm : 4 ≤ m) (heven : Even m) (B : OuterColl
       · exact hp.2.2.2 (by omega)
       · have h2' : Even p.2 := hp.2.1 h0
         rcases heven with ⟨k, hk⟩; rcases h2' with ⟨a, ha⟩; exact ⟨k - a, by omega⟩
-      · exact hp.2.2.1 (by omega)
+      · have h1' : Even p.1 := hp.2.2.1 (by omega)
+        rcases heven with ⟨k, hk⟩; rcases h1' with ⟨a, ha⟩; exact ⟨k - a, by omega⟩
     have hφ_sign : ∀ p ∈ evenSupport m, evenViroSign p.2 (m - p.1 - p.2) = evenViroSign p.1 p.2 :=
       fun p hp ↦ by
         rw [mem_evenSupport] at hp
@@ -806,48 +771,47 @@ lemma outer_collar_gaps {m : ℕ} (hm : 4 ≤ m) (heven : Even m) (B : OuterColl
           · rintro ⟨⟨c, hc⟩, ⟨a, ha⟩⟩; exact ⟨⟨a, ha⟩, ⟨k - a - c, by omega⟩⟩
           · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩; exact ⟨⟨k - a - b, by omega⟩, ⟨a, ha⟩⟩
         simp only [hiff]
-    have hE_ψ : ∀ p ∈ evenSupport m, ∀ x y : ℝ,
-        evenEnergy m (m - p.1 - p.2, p.1) x y = evenEnergy m p y ((m : ℝ) - x - y) :=
-      fun p hp x y ↦ by
-        rw [mem_evenSupport] at hp
-        unfold evenEnergy hexQ evenBdyBump
-        have hiff : (m - p.1 - p.2 = 0 ∨ p.1 = 0 ∨ m - p.1 - p.2 + p.1 = m) ↔
-            (p.1 = 0 ∨ p.2 = 0 ∨ p.1 + p.2 = m) := by omega
-        simp only [hiff]
-        have hcast : ((m - p.1 - p.2 : ℕ) : ℝ) = (m : ℝ) - (p.1 : ℝ) - (p.2 : ℝ) := by
-          rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
-        rw [hcast]; ring
     have hE_φ : ∀ p ∈ evenSupport m, ∀ x y : ℝ,
-        evenEnergy m (p.2, m - p.1 - p.2) y ((m : ℝ) - x - y) = evenEnergy m p x y :=
-      fun p hp x y ↦ by
-        rw [mem_evenSupport] at hp
-        unfold evenEnergy hexQ evenBdyBump
-        have hiff : (p.2 = 0 ∨ m - p.1 - p.2 = 0 ∨ p.2 + (m - p.1 - p.2) = m) ↔
-            (p.1 = 0 ∨ p.2 = 0 ∨ p.1 + p.2 = m) := by omega
-        simp only [hiff]
-        have hcast : ((m - p.1 - p.2 : ℕ) : ℝ) = (m : ℝ) - (p.1 : ℝ) - (p.2 : ℝ) := by
-          rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
-        rw [hcast]; ring
+        evenEnergy m (p.2, m - p.1 - p.2) y ((m : ℝ) - x - y) = evenEnergy m p x y := by
+      intro p hp x y
+      rw [mem_evenSupport] at hp
+      unfold evenEnergy hexQ evenBdyBump
+      have hcast : ((m - p.1 - p.2 : ℕ) : ℝ) = (m : ℝ) - (p.1 : ℝ) - (p.2 : ℝ) := by
+        rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
+      have hiff : (p.2 = 0 ∨ m - p.1 - p.2 = 0 ∨ p.2 + (m - p.1 - p.2) = m) ↔
+          (p.1 = 0 ∨ p.2 = 0 ∨ p.1 + p.2 = m) := by omega
+      simp only [hcast, hiff]; ring
+    have hE_ψ : ∀ p ∈ evenSupport m, ∀ x y : ℝ,
+        evenEnergy m (m - p.1 - p.2, p.1) x y = evenEnergy m p y ((m : ℝ) - x - y) := by
+      intro p hp x y
+      rw [mem_evenSupport] at hp
+      unfold evenEnergy hexQ evenBdyBump
+      have hcast : ((m - p.1 - p.2 : ℕ) : ℝ) = (m : ℝ) - (p.1 : ℝ) - (p.2 : ℝ) := by
+        rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
+      have hiff : (m - p.1 - p.2 = 0 ∨ p.1 = 0 ∨ m - p.1 - p.2 + p.1 = m) ↔
+          (p.1 = 0 ∨ p.2 = 0 ∨ p.1 + p.2 = m) := by omega
+      simp only [hcast, hiff]; ring
     refine ⟨?_, ?_, ?_⟩
     · rcases h1 with ⟨qs, hqs, hqss, hle⟩
       refine ⟨(m - qs.1 - qs.2, qs.1), hψ_mem qs hqs, by rwa [hψ_sign qs hqs], fun q hq hq1 ↦ ?_⟩
       rw [hE_ψ qs hqs, ← hE_φ q hq]
       exact hle (q.2, m - q.1 - q.2) (hφ_mem q hq) (by rwa [hφ_sign q hq])
     · rcases h2 with ⟨qo, hqo, hqos, hdot, hle⟩
-      have hcast_o : ((m - qo.1 - qo.2 : ℕ) : ℝ) = (m : ℝ) - (qo.1 : ℝ) - (qo.2 : ℝ) := by
+      have hcast_qo : ((m - qo.1 - qo.2 : ℕ) : ℝ) = (m : ℝ) - (qo.1 : ℝ) - (qo.2 : ℝ) := by
         rw [mem_evenSupport] at hqo; rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
       refine ⟨(m - qo.1 - qo.2, qo.1), hψ_mem qo hqo, by rwa [hψ_sign qo hqo],
-        by dsimp only; rw [hcast_o]; linarith, fun q hq hq1 ↦ ?_⟩
+        by dsimp only; rw [hcast_qo]; linarith, fun q hq hq1 ↦ ?_⟩
       have hnc : ((m : ℝ) - a₀ - b₀) + (27 / 20 : ℝ) *
           ((1 - 3 * (Real.exp (-8 * ((m : ℝ) - a₀ - b₀)) / outerTarget)) /
             (3 * ((Real.exp (-8 * a₀) / outerTarget) ^ 2 + (Real.exp (-8 * b₀) / outerTarget) ^ 2 +
               (Real.exp (-8 * ((m : ℝ) - a₀ - b₀)) / outerTarget) ^ 2))) =
-          (m : ℝ) - (a₀ + (27 / 20) * ((1 - 3 * (Real.exp (-8 * a₀) / outerTarget)) /
+          (m : ℝ) - (a₀ + (27 / 20 : ℝ) * ((1 - 3 * (Real.exp (-8 * a₀) / outerTarget)) /
             (3 * ((Real.exp (-8 * a₀) / outerTarget) ^ 2 + (Real.exp (-8 * b₀) / outerTarget) ^ 2 +
               (Real.exp (-8 * ((m : ℝ) - a₀ - b₀)) / outerTarget) ^ 2)))) -
-          (b₀ + (27 / 20) * ((1 - 3 * (Real.exp (-8 * b₀) / outerTarget)) /
+          (b₀ + (27 / 20 : ℝ) * ((1 - 3 * (Real.exp (-8 * b₀) / outerTarget)) /
             (3 * ((Real.exp (-8 * a₀) / outerTarget) ^ 2 + (Real.exp (-8 * b₀) / outerTarget) ^ 2 +
-              (Real.exp (-8 * ((m : ℝ) - a₀ - b₀)) / outerTarget) ^ 2)))) := by linarith
+              (Real.exp (-8 * ((m : ℝ) - a₀ - b₀)) / outerTarget) ^ 2)))) := by
+        linear_combination (27 / 20 : ℝ) * hsum_n
       rw [hE_ψ qo hqo, ← hE_φ q hq, ← hnc]
       exact hle (q.2, m - q.1 - q.2) (hφ_mem q hq) (by rwa [hφ_sign q hq])
     · intro s hs
@@ -871,52 +835,33 @@ lemma outer_collar_gaps {m : ℕ} (hm : 4 ≤ m) (heven : Even m) (B : OuterColl
       exact hle (q.2, m - q.1 - q.2) (hφ_mem q hq) (by rwa [hφ_sign q hq])
         (by dsimp only; rw [hcast_q]; linarith)
   -- Dispatch the 6 orderings of `(a₀, b₀, c₀)` via `hswap12` and `hcyc`.
+  change OuterGapsAt m (collarA₀ B θ) (collarB₀ B θ)
   set a₀ := collarA₀ B θ
   set b₀ := collarB₀ B θ
-  set c₀ := collarC₀ B θ
-  have hc_eq : c₀ = (m : ℝ) - a₀ - b₀ := rfl
+  set c₀ := (m : ℝ) - a₀ - b₀
   have hphi : Real.exp (-8 * a₀) + Real.exp (-8 * b₀) + Real.exp (-8 * c₀) = outerTarget :=
     B.hr₀_eq θ
+  have hphi_ba : Real.exp (-8 * b₀) + Real.exp (-8 * a₀) + Real.exp (-8 * ((m : ℝ) - b₀ - a₀)) =
+      outerTarget := by rw [show (m : ℝ) - b₀ - a₀ = c₀ by dsimp only [c₀]; ring]; linarith
+  have hphi_bc : Real.exp (-8 * b₀) + Real.exp (-8 * c₀) + Real.exp (-8 * ((m : ℝ) - b₀ - c₀)) =
+      outerTarget := by rw [show (m : ℝ) - b₀ - c₀ = a₀ by dsimp only [c₀]; ring]; linarith
+  have hphi_cb : Real.exp (-8 * c₀) + Real.exp (-8 * b₀) + Real.exp (-8 * ((m : ℝ) - c₀ - b₀)) =
+      outerTarget := by rw [show (m : ℝ) - c₀ - b₀ = a₀ by dsimp only [c₀]; ring]; linarith
+  have hphi_ca : Real.exp (-8 * c₀) + Real.exp (-8 * a₀) + Real.exp (-8 * ((m : ℝ) - c₀ - a₀)) =
+      outerTarget := by rw [show (m : ℝ) - c₀ - a₀ = b₀ by dsimp only [c₀]; ring]; linarith
+  have hphi_ac : Real.exp (-8 * a₀) + Real.exp (-8 * c₀) + Real.exp (-8 * ((m : ℝ) - a₀ - c₀)) =
+      outerTarget := by rw [show (m : ℝ) - a₀ - c₀ = b₀ by dsimp only [c₀]; ring]; linarith
   rcases le_total a₀ b₀ with hab | hba <;>
   rcases le_total b₀ c₀ with hbc | hcb <;>
   rcases le_total a₀ c₀ with hac | hca
-  · exact outer_gaps_ordered hm heven hc_eq hab hbc hphi
-  · exact outer_gaps_ordered hm heven hc_eq hab hbc hphi
-  · apply hcyc a₀ b₀ hphi; apply hswap12 b₀ c₀
-    have hphi' : Real.exp (-8 * c₀) + Real.exp (-8 * b₀) + Real.exp (-8 * ((m : ℝ) - c₀ - b₀)) =
-        outerTarget := by
-      have : (m : ℝ) - c₀ - b₀ = a₀ := by linarith
-      rw [this]; linarith
-    have hord := outer_gaps_ordered hm heven (show a₀ = (m : ℝ) - c₀ - b₀ by linarith)
-      hcb (by linarith) (by linarith)
-    simpa only [show (m : ℝ) - c₀ - b₀ = a₀ by linarith,
-      show (m : ℝ) - b₀ - c₀ = a₀ by linarith,
-      add_comm (Real.exp (-8 * b₀) / outerTarget ^ 2)] using hord
-  · apply hcyc a₀ b₀ hphi; apply hcyc b₀ c₀ (by
-      have : (m : ℝ) - b₀ - c₀ = a₀ := by linarith
-      rw [this]; linarith)
-    have hord := outer_gaps_ordered hm heven (show b₀ = (m : ℝ) - c₀ - a₀ by linarith)
-      hca hab (by linarith)
-    simpa only [show (m : ℝ) - c₀ - a₀ = b₀ by linarith,
-      show (m : ℝ) - b₀ - c₀ = a₀ by linarith] using hord
-  · apply hswap12 a₀ b₀
-    exact outer_gaps_ordered hm heven (show c₀ = (m : ℝ) - b₀ - a₀ by linarith)
-      hba hac (by linarith)
-  · apply hcyc a₀ b₀ hphi
-    have hord := outer_gaps_ordered hm heven (show a₀ = (m : ℝ) - b₀ - c₀ by linarith)
-      hbc hca (by linarith)
-    simpa only [show (m : ℝ) - b₀ - c₀ = a₀ by linarith] using hord
-  · apply hswap12 a₀ b₀
-    exact outer_gaps_ordered hm heven (show c₀ = (m : ℝ) - b₀ - a₀ by linarith)
-      hba hac (by linarith)
-  · apply hswap12 a₀ b₀; apply hcyc b₀ a₀ (by
-      have : (m : ℝ) - b₀ - a₀ = c₀ := by linarith
-      rw [this]; linarith)
-    apply hswap12 a₀ c₀
-    have hord := outer_gaps_ordered hm heven (show b₀ = (m : ℝ) - c₀ - a₀ by linarith)
-      hca hba (by linarith)
-    simpa only [show (m : ℝ) - c₀ - a₀ = b₀ by linarith,
-      show (m : ℝ) - a₀ - c₀ = b₀ by linarith] using hord
+  · exact hord_at a₀ b₀ hab hbc hphi
+  · exact hord_at a₀ b₀ hab hbc hphi
+  · exact hswap12 a₀ b₀ (hcyc b₀ a₀ hphi_ba (hord_at a₀ c₀ (by linarith) (by linarith) hphi_ac))
+  · exact hcyc a₀ b₀ hphi (hcyc b₀ c₀ hphi_bc (hord_at c₀ a₀ hca (by linarith) hphi_ca))
+  · exact hswap12 a₀ b₀ (hord_at b₀ a₀ hba (by linarith) hphi_ba)
+  · exact hcyc a₀ b₀ hphi (hord_at b₀ c₀ hbc (by linarith) hphi_bc)
+  · exact hswap12 a₀ b₀ (hord_at b₀ a₀ hba (by linarith) hphi_ba)
+  · exact hcyc a₀ b₀ hphi (hswap12 b₀ c₀ (hord_at c₀ b₀ hcb (by linarith) hphi_cb))
 
 /-! ## 5. Construction of the Outer `SmoothOval` in Q1 -/
 
@@ -990,8 +935,8 @@ private lemma pderiv_posSum_hexLogMap11 (m : ℕ) (S : Finset (ℕ × ℕ)) (L �
       | zero => simp
       | succ n ih =>
         rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
-          pderiv_X_self, eval_X, map_one, Matrix.cons_val_zero]
-        push_cast; have := congr_arg (· * p.1) ih; ring_nf at this ⊢; linarith
+          pderiv_X_self, map_pow, eval_X, map_one, Matrix.cons_val_zero]
+        push_cast; linear_combination p.1 * ih
     have hy0 : MvPolynomial.eval ![p.1, p.2] (pderiv 0 ((X 1 : MvPolynomial (Fin 2) ℝ) ^ q.2)) = 0 := by
       induction q.2 with
       | zero => simp
@@ -1000,7 +945,7 @@ private lemma pderiv_posSum_hexLogMap11 (m : ℕ) (S : Finset (ℕ × ℕ)) (L �
           pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0), map_zero, ih]; ring
     rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_mul, eval_C,
       map_add, map_mul, map_mul, hy0, mul_zero, zero_add]
-    simp only [map_pow, eval_X, Matrix.cons_val_one]
+    simp only [map_pow, eval_X, Matrix.cons_val_one, Matrix.head_cons]
     linear_combination c * p.2 ^ q.2 * hx
   have hd1 : MvPolynomial.eval ![p.1, p.2]
       (pderiv 1 (C c * (X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1 * (X 1) ^ q.2)) * p.2 =
@@ -1011,8 +956,8 @@ private lemma pderiv_posSum_hexLogMap11 (m : ℕ) (S : Finset (ℕ × ℕ)) (L �
       | zero => simp
       | succ n ih =>
         rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
-          pderiv_X_self, eval_X, map_one, Matrix.cons_val_one]
-        push_cast; have := congr_arg (· * p.2) ih; ring_nf at this ⊢; linarith
+          pderiv_X_self, map_pow, eval_X, map_one, Matrix.cons_val_one, Matrix.head_cons]
+        push_cast; linear_combination p.2 * ih
     have hx0 : MvPolynomial.eval ![p.1, p.2] (pderiv 1 ((X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1)) = 0 := by
       induction q.1 with
       | zero => simp
@@ -1040,7 +985,8 @@ private lemma pderiv_posSum_hexLogMap11 (m : ℕ) (S : Finset (ℕ × ℕ)) (L �
     linear_combination (L * (uA + 2 * uB)) * hd1
   rw [h1, h2, hmon]; unfold hexInner; ring
 
-set_option maxHeartbeats 2400000 in
+set_option maxHeartbeats 3200000 in
+-- Full outer-collar implicit curve, isolating open set, and signed-area construction
 /-- **Main Outer-Oval Theorem**: for every even `m ≥ 4` and `L ≥ 200 * (1000 * (m + 1)^3 + 1)`,
 `evenViroPoly m L` carries a `SmoothOval` in the first quadrant `(0, ∞)²` isolated by
 `W = {q ∈ (0, ∞)² | outerTarget < phiTri m (hexLogInv L q.1 q.2)}`. -/
@@ -1117,7 +1063,8 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
     have hqs_mem : qs ∈ S_same := Finset.mem_filter.mpr ⟨hqs, hqss⟩
     have hsum_same : Real.exp (-L * evenEnergy m qs (collarA₀ B θ) (collarB₀ B θ)) ≤
         ∑ q ∈ S_same, Real.exp (-L * evenEnergy m q (collarA₀ B θ) (collarB₀ B θ)) :=
-      Finset.single_le_sum (fun q _ ↦ (Real.exp_pos _).le) hqs_mem
+      Finset.single_le_sum (f := fun q ↦ Real.exp (-L * evenEnergy m q (collarA₀ B θ) (collarB₀ B θ)))
+        (fun q _ ↦ (Real.exp_pos _).le) hqs_mem
     have hsum_opp : ∑ q ∈ S_opp, Real.exp (-L * evenEnergy m q (collarA₀ B θ) (collarB₀ B θ)) ≤
         (S_opp.card : ℝ) * Real.exp (-L * (evenEnergy m qs (collarA₀ B θ) (collarB₀ B θ) + 3 / 40)) := by
       calc ∑ q ∈ S_opp, _ ≤ ∑ _q ∈ S_opp,
@@ -1142,7 +1089,9 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
           (collarB₀ B θ + s * collarNb B θ)) ≤
         ∑ q ∈ S_opp, Real.exp (-L * evenEnergy m q (collarA₀ B θ + s * collarNa B θ)
           (collarB₀ B θ + s * collarNb B θ)) :=
-      Finset.single_le_sum (fun q _ ↦ (Real.exp_pos _).le) hqo_mem
+      Finset.single_le_sum (f := fun q ↦ Real.exp (-L * evenEnergy m q
+        (collarA₀ B θ + s * collarNa B θ) (collarB₀ B θ + s * collarNb B θ)))
+        (fun q _ ↦ (Real.exp_pos _).le) hqo_mem
     have hstep : ∀ q ∈ S_same,
         evenEnergy m qo (collarA₀ B θ + s * collarNa B θ) (collarB₀ B θ + s * collarNb B θ) + 1 / 5 ≤
           evenEnergy m q (collarA₀ B θ + s * collarNa B θ) (collarB₀ B θ + s * collarNb B θ) := by
@@ -1248,7 +1197,7 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
     have hopp_le : ∑ q ∈ S_opp, dotP q * w q < (95 / 100 : ℝ) * ∑ q ∈ S_opp, w q := by
       have hqo_mem : qo ∈ S_opp := Finset.mem_filter.mpr ⟨hqo, hqos⟩
       have hwo_le : w qo ≤ ∑ q ∈ S_opp, w q :=
-        Finset.single_le_sum (fun q _ ↦ (Real.exp_pos _).le) hqo_mem
+        Finset.single_le_sum (f := w) (fun q _ ↦ (Real.exp_pos _).le) hqo_mem
       have hsum_le : ∑ q ∈ S_opp, (dotP q - 9 / 10) * w q ≤
           (S_opp.card : ℝ) * ((m : ℝ) * (w qo * Real.exp (-(L / 20)))) := by
         calc ∑ q ∈ S_opp, (dotP q - 9 / 10) * w q
@@ -1350,17 +1299,17 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
       have h1 := (((hasDerivAt_id s).mul_const (collarNa B θ)).const_add (collarA₀ B θ)).const_mul 2
       have h2 := ((hasDerivAt_id s).mul_const (collarNb B θ)).const_add (collarB₀ B θ)
       have hlin : HasDerivAt (fun u ↦ L * (2 * (collarA₀ B θ + u * collarNa B θ) +
-          (collarB₀ B θ + u * collarNb B θ))) (L * (2 * collarNa B θ + collarNb B θ)) s := by
-        convert (h1.add h2).const_mul L using 1; ring
-      convert hlin.exp.const_mul 1 using 1; simp [Ψ, hexLogMap]; ring
+          (collarB₀ B θ + u * collarNb B θ))) (L * (2 * collarNa B θ + collarNb B θ)) s :=
+        ((h1.add h2).const_mul L).congr_deriv (by ring)
+      exact (hlin.exp.const_mul (1 : ℝ)).congr_deriv (by dsimp only [Ψ, hexLogMap]; ring)
     have hy : HasDerivAt (fun u ↦ (Ψ θ u).2)
         ((Ψ θ s).2 * (L * (collarNa B θ + 2 * collarNb B θ))) s := by
       have h1 := ((hasDerivAt_id s).mul_const (collarNa B θ)).const_add (collarA₀ B θ)
       have h2 := (((hasDerivAt_id s).mul_const (collarNb B θ)).const_add (collarB₀ B θ)).const_mul 2
       have hlin : HasDerivAt (fun u ↦ L * ((collarA₀ B θ + u * collarNa B θ) +
-          2 * (collarB₀ B θ + u * collarNb B θ))) (L * (collarNa B θ + 2 * collarNb B θ)) s := by
-        convert (h1.add h2).const_mul L using 1; ring
-      convert hlin.exp.const_mul 1 using 1; simp [Ψ, hexLogMap]; ring
+          2 * (collarB₀ B θ + u * collarNb B θ))) (L * (collarNa B θ + 2 * collarNb B θ)) s :=
+        ((h1.add h2).const_mul L).congr_deriv (by ring)
+      exact (hlin.exp.const_mul (1 : ℝ)).congr_deriv (by dsimp only [Ψ, hexLogMap]; ring)
     exact ((hasDerivAt_eval_mv2 f_opp hx hy).div
       (hasDerivAt_eval_mv2 f_same hx hy) (hB_ne θ s)).sub_const 1
   have hφ_dθ : ∀ θ s, HasDerivAt (fun t ↦ φ t s) (φ_θ θ s) θ := fun θ s ↦ by
@@ -1368,14 +1317,14 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
     have hβd := (collarB₀_deriv B θ).add ((collarNb_deriv B θ).const_mul s)
     have hx : HasDerivAt (fun t ↦ (Ψ t s).1)
         ((Ψ θ s).1 * (L * (2 * (collarA₀' B θ + s * collarNa' B θ) +
-          (collarB₀' B θ + s * collarNb' B θ)))) θ := by
-      convert (((hαd.const_mul 2).add hβd).const_mul L).exp.const_mul 1 using 1
-      simp [Ψ, hexLogMap]; ring
+          (collarB₀' B θ + s * collarNb' B θ)))) θ :=
+      ((((hαd.const_mul 2).add hβd).const_mul L).exp.const_mul (1 : ℝ)).congr_deriv
+        (by dsimp only [Ψ, hexLogMap]; ring)
     have hy : HasDerivAt (fun t ↦ (Ψ t s).2)
         ((Ψ θ s).2 * (L * ((collarA₀' B θ + s * collarNa' B θ) +
-          2 * (collarB₀' B θ + s * collarNb' B θ)))) θ := by
-      convert ((hαd.add (hβd.const_mul 2)).const_mul L).exp.const_mul 1 using 1
-      simp [Ψ, hexLogMap]; ring
+          2 * (collarB₀' B θ + s * collarNb' B θ)))) θ :=
+      (((hαd.add (hβd.const_mul 2)).const_mul L).exp.const_mul (1 : ℝ)).congr_deriv
+        (by dsimp only [Ψ, hexLogMap]; ring)
     exact ((hasDerivAt_eval_mv2 f_opp hx hy).div
       (hasDerivAt_eval_mv2 f_same hx hy) (hB_ne θ s)).sub_const 1
   have hφs_pos : ∀ θ, ∀ s ∈ Set.Icc (0 : ℝ) (27 / 20), 0 < φ_s θ s := fun θ s hs ↦
@@ -1391,8 +1340,9 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
       dsimp only [φ]; rw [sub_pos, one_lt_div (hB_pos θ (27 / 20))]; exact hpos_ge θ (27 / 20) le_rfl
     obtain ⟨s, hs_mem, hs_eq⟩ := intermediate_value_Icc (by norm_num)
       (hφ_cont.comp (continuous_const.prodMk continuous_id)).continuousOn ⟨le_of_lt hlo, le_of_lt hhi⟩
-    exact ⟨s, ⟨lt_of_le_of_ne hs_mem.1 (fun h0 ↦ by rw [← h0] at hs_eq; linarith),
-      lt_of_le_of_ne hs_mem.2 (fun h0 ↦ by rw [h0] at hs_eq; linarith)⟩, hs_eq⟩
+    have hne0 : (0 : ℝ) ≠ s := fun h0 ↦ by dsimp only at hs_eq; rw [← h0] at hs_eq; linarith
+    have hne1 : s ≠ 27 / 20 := fun h0 ↦ by dsimp only at hs_eq; rw [h0] at hs_eq; linarith
+    exact ⟨s, ⟨lt_of_le_of_ne hs_mem.1 hne0, lt_of_le_of_ne hs_mem.2 hne1⟩, hs_eq⟩
   choose s_fn hs_mem hs_zero using hex_s
   have hs_uniq : ∀ θ s, s ∈ Set.Icc (0 : ℝ) (27 / 20) → φ θ s = 0 → s = s_fn θ := fun θ s hs h0 ↦
     (hmono θ).injOn hs ⟨le_of_lt (hs_mem θ).1, le_of_lt (hs_mem θ).2⟩ (h0.trans (hs_zero θ).symm)
@@ -1536,18 +1486,14 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
         (fun θ ↦ by simp [B.hr₀_per, Real.sin_add_two_pi])
         (fun θ ↦ by simp [B.hr₀_per, Real.cos_add_two_pi])
         (fun θ ↦ by simp [B.hr₀_per, Real.sin_add_two_pi])
-        (fun θ ↦ by
-          convert (((B.hr₀_deriv θ).mul (Real.hasDerivAt_cos θ)).const_mul c₁).const_add
-            ((m : ℝ) / 3) using 1; unfold collarA₀'; ring)
-        (fun θ ↦ by
-          convert (((B.hr₀_deriv θ).mul (Real.hasDerivAt_sin θ)).const_mul c₁).const_add
-            ((m : ℝ) / 3) using 1; unfold collarB₀'; ring)
-        (fun θ ↦ by
-          convert ((B.hr₀_deriv θ).mul (Real.hasDerivAt_cos θ)).const_mul (c₂ - c₁) using 1
-          unfold collarA₀'; ring)
-        (fun θ ↦ by
-          convert ((B.hr₀_deriv θ).mul (Real.hasDerivAt_sin θ)).const_mul (c₂ - c₁) using 1
-          unfold collarB₀'; ring)
+        (fun θ ↦ ((((B.hr₀_deriv θ).mul (Real.hasDerivAt_cos θ)).const_mul c₁).const_add
+          ((m : ℝ) / 3)).congr_deriv (by unfold collarA₀'; ring))
+        (fun θ ↦ ((((B.hr₀_deriv θ).mul (Real.hasDerivAt_sin θ)).const_mul c₁).const_add
+          ((m : ℝ) / 3)).congr_deriv (by unfold collarB₀'; ring))
+        (fun θ ↦ (((B.hr₀_deriv θ).mul (Real.hasDerivAt_cos θ)).const_mul (c₂ - c₁)).congr_deriv
+          (by unfold collarA₀'; ring))
+        (fun θ ↦ (((B.hr₀_deriv θ).mul (Real.hasDerivAt_sin θ)).const_mul (c₂ - c₁)).congr_deriv
+          (by unfold collarB₀'; ring))
         (continuous_const.mul ha₀'_c) (continuous_const.mul hb₀'_c)
         (continuous_const.mul ha₀'_c) (continuous_const.mul hb₀'_c)
         (fun t ht θ ↦ by
@@ -1564,8 +1510,33 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
           have h2 : 0 < c₁ + t * (c₂ - c₁) := by nlinarith [ht.1]
           have h3 : 0 < B.r₀ θ ^ 2 := sq_pos_of_pos (B.hr₀_pos θ)
           positivity)
-      dsimp only [I_scale]
-      convert h using 2 <;> (ext θ; congr 1 <;> ring_nf)
+      have hlhs : I_scale c₂ =
+          ∫ θ in (0 : ℝ)..(2 * Real.pi),
+            (hexLogMap 1 1 L (((m : ℝ) / 3 + c₁ * (B.r₀ θ * Real.cos θ)) + 1 * ((c₂ - c₁) * (B.r₀ θ * Real.cos θ)))
+              (((m : ℝ) / 3 + c₁ * (B.r₀ θ * Real.sin θ)) + 1 * ((c₂ - c₁) * (B.r₀ θ * Real.sin θ)))).2 *
+            ((hexLogMap 1 1 L (((m : ℝ) / 3 + c₁ * (B.r₀ θ * Real.cos θ)) + 1 * ((c₂ - c₁) * (B.r₀ θ * Real.cos θ)))
+              (((m : ℝ) / 3 + c₁ * (B.r₀ θ * Real.sin θ)) + 1 * ((c₂ - c₁) * (B.r₀ θ * Real.sin θ)))).1 *
+              (L * (2 * (c₁ * collarA₀' B θ + 1 * ((c₂ - c₁) * collarA₀' B θ)) +
+                (c₁ * collarB₀' B θ + 1 * ((c₂ - c₁) * collarB₀' B θ))))) := by
+        dsimp only [I_scale]; congr 1; ext θ
+        have e1 : (m : ℝ) / 3 + c₁ * (B.r₀ θ * Real.cos θ) + 1 * ((c₂ - c₁) * (B.r₀ θ * Real.cos θ)) =
+            (m : ℝ) / 3 + c₂ * (B.r₀ θ * Real.cos θ) := by ring
+        have e2 : (m : ℝ) / 3 + c₁ * (B.r₀ θ * Real.sin θ) + 1 * ((c₂ - c₁) * (B.r₀ θ * Real.sin θ)) =
+            (m : ℝ) / 3 + c₂ * (B.r₀ θ * Real.sin θ) := by ring
+        have e3 : 2 * (c₁ * collarA₀' B θ + 1 * ((c₂ - c₁) * collarA₀' B θ)) +
+            (c₁ * collarB₀' B θ + 1 * ((c₂ - c₁) * collarB₀' B θ)) =
+            2 * (c₂ * collarA₀' B θ) + c₂ * collarB₀' B θ := by ring
+        rw [e1, e2, e3]
+      have hrhs : I_scale c₁ =
+          ∫ θ in (0 : ℝ)..(2 * Real.pi),
+            (hexLogMap 1 1 L (((m : ℝ) / 3 + c₁ * (B.r₀ θ * Real.cos θ)) + 0 * ((c₂ - c₁) * (B.r₀ θ * Real.cos θ)))
+              (((m : ℝ) / 3 + c₁ * (B.r₀ θ * Real.sin θ)) + 0 * ((c₂ - c₁) * (B.r₀ θ * Real.sin θ)))).2 *
+            ((hexLogMap 1 1 L (((m : ℝ) / 3 + c₁ * (B.r₀ θ * Real.cos θ)) + 0 * ((c₂ - c₁) * (B.r₀ θ * Real.cos θ)))
+              (((m : ℝ) / 3 + c₁ * (B.r₀ θ * Real.sin θ)) + 0 * ((c₂ - c₁) * (B.r₀ θ * Real.sin θ)))).1 *
+              (L * (2 * (c₁ * collarA₀' B θ + 0 * ((c₂ - c₁) * collarA₀' B θ)) +
+                (c₁ * collarB₀' B θ + 0 * ((c₂ - c₁) * collarB₀' B θ))))) := by
+        dsimp only [I_scale]; congr 1; ext θ; simp only [zero_mul, add_zero]
+      rw [hlhs, hrhs]; exact h
     have hI_cont : Continuous I_scale := by
       have h2 : Continuous (fun p : ℝ × ℝ ↦
           (hexLogMap 1 1 L ((m : ℝ) / 3 + p.1 * (B.r₀ p.2 * Real.cos p.2))
@@ -1646,12 +1617,12 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
         (collarA₀_deriv B θ).add ((hs_deriv θ).mul (collarNa_deriv B θ))
       have hβd : HasDerivAt (fun t ↦ collarB₀ B t + s_fn t * collarNb B t) (β' θ) θ :=
         (collarB₀_deriv B θ).add ((hs_deriv θ).mul (collarNb_deriv B θ))
-      have hx : HasDerivAt (fun t ↦ (γ t).1) ((γ θ).1 * (L * (2 * α' θ + β' θ))) θ := by
-        convert (((hαd.const_mul 2).add hβd).const_mul L).exp.const_mul 1 using 1
-        simp [γ, Ψ, hexLogMap]; ring
-      have hy : HasDerivAt (fun t ↦ (γ t).2) ((γ θ).2 * (L * (α' θ + 2 * β' θ))) θ := by
-        convert ((hαd.add (hβd.const_mul 2)).const_mul L).exp.const_mul 1 using 1
-        simp [γ, Ψ, hexLogMap]; ring
+      have hx : HasDerivAt (fun t ↦ (γ t).1) ((γ θ).1 * (L * (2 * α' θ + β' θ))) θ :=
+        ((((hαd.const_mul 2).add hβd).const_mul L).exp.const_mul (1 : ℝ)).congr_deriv
+          (by dsimp only [γ, Ψ, hexLogMap]; ring)
+      have hy : HasDerivAt (fun t ↦ (γ t).2) ((γ θ).2 * (L * (α' θ + 2 * β' θ))) θ :=
+        (((hαd.add (hβd.const_mul 2)).const_mul L).exp.const_mul (1 : ℝ)).congr_deriv
+          (by dsimp only [γ, Ψ, hexLogMap]; ring)
       exact hx.prodMk hy
     hcont' := by
       have hdα'_c : Continuous dα' := (hs'_cont.mul hna_c).add (hs_cont.mul hna'_c)
@@ -1685,10 +1656,10 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
       have hspos := (hs_mem θ).1
       nlinarith
     hinj := fun t₁ ht₁ t₂ ht₂ hEq ↦ by
-      have hEq' : hexLogMap 1 1 L (collarA₀ B t₁ + s_fn t₁ * collarNa B t₁)
-            (collarB₀ B t₁ + s_fn t₁ * collarNb B t₁) =
-          hexLogMap 1 1 L (collarA₀ B t₂ + s_fn t₂ * collarNa B t₂)
-            (collarB₀ B t₂ + s_fn t₂ * collarNb B t₂) := hEq
+      have hEq' : (fun p : ℝ × ℝ ↦ hexLogMap 1 1 L p.1 p.2)
+            (collarA₀ B t₁ + s_fn t₁ * collarNa B t₁, collarB₀ B t₁ + s_fn t₁ * collarNb B t₁) =
+          (fun p : ℝ × ℝ ↦ hexLogMap 1 1 L p.1 p.2)
+            (collarA₀ B t₂ + s_fn t₂ * collarNa B t₂, collarB₀ B t₂ + s_fn t₂ * collarNb B t₂) := hEq
       have hinj_log := hexLogMap_injective (by norm_num) (by norm_num) hL hEq'
       exact (collar_map_injective hm B (hs_mem t₁).1 (hs_mem t₂).1 ht₁ ht₂ hinj_log).1
     hon := fun θ ↦ by
