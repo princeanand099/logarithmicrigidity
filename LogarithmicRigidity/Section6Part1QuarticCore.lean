@@ -607,7 +607,8 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
           | mul_X a j ha =>
             rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
               map_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, ha]
-            congr 2
+            suffices hX : eZ1 (MvPolynomial.pderiv i.castSucc (MvPolynomial.X j)) =
+                MvPolynomial.pderiv i (eZ1 (MvPolynomial.X j)) by rw [hX]
             match i, j with
             | 0, 0 => simp [heZ1_X0]
             | 0, 1 => simp [heZ1_X1, MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0),
@@ -919,12 +920,12 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
   have hleft_inv : ∀ P : MvPolynomial (Fin 3) ℂ, linAlgHom3 Minv (linAlgHom3 M P) = P := by
     intro P
     have h : (linAlgHom3 Minv).comp (linAlgHom3 M) = AlgHom.id ℂ (MvPolynomial (Fin 3) ℂ) := by
-      rw [linAlgHom3_comp, hMM', linAlgHom3_one]
+      rw [linAlgHom3_comp, hMM, linAlgHom3_one]
     exact AlgHom.congr_fun h P
   have hright_inv : ∀ P : MvPolynomial (Fin 3) ℂ, linAlgHom3 M (linAlgHom3 Minv P) = P := by
     intro P
     have h : (linAlgHom3 M).comp (linAlgHom3 Minv) = AlgHom.id ℂ (MvPolynomial (Fin 3) ℂ) := by
-      rw [linAlgHom3_comp, hMM, linAlgHom3_one]
+      rw [linAlgHom3_comp, hMM', linAlgHom3_one]
     exact AlgHom.congr_fun h P
   let eM : MvPolynomial (Fin 3) ℂ ≃+* MvPolynomial (Fin 3) ℂ :=
     { toFun := linAlgHom3 M
@@ -933,15 +934,18 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
       right_inv := hright_inv
       map_mul' := map_mul (linAlgHom3 M)
       map_add' := map_add (linAlgHom3 M) }
+  have heM_F' : eM.symm F'_hom = F_hom := hleft_inv F_hom
   have hF'_hom_irr : Irreducible F'_hom :=
-    ⟨fun hu ↦ hF_hom_irr.not_isUnit (by simpa [eM.left_inv F_hom] using hu.map eM.symm.toRingHom),
+    ⟨fun hu ↦ hF_hom_irr.not_isUnit (by
+       have h1 : IsUnit (eM.symm F'_hom) := hu.map eM.symm.toRingHom
+       rwa [heM_F'] at h1),
      fun a b hab ↦ by
        have h1 : F_hom = eM.symm a * eM.symm b := by
-         have := congr_arg eM.symm hab
-         simpa [eM.left_inv F_hom] using this
+         have h2 := congr_arg eM.symm hab
+         rwa [heM_F', map_mul] at h2
        rcases hF_hom_irr.isUnit_or_isUnit h1 with ha | hb
-       · left; simpa [eM.right_inv a] using ha.map eM.toRingHom
-       · right; simpa [eM.right_inv b] using hb.map eM.toRingHom⟩
+       · left; have h2 : IsUnit (eM (eM.symm a)) := ha.map eM.toRingHom; rwa [eM.right_inv a] at h2
+       · right; have h2 : IsUnit (eM (eM.symm b)) := hb.map eM.toRingHom; rwa [eM.right_inv b] at h2⟩
   have hX2_ndvd : ¬ (MvPolynomial.X 2 : MvPolynomial (Fin 3) ℂ) ∣ F'_hom := by
     rintro ⟨Q, hQ⟩
     have hX2_nu : ¬ IsUnit (MvPolynomial.X 2 : MvPolynomial (Fin 3) ℂ) := by
@@ -973,7 +977,7 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
         Fin.sum_univ_three] at hw
       simp only [Pi.one_apply, smul_eq_mul, mul_one] at hw
       have hev : (evalZ1 F'_hom).coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)) = F'_hom.coeff e := by
-        rw [F'_hom.as_sum, map_sum, MvPolynomial.coeff_sum]
+        conv_lhs => rw [F'_hom.as_sum, map_sum, MvPolynomial.coeff_sum]
         rw [Finset.sum_eq_single e]
         · rw [evalZ1_monomial_public, MvPolynomial.coeff_monomial, if_pos rfl]
         · intro e' he' hne'
@@ -1216,10 +1220,11 @@ private lemma evalComplex_conj_eq_zero {P : MvPolynomial (Fin 2) ℝ} {a b : ℂ
     intro Q
     induction Q using MvPolynomial.induction_on with
     | C r => simp
-    | add p q hp hq => simp [hp, hq]
-    | mul_X p j hp => rw [map_mul, map_mul, map_mul, map_mul, star_mul', hp]; fin_cases j <;> simp [mul_comm]
+    | add p q hp hq => rw [map_add, map_add, map_add, star_add, hp, hq]
+    | mul_X p j hp => rw [map_mul, map_mul, map_mul, star_mul', hp]; fin_cases j <;> simp [mul_comm]
   rw [hconj P, h, star_zero]
 
+set_option maxHeartbeats 1600000 in
 /-- Case 1 of `singular_quartic_orbit_bound`: if `F_hom` has two non-proportional projective
 singular points `p₀, p₁ : Fin 3 → ℂ`, then `F` cannot carry 3 disjoint periodic orbits. -/
 lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
@@ -1334,7 +1339,8 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
       | mul_X a j ha =>
         rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
           map_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, ha]
-        congr 2
+        suffices hX : evalZ1 (MvPolynomial.pderiv i.castSucc (MvPolynomial.X j)) =
+            MvPolynomial.pderiv i (evalZ1 (MvPolynomial.X j)) by rw [hX]
         match i, j with
         | 0, 0 => simp [heZ1_X0]
         | 0, 1 => simp [heZ1_X1, MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0),

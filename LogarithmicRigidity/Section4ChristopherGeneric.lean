@@ -245,11 +245,11 @@ private lemma tendsto_subseq_prodC {R : ℝ} {xn yn : ℕ → ℂ}
   have hx_tend : Filter.Tendsto (fun k ↦ xn (φ k)) Filter.atTop (nhds p₁) := by
     have h := (Complex.continuous_ofReal.continuousAt.tendsto.comp hre1).add
       ((Complex.continuous_ofReal.continuousAt.tendsto.comp him1).mul (tendsto_const_nhds (x := Complex.I)))
-    simpa only [Complex.re_add_im] using h
+    simpa only [Function.comp_apply, Complex.re_add_im] using h
   have hy_tend : Filter.Tendsto (fun k ↦ yn (φ k)) Filter.atTop (nhds p₂) := by
     have h := (Complex.continuous_ofReal.continuousAt.tendsto.comp hre2).add
       ((Complex.continuous_ofReal.continuousAt.tendsto.comp him2).mul (tendsto_const_nhds (x := Complex.I)))
-    simpa only [Complex.re_add_im] using h
+    simpa only [Function.comp_apply, Complex.re_add_im] using h
   have hp_le : max ‖p₁‖ ‖p₂‖ ≤ R :=
     le_of_tendsto (hx_tend.norm.max hy_tend.norm) (Filter.Eventually.of_forall fun k ↦ hK (φ k))
   exact ⟨(p₁, p₂), φ, hφ_mono, hp_le, hx_tend.prodMk_nhds hy_tend⟩
@@ -391,7 +391,7 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
         (continuous_snd.continuousAt.tendsto.comp hφ_lim).norm
       have h2 : Filter.Tendsto (fun _ : ℕ ↦ (1 : ℝ)) Filter.atTop (nhds ‖p_lim.2‖) :=
         h1.congr fun k ↦ hvn (φ k)
-      exact (tendsto_nhds_unique h2 tendsto_const_nhds).symm
+      exact tendsto_nhds_unique h2 tendsto_const_nhds
     have hval_lim : Filter.Tendsto (fun k ↦ ‖MvPolynomial.eval ![(un (φ k)), (vn (φ k)), 0] (pderiv 1 F)‖)
         Filter.atTop (nhds c_y0) := by
       have h1 := ((continuous_eval_mv3C_Z0 (pderiv 1 F)).norm.continuousAt (x := p_lim)).tendsto.comp hφ_lim
@@ -648,13 +648,25 @@ lemma exists_delta_beta_detJ_ne_zero
         MvPolynomial.eval ![x₀, y₀] (pderiv 1 fC) = 0 →
         christopherDetJ fC (M : ℂ) 0 (β : ℂ) x₀ y₀ ≠ 0 := by
   by_contra hall; push Not at hall
-  have hseq : ∀ n : ℕ, ∃ β : ℝ, 0 < |β| ∧ |β| < 1 / ((n : ℝ) + 1) ∧
-      ∃ x₀ y₀ : ℂ, max ‖x₀‖ ‖y₀‖ ≤ R₁ ∧ x₀ + (M : ℂ) ≠ 0 ∧
-        MvPolynomial.eval ![x₀, y₀] (christopherPA fC (M : ℂ) (β : ℂ)) = 0 ∧
-        MvPolynomial.eval ![x₀, y₀] (pderiv 1 fC) = 0 ∧
-        christopherDetJ fC (M : ℂ) 0 (β : ℂ) x₀ y₀ = 0 := fun n ↦
-    hall (1 / ((n : ℝ) + 1)) (by positivity)
-  choose βn hβ_pos hβ_lt xn yn hK hxM hPA hfy hdet using hseq
+  have hseq : ∀ n : ℕ, ∃ t : ℝ × ℂ × ℂ, 0 < |t.1| ∧ |t.1| < 1 / ((n : ℝ) + 1) ∧
+      max ‖t.2.1‖ ‖t.2.2‖ ≤ R₁ ∧ t.2.1 + (M : ℂ) ≠ 0 ∧
+        MvPolynomial.eval ![t.2.1, t.2.2] (christopherPA fC (M : ℂ) (t.1 : ℂ)) = 0 ∧
+        MvPolynomial.eval ![t.2.1, t.2.2] (pderiv 1 fC) = 0 ∧
+        christopherDetJ fC (M : ℂ) 0 (t.1 : ℂ) t.2.1 t.2.2 = 0 := fun n ↦ by
+    obtain ⟨β, h1, h2, x₀, y₀, h3, h4, h5, h6, h7⟩ := hall (1 / ((n : ℝ) + 1)) (by positivity)
+    exact ⟨(β, x₀, y₀), h1, h2, h3, h4, h5, h6, h7⟩
+  obtain ⟨t, ht⟩ := Classical.axiomOfChoice hseq
+  let βn : ℕ → ℝ := fun n ↦ (t n).1
+  let xn : ℕ → ℂ := fun n ↦ (t n).2.1
+  let yn : ℕ → ℂ := fun n ↦ (t n).2.2
+  have hβ_lt : ∀ n, |βn n| < 1 / ((n : ℝ) + 1) := fun n ↦ (ht n).2.1
+  have hK : ∀ n, max ‖xn n‖ ‖yn n‖ ≤ R₁ := fun n ↦ (ht n).2.2.1
+  have hxM : ∀ n, xn n + (M : ℂ) ≠ 0 := fun n ↦ (ht n).2.2.2.1
+  have hPA : ∀ n, MvPolynomial.eval ![xn n, yn n] (christopherPA fC (M : ℂ) (βn n : ℂ)) = 0 :=
+    fun n ↦ (ht n).2.2.2.2.1
+  have hfy : ∀ n, MvPolynomial.eval ![xn n, yn n] (pderiv 1 fC) = 0 := fun n ↦ (ht n).2.2.2.2.2.1
+  have hdet : ∀ n, christopherDetJ fC (M : ℂ) 0 (βn n : ℂ) (xn n) (yn n) = 0 :=
+    fun n ↦ (ht n).2.2.2.2.2.2
   obtain ⟨p, φ, hφ_mono, _, hφ_lim⟩ := tendsto_subseq_prodC hK
   have hβ_lim : Filter.Tendsto (fun k ↦ (βn (φ k) : ℂ)) Filter.atTop (nhds 0) := by
     rw [tendsto_zero_iff_norm_tendsto_zero]
@@ -781,20 +793,33 @@ lemma exists_delta_alpha_type1_and_3b {m : ℕ} (hm : 2 ≤ m)
           4 * ‖christopherDetJ fC (M : ℂ) (α : ℂ) (β : ℂ) x₀ y₀‖ := by
     by_contra hall; push Not at hall
     have hβ_pos : 0 < |β| := abs_pos.mpr (ne_of_lt hβ_neg)
-    have hseq : ∀ n : ℕ, ∃ α : ℝ, |α| < min (|β| * c_ratio) (1 / ((n : ℝ) + 1)) ∧
-        ∃ x₀ y₀ : ℂ, x₀ + (M : ℂ) ≠ 0 ∧
-          MvPolynomial.eval ![x₀, y₀] (christopherPA fC (M : ℂ) (β : ℂ)) = 0 ∧
-          MvPolynomial.eval ![x₀, y₀] (christopherPB fC (M : ℂ) (α : ℂ)) = 0 ∧
-          (christopherDetJ fC (M : ℂ) (α : ℂ) (β : ℂ) x₀ y₀ = 0 ∨
-            4 * ‖christopherDetJ fC (M : ℂ) (α : ℂ) (β : ℂ) x₀ y₀‖ ≤
-              ‖-(α : ℂ) * MvPolynomial.eval ![x₀, y₀] fC / (x₀ + (M : ℂ))‖ ^ 2) := fun n ↦ by
+    have hseq : ∀ n : ℕ, ∃ t : ℝ × ℂ × ℂ, |t.1| < min (|β| * c_ratio) (1 / ((n : ℝ) + 1)) ∧
+        t.2.1 + (M : ℂ) ≠ 0 ∧
+          MvPolynomial.eval ![t.2.1, t.2.2] (christopherPA fC (M : ℂ) (β : ℂ)) = 0 ∧
+          MvPolynomial.eval ![t.2.1, t.2.2] (christopherPB fC (M : ℂ) (t.1 : ℂ)) = 0 ∧
+          (christopherDetJ fC (M : ℂ) (t.1 : ℂ) (β : ℂ) t.2.1 t.2.2 = 0 ∨
+            4 * ‖christopherDetJ fC (M : ℂ) (t.1 : ℂ) (β : ℂ) t.2.1 t.2.2‖ ≤
+              ‖-(t.1 : ℂ) * MvPolynomial.eval ![t.2.1, t.2.2] fC / (t.2.1 + (M : ℂ))‖ ^ 2) := fun n ↦ by
       obtain ⟨α, hα, x₀, y₀, hxM, hPA, hPB, hbad⟩ :=
         hall (min (|β| * c_ratio) (1 / ((n : ℝ) + 1))) (lt_min (mul_pos hβ_pos hc_ratio) (by positivity))
-      refine ⟨α, hα, x₀, y₀, hxM, hPA, hPB, ?_⟩
+      refine ⟨(α, x₀, y₀), hα, hxM, hPA, hPB, ?_⟩
       by_cases hd0 : christopherDetJ fC (M : ℂ) (α : ℂ) (β : ℂ) x₀ y₀ = 0
       · exact Or.inl hd0
       · exact Or.inr (le_of_not_gt (hbad hd0))
-    choose αn hαn xn yn hxM hPA hPB hbad using hseq
+    obtain ⟨t, ht⟩ := Classical.axiomOfChoice hseq
+    let αn : ℕ → ℝ := fun n ↦ (t n).1
+    let xn : ℕ → ℂ := fun n ↦ (t n).2.1
+    let yn : ℕ → ℂ := fun n ↦ (t n).2.2
+    have hαn : ∀ n, |αn n| < min (|β| * c_ratio) (1 / ((n : ℝ) + 1)) := fun n ↦ (ht n).1
+    have hxM : ∀ n, xn n + (M : ℂ) ≠ 0 := fun n ↦ (ht n).2.1
+    have hPA : ∀ n, MvPolynomial.eval ![xn n, yn n] (christopherPA fC (M : ℂ) (β : ℂ)) = 0 :=
+      fun n ↦ (ht n).2.2.1
+    have hPB : ∀ n, MvPolynomial.eval ![xn n, yn n] (christopherPB fC (M : ℂ) (αn n : ℂ)) = 0 :=
+      fun n ↦ (ht n).2.2.2.1
+    have hbad : ∀ n, christopherDetJ fC (M : ℂ) (αn n : ℂ) (β : ℂ) (xn n) (yn n) = 0 ∨
+        4 * ‖christopherDetJ fC (M : ℂ) (αn n : ℂ) (β : ℂ) (xn n) (yn n)‖ ≤
+          ‖-(αn n : ℂ) * MvPolynomial.eval ![xn n, yn n] fC / (xn n + (M : ℂ))‖ ^ 2 :=
+      fun n ↦ (ht n).2.2.2.2
     have hK_seq : ∀ n, max ‖xn n‖ ‖yn n‖ ≤ R₁ := fun n ↦
       hbounded (αn n) (lt_of_lt_of_le (hαn n) (min_le_left _ _)) (xn n) (yn n)
         (hxM n) (hPA n) (hPB n)

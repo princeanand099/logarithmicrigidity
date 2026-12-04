@@ -260,11 +260,9 @@ lemma continuous_hexLogInv {L : ℝ} (hL : 0 < L) {x y : ℝ} (hx : x ≠ 0) (hy
     ContinuousAt (fun p : ℝ × ℝ ↦ hexLogInv L p.1 p.2) (x, y) := by
   unfold hexLogInv
   have hcx : ContinuousAt (fun p : ℝ × ℝ ↦ Real.log |p.1|) (x, y) :=
-    ((Real.continuousAt_log (abs_ne_zero.mpr hx)).comp continuous_abs.continuousAt).comp
-      continuous_fst.continuousAt
+    ((continuous_fst (X := ℝ) (Y := ℝ)).abs).continuousAt.log (abs_ne_zero.mpr hx)
   have hcy : ContinuousAt (fun p : ℝ × ℝ ↦ Real.log |p.2|) (x, y) :=
-    ((Real.continuousAt_log (abs_ne_zero.mpr hy)).comp continuous_abs.continuousAt).comp
-      continuous_snd.continuousAt
+    ((continuous_snd (X := ℝ) (Y := ℝ)).abs).continuousAt.log (abs_ne_zero.mpr hy)
   exact (((continuousAt_const.mul hcx).sub hcy).div_const (3 * L)).prodMk
     (((continuousAt_const.mul hcy).sub hcx).div_const (3 * L))
 
