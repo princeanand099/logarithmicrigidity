@@ -93,7 +93,7 @@ lemma evenViroPoly_totalDegree_le (m : ℕ) (L : ℝ) :
   exact le_trans (MvPolynomial.totalDegree_mul _ _) (by omega)
 
 lemma Hnodal_even {m : ℕ} (heven : Even m) : Hnodal m = (m - 1) * (m - 2) / 2 + 1 := by
-  unfold Hnodal
+  unfold Hnodal aVal
   rw [if_pos heven]
 
 /-- Effective sign of monomial `(i, j)` in quadrant `((-1)^j₀, (-1)^i₀)` relative to `(i₀, j₀)`. -/
