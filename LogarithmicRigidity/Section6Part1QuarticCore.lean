@@ -609,15 +609,8 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
               map_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, ha]
             suffices hX : eZ1 (MvPolynomial.pderiv i.castSucc (MvPolynomial.X j)) =
                 MvPolynomial.pderiv i (eZ1 (MvPolynomial.X j)) by rw [hX]
-            match i, j with
-            | 0, 0 => simp [heZ1_X0]
-            | 0, 1 => simp [heZ1_X1, MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0),
-                MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)]
-            | 0, 2 => simp [heZ1_X2, MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 0)]
-            | 1, 0 => simp [heZ1_X0, MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 1),
-                MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]
-            | 1, 1 => simp [heZ1_X1]
-            | 1, 2 => simp [heZ1_X2, MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 1)]
+            fin_cases i <;> fin_cases j <;>
+              simp [heZ1_X0, heZ1_X1, heZ1_X2, MvPolynomial.pderiv_X_of_ne]
         have heZ1_P : eZ1 P = H' := by
           dsimp only [P, homogReal3]; rw [map_sum]
           conv_rhs => rw [H'.as_sum]
@@ -944,8 +937,8 @@ lemma chartTransformReal_irreducible_complex {d : ℕ} (hd : 2 ≤ d) (α β : �
          have h2 := congr_arg eM.symm hab
          rwa [heM_F', map_mul] at h2
        rcases hF_hom_irr.isUnit_or_isUnit h1 with ha | hb
-       · left; have h2 : IsUnit (eM (eM.symm a)) := ha.map eM.toRingHom; rwa [eM.right_inv a] at h2
-       · right; have h2 : IsUnit (eM (eM.symm b)) := hb.map eM.toRingHom; rwa [eM.right_inv b] at h2⟩
+       · left; have h2 : IsUnit (eM (eM.symm a)) := ha.map eM.toRingHom; rwa [eM.apply_symm_apply a] at h2
+       · right; have h2 : IsUnit (eM (eM.symm b)) := hb.map eM.toRingHom; rwa [eM.apply_symm_apply b] at h2⟩
   have hX2_ndvd : ¬ (MvPolynomial.X 2 : MvPolynomial (Fin 3) ℂ) ∣ F'_hom := by
     rintro ⟨Q, hQ⟩
     have hX2_nu : ¬ IsUnit (MvPolynomial.X 2 : MvPolynomial (Fin 3) ℂ) := by
@@ -1317,7 +1310,7 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
       homogPoly3_isHomogeneous (by rw [totalDegree_map_complex, hF_deg])
     have hF_p0 : MvPolynomial.eval p F_hom = 0 := by
       have heul := congr_arg (MvPolynomial.eval p) (prop_5_1_euler_homogeneous F_hom 4 hF_hom_hom)
-      simp only [map_sum, Fin.sum_univ_three, map_add, map_mul, map_natCast,
+      simp only [Fin.sum_univ_three, map_add, map_mul, map_natCast,
         hps 0, hps 1, hps 2, mul_zero, add_zero] at heul
       exact (mul_eq_zero.mp heul.symm).resolve_left (by norm_num)
     have hevZ1 : ∀ P : MvPolynomial (Fin 3) ℂ,
@@ -1341,15 +1334,8 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
           map_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, ha]
         suffices hX : evalZ1 (MvPolynomial.pderiv i.castSucc (MvPolynomial.X j)) =
             MvPolynomial.pderiv i (evalZ1 (MvPolynomial.X j)) by rw [hX]
-        match i, j with
-        | 0, 0 => simp [heZ1_X0]
-        | 0, 1 => simp [heZ1_X1, MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0),
-            MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)]
-        | 0, 2 => simp [heZ1_X2, MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 0)]
-        | 1, 0 => simp [heZ1_X0, MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 1),
-            MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]
-        | 1, 1 => simp [heZ1_X1]
-        | 1, 2 => simp [heZ1_X2, MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 1)]
+        fin_cases i <;> fin_cases j <;>
+          simp [heZ1_X0, heZ1_X1, heZ1_X2, MvPolynomial.pderiv_X_of_ne]
     have hpd_hom : ∀ j : Fin 3, (MvPolynomial.pderiv j F_hom).IsHomogeneous 3 := fun j e he ↦ by
       rw [MvPolynomial.coeff_pderiv] at he
       have hne : F_hom.coeff (e + Finsupp.single j 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
@@ -1417,12 +1403,16 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
       have hF'c : MvPolynomial.eval ![a₀c.1, a₀c.2] F'_ℂ = 0 := evalComplex_conj_eq_zero ha0_0
       have hF'xc : MvPolynomial.eval ![a₀c.1, a₀c.2] (MvPolynomial.pderiv 0 F'_ℂ) = 0 := by
         have hpd : MvPolynomial.pderiv 0 F'_ℂ = (MvPolynomial.pderiv 0 F').map (algebraMap ℝ ℂ) := by
-          simp [F'_ℂ, MvPolynomial.pderiv_map]
-        rw [hpd]; exact evalComplex_conj_eq_zero (by rwa [← hpd])
+          simp only [F'_ℂ, MvPolynomial.pderiv_map]
+        rw [hpd]
+        exact evalComplex_conj_eq_zero (P := MvPolynomial.pderiv 0 F') (a := a₀.1) (b := a₀.2)
+          (by rw [← hpd]; exact ha0_x)
       have hF'yc : MvPolynomial.eval ![a₀c.1, a₀c.2] (MvPolynomial.pderiv 1 F'_ℂ) = 0 := by
         have hpd : MvPolynomial.pderiv 1 F'_ℂ = (MvPolynomial.pderiv 1 F').map (algebraMap ℝ ℂ) := by
-          simp [F'_ℂ, MvPolynomial.pderiv_map]
-        rw [hpd]; exact evalComplex_conj_eq_zero (by rwa [← hpd])
+          simp only [F'_ℂ, MvPolynomial.pderiv_map]
+        rw [hpd]
+        exact evalComplex_conj_eq_zero (P := MvPolynomial.pderiv 1 F') (a := a₀.1) (b := a₀.2)
+          (by rw [← hpd]; exact ha0_y)
       refine ⟨G', a₀, a₀c, hG'_ne, hG'_deg, ha0_ne_c, ?_, ⟨ha0_0, ha0_x, ha0_y, hGa0⟩,
         ⟨hF'c, hF'xc, hF'yc, hGa0c⟩⟩
       intro i; fin_cases i
@@ -1461,12 +1451,16 @@ lemma singular_quartic_two_sing_contradiction (X : PlanarPolyVF)
         have hF'c : MvPolynomial.eval ![a₁c.1, a₁c.2] F'_ℂ = 0 := evalComplex_conj_eq_zero ha1_0
         have hF'xc : MvPolynomial.eval ![a₁c.1, a₁c.2] (MvPolynomial.pderiv 0 F'_ℂ) = 0 := by
           have hpd : MvPolynomial.pderiv 0 F'_ℂ = (MvPolynomial.pderiv 0 F').map (algebraMap ℝ ℂ) := by
-            simp [F'_ℂ, MvPolynomial.pderiv_map]
-          rw [hpd]; exact evalComplex_conj_eq_zero (by rwa [← hpd])
+            simp only [F'_ℂ, MvPolynomial.pderiv_map]
+          rw [hpd]
+          exact evalComplex_conj_eq_zero (P := MvPolynomial.pderiv 0 F') (a := a₁.1) (b := a₁.2)
+            (by rw [← hpd]; exact ha1_x)
         have hF'yc : MvPolynomial.eval ![a₁c.1, a₁c.2] (MvPolynomial.pderiv 1 F'_ℂ) = 0 := by
           have hpd : MvPolynomial.pderiv 1 F'_ℂ = (MvPolynomial.pderiv 1 F').map (algebraMap ℝ ℂ) := by
-            simp [F'_ℂ, MvPolynomial.pderiv_map]
-          rw [hpd]; exact evalComplex_conj_eq_zero (by rwa [← hpd])
+            simp only [F'_ℂ, MvPolynomial.pderiv_map]
+          rw [hpd]
+          exact evalComplex_conj_eq_zero (P := MvPolynomial.pderiv 1 F') (a := a₁.1) (b := a₁.2)
+            (by rw [← hpd]; exact ha1_y)
         refine ⟨G', a₁, a₁c, hG'_ne, hG'_deg, ha1_ne_c, ?_, ⟨ha1_0, ha1_x, ha1_y, hGa1⟩,
           ⟨hF'c, hF'xc, hF'yc, hGa1c⟩⟩
         intro i; fin_cases i
