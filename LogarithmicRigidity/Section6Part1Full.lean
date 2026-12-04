@@ -439,8 +439,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       (∀ q ∈ E_extra, ∀ i : Fin M, ∀ t : ℝ, q ≠ Φ (γ ⟨i.1, by omega⟩ t)) ∧
       (∀ q ∈ E_extra, ((q.1 : ℂ), (q.2 : ℂ)) ≠ q₀) := by
     by_cases hpar : Even d
-    · have ha1 : aVal d = 1 := by
-        unfold aVal; rw [ite_eq_left.mpr (fun h ↦ absurd hpar h)]
+    · have ha1 : aVal d = 1 := by simp [aVal, hpar]
       have hM1_lt : M < N := by
         have : hBound d = M + aVal d := by
           unfold hBound; cases hd0 : d with | zero => omega | succ k => simp [M, hd0]
@@ -1188,7 +1187,7 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
       · exact hp₀_1
       · exact hp₀_2
     have hfa₀_inv : f a₀ ∣ X.P * MvPolynomial.pderiv 0 (f a₀) + X.Q * MvPolynomial.pderiv 1 (f a₀) :=
-      ⟨Kf a₀, by rw [mul_comm]; exact hf_inv a₀⟩
+      ⟨Kf a₀, (hf_inv a₀).trans (mul_comm _ _)⟩
     match m with
     | 0 => omega
     | 1 =>
@@ -1196,14 +1195,17 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
         (Or.inl rfl))
     | 2 =>
       -- `hBound 3 = 1 = rNonZeroBound 2`!
-      simpa [hDm1, hBound, rNonZeroBound, aVal] using hN_le_hD
+      have h3 : hBound 3 = 1 := by norm_num [hBound, aVal]
+      rw [hDm1, h3] at hN_le_hD
+      simpa [rNonZeroBound] using hN_le_hD
     | 3 =>
       -- Singular quartic: apply `singular_quartic_orbit_bound` (`N ≤ 2 = rNonZeroBound 3`)!
+      have hdeg4 : (f a₀).totalDegree = 4 := hdeg_a₀
       have hnd4 : ω.IsNonDicriticalCurve (homogPoly3 4 ((f a₀).map (algebraMap ℝ ℂ))) := by
-        rw [← homogenizeC_eq_homogPoly3, ← hdeg_a₀]; exact hF_a₀_nd
+        rw [← homogenizeC_eq_homogPoly3, ← hdeg4]; exact hF_a₀_nd
       have hp₀_sing4 : ∀ j : Fin 3, MvPolynomial.eval p₀
           (MvPolynomial.pderiv j (homogPoly3 4 ((f a₀).map (algebraMap ℝ ℂ)))) = 0 := by
-        simpa [hdeg_a₀] using hp₀_sing
+        simpa [hdeg4] using hp₀_sing
       have hle2 := singular_quartic_orbit_bound X ω hind.1 (hf_irr a₀) hdeg_a₀ hfa₀_inv hnd4
         p₀ hp₀_ne hp₀_sing4 T γ (fun i ↦ (halc i).1.1) hon_all hdist_all
       simpa [rNonZeroBound] using hle2
