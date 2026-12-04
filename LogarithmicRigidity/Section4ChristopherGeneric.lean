@@ -726,6 +726,7 @@ lemma exists_delta_beta_detJ_ne_zero
     · exact hCrit_M p.1 p.2 hfx_lim hfy_lim hpM
     · exact hMorse p.1 p.2 hfx_lim hfy_lim hH0
 
+set_option maxHeartbeats 800000 in
 private lemma exists_delta_alpha_type3b {m : ℕ} (F : MvPolynomial (Fin 3) ℂ) (β : ℝ)
     (hβ_neg : β < 0) (hmb_pos : 0 < (m : ℝ) + β)
     (hF010 : MvPolynomial.eval ![0, 1, 0] F ≠ 0) :
@@ -734,10 +735,12 @@ private lemma exists_delta_alpha_type3b {m : ℕ} (F : MvPolynomial (Fin 3) ℂ)
       |α| * ‖MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (pderiv 0 F) /
         MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] F‖ <
         (-β) * ((m : ℝ) + β) := by
+  have hpair : Continuous (fun α : ℝ ↦ ((α : ℂ) / ((m : ℂ) + (β : ℂ)), (1 : ℂ))) :=
+    (Complex.continuous_ofReal.div_const _).prodMk continuous_const
   have hcont_3b : Continuous (fun α : ℝ ↦ MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] F) :=
-    (continuous_eval_mv3C_Z0 F).comp ((Complex.continuous_ofReal.div_const _).prodMk continuous_const)
+    (continuous_eval_mv3C_Z0 F).comp hpair
   have hcont_3b_d : Continuous (fun α : ℝ ↦ MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (pderiv 0 F)) :=
-    (continuous_eval_mv3C_Z0 (pderiv 0 F)).comp ((Complex.continuous_ofReal.div_const _).prodMk continuous_const)
+    (continuous_eval_mv3C_Z0 (pderiv 0 F)).comp hpair
   have h3b_at0 : MvPolynomial.eval ![(0 : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] F ≠ 0 := by
     simpa using hF010
   have hcont_lhs : ContinuousAt (fun α : ℝ ↦ |α| *
@@ -796,7 +799,7 @@ private lemma exists_delta_alpha_type1 (fC : MvPolynomial (Fin 2) ℂ) (M β R�
     refine ⟨(α, x₀, y₀), hα, hxM, hPA, hPB, ?_⟩
     by_cases hd0 : christopherDetJ fC (M : ℂ) (α : ℂ) (β : ℂ) x₀ y₀ = 0
     · exact Or.inl hd0
-    · exact Or.inr (le_of_not_gt (hbad hd0))
+    · exact Or.inr (hbad hd0)
   obtain ⟨t, ht⟩ := Classical.axiomOfChoice hseq
   have hK_seq : ∀ n, max ‖(t n).2.1‖ ‖(t n).2.2‖ ≤ R₁ := fun n ↦
     hbounded (t n).1 (lt_of_lt_of_le (ht n).1 (min_le_left _ _)) (t n).2.1 (t n).2.2
@@ -856,8 +859,8 @@ private lemma exists_delta_alpha_type1 (fC : MvPolynomial (Fin 2) ℂ) (M β R�
         (-(MvPolynomial.eval ![x, y] (pderiv 1 ((MvPolynomial.X 0 + MvPolynomial.C (M : ℂ)) * pderiv 1 fC)) -
           α * MvPolynomial.eval ![x, y] (pderiv 1 fC))) *
           MvPolynomial.eval ![x, y] (pderiv 0 (christopherPA fC (M : ℂ) (β : ℂ))) := fun α x y ↦ by
-      simp only [christopherDetJ, christopherPB, map_sub, Derivation.leibniz, pderiv_C,
-        zero_mul, zero_add, smul_eq_mul, map_mul, MvPolynomial.eval_C]
+      simp only [christopherDetJ, christopherPB, map_sub, map_add, Derivation.leibniz, pderiv_C,
+        smul_eq_mul, map_mul, map_zero, MvPolynomial.eval_C, mul_zero, zero_mul, add_zero, zero_add]
     simp_rw [hexp]
     exact ((((heval (pderiv 0 ((MvPolynomial.X 0 + MvPolynomial.C (M : ℂ)) * pderiv 1 fC))).sub
       (hα_lim.mul (heval (pderiv 0 fC)))).neg).mul (heval (pderiv 1 (christopherPA fC (M : ℂ) (β : ℂ))))).sub
