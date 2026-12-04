@@ -99,7 +99,7 @@ lemma hexInt_card (m : ℕ) : (hexInt m).card = (m - 1) * (m - 2) / 2 := by
 
 lemma Hnodal_odd {m : ℕ} (hodd : Odd m) : Hnodal m = (m - 1) * (m - 2) / 2 := by
   rcases hodd with ⟨k, rfl⟩
-  unfold Hnodal
+  unfold Hnodal aVal
   split_ifs with h
   · exfalso; exact Nat.not_even_iff_odd.mpr ⟨k, rfl⟩ h
   · rfl
@@ -192,8 +192,8 @@ private lemma eval_pderiv0_X0_pow_mul (x y : ℝ) (i : ℕ) :
   induction i with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ, Derivation.leibniz, map_add, map_mul, map_mul, pderiv_X_self,
-      eval_X, eval_one, Matrix.cons_val_zero]
+    rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
+      pderiv_X_self, eval_X, eval_one, Matrix.cons_val_zero]
     push_cast
     have := congr_arg (· * x) ih
     ring_nf at this ⊢
@@ -204,7 +204,7 @@ private lemma eval_pderiv0_X1_pow (x y : ℝ) (j : ℕ) :
   induction j with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ, Derivation.leibniz, map_add, map_mul, map_mul,
+    rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
       pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0), map_zero, ih]
     ring
 
@@ -214,8 +214,8 @@ private lemma eval_pderiv1_X1_pow_mul (x y : ℝ) (j : ℕ) :
   induction j with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ, Derivation.leibniz, map_add, map_mul, map_mul, pderiv_X_self,
-      eval_X, eval_one, Matrix.cons_val_one]
+    rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
+      pderiv_X_self, eval_X, eval_one, Matrix.cons_val_one]
     push_cast
     have := congr_arg (· * y) ih
     ring_nf at this ⊢
@@ -226,7 +226,7 @@ private lemma eval_pderiv1_X0_pow (x y : ℝ) (i : ℕ) :
   induction i with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ, Derivation.leibniz, map_add, map_mul, map_mul,
+    rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
       pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1), map_zero, ih]
     ring
 
@@ -244,7 +244,7 @@ private lemma eval_monomial_hexLogMap (σx σy L α β : ℝ) (i j : ℕ) :
       Real.exp (L * hexQ α β) * Real.exp (-L * hexQ ((i : ℝ) - α) ((j : ℝ) - β)) := by
     rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
     congr 1
-    linear_combination -L * hsq
+    linear_combination L * hsq
   calc Real.exp (-L * hexQ (i : ℝ) (j : ℝ)) *
         (σx ^ i * Real.exp ((i : ℝ) * (L * (2 * α + β)))) *
         (σy ^ j * Real.exp ((j : ℝ) * (L * (α + 2 * β))))
@@ -309,8 +309,8 @@ private lemma deriv_oddViroPoly_hexLogMap (m i₀ j₀ : ℕ) (L α β uA uB : �
   have hd0 : MvPolynomial.eval ![p.1, p.2]
       (pderiv 0 (C c * (X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1 * (X 1) ^ q.2)) * p.1 =
       (q.1 : ℝ) * (c * p.1 ^ q.1 * p.2 ^ q.2) := by
-    rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, map_mul, eval_C, map_add, map_mul, map_mul,
-      eval_pderiv0_X1_pow, mul_zero, add_zero]
+    rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_mul, eval_C,
+      map_add, map_mul, map_mul, eval_pderiv0_X1_pow, mul_zero, add_zero]
     have hx := eval_pderiv0_X0_pow_mul p.1 p.2 q.1
     simp only [map_pow, eval_X, Matrix.cons_val_one]
     calc c * (MvPolynomial.eval ![p.1, p.2] (pderiv 0 ((X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1)) *
@@ -322,8 +322,8 @@ private lemma deriv_oddViroPoly_hexLogMap (m i₀ j₀ : ℕ) (L α β uA uB : �
   have hd1 : MvPolynomial.eval ![p.1, p.2]
       (pderiv 1 (C c * (X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1 * (X 1) ^ q.2)) * p.2 =
       (q.2 : ℝ) * (c * p.1 ^ q.1 * p.2 ^ q.2) := by
-    rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, map_mul, eval_C, map_add, map_mul, map_mul,
-      eval_pderiv1_X0_pow, zero_mul, zero_add]
+    rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_mul, eval_C,
+      map_add, map_mul, map_mul, eval_pderiv1_X0_pow, zero_mul, zero_add]
     have hy := eval_pderiv1_X1_pow_mul p.1 p.2 q.2
     simp only [map_pow, eval_X, Matrix.cons_val_zero]
     calc c * (p.1 ^ q.1 * MvPolynomial.eval ![p.1, p.2]
@@ -405,21 +405,21 @@ lemma exists_hexNbr_inner_ge_sqrt3 (θ : ℝ) :
   have h01 : hexInner 0 1 (hexDirA θ) (hexDirB θ) = Real.cos θ + Real.sqrt 3 * Real.sin θ := by
     unfold hexInner hexDirA hexDirB
     field_simp [ne_of_gt h3pos]
-    nlinarith [h3sq]
+    linear_combination -Real.sin θ * h3sq
   have h0m1 : hexInner 0 (-1) (hexDirA θ) (hexDirB θ) =
       -(Real.cos θ + Real.sqrt 3 * Real.sin θ) := by
     unfold hexInner hexDirA hexDirB
     field_simp [ne_of_gt h3pos]
-    nlinarith [h3sq]
+    linear_combination Real.sin θ * h3sq
   have h1m1 : hexInner 1 (-1) (hexDirA θ) (hexDirB θ) = Real.cos θ - Real.sqrt 3 * Real.sin θ := by
     unfold hexInner hexDirA hexDirB
     field_simp [ne_of_gt h3pos]
-    nlinarith [h3sq]
+    linear_combination Real.sin θ * h3sq
   have hm11 : hexInner (-1) 1 (hexDirA θ) (hexDirB θ) =
       -(Real.cos θ - Real.sqrt 3 * Real.sin θ) := by
     unfold hexInner hexDirA hexDirB
     field_simp [ne_of_gt h3pos]
-    nlinarith [h3sq]
+    linear_combination -Real.sin θ * h3sq
   by_cases hc : Real.sqrt 3 ≤ 2 * |Real.cos θ|
   · rcases le_or_gt 0 (Real.cos θ) with hcp | hcn
     · refine ⟨(1, 0), Or.inl rfl, ?_⟩
@@ -446,7 +446,7 @@ lemma exists_hexNbr_inner_ge_sqrt3 (θ : ℝ) :
           2 * |Real.cos θ| * (Real.sqrt 3 * |Real.sin θ| - |Real.cos θ|) := by
         have habs : |Real.cos θ| ^ 2 + |Real.sin θ| ^ 2 = 1 := by
           rw [sq_abs, sq_abs]; exact hcs
-        linear_combination (|Real.sin θ| ^ 2) * h3sq - 3 * habs
+        linear_combination (|Real.sin θ| ^ 2) * h3sq + 3 * habs
       have : 0 ≤ 2 * |Real.cos θ| * (Real.sqrt 3 * |Real.sin θ| - |Real.cos θ|) :=
         mul_nonneg (by positivity) (by linarith)
       linarith
@@ -457,11 +457,11 @@ lemma exists_hexNbr_inner_ge_sqrt3 (θ : ℝ) :
     · refine ⟨(0, 1), Or.inr (Or.inr (Or.inl rfl)), ?_⟩
       rw [abs_of_nonneg hcp, abs_of_nonneg hsp] at hsum; simpa [h01] using hsum
     · refine ⟨(1, -1), Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))), ?_⟩
-      rw [abs_of_nonneg hcp, abs_of_neg hsn] at hsum; simpa [h1m1] using hsum
+      rw [abs_of_nonneg hcp, abs_of_neg hsn] at hsum; rw [h1m1]; linarith
     · refine ⟨(-1, 1), Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))), ?_⟩
-      rw [abs_of_neg hcn, abs_of_nonneg hsp] at hsum; simpa [hm11] using hsum
+      rw [abs_of_neg hcn, abs_of_nonneg hsp] at hsum; rw [hm11]; linarith
     · refine ⟨(0, -1), Or.inr (Or.inr (Or.inr (Or.inl rfl))), ?_⟩
-      rw [abs_of_neg hcn, abs_of_neg hsn] at hsum; simpa [h0m1] using hsum
+      rw [abs_of_neg hcn, abs_of_neg hsn] at hsum; rw [h0m1]; linarith
 
 /-- Integer lattice points `(a, b) ≠ (0, 0)` satisfy `hexQ a b ≥ 1`. -/
 lemma hexQ_int_ge_one {a b : ℤ} (hne : a ≠ 0 ∨ b ≠ 0) :
@@ -475,7 +475,7 @@ lemma hexQ_int_ge_one {a b : ℤ} (hne : a ≠ 0 ∨ b ≠ 0) :
         nlinarith [sq_pos_of_ne_zero ha]
       · nlinarith [sq_pos_of_ne_zero hb, sq_nonneg (2 * a + b)]
     omega
-  exact_mod_cast hint
+  unfold hexQ; exact_mod_cast hint
 
 /-- Integer lattice points with `hexQ a b > 1` satisfy `hexQ a b ≥ 3` (2 is not represented). -/
 lemma hexQ_int_ge_three {a b : ℤ} (hgt : (1 : ℤ) < a ^ 2 + b ^ 2 + a * b) :
@@ -484,19 +484,23 @@ lemma hexQ_int_ge_three {a b : ℤ} (hgt : (1 : ℤ) < a ^ 2 + b ^ 2 + a * b) :
     intro h2
     have h4 : (2 * a + b) ^ 2 + 3 * b ^ 2 = 8 := by linarith
     have hb2 : b ^ 2 ≤ 2 := by nlinarith [sq_nonneg (2 * a + b)]
-    have hb_cases : b = -1 ∨ b = 0 ∨ b = 1 := by nlinarith
+    have hb_bd : -1 ≤ b ∧ b ≤ 1 := by constructor <;> nlinarith
+    have hb_cases : b = -1 ∨ b = 0 ∨ b = 1 := by omega
     rcases hb_cases with rfl | rfl | rfl
-    · have : (2 * a - 1) ^ 2 = 5 := by linarith
-      have : (2 * a - 1) ≤ 2 ∧ -2 ≤ (2 * a - 1) := by constructor <;> nlinarith
-      omega
-    · have : a ^ 2 = 2 := by linarith
-      have : a ≤ 1 ∧ -1 ≤ a := by constructor <;> nlinarith
-      omega
-    · have : (2 * a + 1) ^ 2 = 5 := by linarith
-      have : (2 * a + 1) ≤ 2 ∧ -2 ≤ (2 * a + 1) := by constructor <;> nlinarith
-      omega
+    · have h5 : (2 * a - 1) ^ 2 = 5 := by linarith
+      have hbd : -2 ≤ 2 * a - 1 ∧ 2 * a - 1 ≤ 2 := by constructor <;> nlinarith
+      have ha_cases : a = 0 ∨ a = 1 := by omega
+      rcases ha_cases with rfl | rfl <;> norm_num at h5
+    · have h2a : a ^ 2 = 2 := by linarith
+      have hbd : -1 ≤ a ∧ a ≤ 1 := by constructor <;> nlinarith
+      have ha_cases : a = -1 ∨ a = 0 ∨ a = 1 := by omega
+      rcases ha_cases with rfl | rfl | rfl <;> norm_num at h2a
+    · have h5 : (2 * a + 1) ^ 2 = 5 := by linarith
+      have hbd : -2 ≤ 2 * a + 1 ∧ 2 * a + 1 ≤ 2 := by constructor <;> nlinarith
+      have ha_cases : a = -1 ∨ a = 0 := by omega
+      rcases ha_cases with rfl | rfl <;> norm_num at h5
   have hge3 : (3 : ℤ) ≤ a ^ 2 + b ^ 2 + a * b := by omega
-  exact_mod_cast hge3
+  unfold hexQ; exact_mod_cast hge3
 
 /-- Lower bound `hexQ (da - r uA) (db - r uB) ≥ (√(hexQ da db) - r)²` for unit `u`. -/
 lemma hexQ_sub_dir_ge (da db r θ : ℝ) (hr : 0 ≤ r) :
@@ -505,10 +509,10 @@ lemma hexQ_sub_dir_ge (da db r θ : ℝ) (hr : 0 ≤ r) :
   have hQ : hexQ (da - r * hexDirA θ) (db - r * hexDirB θ) =
       hexQ da db + r ^ 2 - r * hexInner da db (hexDirA θ) (hexDirB θ) := by
     have hu := hexQ_hexDir θ
-    unfold hexQ hexInner at hu ⊢
+    unfold hexQ at hu ⊢; unfold hexInner
     linear_combination r ^ 2 * hu
   have hcs := abs_hexInner_le_two_mul_sqrt da db (hexDirA θ) (hexDirB θ)
-  rw [hexQ_hexDir θ, Real.sqrt_one, mul_one] at hcs
+  rw [hexQ_hexDir θ, mul_one] at hcs
   have hle : hexInner da db (hexDirA θ) (hexDirB θ) ≤ 2 * Real.sqrt (hexQ da db) :=
     (le_abs_self _).trans hcs
   have hsq : Real.sqrt (hexQ da db) ^ 2 = hexQ da db := Real.sq_sqrt (hexQ_nonneg da db)
@@ -531,6 +535,7 @@ private lemma sqrt_three_gt_seventeen_tenths : (17 / 10 : ℝ) < Real.sqrt 3 := 
 
 /-- For every odd `m ≥ 3`, there exists a real polynomial `f₀` of degree `≤ m` carrying
 `Hnodal m = (m - 1) * (m - 2) / 2` pairwise disjoint `SmoothOval`s. -/
+set_option maxHeartbeats 1200000 in
 theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
     ∃ (f₀ : MvPolynomial (Fin 2) ℝ) (O₀ : Fin (Hnodal m) → SmoothOval f₀),
       f₀.totalDegree ≤ m ∧
@@ -651,7 +656,15 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
           rw [← Real.exp_add]; congr 1; ring
         have hsmall : ((m : ℝ) + 1) ^ 2 * Real.exp (-(L / 5)) < 1 := by
           rw [Real.exp_neg, mul_inv_lt_iff₀ (Real.exp_pos _)]; linarith
-        nlinarith [Real.exp_pos (-L * r ^ 2), Real.exp_pos (-(L / 5))])
+        have hlt_rest : ((hexTri m).card : ℝ) * Real.exp (-L * (r ^ 2 + 1 / 5)) <
+            Real.exp (-L * r ^ 2) := by
+          rw [hfac]
+          calc ((hexTri m).card : ℝ) * (Real.exp (-L * r ^ 2) * Real.exp (-(L / 5)))
+              = Real.exp (-L * r ^ 2) * (((hexTri m).card : ℝ) * Real.exp (-(L / 5))) := by ring
+            _ ≤ Real.exp (-L * r ^ 2) * (((m : ℝ) + 1) ^ 2 * Real.exp (-(L / 5))) := by gcongr
+            _ < Real.exp (-L * r ^ 2) * 1 := mul_lt_mul_of_pos_left hsmall (Real.exp_pos _)
+            _ = Real.exp (-L * r ^ 2) := mul_one _
+        linarith)
       -- 2. `hpos`: strictly positive at `R = 3/4`.
       (fun θ ↦ by
         have hev := eval_oddViroPoly_hexLogMap m i₀ j₀ L
@@ -693,7 +706,7 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
           have hexp : hexQ ((d.1 : ℝ) - (3 / 4) * hexDirA θ) ((d.2 : ℝ) - (3 / 4) * hexDirB θ) =
               hexQ (d.1 : ℝ) (d.2 : ℝ) + (3 / 4) ^ 2 -
                 (3 / 4) * hexInner (d.1 : ℝ) (d.2 : ℝ) (hexDirA θ) (hexDirB θ) := by
-            have hu := hexQ_hexDir θ; unfold hexQ hexInner at hu ⊢; linear_combination (3 / 4 : ℝ) ^ 2 * hu
+            have hu := hexQ_hexDir θ; unfold hexQ at hu ⊢; unfold hexInner; linear_combination (3 / 4 : ℝ) ^ 2 * hu
           rw [hexp, hdQ]
           linarith [sqrt_three_gt_seventeen_tenths]
         have hsplit := Finset.add_sum_erase (hexTri m)
@@ -750,15 +763,16 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
                         by_contra h0; push Not at h0; apply hq0; ext <;> omega
                       have hQgt1 : (1 : ℤ) < da ^ 2 + db ^ 2 + da * db := by
                         have hda_even : 2 ∣ da := by
-                          rw [Nat.even_iff, Nat.even_iff] at hpar; omega
+                          simp only [Nat.even_iff] at hpar; omega
                         have hdb_even : 2 ∣ db := by
-                          rw [Nat.even_iff, Nat.even_iff] at hpar; omega
+                          simp only [Nat.even_iff] at hpar; omega
                         rcases hda_even with ⟨a, ha⟩
                         rcases hdb_even with ⟨b, hb⟩
                         have hne_ab : a ≠ 0 ∨ b ≠ 0 := by
                           rcases hneZ with h | h <;> [left; right] <;> omega
                         have hqab : (1 : ℝ) ≤ hexQ (a : ℝ) (b : ℝ) := hexQ_int_ge_one hne_ab
-                        have hqabZ : (1 : ℤ) ≤ a ^ 2 + b ^ 2 + a * b := by exact_mod_cast hqab
+                        have hqabZ : (1 : ℤ) ≤ a ^ 2 + b ^ 2 + a * b := by
+                          unfold hexQ at hqab; exact_mod_cast hqab
                         rw [ha, hb]; nlinarith
                       have hQ3 : (3 : ℝ) ≤ hexQ (da : ℝ) (db : ℝ) := hexQ_int_ge_three hQgt1
                       have hsqrt3 : (17 / 10 : ℝ) < Real.sqrt (hexQ ((q.1 : ℝ) - i₀) ((q.2 : ℝ) - j₀)) := by
@@ -780,7 +794,15 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
           rw [← Real.exp_add]; exact Real.exp_le_exp.mpr (by nlinarith)
         have hsmall : ((m : ℝ) + 1) ^ 2 * Real.exp (-(L / 4)) < 1 := by
           rw [Real.exp_neg, mul_inv_lt_iff₀ (Real.exp_pos _)]; linarith
-        nlinarith [Real.exp_pos (-L * (23 / 80)), Real.exp_pos (-(L / 4))])
+        have hlt_rest : ((hexTri m).card : ℝ) * Real.exp (-L * (9 / 16)) <
+            Real.exp (-L * (23 / 80)) := by
+          calc ((hexTri m).card : ℝ) * Real.exp (-L * (9 / 16))
+              ≤ ((m : ℝ) + 1) ^ 2 * (Real.exp (-L * (23 / 80)) * Real.exp (-(L / 4))) :=
+                mul_le_mul hcard hgap (Real.exp_pos _).le (by positivity)
+            _ = Real.exp (-L * (23 / 80)) * (((m : ℝ) + 1) ^ 2 * Real.exp (-(L / 4))) := by ring
+            _ < Real.exp (-L * (23 / 80)) * 1 := mul_lt_mul_of_pos_left hsmall (Real.exp_pos _)
+            _ = Real.exp (-L * (23 / 80)) := mul_one _
+        linarith)
       -- 3. `hderiv_pos`: normalized radial derivative strictly positive on `r ∈ [2/5, 3/4]`.
       (fun θ r hr ↦ by
         have hdv := deriv_oddViroPoly_hexLogMap m i₀ j₀ L
@@ -831,7 +853,7 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
           rw [oddEffSign_center]
           have hIn0 : hexInner ((i₀ : ℝ) - ((i₀ : ℝ) + r * hexDirA θ))
               ((j₀ : ℝ) - ((j₀ : ℝ) + r * hexDirB θ)) (hexDirA θ) (hexDirB θ) = -(2 * r) := by
-            unfold hexInner hexQ at hu ⊢; linear_combination -2 * r * hu
+            unfold hexQ at hu; unfold hexInner; linear_combination -2 * r * hu
           have hQ0 : hexQ ((i₀ : ℝ) - ((i₀ : ℝ) + r * hexDirA θ))
               ((j₀ : ℝ) - ((j₀ : ℝ) + r * hexDirB θ)) = r ^ 2 := by
             unfold hexQ at hu ⊢; linear_combination r ^ 2 * hu
@@ -854,12 +876,12 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
           have hIn_qs : hexInner ((d.1 : ℝ) - r * hexDirA θ) ((d.2 : ℝ) - r * hexDirB θ)
               (hexDirA θ) (hexDirB θ) =
               hexInner (d.1 : ℝ) (d.2 : ℝ) (hexDirA θ) (hexDirB θ) - 2 * r := by
-            unfold hexInner hexQ at hu ⊢; linear_combination -2 * r * hu
+            unfold hexQ at hu; unfold hexInner; linear_combination -2 * r * hu
           have hdQ : hexQ (d.1 : ℝ) (d.2 : ℝ) = 1 := by
             rcases hd_mem with rfl | rfl | rfl | rfl | rfl | rfl <;> (unfold hexQ; norm_num)
           have hQ_qs : hexQ ((d.1 : ℝ) - r * hexDirA θ) ((d.2 : ℝ) - r * hexDirB θ) =
               1 + r ^ 2 - r * hexInner (d.1 : ℝ) (d.2 : ℝ) (hexDirA θ) (hexDirB θ) := by
-            unfold hexQ hexInner at hu hdQ ⊢; linear_combination hdQ + r ^ 2 * hu
+            unfold hexQ at hu hdQ ⊢; unfold hexInner; linear_combination hdQ + r ^ 2 * hu
           rw [hIn_qs, hQ_qs]
           have hcoef : (1 / 5 : ℝ) ≤ hexInner (d.1 : ℝ) (d.2 : ℝ) (hexDirA θ) (hexDirB θ) - 2 * r := by
             linarith [sqrt_three_gt_seventeen_tenths, hr.2]
@@ -911,7 +933,7 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
                       (da : ℝ) - r * hexDirA θ := by simp [da]; ring
                   have h2 : (q.2 : ℝ) - ((j₀ : ℝ) + r * hexDirB θ) =
                       (db : ℝ) - r * hexDirB θ := by simp [db]; ring
-                  rw [h1, h2]; unfold hexInner hexQ at hu ⊢; linear_combination -2 * r * hu
+                  rw [h1, h2]; unfold hexQ at hu; unfold hexInner; linear_combination -2 * r * hu
                 have hQ_eq : hexQ ((q.1 : ℝ) - ((i₀ : ℝ) + r * hexDirA θ))
                     ((q.2 : ℝ) - ((j₀ : ℝ) + r * hexDirB θ)) =
                     hexQ (da : ℝ) (db : ℝ) + r ^ 2 -
@@ -920,12 +942,12 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
                       (da : ℝ) - r * hexDirA θ := by simp [da]; ring
                   have h2 : (q.2 : ℝ) - ((j₀ : ℝ) + r * hexDirB θ) =
                       (db : ℝ) - r * hexDirB θ := by simp [db]; ring
-                  rw [h1, h2]; unfold hexQ hexInner at hu ⊢; linear_combination r ^ 2 * hu
+                  rw [h1, h2]; unfold hexQ at hu ⊢; unfold hexInner; linear_combination r ^ 2 * hu
                 -- Upper bound `|hexInner da db u - 2r| ≤ 4 * (m + 1)`.
                 have hcoef_le : |hexInner (da : ℝ) (db : ℝ) (hexDirA θ) (hexDirB θ) - 2 * r| ≤
                     4 * ((m : ℝ) + 1) := by
                   have hcs := abs_hexInner_le_two_mul_sqrt (da : ℝ) (db : ℝ) (hexDirA θ) (hexDirB θ)
-                  rw [hexQ_hexDir θ, Real.sqrt_one, mul_one] at hcs
+                  rw [hexQ_hexDir θ, mul_one] at hcs
                   have hda_le : |(da : ℝ)| ≤ (m : ℝ) := by
                     rw [abs_le]; constructor <;>
                     · have : -(m : ℤ) ≤ da ∧ da ≤ m := by omega
@@ -967,17 +989,22 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
                           (da = 1 ∧ db = -1) ∨ (da = -1 ∧ db = 1) := by
                         have h4 : (2 * da + db) ^ 2 + 3 * db ^ 2 = 4 := by linarith
                         have hdb_le : db ^ 2 ≤ 1 := by nlinarith [sq_nonneg (2 * da + db)]
-                        have hdb_c : db = -1 ∨ db = 0 ∨ db = 1 := by nlinarith
+                        have hdb_bd : -1 ≤ db ∧ db ≤ 1 := by constructor <;> nlinarith
+                        have hdb_c : db = -1 ∨ db = 0 ∨ db = 1 := by omega
                         rcases hdb_c with h | h | h
-                        · have : (2 * da - 1) ^ 2 = 1 := by nlinarith
-                          have : da = 0 ∨ da = 1 := by nlinarith
+                        · have h1sq : (2 * da - 1) ^ 2 = 1 := by nlinarith
+                          have hda_bd : 0 ≤ da ∧ da ≤ 1 := by constructor <;> nlinarith
+                          have : da = 0 ∨ da = 1 := by omega
                           rcases this with h' | h' <;> [exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h', h⟩)));
                             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h', h⟩))))]
-                        · have : da ^ 2 = 1 := by nlinarith
-                          have : da = 1 ∨ da = -1 := by nlinarith
+                        · have h1sq : da ^ 2 = 1 := by nlinarith
+                          have hda_bd : -1 ≤ da ∧ da ≤ 1 := by constructor <;> nlinarith
+                          have hda_ne0 : da ≠ 0 := by intro h0; rw [h0] at h1sq; norm_num at h1sq
+                          have : da = 1 ∨ da = -1 := by omega
                           rcases this with h' | h' <;> [exact Or.inl ⟨h', h⟩; exact Or.inr (Or.inl ⟨h', h⟩)]
-                        · have : (2 * da + 1) ^ 2 = 1 := by nlinarith
-                          have : da = 0 ∨ da = -1 := by nlinarith
+                        · have h1sq : (2 * da + 1) ^ 2 = 1 := by nlinarith
+                          have hda_bd : -1 ≤ da ∧ da ≤ 0 := by constructor <;> nlinarith
+                          have : da = 0 ∨ da = -1 := by omega
                           rcases this with h' | h' <;> [exact Or.inr (Or.inr (Or.inl ⟨h', h⟩));
                             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h', h⟩))))]
                       have hsign1 : oddEffSign i₀ j₀ q.1 q.2 = 1 := oddEffSign_nbrs hnbr
@@ -990,7 +1017,8 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
                       nlinarith [hr.1]
                     · -- Not a neighbor: `hexQ da db ≥ 3`, so `hexQ(d - r u) ≥ (√3 - 3/4)² ≥ 1 - r²`.
                       have hQgt1 : (1 : ℤ) < da ^ 2 + db ^ 2 + da * db := by
-                        have hge1Z : (1 : ℤ) ≤ da ^ 2 + db ^ 2 + da * db := by exact_mod_cast hQge1
+                        have hge1Z : (1 : ℤ) ≤ da ^ 2 + db ^ 2 + da * db := by
+                          unfold hexQ at hQge1; exact_mod_cast hQge1
                         omega
                       have hQ3 : (3 : ℝ) ≤ hexQ (da : ℝ) (db : ℝ) := hexQ_int_ge_three hQgt1
                       have hsqrt3 : (17 / 10 : ℝ) < Real.sqrt (hexQ ((q.1 : ℝ) - i₀) ((q.2 : ℝ) - j₀)) := by
@@ -1040,7 +1068,13 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
               _ ≤ (4 * ((m : ℝ) + 1) ^ 3) * (Real.exp (-L * qmin) * Real.exp (-(L / 10))) :=
                   mul_le_mul h1 hexp_gap (Real.exp_pos _).le (by positivity)
           linarith
-        nlinarith [Real.exp_pos (-L * qmin)])
+        have hlt_rem : 4 * ((m : ℝ) + 1) ^ 3 * Real.exp (-L * qmin) * Real.exp (-(L / 10)) <
+            (1 / 5 : ℝ) * Real.exp (-L * qmin) := by
+          calc 4 * ((m : ℝ) + 1) ^ 3 * Real.exp (-L * qmin) * Real.exp (-(L / 10))
+              = (4 * ((m : ℝ) + 1) ^ 3 * Real.exp (-(L / 10))) * Real.exp (-L * qmin) := by ring
+            _ < (1 / 5 : ℝ) * Real.exp (-L * qmin) :=
+                mul_lt_mul_of_pos_right hsmall (Real.exp_pos _)
+        linarith)
     exact ⟨O, hW⟩
   -- Index the `(hexInt m).card = Hnodal m` ovals by `Fin (Hnodal m)`.
   have hcard_eq : (hexInt m).card = Hnodal m := by
@@ -1096,7 +1130,10 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
         have haR : (((p₂.1 : ℤ) - p₁.1 : ℤ) : ℝ) = 2 * (a : ℝ) := by exact_mod_cast ha
         have hbR : (((p₂.2 : ℤ) - p₁.2 : ℤ) : ℝ) = 2 * (b : ℝ) := by exact_mod_cast hb
         rw [haR, hbR]
-        unfold hexQ at hQ1 ⊢; linarith
+        unfold hexQ at hQ1 ⊢
+        have h4 : (2 * (a : ℝ)) ^ 2 + (2 * (b : ℝ)) ^ 2 + (2 * (a : ℝ)) * (2 * (b : ℝ)) =
+            4 * ((a : ℝ) ^ 2 + (b : ℝ) ^ 2 + (a : ℝ) * (b : ℝ)) := by ring
+        linarith
       linarith
     · -- Opposite `y`-sign: `(-1)^p₁.1 = -(-1)^p₂.1`.
       have hopp : (-1 : ℝ) ^ p₁.1 = -((-1 : ℝ) ^ p₂.1) := by
