@@ -193,7 +193,7 @@ private lemma eval_pderiv0_X0_pow_mul (x y : ℝ) (i : ℕ) :
   | zero => simp
   | succ n ih =>
     rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
-      pderiv_X_self, eval_X, eval_one, Matrix.cons_val_zero]
+      pderiv_X_self, eval_X, map_one, Matrix.cons_val_zero]
     push_cast
     have := congr_arg (· * x) ih
     ring_nf at this ⊢
@@ -215,7 +215,7 @@ private lemma eval_pderiv1_X1_pow_mul (x y : ℝ) (j : ℕ) :
   | zero => simp
   | succ n ih =>
     rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
-      pderiv_X_self, eval_X, eval_one, Matrix.cons_val_one]
+      pderiv_X_self, eval_X, map_one, Matrix.cons_val_one]
     push_cast
     have := congr_arg (· * y) ih
     ring_nf at this ⊢
@@ -310,28 +310,18 @@ private lemma deriv_oddViroPoly_hexLogMap (m i₀ j₀ : ℕ) (L α β uA uB : �
       (pderiv 0 (C c * (X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1 * (X 1) ^ q.2)) * p.1 =
       (q.1 : ℝ) * (c * p.1 ^ q.1 * p.2 ^ q.2) := by
     rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_mul, eval_C,
-      map_add, map_mul, map_mul, eval_pderiv0_X1_pow, mul_zero, add_zero]
+      map_add, map_mul, map_mul, eval_pderiv0_X1_pow, mul_zero, zero_add]
     have hx := eval_pderiv0_X0_pow_mul p.1 p.2 q.1
     simp only [map_pow, eval_X, Matrix.cons_val_one]
-    calc c * (MvPolynomial.eval ![p.1, p.2] (pderiv 0 ((X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1)) *
-            p.2 ^ q.2) * p.1
-        = c * (MvPolynomial.eval ![p.1, p.2] (pderiv 0 ((X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1)) *
-            p.1) * p.2 ^ q.2 := by ring
-      _ = c * ((q.1 : ℝ) * p.1 ^ q.1) * p.2 ^ q.2 := by rw [hx]
-      _ = (q.1 : ℝ) * (c * p.1 ^ q.1 * p.2 ^ q.2) := by ring
+    linear_combination c * p.2 ^ q.2 * hx
   have hd1 : MvPolynomial.eval ![p.1, p.2]
       (pderiv 1 (C c * (X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1 * (X 1) ^ q.2)) * p.2 =
       (q.2 : ℝ) * (c * p.1 ^ q.1 * p.2 ^ q.2) := by
     rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_mul, eval_C,
-      map_add, map_mul, map_mul, eval_pderiv1_X0_pow, zero_mul, zero_add]
+      map_add, map_mul, map_mul, eval_pderiv1_X0_pow, mul_zero, add_zero]
     have hy := eval_pderiv1_X1_pow_mul p.1 p.2 q.2
     simp only [map_pow, eval_X, Matrix.cons_val_zero]
-    calc c * (p.1 ^ q.1 * MvPolynomial.eval ![p.1, p.2]
-            (pderiv 1 ((X 1 : MvPolynomial (Fin 2) ℝ) ^ q.2))) * p.2
-        = c * p.1 ^ q.1 * (MvPolynomial.eval ![p.1, p.2]
-            (pderiv 1 ((X 1 : MvPolynomial (Fin 2) ℝ) ^ q.2)) * p.2) := by ring
-      _ = c * p.1 ^ q.1 * ((q.2 : ℝ) * p.2 ^ q.2) := by rw [hy]
-      _ = (q.2 : ℝ) * (c * p.1 ^ q.1 * p.2 ^ q.2) := by ring
+    linear_combination c * p.1 ^ q.1 * hy
   have hev : MvPolynomial.eval ![p.1, p.2]
       (C c * (X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1 * (X 1) ^ q.2) =
       c * p.1 ^ q.1 * p.2 ^ q.2 := by
@@ -457,11 +447,11 @@ lemma exists_hexNbr_inner_ge_sqrt3 (θ : ℝ) :
     · refine ⟨(0, 1), Or.inr (Or.inr (Or.inl rfl)), ?_⟩
       rw [abs_of_nonneg hcp, abs_of_nonneg hsp] at hsum; simpa [h01] using hsum
     · refine ⟨(1, -1), Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))), ?_⟩
-      rw [abs_of_nonneg hcp, abs_of_neg hsn] at hsum; rw [h1m1]; linarith
+      rw [abs_of_nonneg hcp, abs_of_neg hsn] at hsum; simpa [h1m1] using hsum
     · refine ⟨(-1, 1), Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))), ?_⟩
-      rw [abs_of_neg hcn, abs_of_nonneg hsp] at hsum; rw [hm11]; linarith
+      rw [abs_of_neg hcn, abs_of_nonneg hsp] at hsum; simpa [hm11] using hsum
     · refine ⟨(0, -1), Or.inr (Or.inr (Or.inr (Or.inl rfl))), ?_⟩
-      rw [abs_of_neg hcn, abs_of_neg hsn] at hsum; rw [h0m1]; linarith
+      rw [abs_of_neg hcn, abs_of_neg hsn] at hsum; simpa [h0m1] using hsum
 
 /-- Integer lattice points `(a, b) ≠ (0, 0)` satisfy `hexQ a b ≥ 1`. -/
 lemma hexQ_int_ge_one {a b : ℤ} (hne : a ≠ 0 ∨ b ≠ 0) :
@@ -533,9 +523,9 @@ private lemma sqrt_three_gt_seventeen_tenths : (17 / 10 : ℝ) < Real.sqrt 3 := 
 
 /-! ## 5. Main Theorem for Odd `m ≥ 3` -/
 
+set_option maxHeartbeats 4000000 in
 /-- For every odd `m ≥ 3`, there exists a real polynomial `f₀` of degree `≤ m` carrying
 `Hnodal m = (m - 1) * (m - 2) / 2` pairwise disjoint `SmoothOval`s. -/
-set_option maxHeartbeats 1200000 in
 theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
     ∃ (f₀ : MvPolynomial (Fin 2) ℝ) (O₀ : Fin (Hnodal m) → SmoothOval f₀),
       f₀.totalDegree ≤ m ∧
@@ -825,7 +815,7 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
           have h1 : (qstar.1 : ℤ) - i₀ = 0 := by rw [hEq]; simp
           have h2 : (qstar.2 : ℤ) - j₀ = 0 := by rw [hEq]; simp
           rw [hqs_eq.1] at h1; rw [hqs_eq.2] at h2
-          rcases hd_mem with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num at h1 h2
+          rcases hd_mem with rfl | rfl | rfl | rfl | rfl | rfl <;> (try norm_num at h1) <;> (try norm_num at h2)
         have hqs_sign : oddEffSign i₀ j₀ qstar.1 qstar.2 = 1 := by
           apply oddEffSign_nbrs
           rcases hd_mem with rfl | rfl | rfl | rfl | rfl | rfl
@@ -889,7 +879,7 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
               Real.exp (-L * (1 + r ^ 2 - r * hexInner (d.1 : ℝ) (d.2 : ℝ) (hexDirA θ) (hexDirB θ))) := by
             apply Real.exp_le_exp.mpr
             dsimp only [qstar_ub]
-            nlinarith [sqrt_three_gt_seventeen_tenths, hr.1]
+            nlinarith [sqrt_three_gt_seventeen_tenths, hr.1, hL_pos, hd_in]
           nlinarith [Real.exp_pos (-L * qstar_ub)]
         let qmin : ℝ := min (r ^ 2) qstar_ub
         have hdom : (1 / 5 : ℝ) * Real.exp (-L * qmin) ≤ T (i₀, j₀) + T qstar := by
@@ -966,7 +956,7 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
                       have := abs_mul (da : ℝ) (db : ℝ)
                       nlinarith [le_abs_self ((da : ℝ) * (db : ℝ)), abs_nonneg (da : ℝ),
                         abs_nonneg (db : ℝ)]
-                    linarith
+                    nlinarith
                   have hsqrt_ub : Real.sqrt (hexQ (da : ℝ) (db : ℝ)) ≤ 2 * (m : ℝ) := by
                     calc Real.sqrt (hexQ (da : ℝ) (db : ℝ))
                         ≤ Real.sqrt ((2 * (m : ℝ)) ^ 2) := Real.sqrt_le_sqrt hQ_ub
