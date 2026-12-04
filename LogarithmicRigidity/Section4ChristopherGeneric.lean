@@ -688,7 +688,7 @@ lemma exists_delta_beta_detJ_ne_zero
     exact tendsto_nhds_unique h1 tendsto_const_nhds
   -- Limit of `(xn + M) * f_x(xn, yn) + βn * f(xn, yn) = 0`:
   have hPA_lim : (p.1 + (M : ℂ)) * MvPolynomial.eval ![p.1, p.2] (pderiv 0 fC) = 0 := by
-    have h1 := ((hxk.add tendsto_const_nhds).mul (heval (pderiv 0 fC))).add
+    have h1 := ((hxk.add (tendsto_const_nhds (x := (M : ℂ)))).mul (heval (pderiv 0 fC))).add
       (hβ_lim.mul (heval fC))
     have h1' : Filter.Tendsto (fun _ : ℕ ↦ (0 : ℂ)) Filter.atTop
         (nhds ((p.1 + (M : ℂ)) * MvPolynomial.eval ![p.1, p.2] (pderiv 0 fC) +
@@ -706,8 +706,8 @@ lemma exists_delta_beta_detJ_ne_zero
   have hdet_lim : (p.1 + (M : ℂ)) * MvPolynomial.eval ![p.1, p.2] (hessianC fC) +
       MvPolynomial.eval ![p.1, p.2] (pderiv 0 fC) *
         MvPolynomial.eval ![p.1, p.2] (pderiv 1 (pderiv 1 fC)) = 0 := by
-    have h1 := ((hxk.add tendsto_const_nhds).mul (heval (hessianC fC))).add
-      (((tendsto_const_nhds.add hβ_lim).mul (heval (pderiv 0 fC))).mul
+    have h1 := ((hxk.add (tendsto_const_nhds (x := (M : ℂ)))).mul (heval (hessianC fC))).add
+      ((((tendsto_const_nhds (x := (1 : ℂ))).add hβ_lim).mul (heval (pderiv 0 fC))).mul
         (heval (pderiv 1 (pderiv 1 fC))))
     have h1' := h1.congr hdet_red
     rw [add_zero, one_mul] at h1'
@@ -726,37 +726,14 @@ lemma exists_delta_beta_detJ_ne_zero
     · exact hCrit_M p.1 p.2 hfx_lim hfy_lim hpM
     · exact hMorse p.1 p.2 hfx_lim hfy_lim hH0
 
-set_option maxHeartbeats 8000000 in
-lemma exists_delta_alpha_type1_and_3b {m : ℕ} (hm : 2 ≤ m)
-    {f : MvPolynomial (Fin 2) ℝ} (hf : f.totalDegree ≤ m) (M β R₁ δ_inf c_ratio : ℝ)
-    (hR₁ : 0 < R₁) (hβ_neg : β < 0) (hmb_pos : 0 < (m : ℝ) + β)
-    (hβ_lt : |β| < δ_inf) (hc_ratio : 0 < c_ratio)
-    (hF010 : MvPolynomial.eval ![0, 1, 0] (homogenizeC m f) ≠ 0)
-    (hF_M_fy : ∀ y₀ : ℂ, MvPolynomial.eval ![-(M : ℂ), y₀] (liftRtoC2 f) = 0 →
-      MvPolynomial.eval ![-(M : ℂ), y₀] (pderiv 1 (liftRtoC2 f)) ≠ 0)
-    (hbounded : ∀ α : ℝ, |α| < |β| * c_ratio → ∀ x₀ y₀ : ℂ, x₀ + (M : ℂ) ≠ 0 →
-      MvPolynomial.eval ![x₀, y₀] (christopherPA (liftRtoC2 f) (M : ℂ) (β : ℂ)) = 0 →
-      MvPolynomial.eval ![x₀, y₀] (christopherPB (liftRtoC2 f) (M : ℂ) (α : ℂ)) = 0 →
-      max ‖x₀‖ ‖y₀‖ ≤ R₁)
-    (hdet0 : ∀ x₀ y₀ : ℂ, max ‖x₀‖ ‖y₀‖ ≤ R₁ → x₀ + (M : ℂ) ≠ 0 →
-      MvPolynomial.eval ![x₀, y₀] (christopherPA (liftRtoC2 f) (M : ℂ) (β : ℂ)) = 0 →
-      MvPolynomial.eval ![x₀, y₀] (pderiv 1 (liftRtoC2 f)) = 0 →
-      christopherDetJ (liftRtoC2 f) (M : ℂ) 0 (β : ℂ) x₀ y₀ ≠ 0) :
-    ∃ δ_α : ℝ, 0 < δ_α ∧ ∀ α : ℝ, |α| < δ_α →
-      MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (homogenizeC m f) ≠ 0 ∧
-      |α| * ‖MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (pderiv 0 (homogenizeC m f)) /
-        MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (homogenizeC m f)‖ <
-        (-β) * ((m : ℝ) + β) ∧
-      ∀ x₀ y₀ : ℂ, x₀ + (M : ℂ) ≠ 0 →
-        MvPolynomial.eval ![x₀, y₀] (christopherPA (liftRtoC2 f) (M : ℂ) (β : ℂ)) = 0 →
-        MvPolynomial.eval ![x₀, y₀] (christopherPB (liftRtoC2 f) (M : ℂ) (α : ℂ)) = 0 →
-        christopherDetJ (liftRtoC2 f) (M : ℂ) (α : ℂ) (β : ℂ) x₀ y₀ ≠ 0 ∧
-        ‖-(α : ℂ) * MvPolynomial.eval ![x₀, y₀] (liftRtoC2 f) / (x₀ + (M : ℂ))‖ ^ 2 <
-          4 * ‖christopherDetJ (liftRtoC2 f) (M : ℂ) (α : ℂ) (β : ℂ) x₀ y₀‖ := by
-  set F : MvPolynomial (Fin 3) ℂ := homogenizeC m f
-  set fC : MvPolynomial (Fin 2) ℂ := liftRtoC2 f
-  have hβ_ne : (β : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_lt hβ_neg)
-  -- Part 1: continuity at `α = 0` for Type 3b:
+private lemma exists_delta_alpha_type3b {m : ℕ} (F : MvPolynomial (Fin 3) ℂ) (β : ℝ)
+    (hβ_neg : β < 0) (hmb_pos : 0 < (m : ℝ) + β)
+    (hF010 : MvPolynomial.eval ![0, 1, 0] F ≠ 0) :
+    ∃ δ₁ : ℝ, 0 < δ₁ ∧ ∀ α : ℝ, |α| < δ₁ →
+      MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] F ≠ 0 ∧
+      |α| * ‖MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (pderiv 0 F) /
+        MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] F‖ <
+        (-β) * ((m : ℝ) + β) := by
   have hcont_3b : Continuous (fun α : ℝ ↦ MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] F) :=
     (continuous_eval_mv3C_Z0 F).comp ((Complex.continuous_ofReal.div_const _).prodMk continuous_const)
   have hcont_3b_d : Continuous (fun α : ℝ ↦ MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (pderiv 0 F)) :=
@@ -783,131 +760,160 @@ lemma exists_delta_alpha_type1_and_3b {m : ℕ} (hm : 2 ≤ m)
       exact hcont_lhs.eventually (Iio_mem_nhds hval0)
     exact h1.and h2
   obtain ⟨δ₁, hδ₁_pos, hδ₁⟩ := Metric.eventually_nhds_iff.mp h3b_open
-  -- Part 2: compactness on `K` as `α → 0` for Type 1!
-  have htype1 : ∃ δ₂ : ℝ, 0 < δ₂ ∧ ∀ α : ℝ, |α| < δ₂ →
+  exact ⟨δ₁, hδ₁_pos, fun α hα ↦ hδ₁ (by rw [Real.dist_eq, sub_zero]; exact hα)⟩
+
+private lemma exists_delta_alpha_type1 (fC : MvPolynomial (Fin 2) ℂ) (M β R₁ c_ratio : ℝ)
+    (hβ_neg : β < 0) (hc_ratio : 0 < c_ratio)
+    (hF_M_fy : ∀ y₀ : ℂ, MvPolynomial.eval ![-(M : ℂ), y₀] fC = 0 →
+      MvPolynomial.eval ![-(M : ℂ), y₀] (pderiv 1 fC) ≠ 0)
+    (hbounded : ∀ α : ℝ, |α| < |β| * c_ratio → ∀ x₀ y₀ : ℂ, x₀ + (M : ℂ) ≠ 0 →
+      MvPolynomial.eval ![x₀, y₀] (christopherPA fC (M : ℂ) (β : ℂ)) = 0 →
+      MvPolynomial.eval ![x₀, y₀] (christopherPB fC (M : ℂ) (α : ℂ)) = 0 →
+      max ‖x₀‖ ‖y₀‖ ≤ R₁)
+    (hdet0 : ∀ x₀ y₀ : ℂ, max ‖x₀‖ ‖y₀‖ ≤ R₁ → x₀ + (M : ℂ) ≠ 0 →
+      MvPolynomial.eval ![x₀, y₀] (christopherPA fC (M : ℂ) (β : ℂ)) = 0 →
+      MvPolynomial.eval ![x₀, y₀] (pderiv 1 fC) = 0 →
+      christopherDetJ fC (M : ℂ) 0 (β : ℂ) x₀ y₀ ≠ 0) :
+    ∃ δ₂ : ℝ, 0 < δ₂ ∧ ∀ α : ℝ, |α| < δ₂ →
       ∀ x₀ y₀ : ℂ, x₀ + (M : ℂ) ≠ 0 →
         MvPolynomial.eval ![x₀, y₀] (christopherPA fC (M : ℂ) (β : ℂ)) = 0 →
         MvPolynomial.eval ![x₀, y₀] (christopherPB fC (M : ℂ) (α : ℂ)) = 0 →
         christopherDetJ fC (M : ℂ) (α : ℂ) (β : ℂ) x₀ y₀ ≠ 0 ∧
         ‖-(α : ℂ) * MvPolynomial.eval ![x₀, y₀] fC / (x₀ + (M : ℂ))‖ ^ 2 <
           4 * ‖christopherDetJ fC (M : ℂ) (α : ℂ) (β : ℂ) x₀ y₀‖ := by
-    by_contra hall; push Not at hall
-    have hβ_pos : 0 < |β| := abs_pos.mpr (ne_of_lt hβ_neg)
-    have hseq : ∀ n : ℕ, ∃ t : ℝ × ℂ × ℂ, |t.1| < min (|β| * c_ratio) (1 / ((n : ℝ) + 1)) ∧
-        t.2.1 + (M : ℂ) ≠ 0 ∧
-          MvPolynomial.eval ![t.2.1, t.2.2] (christopherPA fC (M : ℂ) (β : ℂ)) = 0 ∧
-          MvPolynomial.eval ![t.2.1, t.2.2] (christopherPB fC (M : ℂ) (t.1 : ℂ)) = 0 ∧
-          (christopherDetJ fC (M : ℂ) (t.1 : ℂ) (β : ℂ) t.2.1 t.2.2 = 0 ∨
-            4 * ‖christopherDetJ fC (M : ℂ) (t.1 : ℂ) (β : ℂ) t.2.1 t.2.2‖ ≤
-              ‖-(t.1 : ℂ) * MvPolynomial.eval ![t.2.1, t.2.2] fC / (t.2.1 + (M : ℂ))‖ ^ 2) := fun n ↦ by
-      obtain ⟨α, hα, x₀, y₀, hxM, hPA, hPB, hbad⟩ :=
-        hall (min (|β| * c_ratio) (1 / ((n : ℝ) + 1))) (lt_min (mul_pos hβ_pos hc_ratio) (by positivity))
-      refine ⟨(α, x₀, y₀), hα, hxM, hPA, hPB, ?_⟩
-      by_cases hd0 : christopherDetJ fC (M : ℂ) (α : ℂ) (β : ℂ) x₀ y₀ = 0
-      · exact Or.inl hd0
-      · exact Or.inr (le_of_not_gt (hbad hd0))
-    obtain ⟨t, ht⟩ := Classical.axiomOfChoice hseq
-    let αn : ℕ → ℝ := fun n ↦ (t n).1
-    let xn : ℕ → ℂ := fun n ↦ (t n).2.1
-    let yn : ℕ → ℂ := fun n ↦ (t n).2.2
-    have hαn : ∀ n, |αn n| < min (|β| * c_ratio) (1 / ((n : ℝ) + 1)) := fun n ↦ (ht n).1
-    have hxM : ∀ n, xn n + (M : ℂ) ≠ 0 := fun n ↦ (ht n).2.1
-    have hPA : ∀ n, MvPolynomial.eval ![xn n, yn n] (christopherPA fC (M : ℂ) (β : ℂ)) = 0 :=
-      fun n ↦ (ht n).2.2.1
-    have hPB : ∀ n, MvPolynomial.eval ![xn n, yn n] (christopherPB fC (M : ℂ) (αn n : ℂ)) = 0 :=
-      fun n ↦ (ht n).2.2.2.1
-    have hbad : ∀ n, christopherDetJ fC (M : ℂ) (αn n : ℂ) (β : ℂ) (xn n) (yn n) = 0 ∨
-        4 * ‖christopherDetJ fC (M : ℂ) (αn n : ℂ) (β : ℂ) (xn n) (yn n)‖ ≤
-          ‖-(αn n : ℂ) * MvPolynomial.eval ![xn n, yn n] fC / (xn n + (M : ℂ))‖ ^ 2 :=
-      fun n ↦ (ht n).2.2.2.2
-    have hK_seq : ∀ n, max ‖xn n‖ ‖yn n‖ ≤ R₁ := fun n ↦
-      hbounded (αn n) (lt_of_lt_of_le (hαn n) (min_le_left _ _)) (xn n) (yn n)
-        (hxM n) (hPA n) (hPB n)
-    obtain ⟨p, φ, hφ_mono, hp_K, hφ_lim⟩ := tendsto_subseq_prodC hK_seq
-    have hα_lim : Filter.Tendsto (fun k ↦ (αn (φ k) : ℂ)) Filter.atTop (nhds 0) := by
-      rw [tendsto_zero_iff_norm_tendsto_zero]
-      refine squeeze_zero (g := fun k ↦ (1 : ℝ) / ((φ k : ℝ) + 1))
-        (fun k ↦ norm_nonneg _)
-        (fun k ↦ by
-          rw [Complex.norm_real, Real.norm_eq_abs]
-          exact le_of_lt (lt_of_lt_of_le (hαn (φ k)) (min_le_right _ _))) ?_
-      exact tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ_mono.tendsto_atTop
-    have hxk : Filter.Tendsto (fun k ↦ xn (φ k)) Filter.atTop (nhds p.1) :=
-      continuous_fst.continuousAt.tendsto.comp hφ_lim
-    have heval : ∀ P : MvPolynomial (Fin 2) ℂ,
-        Filter.Tendsto (fun k ↦ MvPolynomial.eval ![xn (φ k), yn (φ k)] P) Filter.atTop
-          (nhds (MvPolynomial.eval ![p.1, p.2] P)) := fun P ↦
-      ((continuous_eval_mv2C P).continuousAt (x := p)).tendsto.comp hφ_lim
-    have hPA_lim : MvPolynomial.eval ![p.1, p.2] (christopherPA fC (M : ℂ) (β : ℂ)) = 0 := by
-      have h1 : Filter.Tendsto (fun _ : ℕ ↦ (0 : ℂ)) Filter.atTop
-          (nhds (MvPolynomial.eval ![p.1, p.2] (christopherPA fC (M : ℂ) (β : ℂ)))) :=
-        (heval (christopherPA fC (M : ℂ) (β : ℂ))).congr (fun k ↦ hPA (φ k))
-      exact tendsto_nhds_unique h1 tendsto_const_nhds
-    have hfy_lim : MvPolynomial.eval ![p.1, p.2] (pderiv 1 fC) = 0 := by
-      have hlin : ∀ k, (αn (φ k) : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 0 fC) +
-          (β : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 1 fC) = 0 := fun k ↦ by
-        have hPAk := hPA (φ k); have hPBk := hPB (φ k)
-        simp only [christopherPA, christopherPB, map_add, map_sub, map_mul, MvPolynomial.eval_X,
-          MvPolynomial.eval_C, Matrix.cons_val_zero] at hPAk hPBk
-        have hmul : (xn (φ k) + (M : ℂ)) * ((αn (φ k) : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 0 fC) +
-            (β : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] (pderiv 1 fC)) = 0 := by
-          linear_combination (αn (φ k) : ℂ) * hPAk + (β : ℂ) * hPBk
-        exact (mul_eq_zero.mp hmul).resolve_left (hxM (φ k))
-      have h1 := (hα_lim.mul (heval (pderiv 0 fC))).add
-        (tendsto_const_nhds.mul (heval (pderiv 1 fC)))
-      have h1' := h1.congr hlin
-      rw [zero_mul, zero_add] at h1'
-      exact (mul_eq_zero.mp (tendsto_nhds_unique h1' tendsto_const_nhds)).resolve_left hβ_ne
-    -- Hence `p.1 + M ≠ 0`!
-    have hpM_ne : p.1 + (M : ℂ) ≠ 0 := by
-      intro hpM
-      have hp1 : p.1 = -(M : ℂ) := by linear_combination hpM
-      simp only [christopherPA, map_add, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C,
-        Matrix.cons_val_zero, hpM, zero_mul, zero_add] at hPA_lim
-      have hf0 : MvPolynomial.eval ![-(M : ℂ), p.2] fC = 0 := by
-        rw [← hp1]; exact (mul_eq_zero.mp hPA_lim).resolve_left hβ_ne
-      exact hF_M_fy p.2 hf0 (hp1 ▸ hfy_lim)
-    -- Therefore `det J(p; 0, β) ≠ 0` by `hdet0`!
-    -- `hp_K : max ‖p.1‖ ‖p.2‖ ≤ R₁` already given by `tendsto_subseq_prodC`
-    have hdet_p_ne : christopherDetJ fC (M : ℂ) 0 (β : ℂ) p.1 p.2 ≠ 0 :=
-      hdet0 p.1 p.2 hp_K hpM_ne hPA_lim hfy_lim
-    -- By continuity of `detJ` and `-(α f)/(x+M)` at `(p, 0)`, take `k → ∞` in `hbad (φ k)`!
-    have hdet_tend : Filter.Tendsto (fun k ↦ christopherDetJ fC (M : ℂ) (αn (φ k) : ℂ) (β : ℂ) (xn (φ k)) (yn (φ k)))
-        Filter.atTop (nhds (christopherDetJ fC (M : ℂ) 0 (β : ℂ) p.1 p.2)) := by
-      have hexp : ∀ (α x y : ℂ), christopherDetJ fC (M : ℂ) α (β : ℂ) x y =
-          -(MvPolynomial.eval ![x, y] (pderiv 0 ((MvPolynomial.X 0 + MvPolynomial.C (M : ℂ)) * pderiv 1 fC)) -
-            α * MvPolynomial.eval ![x, y] (pderiv 0 fC)) *
-            MvPolynomial.eval ![x, y] (pderiv 1 (christopherPA fC (M : ℂ) (β : ℂ))) -
-          (-(MvPolynomial.eval ![x, y] (pderiv 1 ((MvPolynomial.X 0 + MvPolynomial.C (M : ℂ)) * pderiv 1 fC)) -
-            α * MvPolynomial.eval ![x, y] (pderiv 1 fC))) *
-            MvPolynomial.eval ![x, y] (pderiv 0 (christopherPA fC (M : ℂ) (β : ℂ))) := fun α x y ↦ by
-        simp only [christopherDetJ, christopherPB, map_sub, Derivation.leibniz, pderiv_C,
-          zero_mul, zero_add, smul_eq_mul, map_mul, MvPolynomial.eval_C]
-      simp_rw [hexp]
-      exact ((((heval _).sub (hα_lim.mul (heval _))).neg).mul (heval _)).sub
-        ((((heval _).sub (hα_lim.mul (heval _))).neg).mul (heval _))
-    have hlhs_tend : Filter.Tendsto (fun k ↦ 4 * ‖christopherDetJ fC (M : ℂ) (αn (φ k) : ℂ) (β : ℂ) (xn (φ k)) (yn (φ k))‖)
-        Filter.atTop (nhds (4 * ‖christopherDetJ fC (M : ℂ) 0 (β : ℂ) p.1 p.2‖)) :=
-      tendsto_const_nhds.mul hdet_tend.norm
-    have hrhs_tend : Filter.Tendsto (fun k ↦ ‖-(αn (φ k) : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] fC /
-        (xn (φ k) + (M : ℂ))‖ ^ 2) Filter.atTop (nhds 0) := by
-      have h1 : Filter.Tendsto (fun k ↦ -(αn (φ k) : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] fC /
-          (xn (φ k) + (M : ℂ))) Filter.atTop (nhds (-0 * MvPolynomial.eval ![p.1, p.2] fC / (p.1 + (M : ℂ)))) :=
-        (hα_lim.neg.mul (heval fC)).div (hxk.add tendsto_const_nhds) hpM_ne
-      simpa using (h1.norm).pow 2
-    have hle_ev : ∀ k, 4 * ‖christopherDetJ fC (M : ℂ) (αn (φ k) : ℂ) (β : ℂ) (xn (φ k)) (yn (φ k))‖ ≤
-        ‖-(αn (φ k) : ℂ) * MvPolynomial.eval ![xn (φ k), yn (φ k)] fC / (xn (φ k) + (M : ℂ))‖ ^ 2 := fun k ↦ by
-      rcases hbad (φ k) with h0 | hle
+  have hβ_ne : (β : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_lt hβ_neg)
+  by_contra hall; push Not at hall
+  have hβ_pos : 0 < |β| := abs_pos.mpr (ne_of_lt hβ_neg)
+  have hseq : ∀ n : ℕ, ∃ t : ℝ × ℂ × ℂ, |t.1| < min (|β| * c_ratio) (1 / ((n : ℝ) + 1)) ∧
+      t.2.1 + (M : ℂ) ≠ 0 ∧
+        MvPolynomial.eval ![t.2.1, t.2.2] (christopherPA fC (M : ℂ) (β : ℂ)) = 0 ∧
+        MvPolynomial.eval ![t.2.1, t.2.2] (christopherPB fC (M : ℂ) (t.1 : ℂ)) = 0 ∧
+        (christopherDetJ fC (M : ℂ) (t.1 : ℂ) (β : ℂ) t.2.1 t.2.2 = 0 ∨
+          4 * ‖christopherDetJ fC (M : ℂ) (t.1 : ℂ) (β : ℂ) t.2.1 t.2.2‖ ≤
+            ‖-(t.1 : ℂ) * MvPolynomial.eval ![t.2.1, t.2.2] fC / (t.2.1 + (M : ℂ))‖ ^ 2) := fun n ↦ by
+    obtain ⟨α, hα, x₀, y₀, hxM, hPA, hPB, hbad⟩ :=
+      hall (min (|β| * c_ratio) (1 / ((n : ℝ) + 1))) (lt_min (mul_pos hβ_pos hc_ratio) (by positivity))
+    refine ⟨(α, x₀, y₀), hα, hxM, hPA, hPB, ?_⟩
+    by_cases hd0 : christopherDetJ fC (M : ℂ) (α : ℂ) (β : ℂ) x₀ y₀ = 0
+    · exact Or.inl hd0
+    · exact Or.inr (le_of_not_gt (hbad hd0))
+  obtain ⟨t, ht⟩ := Classical.axiomOfChoice hseq
+  have hK_seq : ∀ n, max ‖(t n).2.1‖ ‖(t n).2.2‖ ≤ R₁ := fun n ↦
+    hbounded (t n).1 (lt_of_lt_of_le (ht n).1 (min_le_left _ _)) (t n).2.1 (t n).2.2
+      (ht n).2.1 (ht n).2.2.1 (ht n).2.2.2.1
+  obtain ⟨p, φ, hφ_mono, hp_K, hφ_lim⟩ := tendsto_subseq_prodC hK_seq
+  have hα_lim : Filter.Tendsto (fun k ↦ ((t (φ k)).1 : ℂ)) Filter.atTop (nhds 0) := by
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    refine squeeze_zero (g := fun k ↦ (1 : ℝ) / ((φ k : ℝ) + 1))
+      (fun k ↦ norm_nonneg _)
+      (fun k ↦ by
+        rw [Complex.norm_real, Real.norm_eq_abs]
+        exact le_of_lt (lt_of_lt_of_le (ht (φ k)).1 (min_le_right _ _))) ?_
+    exact tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ_mono.tendsto_atTop
+  have hxk : Filter.Tendsto (fun k ↦ (t (φ k)).2.1) Filter.atTop (nhds p.1) :=
+    continuous_fst.continuousAt.tendsto.comp hφ_lim
+  have heval : ∀ P : MvPolynomial (Fin 2) ℂ,
+      Filter.Tendsto (fun k ↦ MvPolynomial.eval ![(t (φ k)).2.1, (t (φ k)).2.2] P) Filter.atTop
+        (nhds (MvPolynomial.eval ![p.1, p.2] P)) := fun P ↦
+    ((continuous_eval_mv2C P).continuousAt (x := p)).tendsto.comp hφ_lim
+  have hPA_lim : MvPolynomial.eval ![p.1, p.2] (christopherPA fC (M : ℂ) (β : ℂ)) = 0 := by
+    have h1 : Filter.Tendsto (fun _ : ℕ ↦ (0 : ℂ)) Filter.atTop
+        (nhds (MvPolynomial.eval ![p.1, p.2] (christopherPA fC (M : ℂ) (β : ℂ)))) :=
+      (heval (christopherPA fC (M : ℂ) (β : ℂ))).congr (fun k ↦ (ht (φ k)).2.2.1)
+    exact tendsto_nhds_unique h1 tendsto_const_nhds
+  have hfy_lim : MvPolynomial.eval ![p.1, p.2] (pderiv 1 fC) = 0 := by
+    have hlin : ∀ k, ((t (φ k)).1 : ℂ) * MvPolynomial.eval ![(t (φ k)).2.1, (t (φ k)).2.2] (pderiv 0 fC) +
+        (β : ℂ) * MvPolynomial.eval ![(t (φ k)).2.1, (t (φ k)).2.2] (pderiv 1 fC) = 0 := fun k ↦ by
+      have hPAk := (ht (φ k)).2.2.1; have hPBk := (ht (φ k)).2.2.2.1
+      simp only [christopherPA, christopherPB, map_add, map_sub, map_mul, MvPolynomial.eval_X,
+        MvPolynomial.eval_C, Matrix.cons_val_zero] at hPAk hPBk
+      have hmul : ((t (φ k)).2.1 + (M : ℂ)) * (((t (φ k)).1 : ℂ) *
+          MvPolynomial.eval ![(t (φ k)).2.1, (t (φ k)).2.2] (pderiv 0 fC) +
+          (β : ℂ) * MvPolynomial.eval ![(t (φ k)).2.1, (t (φ k)).2.2] (pderiv 1 fC)) = 0 := by
+        linear_combination ((t (φ k)).1 : ℂ) * hPAk + (β : ℂ) * hPBk
+      exact (mul_eq_zero.mp hmul).resolve_left (ht (φ k)).2.1
+    have h1 := (hα_lim.mul (heval (pderiv 0 fC))).add
+      ((tendsto_const_nhds (x := (β : ℂ))).mul (heval (pderiv 1 fC)))
+    have h1' := h1.congr hlin
+    rw [zero_mul, zero_add] at h1'
+    exact (mul_eq_zero.mp (tendsto_nhds_unique h1' tendsto_const_nhds)).resolve_left hβ_ne
+  have hpM_ne : p.1 + (M : ℂ) ≠ 0 := by
+    intro hpM
+    have hp1 : p.1 = -(M : ℂ) := by linear_combination hpM
+    simp only [christopherPA, map_add, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C,
+      Matrix.cons_val_zero, hpM, zero_mul, zero_add] at hPA_lim
+    have hf0 : MvPolynomial.eval ![-(M : ℂ), p.2] fC = 0 := by
+      rw [← hp1]; exact (mul_eq_zero.mp hPA_lim).resolve_left hβ_ne
+    exact hF_M_fy p.2 hf0 (hp1 ▸ hfy_lim)
+  have hdet_p_ne : christopherDetJ fC (M : ℂ) 0 (β : ℂ) p.1 p.2 ≠ 0 :=
+    hdet0 p.1 p.2 hp_K hpM_ne hPA_lim hfy_lim
+  have hdet_tend : Filter.Tendsto (fun k ↦ christopherDetJ fC (M : ℂ) ((t (φ k)).1 : ℂ) (β : ℂ)
+      (t (φ k)).2.1 (t (φ k)).2.2) Filter.atTop (nhds (christopherDetJ fC (M : ℂ) 0 (β : ℂ) p.1 p.2)) := by
+    have hexp : ∀ (α x y : ℂ), christopherDetJ fC (M : ℂ) α (β : ℂ) x y =
+        -(MvPolynomial.eval ![x, y] (pderiv 0 ((MvPolynomial.X 0 + MvPolynomial.C (M : ℂ)) * pderiv 1 fC)) -
+          α * MvPolynomial.eval ![x, y] (pderiv 0 fC)) *
+          MvPolynomial.eval ![x, y] (pderiv 1 (christopherPA fC (M : ℂ) (β : ℂ))) -
+        (-(MvPolynomial.eval ![x, y] (pderiv 1 ((MvPolynomial.X 0 + MvPolynomial.C (M : ℂ)) * pderiv 1 fC)) -
+          α * MvPolynomial.eval ![x, y] (pderiv 1 fC))) *
+          MvPolynomial.eval ![x, y] (pderiv 0 (christopherPA fC (M : ℂ) (β : ℂ))) := fun α x y ↦ by
+      simp only [christopherDetJ, christopherPB, map_sub, Derivation.leibniz, pderiv_C,
+        zero_mul, zero_add, smul_eq_mul, map_mul, MvPolynomial.eval_C]
+    simp_rw [hexp]
+    exact ((((heval (pderiv 0 ((MvPolynomial.X 0 + MvPolynomial.C (M : ℂ)) * pderiv 1 fC))).sub
+      (hα_lim.mul (heval (pderiv 0 fC)))).neg).mul (heval (pderiv 1 (christopherPA fC (M : ℂ) (β : ℂ))))).sub
+      ((((heval (pderiv 1 ((MvPolynomial.X 0 + MvPolynomial.C (M : ℂ)) * pderiv 1 fC))).sub
+      (hα_lim.mul (heval (pderiv 1 fC)))).neg).mul (heval (pderiv 0 (christopherPA fC (M : ℂ) (β : ℂ)))))
+  have hlhs_tend : Filter.Tendsto (fun k ↦ 4 * ‖christopherDetJ fC (M : ℂ) ((t (φ k)).1 : ℂ) (β : ℂ)
+      (t (φ k)).2.1 (t (φ k)).2.2‖) Filter.atTop (nhds (4 * ‖christopherDetJ fC (M : ℂ) 0 (β : ℂ) p.1 p.2‖)) :=
+    (tendsto_const_nhds (x := (4 : ℝ))).mul hdet_tend.norm
+  have hrhs_tend : Filter.Tendsto (fun k ↦ ‖-((t (φ k)).1 : ℂ) * MvPolynomial.eval ![(t (φ k)).2.1, (t (φ k)).2.2] fC /
+      ((t (φ k)).2.1 + (M : ℂ))‖ ^ 2) Filter.atTop (nhds 0) := by
+    have h1 : Filter.Tendsto (fun k ↦ -((t (φ k)).1 : ℂ) * MvPolynomial.eval ![(t (φ k)).2.1, (t (φ k)).2.2] fC /
+        ((t (φ k)).2.1 + (M : ℂ))) Filter.atTop (nhds (-0 * MvPolynomial.eval ![p.1, p.2] fC / (p.1 + (M : ℂ)))) :=
+      (hα_lim.neg.mul (heval fC)).div (hxk.add (tendsto_const_nhds (x := (M : ℂ)))) hpM_ne
+    simpa using (h1.norm).pow 2
+  have hle_ev : ∀ k, 4 * ‖christopherDetJ fC (M : ℂ) ((t (φ k)).1 : ℂ) (β : ℂ) (t (φ k)).2.1 (t (φ k)).2.2‖ ≤
+      ‖-((t (φ k)).1 : ℂ) * MvPolynomial.eval ![(t (φ k)).2.1, (t (φ k)).2.2] fC / ((t (φ k)).2.1 + (M : ℂ))‖ ^ 2 :=
+    fun k ↦ by
+      rcases (ht (φ k)).2.2.2.2 with h0 | hle
       · rw [h0, norm_zero, mul_zero]; exact sq_nonneg _
       · exact hle
-    have hcontra : 4 * ‖christopherDetJ fC (M : ℂ) 0 (β : ℂ) p.1 p.2‖ ≤ 0 :=
-      le_of_tendsto_of_tendsto hlhs_tend hrhs_tend (Filter.Eventually.of_forall hle_ev)
-    linarith [norm_pos_iff.mpr hdet_p_ne]
-  obtain ⟨δ₂, hδ₂_pos, hδ₂⟩ := htype1
+  have hcontra : 4 * ‖christopherDetJ fC (M : ℂ) 0 (β : ℂ) p.1 p.2‖ ≤ 0 :=
+    le_of_tendsto_of_tendsto hlhs_tend hrhs_tend (Filter.Eventually.of_forall hle_ev)
+  linarith [norm_pos_iff.mpr hdet_p_ne]
+
+lemma exists_delta_alpha_type1_and_3b {m : ℕ} (_hm : 2 ≤ m)
+    {f : MvPolynomial (Fin 2) ℝ} (_hf : f.totalDegree ≤ m) (M β R₁ δ_inf c_ratio : ℝ)
+    (_hR₁ : 0 < R₁) (hβ_neg : β < 0) (hmb_pos : 0 < (m : ℝ) + β)
+    (_hβ_lt : |β| < δ_inf) (hc_ratio : 0 < c_ratio)
+    (hF010 : MvPolynomial.eval ![0, 1, 0] (homogenizeC m f) ≠ 0)
+    (hF_M_fy : ∀ y₀ : ℂ, MvPolynomial.eval ![-(M : ℂ), y₀] (liftRtoC2 f) = 0 →
+      MvPolynomial.eval ![-(M : ℂ), y₀] (pderiv 1 (liftRtoC2 f)) ≠ 0)
+    (hbounded : ∀ α : ℝ, |α| < |β| * c_ratio → ∀ x₀ y₀ : ℂ, x₀ + (M : ℂ) ≠ 0 →
+      MvPolynomial.eval ![x₀, y₀] (christopherPA (liftRtoC2 f) (M : ℂ) (β : ℂ)) = 0 →
+      MvPolynomial.eval ![x₀, y₀] (christopherPB (liftRtoC2 f) (M : ℂ) (α : ℂ)) = 0 →
+      max ‖x₀‖ ‖y₀‖ ≤ R₁)
+    (hdet0 : ∀ x₀ y₀ : ℂ, max ‖x₀‖ ‖y₀‖ ≤ R₁ → x₀ + (M : ℂ) ≠ 0 →
+      MvPolynomial.eval ![x₀, y₀] (christopherPA (liftRtoC2 f) (M : ℂ) (β : ℂ)) = 0 →
+      MvPolynomial.eval ![x₀, y₀] (pderiv 1 (liftRtoC2 f)) = 0 →
+      christopherDetJ (liftRtoC2 f) (M : ℂ) 0 (β : ℂ) x₀ y₀ ≠ 0) :
+    ∃ δ_α : ℝ, 0 < δ_α ∧ ∀ α : ℝ, |α| < δ_α →
+      MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (homogenizeC m f) ≠ 0 ∧
+      |α| * ‖MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (pderiv 0 (homogenizeC m f)) /
+        MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (homogenizeC m f)‖ <
+        (-β) * ((m : ℝ) + β) ∧
+      ∀ x₀ y₀ : ℂ, x₀ + (M : ℂ) ≠ 0 →
+        MvPolynomial.eval ![x₀, y₀] (christopherPA (liftRtoC2 f) (M : ℂ) (β : ℂ)) = 0 →
+        MvPolynomial.eval ![x₀, y₀] (christopherPB (liftRtoC2 f) (M : ℂ) (α : ℂ)) = 0 →
+        christopherDetJ (liftRtoC2 f) (M : ℂ) (α : ℂ) (β : ℂ) x₀ y₀ ≠ 0 ∧
+        ‖-(α : ℂ) * MvPolynomial.eval ![x₀, y₀] (liftRtoC2 f) / (x₀ + (M : ℂ))‖ ^ 2 <
+          4 * ‖christopherDetJ (liftRtoC2 f) (M : ℂ) (α : ℂ) (β : ℂ) x₀ y₀‖ := by
+  obtain ⟨δ₁, hδ₁_pos, hδ₁⟩ := exists_delta_alpha_type3b (homogenizeC m f) β hβ_neg hmb_pos hF010
+  obtain ⟨δ₂, hδ₂_pos, hδ₂⟩ := exists_delta_alpha_type1 (liftRtoC2 f) M β R₁ c_ratio hβ_neg hc_ratio
+    hF_M_fy hbounded hdet0
   refine ⟨min δ₁ δ₂, lt_min hδ₁_pos hδ₂_pos, fun α hα ↦ ?_⟩
-  have h1 : dist α 0 < δ₁ := by rw [Real.dist_eq, sub_zero]; exact lt_of_lt_of_le hα (min_le_left _ _)
-  have h2 : |α| < δ₂ := lt_of_lt_of_le hα (min_le_right _ _)
-  exact ⟨(hδ₁ h1).1, (hδ₁ h1).2, hδ₂ α h2⟩
+  have h1 := hδ₁ α (lt_of_lt_of_le hα (min_le_left _ _))
+  exact ⟨h1.1, h1.2, hδ₂ α (lt_of_lt_of_le hα (min_le_right _ _))⟩
 
 /-! ## 4. Saturation of `christopherForm` -/
 
