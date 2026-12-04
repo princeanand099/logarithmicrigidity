@@ -223,20 +223,20 @@ private lemma pderiv_intSum_hexLogMap (m i₀ j₀ : ℕ) (S : Finset (ℕ × �
 /-! ## 2. Rim Shift, Same-Parity Gap, and Center Separation -/
 
 /-- Integer rim-shift vector `(da₀, db₀)` for an interior point `(i₀, j₀) ∈ hexInt m`. -/
-def rimDa (m i₀ j₀ : ℕ) : ℝ :=
+noncomputable def rimDa (m i₀ j₀ : ℕ) : ℝ :=
   (if i₀ = 1 then (2 : ℝ) else 0) + (if j₀ = 1 then -1 else 0) +
     (if m - i₀ - j₀ = 1 then -1 else 0)
 
 /-- Second coordinate `db₀` of the rim-shift vector. -/
-def rimDb (m i₀ j₀ : ℕ) : ℝ :=
+noncomputable def rimDb (m i₀ j₀ : ℕ) : ℝ :=
   (if i₀ = 1 then (-1 : ℝ) else 0) + (if j₀ = 1 then 2 else 0) +
     (if m - i₀ - j₀ = 1 then -1 else 0)
 
 /-- Shifted center first coordinate `cα = i₀ - rimDa / 8`. -/
-def intCenterA (m i₀ j₀ : ℕ) : ℝ := (i₀ : ℝ) - rimDa m i₀ j₀ / 8
+noncomputable def intCenterA (m i₀ j₀ : ℕ) : ℝ := (i₀ : ℝ) - rimDa m i₀ j₀ / 8
 
 /-- Shifted center second coordinate `cβ = j₀ - rimDb / 8`. -/
-def intCenterB (m i₀ j₀ : ℕ) : ℝ := (j₀ : ℝ) - rimDb m i₀ j₀ / 8
+noncomputable def intCenterB (m i₀ j₀ : ℕ) : ℝ := (j₀ : ℝ) - rimDb m i₀ j₀ / 8
 
 private lemma neg_hexInner_rimShift (m i₀ j₀ : ℕ) (da db : ℝ) :
     -hexInner da db (-rimDa m i₀ j₀ / 8) (-rimDb m i₀ j₀ / 8) =
@@ -257,7 +257,7 @@ private lemma neg_hexInner_rimShift_same_nonneg {m i₀ j₀ : ℕ}
     split_ifs with h
     · subst h
       have hodd : ¬ Even q.1 := by rw [hpar.1]; exact Nat.not_even_one
-      have hge1 : 1 ≤ q.1 := by by_contra h0; exact hodd (by rw [show q.1 = 0 by omega]; exact even_zero)
+      have hge1 : 1 ≤ q.1 := by by_contra h0; exact hodd (by rw [show q.1 = 0 by omega]; exact ⟨0, rfl⟩)
       have : (1 : ℝ) ≤ (q.1 : ℝ) := by exact_mod_cast hge1
       push_cast; linarith
     · exact le_rfl
@@ -265,7 +265,7 @@ private lemma neg_hexInner_rimShift_same_nonneg {m i₀ j₀ : ℕ}
     split_ifs with h
     · subst h
       have hodd : ¬ Even q.2 := by rw [hpar.2]; exact Nat.not_even_one
-      have hge1 : 1 ≤ q.2 := by by_contra h0; exact hodd (by rw [show q.2 = 0 by omega]; exact even_zero)
+      have hge1 : 1 ≤ q.2 := by by_contra h0; exact hodd (by rw [show q.2 = 0 by omega]; exact ⟨0, rfl⟩)
       have : (1 : ℝ) ≤ (q.2 : ℝ) := by exact_mod_cast hge1
       push_cast; linarith
     · exact le_rfl
@@ -915,7 +915,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
           ⟨hexInt_subset_evenSupport m (mem_hexInt.mpr ⟨by omega, by omega, by omega⟩), ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ even_two, fun h ↦ by omega, fun h ↦ by omega⟩, ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun h ↦ by omega, fun _ ↦ even_two, fun h ↦ by omega⟩, ?_⟩,
-          ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ even_zero, fun _ ↦ even_zero, fun h ↦ by omega⟩, ?_⟩⟩
+          ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ ⟨0, rfl⟩, fun _ ↦ ⟨0, rfl⟩, fun h ↦ by omega⟩, ?_⟩⟩
         all_goals (rw [evenEffSign_parity, if_neg]; rintro ⟨h1, h2⟩; rw [Nat.even_iff, Nat.even_iff] at h1 h2; omega)
       have h5_E : ∀ r : ℝ,
           (evenEnergy m (2, 1) (intCenterA m 1 1 + r * va) (intCenterB m 1 1 + r * vb) -
