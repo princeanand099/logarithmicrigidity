@@ -150,7 +150,7 @@ private lemma pderiv_intSum_hexLogMap (m i₀ j₀ : ℕ) (S : Finset (ℕ × �
       | zero => simp
       | succ n ih =>
         rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
-          pderiv_X_self, eval_X, map_one, Matrix.cons_val_zero]
+          map_pow, pderiv_X_self, eval_X, map_one, Matrix.cons_val_zero]
         push_cast; have := congr_arg (· * p.1) ih; ring_nf at this ⊢; linarith
     have hy0 : MvPolynomial.eval ![p.1, p.2] (pderiv 0 ((X 1 : MvPolynomial (Fin 2) ℝ) ^ q.2)) = 0 := by
       induction q.2 with
@@ -160,7 +160,7 @@ private lemma pderiv_intSum_hexLogMap (m i₀ j₀ : ℕ) (S : Finset (ℕ × �
           pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0), map_zero, ih]; ring
     rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_mul, eval_C,
       map_add, map_mul, map_mul, hy0, mul_zero, zero_add]
-    simp only [map_pow, eval_X, Matrix.cons_val_one]
+    simp only [map_pow, eval_X, Matrix.cons_val_one, Matrix.head_cons]
     linear_combination c * p.2 ^ q.2 * hx
   have hd1 : MvPolynomial.eval ![p.1, p.2]
       (pderiv 1 (C c * (X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1 * (X 1) ^ q.2)) * p.2 =
@@ -171,7 +171,7 @@ private lemma pderiv_intSum_hexLogMap (m i₀ j₀ : ℕ) (S : Finset (ℕ × �
       | zero => simp
       | succ n ih =>
         rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
-          pderiv_X_self, eval_X, map_one, Matrix.cons_val_one]
+          map_pow, pderiv_X_self, eval_X, map_one, Matrix.cons_val_one, Matrix.head_cons]
         push_cast; have := congr_arg (· * p.2) ih; ring_nf at this ⊢; linarith
     have hx0 : MvPolynomial.eval ![p.1, p.2] (pderiv 1 ((X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1)) = 0 := by
       induction q.1 with
@@ -1653,7 +1653,7 @@ theorem harnack_curve_exists_even {m : ℕ} (hm : 4 ≤ m) (heven : Even m) :
           rcases Nat.even_or_odd p₁.1 with h1 | h1 <;> rcases Nat.even_or_odd p₂.1 with h2 | h2
           · exfalso; exact hpar1 ⟨fun _ ↦ h2, fun _ ↦ h1⟩
           · rw [h1.neg_one_pow, h2.neg_one_pow]; norm_num
-          · rw [h1.neg_one_pow, h2.neg_one_pow]; norm_num
+          · rw [h1.neg_one_pow, h2.neg_one_pow]
           · exfalso; exact hpar1 ⟨fun h ↦ absurd h (Nat.not_even_iff_odd.mpr h1),
               fun h ↦ absurd h (Nat.not_even_iff_odd.mpr h2)⟩
         have h1 := hw₁.2.1; have h2 := hw₂.2.1; rw [hopp] at h1; linarith
@@ -1661,7 +1661,7 @@ theorem harnack_curve_exists_even {m : ℕ} (hm : 4 ≤ m) (heven : Even m) :
         rcases Nat.even_or_odd p₁.2 with h1 | h1 <;> rcases Nat.even_or_odd p₂.2 with h2 | h2
         · exfalso; exact hpar2 ⟨fun _ ↦ h2, fun _ ↦ h1⟩
         · rw [h1.neg_one_pow, h2.neg_one_pow]; norm_num
-        · rw [h1.neg_one_pow, h2.neg_one_pow]; norm_num
+        · rw [h1.neg_one_pow, h2.neg_one_pow]
         · exfalso; exact hpar2 ⟨fun h ↦ absurd h (Nat.not_even_iff_odd.mpr h1),
             fun h ↦ absurd h (Nat.not_even_iff_odd.mpr h2)⟩
       have h1 := hw₁.1; have h2 := hw₂.1; rw [hopp] at h1; linarith
