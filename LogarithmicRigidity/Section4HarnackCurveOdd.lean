@@ -193,7 +193,7 @@ private lemma eval_pderiv0_X0_pow_mul (x y : ℝ) (i : ℕ) :
   | zero => simp
   | succ n ih =>
     rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
-      pderiv_X_self, eval_X, map_one, Matrix.cons_val_zero]
+      map_pow, pderiv_X_self, eval_X, map_one, Matrix.cons_val_zero]
     push_cast
     have := congr_arg (· * x) ih
     ring_nf at this ⊢
@@ -215,7 +215,7 @@ private lemma eval_pderiv1_X1_pow_mul (x y : ℝ) (j : ℕ) :
   | zero => simp
   | succ n ih =>
     rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
-      pderiv_X_self, eval_X, map_one, Matrix.cons_val_one]
+      map_pow, pderiv_X_self, eval_X, map_one, Matrix.cons_val_one, Matrix.head_cons]
     push_cast
     have := congr_arg (· * y) ih
     ring_nf at this ⊢
@@ -312,7 +312,7 @@ private lemma deriv_oddViroPoly_hexLogMap (m i₀ j₀ : ℕ) (L α β uA uB : �
     rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_mul, eval_C,
       map_add, map_mul, map_mul, eval_pderiv0_X1_pow, mul_zero, zero_add]
     have hx := eval_pderiv0_X0_pow_mul p.1 p.2 q.1
-    simp only [map_pow, eval_X, Matrix.cons_val_one]
+    simp only [map_pow, eval_X, Matrix.cons_val_one, Matrix.head_cons]
     linear_combination c * p.2 ^ q.2 * hx
   have hd1 : MvPolynomial.eval ![p.1, p.2]
       (pderiv 1 (C c * (X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1 * (X 1) ^ q.2)) * p.2 =
@@ -447,11 +447,11 @@ lemma exists_hexNbr_inner_ge_sqrt3 (θ : ℝ) :
     · refine ⟨(0, 1), Or.inr (Or.inr (Or.inl rfl)), ?_⟩
       rw [abs_of_nonneg hcp, abs_of_nonneg hsp] at hsum; simpa [h01] using hsum
     · refine ⟨(1, -1), Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))), ?_⟩
-      rw [abs_of_nonneg hcp, abs_of_neg hsn] at hsum; simpa [h1m1] using hsum
+      rw [abs_of_nonneg hcp, abs_of_neg hsn] at hsum; rw [h1m1]; linarith
     · refine ⟨(-1, 1), Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))), ?_⟩
-      rw [abs_of_neg hcn, abs_of_nonneg hsp] at hsum; simpa [hm11] using hsum
+      rw [abs_of_neg hcn, abs_of_nonneg hsp] at hsum; rw [hm11]; linarith
     · refine ⟨(0, -1), Or.inr (Or.inr (Or.inr (Or.inl rfl))), ?_⟩
-      rw [abs_of_neg hcn, abs_of_neg hsn] at hsum; simpa [h0m1] using hsum
+      rw [abs_of_neg hcn, abs_of_neg hsn] at hsum; rw [h0m1]; linarith
 
 /-- Integer lattice points `(a, b) ≠ (0, 0)` satisfy `hexQ a b ≥ 1`. -/
 lemma hexQ_int_ge_one {a b : ℤ} (hne : a ≠ 0 ∨ b ≠ 0) :
@@ -879,7 +879,8 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
               Real.exp (-L * (1 + r ^ 2 - r * hexInner (d.1 : ℝ) (d.2 : ℝ) (hexDirA θ) (hexDirB θ))) := by
             apply Real.exp_le_exp.mpr
             dsimp only [qstar_ub]
-            nlinarith [sqrt_three_gt_seventeen_tenths, hr.1, hL_pos, hd_in]
+            have hLr : 0 < L * r := mul_pos hL_pos (by linarith [hr.1])
+            nlinarith [sqrt_three_gt_seventeen_tenths, hd_in, hLr]
           nlinarith [Real.exp_pos (-L * qstar_ub)]
         let qmin : ℝ := min (r ^ 2) qstar_ub
         have hdom : (1 / 5 : ℝ) * Real.exp (-L * qmin) ≤ T (i₀, j₀) + T qstar := by
@@ -1102,10 +1103,9 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
         push_cast; ring
       rw [hsum1, hsum2, hsym] at htri
       have hlt : hexQ (((p₂.1 : ℤ) - p₁.1 : ℤ) : ℝ) (((p₂.2 : ℤ) - p₁.2 : ℤ) : ℝ) < 9 / 4 := by
-        have h1 : hexQ (α - (p₁.1 : ℝ)) (β - (p₁.2 : ℝ)) < 9 / 16 := by
-          simpa using hw₁.2.2
-        have h2 : hexQ (α - (p₂.1 : ℝ)) (β - (p₂.2 : ℝ)) < 9 / 16 := by
-          simpa using hw₂.2.2
+        have h1 : hexQ (α - (p₁.1 : ℝ)) (β - (p₁.2 : ℝ)) < (3 / 4 : ℝ) ^ 2 := hw₁.2.2
+        have h2 : hexQ (α - (p₂.1 : ℝ)) (β - (p₂.2 : ℝ)) < (3 / 4 : ℝ) ^ 2 := hw₂.2.2
+        norm_num at h1 h2
         linarith
       have hda_even : 2 ∣ ((p₂.1 : ℤ) - p₁.1) := by
         rw [Nat.even_iff, Nat.even_iff] at hpar1; omega
@@ -1130,7 +1130,7 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
         rcases Nat.even_or_odd p₁.1 with h1 | h1 <;> rcases Nat.even_or_odd p₂.1 with h2 | h2
         · exfalso; exact hpar1 ⟨fun _ ↦ h2, fun _ ↦ h1⟩
         · rw [h1.neg_one_pow, h2.neg_one_pow]; norm_num
-        · rw [h1.neg_one_pow, h2.neg_one_pow]; norm_num
+        · rw [h1.neg_one_pow, h2.neg_one_pow]
         · exfalso; exact hpar1 ⟨fun h ↦ absurd h (Nat.not_even_iff_odd.mpr h1),
             fun h ↦ absurd h (Nat.not_even_iff_odd.mpr h2)⟩
       have h1 := hw₁.2.1
@@ -1142,7 +1142,7 @@ theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
       rcases Nat.even_or_odd p₁.2 with h1 | h1 <;> rcases Nat.even_or_odd p₂.2 with h2 | h2
       · exfalso; exact hpar2 ⟨fun _ ↦ h2, fun _ ↦ h1⟩
       · rw [h1.neg_one_pow, h2.neg_one_pow]; norm_num
-      · rw [h1.neg_one_pow, h2.neg_one_pow]; norm_num
+      · rw [h1.neg_one_pow, h2.neg_one_pow]
       · exfalso; exact hpar2 ⟨fun h ↦ absurd h (Nat.not_even_iff_odd.mpr h1),
           fun h ↦ absurd h (Nat.not_even_iff_odd.mpr h2)⟩
     have h1 := hw₁.1
