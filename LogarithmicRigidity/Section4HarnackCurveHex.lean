@@ -259,12 +259,12 @@ lemma hexLogMap_quad_pos {σx σy L α β : ℝ} (hσx : σx = 1 ∨ σx = -1) (
 lemma continuous_hexLogInv {L : ℝ} (hL : 0 < L) {x y : ℝ} (hx : x ≠ 0) (hy : y ≠ 0) :
     ContinuousAt (fun p : ℝ × ℝ ↦ hexLogInv L p.1 p.2) (x, y) := by
   unfold hexLogInv
+  have habs1 : Continuous (fun p : ℝ × ℝ ↦ |p.1|) := continuous_abs.comp continuous_fst
+  have habs2 : Continuous (fun p : ℝ × ℝ ↦ |p.2|) := continuous_abs.comp continuous_snd
   have hcx : ContinuousAt (fun p : ℝ × ℝ ↦ Real.log |p.1|) (x, y) :=
-    (Real.continuousAt_log (abs_ne_zero.mpr hx)).comp
-      (continuous_abs.continuousAt.comp continuous_fst.continuousAt)
+    (Real.continuousAt_log (abs_ne_zero.mpr hx)).comp habs1.continuousAt
   have hcy : ContinuousAt (fun p : ℝ × ℝ ↦ Real.log |p.2|) (x, y) :=
-    (Real.continuousAt_log (abs_ne_zero.mpr hy)).comp
-      (continuous_abs.continuousAt.comp continuous_snd.continuousAt)
+    (Real.continuousAt_log (abs_ne_zero.mpr hy)).comp habs2.continuousAt
   exact (((continuousAt_const.mul hcx).sub hcy).div_const (3 * L)).prodMk
     (((continuousAt_const.mul hcy).sub hcx).div_const (3 * L))
 

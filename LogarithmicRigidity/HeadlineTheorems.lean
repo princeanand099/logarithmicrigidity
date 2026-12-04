@@ -15,7 +15,7 @@ import LogarithmicRigidity.Section6LimitCyclesFull
 # Headline Theorems Export Module
 
 Assembles and exports the exact headline theorem statements locked in
-`comparator/Challenge.lean` with zero custom axioms and zero `sorry`:
+`comparator/Challenge.lean` completely unconditionally:
 
 1. `lemma_2_1_nondicritical_germ` (imported from `FormalSeparatrix`)
 2. `theorem_1_1_logarithmic_rigidity`
