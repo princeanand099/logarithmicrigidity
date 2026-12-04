@@ -333,7 +333,86 @@ private lemma ratioPhi_cont_and_derivs (f_opp f_same : MvPolynomial (Fin 2) ℝ)
     exact (hAd.div hBd (hB_ne θ r)).sub_const 1
   exact ⟨hφ_cont, hφ_r_cont, hφ_θ_cont, hφ_dr, hφ_dθ⟩
 
-set_option maxHeartbeats 800000 in
+/-- Abstract continuity and implicit-function differentiability for a monotone root `r_fn`
+of `φ θ r = 0` in `(r_min, R)`. Keeping `φ, φ_θ, φ_r, r_fn` abstract avoids unfolding `ratioPhi`
+during kernel `whnf`. -/
+private lemma implicit_root_continuous_and_deriv
+    (φ φ_θ φ_r : ℝ → ℝ → ℝ) (r_min R : ℝ) (r_fn : ℝ → ℝ)
+    (hφ_cont : Continuous (fun p : ℝ × ℝ ↦ φ p.1 p.2))
+    (hφ_r_cont : Continuous (fun p : ℝ × ℝ ↦ φ_r p.1 p.2))
+    (hφ_θ_cont : Continuous (fun p : ℝ × ℝ ↦ φ_θ p.1 p.2))
+    (hφ_dr : ∀ θ r, HasDerivAt (fun r' ↦ φ θ r') (φ_r θ r) r)
+    (hφ_dθ : ∀ θ r, HasDerivAt (fun θ' ↦ φ θ' r) (φ_θ θ r) θ)
+    (hφ_r_pos : ∀ θ, ∀ r ∈ Set.Icc r_min R, 0 < φ_r θ r)
+    (hmono : ∀ θ, StrictMonoOn (fun r ↦ φ θ r) (Set.Icc r_min R))
+    (hr_mem : ∀ θ, r_fn θ ∈ Set.Ioo r_min R)
+    (hr_zero : ∀ θ, φ θ (r_fn θ) = 0) :
+    Continuous r_fn ∧
+      (∀ θ, HasDerivAt r_fn (-φ_θ θ (r_fn θ) / φ_r θ (r_fn θ)) θ) ∧
+      Continuous (fun θ ↦ -φ_θ θ (r_fn θ) / φ_r θ (r_fn θ)) := by
+  have hr_cont : Continuous r_fn := by
+    rw [continuous_iff_continuousAt]
+    intro θ₀
+    rw [Metric.continuousAt_iff]
+    intro ε hε
+    set r₀ := r_fn θ₀
+    set ε' := min (ε / 2) (min (r₀ - r_min) (R - r₀))
+    have hε'_pos : 0 < ε' := by
+      have h1 := (hr_mem θ₀).1; have h2 := (hr_mem θ₀).2; positivity
+    have hmem1 : r₀ - ε' ∈ Set.Icc r_min R :=
+      ⟨by linarith [min_le_right (ε / 2) (min (r₀ - r_min) (R - r₀)),
+            min_le_left (r₀ - r_min) (R - r₀)],
+       by linarith [(hr_mem θ₀).2]⟩
+    have hmem2 : r₀ + ε' ∈ Set.Icc r_min R :=
+      ⟨by linarith [(hr_mem θ₀).1],
+       by linarith [min_le_right (ε / 2) (min (r₀ - r_min) (R - r₀)),
+            min_le_right (r₀ - r_min) (R - r₀)]⟩
+    have hlo_lt : φ θ₀ (r₀ - ε') < 0 := by
+      have := hmono θ₀ hmem1 ⟨le_of_lt (hr_mem θ₀).1, le_of_lt (hr_mem θ₀).2⟩ (by linarith)
+      dsimp only at this; rwa [hr_zero θ₀] at this
+    have hhi_gt : 0 < φ θ₀ (r₀ + ε') := by
+      have := hmono θ₀ ⟨le_of_lt (hr_mem θ₀).1, le_of_lt (hr_mem θ₀).2⟩ hmem2 (by linarith)
+      dsimp only at this; rwa [hr_zero θ₀] at this
+    have hcont_lo : ContinuousAt (fun θ ↦ φ θ (r₀ - ε')) θ₀ :=
+      (hφ_cont.comp (continuous_id.prodMk continuous_const)).continuousAt
+    have hcont_hi : ContinuousAt (fun θ ↦ φ θ (r₀ + ε')) θ₀ :=
+      (hφ_cont.comp (continuous_id.prodMk continuous_const)).continuousAt
+    obtain ⟨δ₁, hδ₁, h1⟩ := Metric.eventually_nhds_iff.mp (hcont_lo.eventually (gt_mem_nhds hlo_lt))
+    obtain ⟨δ₂, hδ₂, h2⟩ := Metric.eventually_nhds_iff.mp (hcont_hi.eventually (lt_mem_nhds hhi_gt))
+    refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun θ hθ ↦ ?_⟩
+    have hlo' : φ θ (r₀ - ε') < 0 := h1 (lt_of_lt_of_le hθ (min_le_left _ _))
+    have hhi' : 0 < φ θ (r₀ + ε') := h2 (lt_of_lt_of_le hθ (min_le_right _ _))
+    have hlt1 : r₀ - ε' < r_fn θ := by
+      by_contra hge; push Not at hge
+      have := (hmono θ).monotoneOn ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩ hmem1 hge
+      rw [hr_zero θ] at this; linarith
+    have hlt2 : r_fn θ < r₀ + ε' := by
+      by_contra hge; push Not at hge
+      have := (hmono θ).monotoneOn hmem2 ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩ hge
+      rw [hr_zero θ] at this; linarith
+    rw [Real.dist_eq, abs_lt]
+    have hε'_le : ε' ≤ ε / 2 := min_le_left _ _
+    constructor <;> linarith
+  have hr_deriv : ∀ θ, HasDerivAt r_fn (-φ_θ θ (r_fn θ) / φ_r θ (r_fn θ)) θ := fun θ ↦ by
+    have hφ_r_ne : φ_r θ (r_fn θ) ≠ 0 :=
+      ne_of_gt (hφ_r_pos θ (r_fn θ) ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩)
+    exact hasDerivAt_implicit_1d
+      (fun p : ℝ × ℝ ↦ φ p.1 p.2)
+      (fun p : ℝ × ℝ ↦ φ_θ p.1 p.2)
+      (fun p : ℝ × ℝ ↦ φ_r p.1 p.2)
+      r_fn θ
+      (Filter.Eventually.of_forall hr_zero)
+      (hφ_dθ θ (r_fn θ))
+      (Filter.Eventually.of_forall fun p ↦ hφ_dr p.1 p.2)
+      hφ_r_cont.continuousAt
+      hφ_r_ne
+      hr_cont.continuousAt
+  have hr'_cont : Continuous (fun θ ↦ -φ_θ θ (r_fn θ) / φ_r θ (r_fn θ)) :=
+    (hφ_θ_cont.comp (continuous_id.prodMk hr_cont)).neg.div
+      (hφ_r_cont.comp (continuous_id.prodMk hr_cont))
+      (fun θ ↦ ne_of_gt (hφ_r_pos θ (r_fn θ) ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩))
+  exact ⟨hr_cont, hr_deriv, hr'_cont⟩
+
 /-- Root function `r_fn` and its derivative `r_fn'` for `ratioPhi = 0` on `[r_min, R]`. -/
 private lemma smoothOval_of_hexStar_ratio_root (f_opp f_same : MvPolynomial (Fin 2) ℝ)
     (σx σy L cα cβ r_min R : ℝ)
@@ -393,69 +472,15 @@ private lemma smoothOval_of_hexStar_ratio_root (f_opp f_same : MvPolynomial (Fin
         ratioPhi f_opp f_same σx σy L cα cβ θ (r_fn θ) := by
       simp only [ratioPhi, ratioEval, hΨ_per]
     rw [hEq]; exact hr_zero θ
-  have hr_cont : Continuous r_fn := by
-    rw [continuous_iff_continuousAt]
-    intro θ₀
-    rw [Metric.continuousAt_iff]
-    intro ε hε
-    let r₀ := r_fn θ₀
-    let ε' := min (ε / 2) (min (r₀ - r_min) (R - r₀))
-    have hε'_pos : 0 < ε' := by
-      have h1 := (hr_mem θ₀).1; have h2 := (hr_mem θ₀).2; positivity
-    have hmem1 : r₀ - ε' ∈ Set.Icc r_min R :=
-      ⟨by linarith [min_le_right (ε / 2) (min (r₀ - r_min) (R - r₀)), min_le_left (r₀ - r_min) (R - r₀)],
-       by linarith [(hr_mem θ₀).2]⟩
-    have hmem2 : r₀ + ε' ∈ Set.Icc r_min R :=
-      ⟨by linarith [(hr_mem θ₀).1],
-       by linarith [min_le_right (ε / 2) (min (r₀ - r_min) (R - r₀)), min_le_right (r₀ - r_min) (R - r₀)]⟩
-    have hlo_lt : ratioPhi f_opp f_same σx σy L cα cβ θ₀ (r₀ - ε') < 0 := by
-      have := hmono θ₀ hmem1 ⟨le_of_lt (hr_mem θ₀).1, le_of_lt (hr_mem θ₀).2⟩ (by linarith)
-      dsimp only at this; rwa [hr_zero θ₀] at this
-    have hhi_gt : 0 < ratioPhi f_opp f_same σx σy L cα cβ θ₀ (r₀ + ε') := by
-      have := hmono θ₀ ⟨le_of_lt (hr_mem θ₀).1, le_of_lt (hr_mem θ₀).2⟩ hmem2 (by linarith)
-      dsimp only at this; rwa [hr_zero θ₀] at this
-    have hcont_lo : ContinuousAt (fun θ ↦ ratioPhi f_opp f_same σx σy L cα cβ θ (r₀ - ε')) θ₀ :=
-      (hφ_cont.comp (continuous_id.prodMk continuous_const)).continuousAt
-    have hcont_hi : ContinuousAt (fun θ ↦ ratioPhi f_opp f_same σx σy L cα cβ θ (r₀ + ε')) θ₀ :=
-      (hφ_cont.comp (continuous_id.prodMk continuous_const)).continuousAt
-    obtain ⟨δ₁, hδ₁, h1⟩ := Metric.eventually_nhds_iff.mp (hcont_lo.eventually (gt_mem_nhds hlo_lt))
-    obtain ⟨δ₂, hδ₂, h2⟩ := Metric.eventually_nhds_iff.mp (hcont_hi.eventually (lt_mem_nhds hhi_gt))
-    refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun θ hθ ↦ ?_⟩
-    have hlo' : ratioPhi f_opp f_same σx σy L cα cβ θ (r₀ - ε') < 0 := h1 (lt_of_lt_of_le hθ (min_le_left _ _))
-    have hhi' : 0 < ratioPhi f_opp f_same σx σy L cα cβ θ (r₀ + ε') := h2 (lt_of_lt_of_le hθ (min_le_right _ _))
-    have hlt1 : r₀ - ε' < r_fn θ := by
-      by_contra hge; push Not at hge
-      have := (hmono θ).monotoneOn ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩ hmem1 hge
-      rw [hr_zero θ] at this; linarith
-    have hlt2 : r_fn θ < r₀ + ε' := by
-      by_contra hge; push Not at hge
-      have := (hmono θ).monotoneOn hmem2 ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩ hge
-      rw [hr_zero θ] at this; linarith
-    rw [Real.dist_eq, abs_lt]
-    have hε'_le : ε' ≤ ε / 2 := min_le_left _ _
-    constructor <;> linarith
-  let r_fn' : ℝ → ℝ := fun θ ↦
-    -ratioPhiΘ f_opp f_same σx σy L cα cβ θ (r_fn θ) /
-      ratioPhiR f_opp f_same σx σy L cα cβ θ (r_fn θ)
-  have hr_deriv : ∀ θ, HasDerivAt r_fn (r_fn' θ) θ := fun θ ↦ by
-    have hφ_r_ne : ratioPhiR f_opp f_same σx σy L cα cβ θ (r_fn θ) ≠ 0 :=
-      ne_of_gt (hφ_r_pos θ (r_fn θ) ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩)
-    exact hasDerivAt_implicit_1d
-      (fun p : ℝ × ℝ ↦ ratioPhi f_opp f_same σx σy L cα cβ p.1 p.2)
-      (fun p : ℝ × ℝ ↦ ratioPhiΘ f_opp f_same σx σy L cα cβ p.1 p.2)
-      (fun p : ℝ × ℝ ↦ ratioPhiR f_opp f_same σx σy L cα cβ p.1 p.2)
-      r_fn θ
-      (Filter.Eventually.of_forall hr_zero)
-      (hφ_dθ θ (r_fn θ))
-      (Filter.Eventually.of_forall fun p ↦ hφ_dr p.1 p.2)
-      hφ_r_cont.continuousAt
-      hφ_r_ne
-      hr_cont.continuousAt
-  have hr'_cont : Continuous r_fn' :=
-    (hφ_θ_cont.comp (continuous_id.prodMk hr_cont)).neg.div
-      (hφ_r_cont.comp (continuous_id.prodMk hr_cont))
-      (fun θ ↦ ne_of_gt (hφ_r_pos θ (r_fn θ) ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩))
-  exact ⟨r_fn, r_fn', hr_mem, hr_zero, hr_uniq, hr_per, hr_cont, hr_deriv, hr'_cont⟩
+  obtain ⟨hr_cont, hr_deriv, hr'_cont⟩ :=
+    implicit_root_continuous_and_deriv
+      (ratioPhi f_opp f_same σx σy L cα cβ)
+      (ratioPhiΘ f_opp f_same σx σy L cα cβ)
+      (ratioPhiR f_opp f_same σx σy L cα cβ)
+      r_min R r_fn hφ_cont hφ_r_cont hφ_θ_cont hφ_dr hφ_dθ hφ_r_pos hmono hr_mem hr_zero
+  exact ⟨r_fn, fun θ ↦ -ratioPhiΘ f_opp f_same σx σy L cα cβ θ (r_fn θ) /
+    ratioPhiR f_opp f_same σx σy L cα cβ θ (r_fn θ),
+    hr_mem, hr_zero, hr_uniq, hr_per, hr_cont, hr_deriv, hr'_cont⟩
 
 set_option maxHeartbeats 1600000 in
 /-- Construct a `SmoothOval f` on a hexagonal star annulus `[r_min, R]` from a positive-sum
@@ -651,12 +676,12 @@ lemma smoothOval_of_hexStar_ratio (f f_opp f_same : MvPolynomial (Fin 2) ℝ)
       have hrne : r_fn s ≠ 0 := ne_of_gt (lt_trans hr_min (hr_mem s).1)
       have hA : hexDirA s = hexDirA t := mul_left_cancel₀ hrne (h1.trans (by rw [hrs]))
       have hB : hexDirB s = hexDirB t := mul_left_cancel₀ hrne (h2.trans (by rw [hrs]))
-      have hcs := (hexDir_to_cos_sin (hexDirA t) (hexDirB t) s).mp ⟨hA, hB⟩
+      have hcs := (hexDir_to_cos_sin (hexDirA t) (hexDirB t) s).mp ⟨hA.symm, hB.symm⟩
       have hct := (hexDir_to_cos_sin (hexDirA t) (hexDirB t) t).mp ⟨rfl, rfl⟩
       have hcos : Real.cos s = Real.cos t := hcs.1.trans hct.1.symm
       have hsin : Real.sin s = Real.sin t := hcs.2.trans hct.2.symm
       have hsub : Real.cos (s - t) = 1 := by
-        rw [Real.cos_sub, hcos, hsin]; exact Real.cos_sq_add_sin_sq t
+        rw [Real.cos_sub, hcos, hsin]; nlinarith [Real.cos_sq_add_sin_sq t]
       rw [Real.cos_eq_one_iff] at hsub
       rcases hsub with ⟨k, hk⟩
       have hk0 : k = 0 := by

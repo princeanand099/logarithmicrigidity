@@ -30,6 +30,36 @@ lemma homogenizeC_eq_homogPoly3 {d : ℕ} (f : MvPolynomial (Fin 2) ℝ) :
   rw [hsupp]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   rw [MvPolynomial.coeff_map]
+  rfl
+
+private lemma eval_evalZ1_s6 (P : MvPolynomial (Fin 3) ℂ) (x y : ℂ) :
+    MvPolynomial.eval ![x, y] (evalZ1 P) = MvPolynomial.eval ![x, y, 1] P := by
+  unfold evalZ1
+  rw [MvPolynomial.eval_bind₁]
+  congr 1; ext i; fin_cases i <;> simp
+
+private lemma isHomogeneous_eval_smul_s6 {n k : ℕ} {P : MvPolynomial (Fin n) ℂ}
+    (hP : P.IsHomogeneous k) (c : ℂ) (v : Fin n → ℂ) :
+    MvPolynomial.eval (fun i ↦ c * v i) P = c ^ k * MvPolynomial.eval v P := by
+  rw [MvPolynomial.eval_eq', MvPolynomial.eval_eq', Finset.mul_sum]
+  refine Finset.sum_congr rfl fun e he ↦ ?_
+  have hdeg : e.sum (fun _ m ↦ m) = k := hP (MvPolynomial.mem_support_iff.mp he)
+  simp only [Finsupp.prod, mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
+  have hsum : ∑ x ∈ e.support, e x = k := hdeg
+  rw [hsum]; ring
+
+private lemma evalZ1_pderiv_castSucc_s6 (P : MvPolynomial (Fin 3) ℂ) (j : Fin 2) :
+    evalZ1 (MvPolynomial.pderiv (Fin.castSucc j) P) = MvPolynomial.pderiv j (evalZ1 P) := by
+  refine MvPolynomial.induction_on P ?_ ?_ ?_
+  · intro a
+    simp [evalZ1, MvPolynomial.pderiv_C]
+  · intro p q hp hq
+    simp only [map_add, hp, hq]
+  · intro p i hp
+    rw [MvPolynomial.pderiv_mul, map_add, map_mul, map_mul, hp, map_mul, MvPolynomial.pderiv_mul]
+    congr 1
+    congr 1
+    fin_cases i <;> fin_cases j <;> simp [evalZ1, Fin.castSucc, MvPolynomial.pderiv_X, MvPolynomial.pderiv_C]
 
 /-- Generalized `orbit_weighted_zeros_in_chart` for any degree `d ≥ 2`, auxiliary degree `k`
 (`1 ≤ k < d`), and `M ≥ 1` disjoint periodic orbits. -/
@@ -195,7 +225,7 @@ lemma orbit_weighted_zeros_in_chart_gen (X : PlanarPolyVF) {d k M : ℕ}
         hΦ_inj (hS_pos a (hT_sub_S ha)) (hS_pos b (hT_sub_S hb)) hEq
     rw [hSc, hTc, Finset.card_biUnion hS_disj, Finset.card_biUnion hT_disj,
       ← Finset.sum_add_distrib]
-    have hsum : ∑ i : Fin M, (Si i).card + (Ti i).card ≥ ∑ _i : Fin M, 2 :=
+    have hsum : ∑ i : Fin M, ((Si i).card + (Ti i).card) ≥ ∑ _i : Fin M, 2 :=
       Finset.sum_le_sum fun i _ ↦ hcard_i i
     simpa [mul_comm] using hsum
 
@@ -230,47 +260,32 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
     have hFhom_0 : MvPolynomial.eval p₀ F_hom = 0 := by
       have heul := prop_5_1_euler_homogeneous F_hom d hFhom_hom
       have hev := congr_arg (MvPolynomial.eval p₀) heul
-      simp only [map_sum, map_mul, MvPolynomial.eval_X, Fin.sum_univ_three,
+      simp only [map_add, map_mul, MvPolynomial.eval_X,
         hp₀_sing 0, hp₀_sing 1, hp₀_sing 2, mul_zero, add_zero, map_natCast] at hev
       have hd_ne : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       exact (mul_eq_zero.mp hev.symm).resolve_left hd_ne
     have hq₀_0 : MvPolynomial.eval ![q₀.1, q₀.2] F_ℂ = 0 := by
       have h1 : MvPolynomial.eval ![q₀.1, q₀.2, 1] F_hom = MvPolynomial.eval ![q₀.1, q₀.2] F_ℂ := by
-        simpa [evalZ1] using congr_arg (MvPolynomial.eval ![q₀.1, q₀.2])
-          (evalZ1_homogPoly3 (le_of_eq hFC_deg))
+        rw [← eval_evalZ1_s6, evalZ1_homogPoly3 (le_of_eq hFC_deg)]
       rw [← h1]
-      have hsc := MvPolynomial.IsHomogeneous.eval_smul hFhom_hom (p₀ 2) ![q₀.1, q₀.2, 1]
-      have hsm : p₀ 2 • ![q₀.1, q₀.2, 1] = p₀ := by
-        ext i; simp only [Pi.smul_apply, smul_eq_mul]; exact (congr_fun hp₀_eq i).symm
-      rw [hsm, hFhom_0, smul_eq_mul] at hsc
+      have hsc := isHomogeneous_eval_smul_s6 hFhom_hom (p₀ 2) ![q₀.1, q₀.2, 1]
+      rw [← hp₀_eq, hFhom_0] at hsc
       exact (mul_eq_zero.mp hsc.symm).resolve_left (pow_ne_zero d hz)
     have hq₀_pderiv : ∀ j : Fin 2,
         MvPolynomial.eval ![q₀.1, q₀.2] ((MvPolynomial.pderiv j F).map (algebraMap ℝ ℂ)) = 0 := by
       intro j
       have hpd_hom : (MvPolynomial.pderiv (Fin.castSucc j) F_hom).IsHomogeneous (d - 1) :=
-        MvPolynomial.IsHomogeneous.pderiv (Fin.castSucc j) hFhom_hom
+        hFhom_hom.pderiv (Fin.castSucc j)
       have hpd_eval : MvPolynomial.eval ![q₀.1, q₀.2, 1]
           (MvPolynomial.pderiv (Fin.castSucc j) F_hom) = 0 := by
-        have hsc := MvPolynomial.IsHomogeneous.eval_smul hpd_hom (p₀ 2) ![q₀.1, q₀.2, 1]
-        have hsm : p₀ 2 • ![q₀.1, q₀.2, 1] = p₀ := by
-          ext i; simp only [Pi.smul_apply, smul_eq_mul]; exact (congr_fun hp₀_eq i).symm
-        rw [hsm, hp₀_sing (Fin.castSucc j), smul_eq_mul] at hsc
+        have hsc := isHomogeneous_eval_smul_s6 hpd_hom (p₀ 2) ![q₀.1, q₀.2, 1]
+        rw [← hp₀_eq, hp₀_sing (Fin.castSucc j)] at hsc
         exact (mul_eq_zero.mp hsc.symm).resolve_left (pow_ne_zero (d - 1) hz)
       have hcomm : evalZ1 (MvPolynomial.pderiv (Fin.castSucc j) F_hom) =
           (MvPolynomial.pderiv j F).map (algebraMap ℝ ℂ) := by
-        have h1 : evalZ1 (MvPolynomial.pderiv (Fin.castSucc j) F_hom) =
-            MvPolynomial.pderiv j (evalZ1 F_hom) := by
-          unfold evalZ1
-          refine MvPolynomial.induction_on' F_hom ?_ ?_
-          · intro u c
-            simp only [MvPolynomial.pderiv_monomial, map_mul, MvPolynomial.aeval_monomial,
-              MvPolynomial.aeval_C, MvPolynomial.aeval_X, Finsupp.prod]
-            fin_cases j <;> simp [Fin.castSucc, MvPolynomial.pderiv_mul, MvPolynomial.pderiv_C,
-              MvPolynomial.pderiv_X, MvPolynomial.pderiv_pow] <;> ring
-          · intro p q hp hq; simp only [map_add, hp, hq]
-        rw [h1, evalZ1_homogPoly3 (le_of_eq hFC_deg), MvPolynomial.pderiv_map]
-      rw [← hcomm]
-      simpa [evalZ1] using hpd_eval
+        rw [evalZ1_pderiv_castSucc_s6, evalZ1_homogPoly3 (le_of_eq hFC_deg), MvPolynomial.pderiv_map]
+      rw [← hcomm, eval_evalZ1_s6]
+      exact hpd_eval
     exact singular_curve_orbit_bound_ge_five X hF_irr hF_deg hF_inv q₀ hq₀_0
       (hq₀_pderiv 0) (hq₀_pderiv 1) T γ hper hon hdisj
   -- Case 2: `p₀ 2 = 0` (singular point on `L_∞`) — apply a small real projective chart change!
@@ -284,10 +299,12 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
     exact Nat.mul_div_cancel' h2
   have h2triD : 2 * (d * (d - 1) / 2) = d * (d - 1) := two_mul_tri_div_two_s6 d
   have hM_ge1 : 1 ≤ M := by
+    have hd1 : 4 ≤ d - 1 := by omega
+    have hd2 : 3 ≤ d - 2 := by omega
     have : 2 * 1 ≤ (d - 1) * (d - 2) := by nlinarith
     omega
   have hM_le_N : M ≤ N := by
-    have : hBound d = M + aVal d := rfl
+    have : hBound d = M + aVal d := by simp [hBound, M]
     omega
   -- Complex irreducibility of `F_ℂ`.
   have hFC_irr : Irreducible F_ℂ :=
@@ -328,7 +345,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
     chartTransformReal_irreducible_complex (by omega : 2 ≤ d) α β rfl hFC_irr
   have hF'_deg : F'.totalDegree = d := by
     rwa [totalDegree_map_complex] at hF'C_deg
-  have hF'_ne : F' ≠ 0 := fun h0 ↦ hF'C_irr.ne_zero (by simp [F'_ℂ, h0])
+  have hF'_ne : F' ≠ 0 := fun h0 ↦ hF'C_irr.ne_zero (by change F'_ℂ = 0; simp [F'_ℂ, h0])
   -- Affine singular point `q₀` of `F'_ℂ` coming from `p₀`.
   set w₀ : ℂ := p₀ 2 + (α : ℂ) * p₀ 0 + (β : ℂ) * p₀ 1
   set q₀ : ℂ × ℂ := (p₀ 0 / w₀, p₀ 1 / w₀)
@@ -346,8 +363,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       ext i; fin_cases i
       · simp [Mat, Matrix.mulVec, dotProduct, Fin.sum_univ_three, q₀, div_eq_inv_mul]
       · simp [Mat, Matrix.mulVec, dotProduct, Fin.sum_univ_three, q₀, div_eq_inv_mul]
-      · simp only [Mat, Matrix.mulVec, dotProduct, Fin.sum_univ_three, Matrix.cons_val_zero,
-          Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, hz, mul_zero]
+      · simp [Mat, Matrix.mulVec, dotProduct, Fin.sum_univ_three, hz]
         linear_combination hq₀_line
     have hF'hom_0 : MvPolynomial.eval ![q₀.1, q₀.2, 1] F'_hom = 0 := by
       have hev := eval_linAlgHom3 Mat F_hom ![q₀.1, q₀.2, 1]
@@ -355,11 +371,12 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       have hFhom_0 : MvPolynomial.eval p₀ F_hom = 0 := by
         have heul := prop_5_1_euler_homogeneous F_hom d hFhom_hom
         have he := congr_arg (MvPolynomial.eval p₀) heul
-        simp only [map_sum, map_mul, MvPolynomial.eval_X, Fin.sum_univ_three,
+        simp only [map_add, map_mul, MvPolynomial.eval_X,
           hp₀_sing 0, hp₀_sing 1, hp₀_sing 2, mul_zero, add_zero, map_natCast] at he
-        exact (mul_eq_zero.mp he.symm).resolve_left (Nat.cast_ne_zero.mpr (by omega))
-      have hsc := MvPolynomial.IsHomogeneous.eval_smul hFhom_hom w₀⁻¹ p₀
-      rw [hFhom_0, smul_eq_mul, mul_zero] at hsc
+        have hd_ne : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by have := hF_deg; omega)
+        exact (mul_eq_zero.mp he.symm).resolve_left hd_ne
+      have hsc := isHomogeneous_eval_smul_s6 hFhom_hom w₀⁻¹ p₀
+      rw [hFhom_0, mul_zero] at hsc
       rw [hev]; exact hsc
     have hF'hom_pd : ∀ j : Fin 3,
         MvPolynomial.eval ![q₀.1, q₀.2, 1] (MvPolynomial.pderiv j F'_hom) = 0 := by
@@ -369,26 +386,19 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       refine Finset.sum_eq_zero fun k _ ↦ ?_
       rw [map_mul, MvPolynomial.eval_C, eval_linAlgHom3, hMat_q]
       have hpd_hom : (MvPolynomial.pderiv k F_hom).IsHomogeneous (d - 1) :=
-        MvPolynomial.IsHomogeneous.pderiv k hFhom_hom
-      have hsc := MvPolynomial.IsHomogeneous.eval_smul hpd_hom w₀⁻¹ p₀
-      rw [hp₀_sing k, smul_eq_mul, mul_zero] at hsc
+        hFhom_hom.pderiv k
+      have hsc := isHomogeneous_eval_smul_s6 hpd_hom w₀⁻¹ p₀
+      rw [hp₀_sing k, mul_zero] at hsc
       rw [hsc, mul_zero]
     have hevZ1_pd : ∀ j : Fin 2,
         evalZ1 (MvPolynomial.pderiv (Fin.castSucc j) F'_hom) = MvPolynomial.pderiv j F'_ℂ := by
       intro j
       rw [hF'C_eq]
-      unfold evalZ1
-      refine MvPolynomial.induction_on' F'_hom ?_ ?_
-      · intro u c
-        simp only [MvPolynomial.pderiv_monomial, map_mul, MvPolynomial.aeval_monomial,
-          MvPolynomial.aeval_C, MvPolynomial.aeval_X, Finsupp.prod]
-        fin_cases j <;> simp [Fin.castSucc, MvPolynomial.pderiv_mul, MvPolynomial.pderiv_C,
-          MvPolynomial.pderiv_X, MvPolynomial.pderiv_pow] <;> ring
-      · intro p q hp hq; simp only [map_add, hp, hq]
+      exact evalZ1_pderiv_castSucc_s6 F'_hom j
     refine ⟨?_, ?_, ?_⟩
-    · rw [hF'C_eq]; simpa [evalZ1] using hF'hom_0
-    · rw [← hevZ1_pd 0]; simpa [evalZ1] using hF'hom_pd 0
-    · rw [← hevZ1_pd 1]; simpa [evalZ1] using hF'hom_pd 1
+    · rw [hF'C_eq, eval_evalZ1_s6]; exact hF'hom_0
+    · rw [← hevZ1_pd 0, eval_evalZ1_s6]; exact hF'hom_pd 0
+    · rw [← hevZ1_pd 1, eval_evalZ1_s6]; exact hF'hom_pd 1
   -- Chart map `Φ : ℝ × ℝ → ℝ × ℝ`.
   let Φ : ℝ × ℝ → ℝ × ℝ := fun p ↦
     (p.1 / (1 + α * p.1 + β * p.2), p.2 / (1 + α * p.1 + β * p.2))
@@ -413,10 +423,9 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       (∀ q ∈ E_extra, ∀ i : Fin M, ∀ t : ℝ, q ≠ Φ (γ ⟨i.1, by omega⟩ t)) ∧
       (∀ q ∈ E_extra, ((q.1 : ℂ), (q.2 : ℂ)) ≠ q₀) := by
     by_cases hpar : Even d
-    · have ha1 : aVal d = 1 := by
-        unfold aVal; rw [if_pos hpar]
+    · have ha1 : aVal d = 1 := by simp [aVal, hpar]
       have hM1_lt : M < N := by
-        have : hBound d = M + aVal d := rfl
+        have : hBound d = M + aVal d := by simp [hBound, M]
         omega
       obtain ⟨E0, hE0_sub, hE0_card⟩ :=
         (periodicOrbit_infinite X (hper ⟨M, hM1_lt⟩)).exists_subset_card_eq (d - 3)
@@ -430,8 +439,8 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
         set D₂ := 1 + α * (γ ⟨M, hM1_lt⟩ t₂).1 + β * (γ ⟨M, hM1_lt⟩ t₂).2
         have hD1 : D₁ ≠ 0 := h1.ne'
         have hD2 : D₂ ≠ 0 := h2.ne'
-        have hx := congr_arg Prod.fst hEq
-        have hy := congr_arg Prod.snd hEq
+        have hx : (γ ⟨M, hM1_lt⟩ t₁).1 / D₁ = (γ ⟨M, hM1_lt⟩ t₂).1 / D₂ := congr_arg Prod.fst hEq
+        have hy : (γ ⟨M, hM1_lt⟩ t₁).2 / D₁ = (γ ⟨M, hM1_lt⟩ t₂).2 / D₂ := congr_arg Prod.snd hEq
         have hD_inv : 1 / D₁ = 1 / D₂ := by
           have ha : 1 - α * ((γ ⟨M, hM1_lt⟩ t₁).1 / D₁) - β * ((γ ⟨M, hM1_lt⟩ t₁).2 / D₁) =
               1 / D₁ := by field_simp [hD1]; dsimp [D₁]; ring
@@ -458,8 +467,8 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
         set D₂ := 1 + α * (γ ⟨i.1, by omega⟩ t).1 + β * (γ ⟨i.1, by omega⟩ t).2
         have hD1 : D₁ ≠ 0 := h1.ne'
         have hD2 : D₂ ≠ 0 := h2.ne'
-        have hx := congr_arg Prod.fst heq
-        have hy := congr_arg Prod.snd heq
+        have hx : (γ ⟨M, hM1_lt⟩ s).1 / D₁ = (γ ⟨i.1, by omega⟩ t).1 / D₂ := congr_arg Prod.fst heq
+        have hy : (γ ⟨M, hM1_lt⟩ s).2 / D₁ = (γ ⟨i.1, by omega⟩ t).2 / D₂ := congr_arg Prod.snd heq
         have hD_inv : 1 / D₁ = 1 / D₂ := by
           have ha : 1 - α * ((γ ⟨M, hM1_lt⟩ s).1 / D₁) - β * ((γ ⟨M, hM1_lt⟩ s).2 / D₁) =
               1 / D₁ := by field_simp [hD1]; dsimp [D₁]; ring
@@ -504,13 +513,12 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
           have h1' := neg_le_of_abs_le h1
           have h2' := neg_le_of_abs_le h2
           linarith
+        have hD_pos_t : 0 < 1 + α * (γ ⟨i.1, by omega⟩ t).1 + β * (γ ⟨i.1, by omega⟩ t).2 := by
+          linarith
         have hΦx : |(Φ (γ ⟨i.1, by omega⟩ t)).1| ≤ 2 * Rmax := by
-          dsimp [Φ]; rw [abs_div, abs_of_pos (by linarith)]
-          rw [div_le_iff₀ (by linarith)]; linarith
+          dsimp [Φ]; rw [abs_div, abs_of_pos hD_pos_t, div_le_iff₀ hD_pos_t]; nlinarith
         have hΦy : |(Φ (γ ⟨i.1, by omega⟩ t)).2| ≤ 2 * Rmax := by
-          dsimp [Φ]; rw [abs_div, abs_of_pos (by linarith)]
-          rw [div_le_iff₀ (by linarith)]; linarith
-        rw [heq] at hE_out
+          dsimp [Φ]; rw [abs_div, abs_of_pos hD_pos_t, div_le_iff₀ hD_pos_t]; nlinarith
         have := hE_out q hq
         rw [heq] at this
         rcases this with h | h <;> linarith
@@ -532,8 +540,17 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
         have : d - 2 + 1 = d - 1 := by omega
         have : d - 2 + 2 = d := by omega
         rw [‹d - 2 + 1 = d - 1›, ‹d - 2 + 2 = d›]; ring
+      have hmul : (d - 1) * (d - 2) + 2 * (d - 2) + 2 = d * (d - 1) := by
+        have hd1 : d = (d - 2) + 2 := by omega
+        have hd2 : d - 1 = (d - 2) + 1 := by omega
+        nlinarith
       rw [h1]; omega
-    obtain ⟨G', hG'_ne, hG'_deg, hG'_van⟩ := exists_nonzero_poly_vanishing (d - 2) pts hdim
+    let L_real : Fin (M + (d - 3) + 1) → (MvPolynomial (Fin 2) ℝ →ₗ[ℝ] ℝ) := fun idx ↦
+      { toFun := fun g ↦ MvPolynomial.eval ![(pts idx).1, (pts idx).2] g
+        map_add' := fun _ _ ↦ map_add _ _ _
+        map_smul' := fun r g ↦ by simp [MvPolynomial.eval_smul] }
+    obtain ⟨G', hG'_ne, hG'_deg, hG'_van_raw⟩ := exists_nonzero_real_poly_of_constraints hdim L_real
+    have hG'_van : ∀ idx, MvPolynomial.eval ![(pts idx).1, (pts idx).2] G' = 0 := hG'_van_raw
     have hG'_base : ∀ i : Fin M,
         let D := 1 + α * (γ ⟨i.1, by omega⟩ 0).1 + β * (γ ⟨i.1, by omega⟩ 0).2
         MvPolynomial.eval ![(γ ⟨i.1, by omega⟩ 0).1 / D, (γ ⟨i.1, by omega⟩ 0).2 / D] G' = 0 := by
@@ -693,49 +710,37 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
     have hE_ge : d - 4 ≤ E_extra.card := by omega
     obtain ⟨E_sub, hEsub_sub, hEsub_card⟩ := Finset.exists_subset_card_eq hE_ge
     let eE : Fin (d - 4) ≃ E_sub := (Fintype.equivFinOfCardEq (by simp [hEsub_card])).symm
-    -- Build the `ℝ`-linear map `L : {G' | deg ≤ d-2} → (Fin (M + (d - 4) + 2) → ℝ)`.
-    let V := polyDegLE ℝ (d - 2)
-    have hdimV : Module.finrank ℝ V = d * (d - 1) / 2 := by
-      have h1 := finrank_polyDegLE ℝ (d - 2)
-      have h2 : (d - 2 + 1) * (d - 2 + 2) = d * (d - 1) := by
+    -- Build the `M + (d - 4) + 2` real linear constraints on `ℝ[x, y]_{≤ d-2}`.
+    have hdim_c : M + (d - 4) + 2 < (d - 2 + 1) * (d - 2 + 2) / 2 := by
+      have h1 : (d - 2 + 1) * (d - 2 + 2) = d * (d - 1) := by
         have : d - 2 + 1 = d - 1 := by omega
         have : d - 2 + 2 = d := by omega
         rw [‹d - 2 + 1 = d - 1›, ‹d - 2 + 2 = d›]; ring
-      rw [h2] at h1; exact h1
-    let evalFun : V →ₗ[ℝ] (Fin (M + (d - 4) + 2) → ℝ) :=
-      { toFun := fun g idx ↦
+      have hmul : (d - 1) * (d - 2) + 2 * (d - 2) + 2 = d * (d - 1) := by
+        have hd1 : d = (d - 2) + 2 := by omega
+        have hd2 : d - 1 = (d - 2) + 1 := by omega
+        nlinarith
+      rw [h1]; omega
+    let evalFun : Fin (M + (d - 4) + 2) → (MvPolynomial (Fin 2) ℝ →ₗ[ℝ] ℝ) := fun idx ↦
+      { toFun := fun g ↦
           if h1 : idx.1 < M then
-            MvPolynomial.eval ![(Φ (γ ⟨idx.1, by omega⟩ 0)).1, (Φ (γ ⟨idx.1, by omega⟩ 0)).2] g.1
+            MvPolynomial.eval ![(Φ (γ ⟨idx.1, by omega⟩ 0)).1, (Φ (γ ⟨idx.1, by omega⟩ 0)).2] g
           else if h2 : idx.1 < M + (d - 4) then
-            MvPolynomial.eval ![(eE ⟨idx.1 - M, by omega⟩).1.1, (eE ⟨idx.1 - M, by omega⟩).1.2] g.1
+            MvPolynomial.eval ![(eE ⟨idx.1 - M, by omega⟩).1.1, (eE ⟨idx.1 - M, by omega⟩).1.2] g
           else if idx.1 = M + (d - 4) then
-            (MvPolynomial.eval ![q₀.1, q₀.2] (g.1.map (algebraMap ℝ ℂ))).re
+            (MvPolynomial.eval ![q₀.1, q₀.2] (g.map (algebraMap ℝ ℂ))).re
           else
-            (MvPolynomial.eval ![q₀.1, q₀.2] (g.1.map (algebraMap ℝ ℂ))).im
+            (MvPolynomial.eval ![q₀.1, q₀.2] (g.map (algebraMap ℝ ℂ))).im
         map_add' := fun g₁ g₂ ↦ by
-          ext idx; dsimp only [Pi.add_apply]; split_ifs <;> simp [map_add]
+          split_ifs <;> simp [map_add]
         map_smul' := fun r g ↦ by
-          ext idx; dsimp only [Pi.smul_apply, RingHom.id_apply, smul_eq_mul]
+          simp only [RingHom.id_apply, smul_eq_mul]
           split_ifs
           · simp [MvPolynomial.eval_smul]
           · simp [MvPolynomial.eval_smul]
           · simp [MvPolynomial.map_smul, MvPolynomial.eval_smul]
           · simp [MvPolynomial.map_smul, MvPolynomial.eval_smul] }
-    have hlt_dim : Module.finrank ℝ (Fin (M + (d - 4) + 2) → ℝ) < Module.finrank ℝ V := by
-      rw [Module.finrank_pi_fintype, Fintype.card_fin, hdimV]
-      simp only [Module.finrank_self, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-        smul_eq_mul, mul_one]
-      omega
-    have hker_ne : LinearMap.ker evalFun ≠ ⊥ := by
-      intro hbot
-      have hinj : Function.Injective evalFun := LinearMap.ker_eq_bot.mp hbot
-      have hle := LinearMap.finrank_le_finrank_of_injective hinj
-      omega
-    obtain ⟨⟨G', hG'_mem⟩, hG'_ker, hG'_ne_sub⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
-    have hG'_ne : G' ≠ 0 := fun h0 ↦ hG'_ne_sub (Subtype.ext h0)
-    have hG'_deg : G'.totalDegree ≤ d - 2 := hG'_mem
-    have hG'_eval0 : ∀ idx, evalFun ⟨G', hG'_mem⟩ idx = 0 := fun idx ↦
-      congr_fun (LinearMap.mem_ker.mp hG'_ker) idx
+    obtain ⟨G', hG'_ne, hG'_deg, hG'_eval0⟩ := exists_nonzero_real_poly_of_constraints hdim_c evalFun
     have hG'_base : ∀ i : Fin M,
         let D := 1 + α * (γ ⟨i.1, by omega⟩ 0).1 + β * (γ ⟨i.1, by omega⟩ 0).2
         MvPolynomial.eval ![(γ ⟨i.1, by omega⟩ 0).1 / D, (γ ⟨i.1, by omega⟩ 0).2 / D] G' = 0 := by
@@ -952,7 +957,9 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
     Finset.min' (Finset.univ.filter (fun b : Fin N ↦ Associated (f a) (f b)))
       ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ a, Associated.refl _⟩⟩
   have hrep_assoc : ∀ a : Fin N, Associated (f a) (f (rep a)) := fun a ↦
-    (Finset.mem_filter.mp (Finset.min'_mem _ _)).2
+    (Finset.mem_filter.mp (Finset.min'_mem
+      (Finset.univ.filter (fun b : Fin N ↦ Associated (f a) (f b)))
+      ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ a, Associated.refl _⟩⟩)).2
   have hrep_eq : ∀ a b : Fin N, Associated (f a) (f b) ↔ rep a = rep b := by
     intro a b
     constructor
