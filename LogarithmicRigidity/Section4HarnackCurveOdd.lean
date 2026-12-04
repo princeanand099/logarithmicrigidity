@@ -215,7 +215,7 @@ private lemma eval_pderiv1_X1_pow_mul (x y : ℝ) (j : ℕ) :
   | zero => simp
   | succ n ih =>
     rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
-      map_pow, pderiv_X_self, eval_X, map_one, Matrix.cons_val_one, Matrix.head_cons]
+      map_pow, pderiv_X_self, eval_X, map_one, Matrix.cons_val_one, Matrix.cons_val_zero]
     push_cast
     have := congr_arg (· * y) ih
     ring_nf at this ⊢
@@ -312,7 +312,7 @@ private lemma deriv_oddViroPoly_hexLogMap (m i₀ j₀ : ℕ) (L α β uA uB : �
     rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_mul, eval_C,
       map_add, map_mul, map_mul, eval_pderiv0_X1_pow, mul_zero, zero_add]
     have hx := eval_pderiv0_X0_pow_mul p.1 p.2 q.1
-    simp only [map_pow, eval_X, Matrix.cons_val_one, Matrix.head_cons]
+    simp only [map_pow, eval_X, Matrix.cons_val_one, Matrix.cons_val_zero]
     linear_combination c * p.2 ^ q.2 * hx
   have hd1 : MvPolynomial.eval ![p.1, p.2]
       (pderiv 1 (C c * (X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1 * (X 1) ^ q.2)) * p.2 =
@@ -447,11 +447,11 @@ lemma exists_hexNbr_inner_ge_sqrt3 (θ : ℝ) :
     · refine ⟨(0, 1), Or.inr (Or.inr (Or.inl rfl)), ?_⟩
       rw [abs_of_nonneg hcp, abs_of_nonneg hsp] at hsum; simpa [h01] using hsum
     · refine ⟨(1, -1), Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))), ?_⟩
-      rw [abs_of_nonneg hcp, abs_of_neg hsn] at hsum; rw [h1m1]; linarith
+      rw [abs_of_nonneg hcp, abs_of_neg hsn] at hsum; dsimp only; push_cast; rw [h1m1]; linarith
     · refine ⟨(-1, 1), Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))), ?_⟩
-      rw [abs_of_neg hcn, abs_of_nonneg hsp] at hsum; rw [hm11]; linarith
+      rw [abs_of_neg hcn, abs_of_nonneg hsp] at hsum; dsimp only; push_cast; rw [hm11]; linarith
     · refine ⟨(0, -1), Or.inr (Or.inr (Or.inr (Or.inl rfl))), ?_⟩
-      rw [abs_of_neg hcn, abs_of_neg hsn] at hsum; rw [h0m1]; linarith
+      rw [abs_of_neg hcn, abs_of_neg hsn] at hsum; dsimp only; push_cast; rw [h0m1]; linarith
 
 /-- Integer lattice points `(a, b) ≠ (0, 0)` satisfy `hexQ a b ≥ 1`. -/
 lemma hexQ_int_ge_one {a b : ℤ} (hne : a ≠ 0 ∨ b ≠ 0) :
