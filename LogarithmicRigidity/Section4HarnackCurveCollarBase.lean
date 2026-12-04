@@ -398,7 +398,7 @@ noncomputable def buildOuterCollarBase {m : ℕ} (hm : 4 ≤ m) : OuterCollarBas
   have hr₀_uniq : ∀ θ r, 0 ≤ r → g θ r = 0 → r = r₀ θ := fun θ r hr h0 ↦
     (hmono θ).injOn hr (le_of_lt (hr₀_mem θ).1) (h0.trans (hr₀_zero θ).symm)
   have hr₀_per : ∀ θ, r₀ (θ + 2 * Real.pi) = r₀ θ := fun θ ↦ by
-    apply hr₀_uniq (θ + 2 * Real.pi) (r₀ θ) (le_of_lt (hr₀_mem θ).1)
+    refine (hr₀_uniq (θ + 2 * Real.pi) (r₀ θ) (le_of_lt (hr₀_mem θ).1) ?_).symm
     dsimp only [g]; rw [Real.cos_add_two_pi, Real.sin_add_two_pi]; exact hr₀_zero θ
   have hr₀_cont : Continuous r₀ := by
     rw [continuous_iff_continuousAt]
@@ -411,10 +411,10 @@ noncomputable def buildOuterCollarBase {m : ℕ} (hm : 4 ≤ m) : OuterCollarBas
     have hlo_lt : g θ₀ (r₁ - ε') < 0 := by
       have h1 : 0 ≤ r₁ - ε' := by linarith [min_le_right (ε / 2) (r₁ / 2), (hr₀_mem θ₀).1]
       have := hmono θ₀ h1 (le_of_lt (hr₀_mem θ₀).1) (by linarith)
-      rwa [hr₀_zero θ₀] at this
+      dsimp only at this; rwa [hr₀_zero θ₀] at this
     have hhi_gt : 0 < g θ₀ (r₁ + ε') := by
       have := hmono θ₀ (le_of_lt (hr₀_mem θ₀).1) (by linarith [(hr₀_mem θ₀).1]) (by linarith)
-      rwa [hr₀_zero θ₀] at this
+      dsimp only at this; rwa [hr₀_zero θ₀] at this
     have hcont_lo : ContinuousAt (fun θ ↦ g θ (r₁ - ε')) θ₀ :=
       (hg_cont.comp (continuous_id.prodMk continuous_const)).continuousAt
     have hcont_hi : ContinuousAt (fun θ ↦ g θ (r₁ + ε')) θ₀ :=
@@ -438,10 +438,10 @@ noncomputable def buildOuterCollarBase {m : ℕ} (hm : 4 ≤ m) : OuterCollarBas
     constructor <;> linarith
   let r₀' : ℝ → ℝ := fun θ ↦ -g_θ θ (r₀ θ) / g_r θ (r₀ θ)
   have hr₀_deriv : ∀ θ, HasDerivAt r₀ (r₀' θ) θ := fun θ ↦
-    hasDerivAt_implicit_1d (fun p ↦ g p.1 p.2) (fun p ↦ g_θ p.1 p.2) (fun p ↦ g_r p.1 p.2)
-      r₀ θ (fun p ↦ hg_dθ p.1 p.2) (fun p ↦ hg_dr p.1 p.2)
-      hgθ_cont.continuousAt hgr_cont.continuousAt hr₀_cont.continuousAt hr₀_zero
-      (ne_of_gt (ray_exp_deriv_pos m θ (r₀ θ) (hr₀_mem θ).1))
+    hasDerivAt_implicit_1d (fun p : ℝ × ℝ ↦ g p.1 p.2) (fun p : ℝ × ℝ ↦ g_θ p.1 p.2) (fun p : ℝ × ℝ ↦ g_r p.1 p.2)
+      r₀ θ (Filter.Eventually.of_forall hr₀_zero) (hg_dθ θ (r₀ θ))
+      (Filter.Eventually.of_forall fun p ↦ hg_dr p.1 p.2) hgr_cont.continuousAt
+      (ne_of_gt (ray_exp_deriv_pos m θ (r₀ θ) (hr₀_mem θ).1)) hr₀_cont.continuousAt
   have hr₀'_cont : Continuous r₀' :=
     (hgθ_cont.comp (continuous_id.prodMk hr₀_cont)).neg.div
       (hgr_cont.comp (continuous_id.prodMk hr₀_cont))
