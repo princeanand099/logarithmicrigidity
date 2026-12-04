@@ -65,4 +65,5 @@ import LogarithmicRigidity.Section6Part1Nodal
 import LogarithmicRigidity.Section6Part1QuarticCore
 import LogarithmicRigidity.Section6Part1Quartic
 import LogarithmicRigidity.Section6Part1Full
+import LogarithmicRigidity.HeadlineTheorems
 import LogarithmicRigidity.SanityChecks

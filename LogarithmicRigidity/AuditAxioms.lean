@@ -6,11 +6,20 @@ Authors: Prince Anand
 import LogarithmicRigidity
 
 /-!
-# Axiom Audit for All Exported Theorems
+# Axiom Audit for All Headline and Supporting Theorems
 
 Every output must be strictly a subset of `[propext, Classical.choice, Quot.sound]`.
 -/
 
+-- 5 Locked Headline Theorems (comparator/Challenge.lean)
+#print axioms LogarithmicRigidity.lemma_2_1_nondicritical_germ
+#print axioms LogarithmicRigidity.theorem_1_1_logarithmic_rigidity
+#print axioms LogarithmicRigidity.theorem_1_2_standard_bound_and_sharpness
+#print axioms LogarithmicRigidity.theorem_1_3_degree_m_plus_one
+#print axioms LogarithmicRigidity.theorem_1_4_r_nonzero_bounds_and_counterexample
+
+-- Key Intermediate Theorems
+#print axioms LogarithmicRigidity.carnicer_degree_bound
 #print axioms LogarithmicRigidity.induced_one_form_euler
 #print axioms LogarithmicRigidity.lemma_2_1_tau_ratio_criterion
 #print axioms LogarithmicRigidity.lemma_2_4_hBound_mono_superadd
