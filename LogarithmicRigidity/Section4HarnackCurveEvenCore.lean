@@ -149,7 +149,7 @@ lemma evenSupport_interior_of_sign_neg {m : ℕ} (heven : Even m) {p : ℕ × �
 
 /-! ## 2. Ratio-Based `SmoothOval` Constructor on Hexagonal Star Annulus -/
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 4000000 in
 /-- Construct a `SmoothOval f` on a hexagonal star annulus `[r_min, R]` from a positive-sum
 splitting `sgn * f = f_opp - f_same` where `f_opp, f_same > 0` on the quadrant, `f_opp < f_same`
 on `[0, r_min]`, `f_same < f_opp` at `R`, and the log-ratio derivative
@@ -749,15 +749,21 @@ lemma hexLogMap_collar_signedArea_lt {L : ℝ} (hL : 0 < L)
       have hu_d : HasDerivAt (fun s ↦ u s θ) (u_t θ) t := by
         have h1 := ((hasDerivAt_id t).mul_const (dα θ)).const_add (α₀ θ)
         have h2 := ((hasDerivAt_id t).mul_const (dβ θ)).const_add (β₀ θ)
-        convert ((h1.const_mul 2).add h2).const_mul L using 1; dsimp only [u_t]; ring
+        convert ((h1.const_mul 2).add h2).const_mul L using 1
+        · ext s; simp only [u, Pi.add_apply, id_eq]; ring
+        · dsimp only [u_t]; ring
       have hv_d : HasDerivAt (fun s ↦ v s θ) (v_t θ) t := by
         have h1 := ((hasDerivAt_id t).mul_const (dα θ)).const_add (α₀ θ)
         have h2 := ((hasDerivAt_id t).mul_const (dβ θ)).const_add (β₀ θ)
-        convert (h1.add (h2.const_mul 2)).const_mul L using 1; dsimp only [v_t]; ring
+        convert (h1.add (h2.const_mul 2)).const_mul L using 1
+        · ext s; simp only [v, Pi.add_apply, id_eq]; ring
+        · dsimp only [v_t]; ring
       have huθ_d : HasDerivAt (fun s ↦ u_θ s θ) (L * (2 * dα' θ + dβ' θ)) t := by
         have h1 := ((hasDerivAt_id t).mul_const (dα' θ)).const_add (α₀' θ)
         have h2 := ((hasDerivAt_id t).mul_const (dβ' θ)).const_add (β₀' θ)
-        convert ((h1.const_mul 2).add h2).const_mul L using 1; ring
+        convert ((h1.const_mul 2).add h2).const_mul L using 1
+        · ext s; simp only [u_θ, Pi.add_apply, id_eq]; ring
+        · ring
       have hY_d : HasDerivAt (fun s ↦ Y s θ) (Y_t t θ) t := by
         convert hv_d.exp using 1
       have hX_d : HasDerivAt (fun s ↦ X s θ) (X_t t θ) t := by
@@ -797,6 +803,7 @@ lemma hexLogMap_collar_signedArea_lt {L : ℝ} (hL : 0 < L)
       isCompact_Icc.prod isCompact_Icc
     obtain ⟨M, hM⟩ := hK_comp.exists_bound_of_continuousOn hgt_cont.continuousOn
     have hdiff := intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
+      (F := g) (F' := g_t) (bound := fun _ ↦ M) (μ := MeasureTheory.volume)
       (Metric.ball_mem_nhds t₀ zero_lt_one)
       (Filter.Eventually.of_forall fun t ↦
         ((hgt_cont.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable |> fun _ ↦
