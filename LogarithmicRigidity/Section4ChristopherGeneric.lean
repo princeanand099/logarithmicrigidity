@@ -740,7 +740,8 @@ private lemma exists_delta_alpha_type3b {m : ℕ} (F : MvPolynomial (Fin 3) ℂ)
     intro P
     induction P using MvPolynomial.induction_on with
     | C c => simpa using (continuous_const : Continuous (fun _ : ℝ ↦ c))
-    | add p q hp hq => simpa [map_add] using hp.add hq
+    | add p q hp hq =>
+      simp only [map_add]; exact hp.add hq
     | mul_X p i hp =>
       have hi : Continuous (fun α : ℝ ↦
           MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (MvPolynomial.X i)) := by
@@ -748,7 +749,7 @@ private lemma exists_delta_alpha_type3b {m : ℕ} (F : MvPolynomial (Fin 3) ℂ)
         · simpa using (Complex.continuous_ofReal.div_const ((m : ℂ) + (β : ℂ)))
         · simpa using (continuous_const : Continuous (fun _ : ℝ ↦ (1 : ℂ)))
         · simpa using (continuous_const : Continuous (fun _ : ℝ ↦ (0 : ℂ)))
-      simpa [map_mul] using hp.mul hi
+      simp only [map_mul]; exact hp.mul hi
   have hcont_3b : Continuous (fun α : ℝ ↦ MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] F) :=
     hcont_eval F
   have hcont_3b_d : Continuous (fun α : ℝ ↦ MvPolynomial.eval ![(α : ℂ) / ((m : ℂ) + (β : ℂ)), 1, 0] (pderiv 0 F)) :=
