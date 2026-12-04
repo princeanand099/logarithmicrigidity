@@ -109,7 +109,7 @@ private lemma eval_intSum_hexLogMap (m i₀ j₀ : ℕ) (S : Finset (ℕ × ℕ)
       Real.exp (L * hexQ α β) * Real.exp (-L * evenEnergy m q α β) := by
     rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
     congr 1; unfold evenQMod evenEnergy
-    linear_combination -L * hexQ_complete_square (q.1 : ℝ) (q.2 : ℝ) α β
+    linear_combination L * hexQ_complete_square (q.1 : ℝ) (q.2 : ℝ) α β
   calc c_sign * sgn * evenViroSign q.1 q.2 * Real.exp (-L * evenQMod m q.1 q.2) *
         (σx ^ q.1 * Real.exp ((q.1 : ℝ) * (L * (2 * α + β)))) *
         (σy ^ q.2 * Real.exp ((q.2 : ℝ) * (L * (α + 2 * β))))
@@ -149,17 +149,17 @@ private lemma pderiv_intSum_hexLogMap (m i₀ j₀ : ℕ) (S : Finset (ℕ × �
       induction q.1 with
       | zero => simp
       | succ n ih =>
-        rw [pow_succ, Derivation.leibniz, map_add, map_mul, map_mul, pderiv_X_self,
-          eval_X, eval_one, Matrix.cons_val_zero]
+        rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
+          pderiv_X_self, eval_X, map_one, Matrix.cons_val_zero]
         push_cast; have := congr_arg (· * p.1) ih; ring_nf at this ⊢; linarith
     have hy0 : MvPolynomial.eval ![p.1, p.2] (pderiv 0 ((X 1 : MvPolynomial (Fin 2) ℝ) ^ q.2)) = 0 := by
       induction q.2 with
       | zero => simp
       | succ n ih =>
-        rw [pow_succ, Derivation.leibniz, map_add, map_mul, map_mul,
+        rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
           pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0), map_zero, ih]; ring
-    rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, map_mul, eval_C, map_add, map_mul, map_mul,
-      hy0, mul_zero, add_zero]
+    rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_mul, eval_C,
+      map_add, map_mul, map_mul, hy0, mul_zero, zero_add]
     simp only [map_pow, eval_X, Matrix.cons_val_one]
     linear_combination c * p.2 ^ q.2 * hx
   have hd1 : MvPolynomial.eval ![p.1, p.2]
@@ -170,17 +170,17 @@ private lemma pderiv_intSum_hexLogMap (m i₀ j₀ : ℕ) (S : Finset (ℕ × �
       induction q.2 with
       | zero => simp
       | succ n ih =>
-        rw [pow_succ, Derivation.leibniz, map_add, map_mul, map_mul, pderiv_X_self,
-          eval_X, eval_one, Matrix.cons_val_one]
+        rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
+          pderiv_X_self, eval_X, map_one, Matrix.cons_val_one]
         push_cast; have := congr_arg (· * p.2) ih; ring_nf at this ⊢; linarith
     have hx0 : MvPolynomial.eval ![p.1, p.2] (pderiv 1 ((X 0 : MvPolynomial (Fin 2) ℝ) ^ q.1)) = 0 := by
       induction q.1 with
       | zero => simp
       | succ n ih =>
-        rw [pow_succ, Derivation.leibniz, map_add, map_mul, map_mul,
+        rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
           pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1), map_zero, ih]; ring
-    rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, map_mul, eval_C, map_add, map_mul, map_mul,
-      hx0, zero_mul, zero_add]
+    rw [mul_assoc, pderiv_C_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_mul, eval_C,
+      map_add, map_mul, map_mul, hx0, mul_zero, add_zero]
     simp only [map_pow, eval_X, Matrix.cons_val_zero]
     linear_combination c * p.1 ^ q.1 * hy
   have hpow : σx ^ q.1 * σy ^ q.2 = (-1 : ℝ) ^ (j₀ * q.1 + i₀ * q.2) := by
@@ -197,7 +197,7 @@ private lemma pderiv_intSum_hexLogMap (m i₀ j₀ : ℕ) (S : Finset (ℕ × �
         Real.exp (L * hexQ α β) * Real.exp (-L * evenEnergy m q α β) := by
       rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
       congr 1; unfold evenQMod evenEnergy
-      linear_combination -L * hexQ_complete_square (q.1 : ℝ) (q.2 : ℝ) α β
+      linear_combination L * hexQ_complete_square (q.1 : ℝ) (q.2 : ℝ) α β
     calc c_sign * sgn * evenViroSign q.1 q.2 * Real.exp (-L * evenQMod m q.1 q.2) *
           (σx ^ q.1 * Real.exp ((q.1 : ℝ) * (L * (2 * α + β)))) *
           (σy ^ q.2 * Real.exp ((q.2 : ℝ) * (L * (α + 2 * β))))
@@ -506,7 +506,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
     · -- `hexQ da db = 1`, so at most ONE of `da, db, -da - db` is `-1`!
       have hQeq1 : da ^ 2 + db ^ 2 + da * db = 1 := by
         have : (1 : ℤ) ≤ da ^ 2 + db ^ 2 + da * db := by
-          exact_mod_cast (show (1 : ℝ) ≤ hexQ (da : ℝ) (db : ℝ) from hexQ_int_ge_one hneZ)
+          have h1 := hexQ_int_ge_one hneZ; unfold hexQ at h1; exact_mod_cast h1
         omega
       -- If `da = -1`, then `db ∈ {0, 1}` so `db ≥ 0` and `-da - db ≥ 0`!
       have hsum_neg : (if i₀ = 1 then (q.1 : ℝ) - i₀ else 0) +
@@ -517,8 +517,10 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
             (if j₀ = 1 then (q.2 : ℝ) - j₀ else 0) +
             (if m - i₀ - j₀ = 1 then -((q.1 : ℝ) - i₀) - ((q.2 : ℝ) - j₀) else 0) := by
         intro hneg
-        have hda_c : da = -1 ∨ da = 0 ∨ da = 1 := by nlinarith [sq_nonneg (da + 2 * db)]
-        have hdb_c : db = -1 ∨ db = 0 ∨ db = 1 := by nlinarith [sq_nonneg (2 * da + db)]
+        have hda_bd : -1 ≤ da ∧ da ≤ 1 := by constructor <;> nlinarith [sq_nonneg (da + 2 * db)]
+        have hda_c : da = -1 ∨ da = 0 ∨ da = 1 := by omega
+        have hdb_bd : -1 ≤ db ∧ db ≤ 1 := by constructor <;> nlinarith [sq_nonneg (2 * da + db)]
+        have hdb_c : db = -1 ∨ db = 0 ∨ db = 1 := by omega
         have hdaR : (q.1 : ℝ) - i₀ = (da : ℝ) := by simp [da]
         have hdbR : (q.2 : ℝ) - j₀ = (db : ℝ) := by simp [db]
         rw [hdaR, hdbR] at hneg ⊢
@@ -622,11 +624,11 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
       nlinarith [hr.1, hr.2, evenBdyBump_nonneg m q.1 q.2]
     · have hQeq1 : hexQ ((q.1 : ℝ) - i₀) ((q.2 : ℝ) - j₀) = 1 := by
         have h1 : (1 : ℤ) ≤ da ^ 2 + db ^ 2 + da * db := by
-          exact_mod_cast (show (1 : ℝ) ≤ hexQ (da : ℝ) (db : ℝ) from hexQ_int_ge_one hneZ)
-        have : da ^ 2 + db ^ 2 + da * db = 1 := by omega
-        have : hexQ (da : ℝ) (db : ℝ) = 1 := by exact_mod_cast this
+          have h := hexQ_int_ge_one hneZ; unfold hexQ at h; exact_mod_cast h
+        have h1eq : da ^ 2 + db ^ 2 + da * db = 1 := by omega
+        have : hexQ (da : ℝ) (db : ℝ) = 1 := by unfold hexQ; exact_mod_cast h1eq
         simpa [da, db] using this
-      rw [hQeq1, Real.sqrt_one, mul_one] at hIn_le
+      rw [hQeq1, mul_one] at hIn_le
       nlinarith [hr.1, hr.2]
   -- Gaps 3 and 4 (`pos_gap` at `24/25` and `opp_gap` on `[2/5, 24/25]`):
   -- We prove a single `S₃`-invariant statement for `(i₀, j₀)` and `(uA, uB)`:
@@ -1449,7 +1451,7 @@ theorem evenViroPoly_interior_oval {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : E
             have := abs_mul ((q.1 : ℝ) - i₀) ((q.2 : ℝ) - j₀)
             nlinarith [le_abs_self (((q.1 : ℝ) - i₀) * ((q.2 : ℝ) - j₀)),
               abs_nonneg ((q.1 : ℝ) - i₀), abs_nonneg ((q.2 : ℝ) - j₀)]
-          linarith
+          nlinarith
         have hsqrt_ub : Real.sqrt (hexQ ((q.1 : ℝ) - i₀) ((q.2 : ℝ) - j₀)) ≤ 2 * (m : ℝ) :=
           (Real.sqrt_le_sqrt hQub).trans (by rw [Real.sqrt_sq (by positivity)])
         dsimp only [ip]; linarith
