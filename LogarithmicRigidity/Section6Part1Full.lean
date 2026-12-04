@@ -34,32 +34,43 @@ lemma homogenizeC_eq_homogPoly3 {d : ℕ} (f : MvPolynomial (Fin 2) ℝ) :
 
 private lemma eval_evalZ1_s6 (P : MvPolynomial (Fin 3) ℂ) (x y : ℂ) :
     MvPolynomial.eval ![x, y] (evalZ1 P) = MvPolynomial.eval ![x, y, 1] P := by
-  unfold evalZ1
-  rw [MvPolynomial.eval_bind₁]
-  congr 1; ext i; fin_cases i <;> simp
+  induction P using MvPolynomial.induction_on with
+  | C a => simp [evalZ1]
+  | add p q hp hq => simp [map_add, hp, hq]
+  | mul_X p i hp =>
+    simp only [map_mul, hp]
+    fin_cases i <;> simp [evalZ1]
 
 private lemma isHomogeneous_eval_smul_s6 {n k : ℕ} {P : MvPolynomial (Fin n) ℂ}
     (hP : P.IsHomogeneous k) (c : ℂ) (v : Fin n → ℂ) :
     MvPolynomial.eval (fun i ↦ c * v i) P = c ^ k * MvPolynomial.eval v P := by
   rw [MvPolynomial.eval_eq', MvPolynomial.eval_eq', Finset.mul_sum]
   refine Finset.sum_congr rfl fun e he ↦ ?_
-  have hdeg : e.sum (fun _ m ↦ m) = k := hP (MvPolynomial.mem_support_iff.mp he)
-  simp only [Finsupp.prod, mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
-  have hsum : ∑ x ∈ e.support, e x = k := hdeg
-  rw [hsum]; ring
+  have hdeg : ∑ i : Fin n, e i = k := by
+    simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hP (MvPolynomial.mem_support_iff.mp he)
+  simp only [mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, hdeg]
+  ring
 
 private lemma evalZ1_pderiv_castSucc_s6 (P : MvPolynomial (Fin 3) ℂ) (j : Fin 2) :
     evalZ1 (MvPolynomial.pderiv (Fin.castSucc j) P) = MvPolynomial.pderiv j (evalZ1 P) := by
-  refine MvPolynomial.induction_on P ?_ ?_ ?_
-  · intro a
-    simp [evalZ1, MvPolynomial.pderiv_C]
-  · intro p q hp hq
-    simp only [map_add, hp, hq]
-  · intro p i hp
+  induction P using MvPolynomial.induction_on with
+  | C a => simp [evalZ1, MvPolynomial.pderiv_C]
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | mul_X p i hp =>
     rw [MvPolynomial.pderiv_mul, map_add, map_mul, map_mul, hp, map_mul, MvPolynomial.pderiv_mul]
     congr 1
     congr 1
     fin_cases i <;> fin_cases j <;> simp [evalZ1, Fin.castSucc, MvPolynomial.pderiv_X, MvPolynomial.pderiv_C]
+
+private lemma eval_map_ofReal_s6 (P : MvPolynomial (Fin 2) ℝ) (x y : ℝ) :
+    MvPolynomial.eval ![(x : ℂ), (y : ℂ)] (P.map (algebraMap ℝ ℂ)) =
+    ((MvPolynomial.eval ![x, y] P : ℝ) : ℂ) := by
+  induction P using MvPolynomial.induction_on with
+  | C a => simp
+  | add p q hp hq => simp [map_add, hp, hq]
+  | mul_X p i hp =>
+    simp only [map_mul, hp]
+    fin_cases i <;> simp
 
 /-- Generalized `orbit_weighted_zeros_in_chart` for any degree `d ≥ 2`, auxiliary degree `k`
 (`1 ≤ k < d`), and `M ≥ 1` disjoint periodic orbits. -/
@@ -192,7 +203,8 @@ lemma orbit_weighted_zeros_in_chart_gen (X : PlanarPolyVF) {d k M : ℕ}
     rcases Finset.mem_biUnion.mp hq with ⟨i, -, hqi⟩
     obtain ⟨t, rfl⟩ := hSi_rng i q hqi
     exact hD_pos i t
-  have hT_sub_S : T_raw ⊆ S_raw := Finset.biUnion_subset.mpr fun i hi ↦ (hTSi i).trans (Finset.subset_biUnion_of_mem Si hi)
+  have hT_sub_S : T_raw ⊆ S_raw :=
+    Finset.biUnion_subset.mpr fun i hi ↦ (hTSi i).trans (Finset.subset_biUnion_of_mem Si hi)
   refine ⟨S_raw.image Φ, T_raw.image Φ, Finset.image_subset_image hT_sub_S, ?_, ?_, ?_, ?_⟩
   · intro q hq
     rcases Finset.mem_image.mp hq with ⟨p, hp, rfl⟩
@@ -234,6 +246,7 @@ Any irreducible real polynomial `F ∈ ℝ[x, y]` of degree `d ≥ 5` invariant 
 projective closure `homogPoly3 d (F.map (algebraMap ℝ ℂ))` has at least one projective singular
 point `p₀ ∈ ℂℙ²` (either affine or on `L_∞`) carries at most `hBound d - 1` distinct periodic
 orbits of `X`. -/
+set_option maxHeartbeats 800000 in
 theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolynomial (Fin 2) ℝ}
     (hF_irr : Irreducible F) (hF_deg : 5 ≤ F.totalDegree)
     (hF_inv : F ∣ X.P * MvPolynomial.pderiv 0 F + X.Q * MvPolynomial.pderiv 1 F)
@@ -260,7 +273,8 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
     have hFhom_0 : MvPolynomial.eval p₀ F_hom = 0 := by
       have heul := prop_5_1_euler_homogeneous F_hom d hFhom_hom
       have hev := congr_arg (MvPolynomial.eval p₀) heul
-      simp only [map_add, map_mul, MvPolynomial.eval_X,
+      rw [map_sum, Fin.sum_univ_three] at hev
+      simp only [map_mul, MvPolynomial.eval_X,
         hp₀_sing 0, hp₀_sing 1, hp₀_sing 2, mul_zero, add_zero, map_natCast] at hev
       have hd_ne : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       exact (mul_eq_zero.mp hev.symm).resolve_left hd_ne
@@ -275,7 +289,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
         MvPolynomial.eval ![q₀.1, q₀.2] ((MvPolynomial.pderiv j F).map (algebraMap ℝ ℂ)) = 0 := by
       intro j
       have hpd_hom : (MvPolynomial.pderiv (Fin.castSucc j) F_hom).IsHomogeneous (d - 1) :=
-        hFhom_hom.pderiv (Fin.castSucc j)
+        hFhom_hom.pderiv
       have hpd_eval : MvPolynomial.eval ![q₀.1, q₀.2, 1]
           (MvPolynomial.pderiv (Fin.castSucc j) F_hom) = 0 := by
         have hsc := isHomogeneous_eval_smul_s6 hpd_hom (p₀ 2) ![q₀.1, q₀.2, 1]
@@ -304,7 +318,8 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
     have : 2 * 1 ≤ (d - 1) * (d - 2) := by nlinarith
     omega
   have hM_le_N : M ≤ N := by
-    have : hBound d = M + aVal d := by simp [hBound, M]
+    have : hBound d = M + aVal d := by
+      unfold hBound; cases hd0 : d with | zero => omega | succ k => simp [M, hd0]
     omega
   -- Complex irreducibility of `F_ℂ`.
   have hFC_irr : Irreducible F_ℂ :=
@@ -371,7 +386,8 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       have hFhom_0 : MvPolynomial.eval p₀ F_hom = 0 := by
         have heul := prop_5_1_euler_homogeneous F_hom d hFhom_hom
         have he := congr_arg (MvPolynomial.eval p₀) heul
-        simp only [map_add, map_mul, MvPolynomial.eval_X,
+        rw [map_sum, Fin.sum_univ_three] at he
+        simp only [map_mul, MvPolynomial.eval_X,
           hp₀_sing 0, hp₀_sing 1, hp₀_sing 2, mul_zero, add_zero, map_natCast] at he
         have hd_ne : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by have := hF_deg; omega)
         exact (mul_eq_zero.mp he.symm).resolve_left hd_ne
@@ -386,7 +402,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       refine Finset.sum_eq_zero fun k _ ↦ ?_
       rw [map_mul, MvPolynomial.eval_C, eval_linAlgHom3, hMat_q]
       have hpd_hom : (MvPolynomial.pderiv k F_hom).IsHomogeneous (d - 1) :=
-        hFhom_hom.pderiv k
+        hFhom_hom.pderiv
       have hsc := isHomogeneous_eval_smul_s6 hpd_hom w₀⁻¹ p₀
       rw [hp₀_sing k, mul_zero] at hsc
       rw [hsc, mul_zero]
@@ -425,7 +441,8 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
     by_cases hpar : Even d
     · have ha1 : aVal d = 1 := by simp [aVal, hpar]
       have hM1_lt : M < N := by
-        have : hBound d = M + aVal d := by simp [hBound, M]
+        have : hBound d = M + aVal d := by
+          unfold hBound; cases hd0 : d with | zero => omega | succ k => simp [M, hd0]
         omega
       obtain ⟨E0, hE0_sub, hE0_card⟩ :=
         (periodicOrbit_infinite X (hper ⟨M, hM1_lt⟩)).exists_subset_card_eq (d - 3)
@@ -548,7 +565,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
     let L_real : Fin (M + (d - 3) + 1) → (MvPolynomial (Fin 2) ℝ →ₗ[ℝ] ℝ) := fun idx ↦
       { toFun := fun g ↦ MvPolynomial.eval ![(pts idx).1, (pts idx).2] g
         map_add' := fun _ _ ↦ map_add _ _ _
-        map_smul' := fun r g ↦ by simp [MvPolynomial.eval_smul] }
+        map_smul' := fun r g ↦ by rw [smul_eq_C_mul, map_mul, MvPolynomial.eval_C]; rfl }
     obtain ⟨G', hG'_ne, hG'_deg, hG'_van_raw⟩ := exists_nonzero_real_poly_of_constraints hdim L_real
     have hG'_van : ∀ idx, MvPolynomial.eval ![(pts idx).1, (pts idx).2] G' = 0 := hG'_van_raw
     have hG'_base : ∀ i : Fin M,
@@ -562,7 +579,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
         (by omega : 0 < M) hF_irr rfl (fun i : Fin M ↦ T ⟨i.1, by omega⟩)
         (fun i : Fin M ↦ γ ⟨i.1, by omega⟩) (fun i ↦ hper ⟨i.1, by omega⟩)
         (fun i t ↦ hon ⟨i.1, by omega⟩ t)
-        (fun i j hij ↦ hdisj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ (fun h ↦ hij (Fin.ext (congr_arg Fin.val h))))
+        (fun i j hij ↦ hdisj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ (fun h ↦ hij (Fin.ext (by simpa using congr_arg Fin.val h))))
         α β (fun i t ↦ hD_pos ⟨i.1, by omega⟩ t) G' hG'_ne hG'_deg hG'_base
     -- Lift to `ℂ`: `S_all = S_orb.image ofReal ∪ E_extra.image ofReal ∪ {q₀}`,
     -- `T_all = T_orb.image ofReal ∪ {q₀}`.
@@ -570,20 +587,14 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
     have htoC_inj : Function.Injective toC := fun p₁ p₂ h ↦
       Prod.ext (Complex.ofReal_injective (congr_arg Prod.fst h))
         (Complex.ofReal_injective (congr_arg Prod.snd h))
-    have hq₀_eq_real : toC (q₀.1.re, q₀.2.re) = q₀ :=
-      Prod.ext (Complex.ext rfl (by simp [hq₀_real.1])) (Complex.ext rfl (by simp [hq₀_real.2]))
     have hG'C_q₀ : MvPolynomial.eval ![q₀.1, q₀.2] (G'.map (algebraMap ℝ ℂ)) = 0 := by
       have h0 := hG'_van ⟨M + (d - 3), by omega⟩
       have hpts : pts ⟨M + (d - 3), by omega⟩ = (q₀.1.re, q₀.2.re) := by
         simp [pts]
       rw [hpts] at h0
-      have h1 : q₀.1 = (q₀.1.re : ℂ) := (Complex.ext rfl (by simp [hq₀_real.1])).symm
-      have h2 : q₀.2 = (q₀.2.re : ℂ) := (Complex.ext rfl (by simp [hq₀_real.2])).symm
-      rw [h1, h2]
-      have : MvPolynomial.eval ![(q₀.1.re : ℂ), (q₀.2.re : ℂ)] (G'.map (algebraMap ℝ ℂ)) =
-          ((MvPolynomial.eval ![q₀.1.re, q₀.2.re] G' : ℝ) : ℂ) := by
-        rw [MvPolynomial.eval_map]; congr 1; ext j; fin_cases j <;> rfl
-      rw [this, h0, Complex.ofReal_zero]
+      have h1 : q₀.1 = (q₀.1.re : ℂ) := Complex.ext rfl (by simp [hq₀_real.1])
+      have h2 : q₀.2 = (q₀.2.re : ℂ) := Complex.ext rfl (by simp [hq₀_real.2])
+      rw [h1, h2, eval_map_ofReal_s6, h0, Complex.ofReal_zero]
     let S_C : Finset (ℂ × ℂ) := insert q₀ (S_orb.image toC ∪ E_extra.image toC)
     let T_C : Finset (ℂ × ℂ) := insert q₀ (T_orb.image toC)
     have hSE_disj : Disjoint (S_orb.image toC) (E_extra.image toC) := by
@@ -608,10 +619,10 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       hq₀_not_S (Finset.image_subset_image hTsubS h)
     have hG'C_ne : G'.map (algebraMap ℝ ℂ) ≠ 0 := fun h0 ↦ hG'_ne (by
       ext e; have := congr_arg (fun q ↦ q.coeff e) h0
-      simp only [MvPolynomial.coeff_map, MvPolynomial.coeff_zero] at this
+      simp only [MvPolynomial.coeff_map, AddMonoidAlgebra.coeff_zero] at this
       exact Complex.ofReal_eq_zero.mp this)
-    have hG'C_deg : (G'.map (algebraMap ℝ ℂ)).totalDegree ≤ d - 2 :=
-      le_trans (MvPolynomial.totalDegree_map _ _) hG'_deg
+    have hG'C_deg : (G'.map (algebraMap ℝ ℂ)).totalDegree ≤ d - 2 := by
+      rw [totalDegree_map_complex]; exact hG'_deg
     have hG'C_ndvd : ¬ (F'_ℂ ∣ G'.map (algebraMap ℝ ℂ)) := by
       rintro ⟨Q, hQ⟩
       have hQ_ne : Q ≠ 0 := fun h0 ↦ hG'C_ne (by rw [hQ, h0, mul_zero])
@@ -636,15 +647,8 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
         · rcases Finset.mem_union.mp hz with hz | hz
           · rcases Finset.mem_image.mp hz with ⟨p, hp, rfl⟩
             have h1 := hS_FG p hp
-            constructor
-            · have : MvPolynomial.eval ![(p.1 : ℂ), (p.2 : ℂ)] F'_ℂ =
-                  ((MvPolynomial.eval ![p.1, p.2] F' : ℝ) : ℂ) := by
-                rw [MvPolynomial.eval_map]; congr 1; ext j; fin_cases j <;> rfl
-              rw [this, h1.1, Complex.ofReal_zero]
-            · have : MvPolynomial.eval ![(p.1 : ℂ), (p.2 : ℂ)] (G'.map (algebraMap ℝ ℂ)) =
-                  ((MvPolynomial.eval ![p.1, p.2] G' : ℝ) : ℂ) := by
-                rw [MvPolynomial.eval_map]; congr 1; ext j; fin_cases j <;> rfl
-              rw [this, h1.2, Complex.ofReal_zero]
+            exact ⟨by rw [eval_map_ofReal_s6, h1.1, Complex.ofReal_zero],
+              by rw [eval_map_ofReal_s6, h1.2, Complex.ofReal_zero]⟩
           · rcases Finset.mem_image.mp hz with ⟨p, hp, rfl⟩
             have hG_p : MvPolynomial.eval ![p.1, p.2] G' = 0 := by
               let idx : Fin (d - 3) := eE.symm ⟨p, hp⟩
@@ -655,30 +659,20 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
                 simp only [pts, hnot, ↓reduceDIte, hlt, Nat.add_sub_cancel_left]
                 exact congr_arg Subtype.val (eE.apply_symm_apply ⟨p, hp⟩)
               rw [hpts] at h0; exact h0
-            constructor
-            · have : MvPolynomial.eval ![(p.1 : ℂ), (p.2 : ℂ)] F'_ℂ =
-                  ((MvPolynomial.eval ![p.1, p.2] F' : ℝ) : ℂ) := by
-                rw [MvPolynomial.eval_map]; congr 1; ext j; fin_cases j <;> rfl
-              rw [this, hE_van p hp, Complex.ofReal_zero]
-            · have : MvPolynomial.eval ![(p.1 : ℂ), (p.2 : ℂ)] (G'.map (algebraMap ℝ ℂ)) =
-                  ((MvPolynomial.eval ![p.1, p.2] G' : ℝ) : ℂ) := by
-                rw [MvPolynomial.eval_map]; congr 1; ext j; fin_cases j <;> rfl
-              rw [this, hG_p, Complex.ofReal_zero])
+            exact ⟨by rw [eval_map_ofReal_s6, hE_van p hp, Complex.ofReal_zero],
+              by rw [eval_map_ofReal_s6, hG_p, Complex.ofReal_zero]⟩)
       (by
         intro z hz
         rcases Finset.mem_insert.mp hz with rfl | hz
-        · simp [hq₀_sing.2.1, hq₀_sing.2.2]
+        · simp [map_sub, map_mul, hq₀_sing.2.1, hq₀_sing.2.2]
         · rcases Finset.mem_image.mp hz with ⟨p, hp, rfl⟩
           have hJ := hT_J p hp
-          have : MvPolynomial.eval ![(p.1 : ℂ), (p.2 : ℂ)]
-              (MvPolynomial.pderiv 0 F'_ℂ * MvPolynomial.pderiv 1 (G'.map (algebraMap ℝ ℂ)) -
-               MvPolynomial.pderiv 1 F'_ℂ * MvPolynomial.pderiv 0 (G'.map (algebraMap ℝ ℂ))) =
-              ((MvPolynomial.eval ![p.1, p.2]
-                (MvPolynomial.pderiv 0 F' * MvPolynomial.pderiv 1 G' -
-                 MvPolynomial.pderiv 1 F' * MvPolynomial.pderiv 0 G') : ℝ) : ℂ) := by
-            simp only [F'_ℂ, ← MvPolynomial.pderiv_map, ← map_mul, ← map_sub, MvPolynomial.eval_map]
-            congr 1; ext j; fin_cases j <;> rfl
-          rw [this, hJ, Complex.ofReal_zero])
+          have hEqJ : MvPolynomial.pderiv 0 F'_ℂ * MvPolynomial.pderiv 1 (G'.map (algebraMap ℝ ℂ)) -
+              MvPolynomial.pderiv 1 F'_ℂ * MvPolynomial.pderiv 0 (G'.map (algebraMap ℝ ℂ)) =
+              (MvPolynomial.pderiv 0 F' * MvPolynomial.pderiv 1 G' -
+               MvPolynomial.pderiv 1 F' * MvPolynomial.pderiv 0 G').map (algebraMap ℝ ℂ) := by
+            simp only [F'_ℂ, ← MvPolynomial.pderiv_map, ← map_mul, ← map_sub]
+          rw [hEqJ, eval_map_ofReal_s6, hJ, Complex.ofReal_zero])
     have hSC_card : S_C.card = S_orb.card + (d - 3) + 1 := by
       rw [Finset.card_insert_of_notMem (by simp [hq₀_not_S, hq₀_not_E]),
         Finset.card_union_of_disjoint hSE_disj,
@@ -736,10 +730,12 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
         map_smul' := fun r g ↦ by
           simp only [RingHom.id_apply, smul_eq_mul]
           split_ifs
-          · simp [MvPolynomial.eval_smul]
-          · simp [MvPolynomial.eval_smul]
-          · simp [MvPolynomial.map_smul, MvPolynomial.eval_smul]
-          · simp [MvPolynomial.map_smul, MvPolynomial.eval_smul] }
+          · rw [smul_eq_C_mul, map_mul, MvPolynomial.eval_C]
+          · rw [smul_eq_C_mul, map_mul, MvPolynomial.eval_C]
+          · rw [smul_eq_C_mul, map_mul, MvPolynomial.map_C, map_mul, MvPolynomial.eval_C]
+            simp
+          · rw [smul_eq_C_mul, map_mul, MvPolynomial.map_C, map_mul, MvPolynomial.eval_C]
+            simp }
     obtain ⟨G', hG'_ne, hG'_deg, hG'_eval0⟩ := exists_nonzero_real_poly_of_constraints hdim_c evalFun
     have hG'_base : ∀ i : Fin M,
         let D := 1 + α * (γ ⟨i.1, by omega⟩ 0).1 + β * (γ ⟨i.1, by omega⟩ 0).2
@@ -752,7 +748,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
         (by omega : 0 < M) hF_irr rfl (fun i : Fin M ↦ T ⟨i.1, by omega⟩)
         (fun i : Fin M ↦ γ ⟨i.1, by omega⟩) (fun i ↦ hper ⟨i.1, by omega⟩)
         (fun i t ↦ hon ⟨i.1, by omega⟩ t)
-        (fun i j hij ↦ hdisj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ (fun h ↦ hij (Fin.ext (congr_arg Fin.val h))))
+        (fun i j hij ↦ hdisj ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ (fun h ↦ hij (Fin.ext (by simpa using congr_arg Fin.val h))))
         α β (fun i t ↦ hD_pos ⟨i.1, by omega⟩ t) G' hG'_ne hG'_deg hG'_base
     set q₁ : ℂ × ℂ := (starRingEnd ℂ q₀.1, starRingEnd ℂ q₀.2)
     have hG'C_q₀ : MvPolynomial.eval ![q₀.1, q₀.2] (G'.map (algebraMap ℝ ℂ)) = 0 := by
@@ -815,10 +811,10 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       exact hE_not_orb _ (hEsub_sub hp₂) i t rfl
     have hG'C_ne : G'.map (algebraMap ℝ ℂ) ≠ 0 := fun h0 ↦ hG'_ne (by
       ext e; have := congr_arg (fun q ↦ q.coeff e) h0
-      simp only [MvPolynomial.coeff_map, MvPolynomial.coeff_zero] at this
+      simp only [MvPolynomial.coeff_map, AddMonoidAlgebra.coeff_zero] at this
       exact Complex.ofReal_eq_zero.mp this)
-    have hG'C_deg : (G'.map (algebraMap ℝ ℂ)).totalDegree ≤ d - 2 :=
-      le_trans (MvPolynomial.totalDegree_map _ _) hG'_deg
+    have hG'C_deg : (G'.map (algebraMap ℝ ℂ)).totalDegree ≤ d - 2 := by
+      rw [totalDegree_map_complex]; exact hG'_deg
     have hG'C_ndvd : ¬ (F'_ℂ ∣ G'.map (algebraMap ℝ ℂ)) := by
       rintro ⟨Q, hQ⟩
       have hQ_ne : Q ≠ 0 := fun h0 ↦ hG'C_ne (by rw [hQ, h0, mul_zero])
@@ -848,15 +844,8 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
           · rcases Finset.mem_union.mp hz with hz | hz
             · rcases Finset.mem_image.mp hz with ⟨p, hp, rfl⟩
               have h1 := hS_FG p hp
-              constructor
-              · have : MvPolynomial.eval ![(p.1 : ℂ), (p.2 : ℂ)] F'_ℂ =
-                    ((MvPolynomial.eval ![p.1, p.2] F' : ℝ) : ℂ) := by
-                  rw [MvPolynomial.eval_map]; congr 1; ext j; fin_cases j <;> rfl
-                rw [this, h1.1, Complex.ofReal_zero]
-              · have : MvPolynomial.eval ![(p.1 : ℂ), (p.2 : ℂ)] (G'.map (algebraMap ℝ ℂ)) =
-                    ((MvPolynomial.eval ![p.1, p.2] G' : ℝ) : ℂ) := by
-                  rw [MvPolynomial.eval_map]; congr 1; ext j; fin_cases j <;> rfl
-                rw [this, h1.2, Complex.ofReal_zero]
+              exact ⟨by rw [eval_map_ofReal_s6, h1.1, Complex.ofReal_zero],
+                by rw [eval_map_ofReal_s6, h1.2, Complex.ofReal_zero]⟩
             · rcases Finset.mem_image.mp hz with ⟨p, hp, rfl⟩
               have hG_p : MvPolynomial.eval ![p.1, p.2] G' = 0 := by
                 let idx : Fin (d - 4) := eE.symm ⟨p, hp⟩
@@ -867,32 +856,22 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
                   Nat.add_sub_cancel_left] at h0
                 have hpt : (eE idx).1 = p := congr_arg Subtype.val (eE.apply_symm_apply ⟨p, hp⟩)
                 simpa [idx, hpt] using h0
-              constructor
-              · have : MvPolynomial.eval ![(p.1 : ℂ), (p.2 : ℂ)] F'_ℂ =
-                    ((MvPolynomial.eval ![p.1, p.2] F' : ℝ) : ℂ) := by
-                  rw [MvPolynomial.eval_map]; congr 1; ext j; fin_cases j <;> rfl
-                rw [this, hE_van p (hEsub_sub hp), Complex.ofReal_zero]
-              · have : MvPolynomial.eval ![(p.1 : ℂ), (p.2 : ℂ)] (G'.map (algebraMap ℝ ℂ)) =
-                    ((MvPolynomial.eval ![p.1, p.2] G' : ℝ) : ℂ) := by
-                  rw [MvPolynomial.eval_map]; congr 1; ext j; fin_cases j <;> rfl
-                rw [this, hG_p, Complex.ofReal_zero])
+              exact ⟨by rw [eval_map_ofReal_s6, hE_van p (hEsub_sub hp), Complex.ofReal_zero],
+                by rw [eval_map_ofReal_s6, hG_p, Complex.ofReal_zero]⟩)
       (by
         intro z hz
         rcases Finset.mem_insert.mp hz with rfl | hz
-        · simp [hq₀_sing.2.1, hq₀_sing.2.2]
+        · simp [map_sub, map_mul, hq₀_sing.2.1, hq₀_sing.2.2]
         · rcases Finset.mem_insert.mp hz with rfl | hz
-          · simp [hq₁_sing.2.1, hq₁_sing.2.2]
+          · simp [map_sub, map_mul, hq₁_sing.2.1, hq₁_sing.2.2]
           · rcases Finset.mem_image.mp hz with ⟨p, hp, rfl⟩
             have hJ := hT_J p hp
-            have : MvPolynomial.eval ![(p.1 : ℂ), (p.2 : ℂ)]
-                (MvPolynomial.pderiv 0 F'_ℂ * MvPolynomial.pderiv 1 (G'.map (algebraMap ℝ ℂ)) -
-                 MvPolynomial.pderiv 1 F'_ℂ * MvPolynomial.pderiv 0 (G'.map (algebraMap ℝ ℂ))) =
-                ((MvPolynomial.eval ![p.1, p.2]
-                  (MvPolynomial.pderiv 0 F' * MvPolynomial.pderiv 1 G' -
-                   MvPolynomial.pderiv 1 F' * MvPolynomial.pderiv 0 G') : ℝ) : ℂ) := by
-              simp only [F'_ℂ, ← MvPolynomial.pderiv_map, ← map_mul, ← map_sub, MvPolynomial.eval_map]
-              congr 1; ext j; fin_cases j <;> rfl
-            rw [this, hJ, Complex.ofReal_zero])
+            have hEqJ : MvPolynomial.pderiv 0 F'_ℂ * MvPolynomial.pderiv 1 (G'.map (algebraMap ℝ ℂ)) -
+                MvPolynomial.pderiv 1 F'_ℂ * MvPolynomial.pderiv 0 (G'.map (algebraMap ℝ ℂ)) =
+                (MvPolynomial.pderiv 0 F' * MvPolynomial.pderiv 1 G' -
+                 MvPolynomial.pderiv 1 F' * MvPolynomial.pderiv 0 G').map (algebraMap ℝ ℂ) := by
+              simp only [F'_ℂ, ← MvPolynomial.pderiv_map, ← map_mul, ← map_sub]
+            rw [hEqJ, eval_map_ofReal_s6, hJ, Complex.ofReal_zero])
     have hq₀_not_union : q₀ ∉ S_orb.image toC ∪ E_sub.image toC := by
       simp only [Finset.mem_union, Finset.mem_image, not_or, not_exists, not_and]
       exact ⟨fun p _ ↦ (hq_not_real p).1, fun p _ ↦ (hq_not_real p).1⟩
@@ -1019,18 +998,19 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
       intro x hx1 hx2
       rw [Finset.mem_filter] at hx1 hx2
       exact hab (hx1.2.symm.trans hx2.2)
-  have hN_le_sum : N ≤ ∑ a ∈ R, hBound (f a).totalDegree := by
-    rw [hpart]; exact Finset.sum_le_sum hfiber_le
+  have hN_le_sum : N ≤ ∑ a ∈ R, hBound (f a).totalDegree :=
+    hpart.le.trans (Finset.sum_le_sum hfiber_le)
   have hN_le_hD : N ≤ hBound D := by
     have hsup : ∑ a ∈ R, hBound (f a).totalDegree ≤ hBound D := by
       let l : List ℕ := R.toList.map (fun a ↦ (f a).totalDegree)
       have h1 : (l.map hBound).sum = ∑ a ∈ R, hBound (f a).totalDegree := by
         simp only [l, List.map_map]
-        rw [← Finset.sum_toList R (fun a ↦ hBound (f a).totalDegree)]
+        rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.coe_toList]
         rfl
       have h2 : l.sum = D := by
         simp only [l, D]
-        rw [← Finset.sum_toList R (fun a ↦ (f a).totalDegree)]
+        rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.coe_toList]
+        rfl
       rw [← h1, ← h2]
       exact lemma_2_4_hBound_mono_superadd.2.2 l
     exact le_trans hN_le_sum hsup
@@ -1055,27 +1035,33 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
       (MvPolynomial.support_eq_empty.not.mpr (hf_irr a).ne_zero)
     have hce₀ : (f a).coeff e₀ ≠ 0 := MvPolynomial.mem_support_iff.mp he₀
     have hcoeff := congr_arg (fun q ↦ q.coeff e₀) hde
-    simp only [MvPolynomial.coeff_map, MvPolynomial.coeff_mul_C] at hcoeff
+    rw [mul_comm, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map, MvPolynomial.coeff_map] at hcoeff
     have hcim : c.im = 0 := by
       have him := congr_arg Complex.im hcoeff
-      simp only [Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re, zero_mul, add_zero] at him
-      exact (mul_eq_zero.mp him).resolve_left hce₀
+      simp only [Complex.algebraMap_eq_ofReal, Complex.ofReal_im, Complex.mul_im,
+        Complex.ofReal_re, mul_zero, zero_add] at him
+      exact (mul_eq_zero.mp him).resolve_right hce₀
     have hc_eq : (c.re : ℂ) = c := Complex.ext rfl (by simp [hcim])
-    have hcre_ne : c.re ≠ 0 := fun h0 ↦ hc (by rw [← hc_eq, h0, Complex.ofReal_zero])
+    have hcre_ne : c.re ≠ 0 := fun h0 ↦ hc.ne_zero (by rw [← hc_eq, h0, Complex.ofReal_zero])
     have hreal : f a * MvPolynomial.C c.re = f b := by
       ext e
       have hce_e := congr_arg (fun q ↦ q.coeff e) hde
-      simp only [MvPolynomial.coeff_map, MvPolynomial.coeff_mul_C] at hce_e
-      rw [← hc_eq, ← Complex.ofReal_mul] at hce_e
-      simpa [MvPolynomial.coeff_mul_C] using Complex.ofReal_injective hce_e
-    exact hR_na a ha b hb hab ⟨Units.mk0 (MvPolynomial.C c.re) (by simp [hcre_ne]), hreal⟩
+      rw [mul_comm, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map, MvPolynomial.coeff_map,
+        ← hc_eq] at hce_e
+      have hce_e' : ((c.re * (f a).coeff e : ℝ) : ℂ) = (((f b).coeff e : ℝ) : ℂ) := by
+        simpa [Complex.algebraMap_eq_ofReal] using hce_e
+      rw [mul_comm, MvPolynomial.coeff_C_mul]
+      exact Complex.ofReal_injective hce_e'
+    rcases (MvPolynomial.C : ℝ →+* MvPolynomial (Fin 2) ℝ).isUnit_map
+      (isUnit_iff_ne_zero.mpr hcre_ne) with ⟨u', hu'⟩
+    exact hR_na a ha b hb hab ⟨u', by rw [hu']; exact hreal⟩
   have hF_real : ∀ a ∈ R, IsRealUpToScalar (F_fam a) := fun a _ ↦
     ⟨1, one_ne_zero, by simp [F_fam, conjPoly3_homogenizeC]⟩
   -- Product `F_aff = ∏_{a ∈ R} F_fam a`.
   let F_aff : MvPolynomial (Fin 3) ℂ := ∏ a ∈ R, F_fam a
   have hFaff_hom : F_aff.IsHomogeneous D :=
     MvPolynomial.IsHomogeneous.prod R F_fam (fun a ↦ (f a).totalDegree) hF_hom
-  have hFaff_sqf : Squarefree F_aff := squarefree_finset_prod_of_irred hF_irr hF_na
+  have hFaff_sqf : Squarefree F_aff := squarefree_finset_prod_of_irred R F_fam hF_irr hF_na
   have hFaff_ne : F_aff ≠ 0 := hFaff_sqf.ne_zero
   have hFaff_inv : ω.IsInvariantCurve F_aff := isInvariantCurve_finset_prod hF_inv
   have hFaff_nd : ω.IsNonDicriticalCurve F_aff :=
@@ -1138,10 +1124,12 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
       let l : List ℕ := R'.toList.map (fun b ↦ (f b).totalDegree)
       have h1 : (l.map hBound).sum = ∑ b ∈ R', hBound (f b).totalDegree := by
         simp only [l, List.map_map]
-        rw [← Finset.sum_toList R' (fun b ↦ hBound (f b).totalDegree)]; rfl
+        rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.coe_toList]
+        rfl
       have h2 : l.sum = dB := by
         simp only [l, dB]
-        rw [← Finset.sum_toList R' (fun b ↦ (f b).totalDegree)]
+        rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.coe_toList]
+        rfl
       rw [← h1, ← h2]
       exact lemma_2_4_hBound_mono_superadd.2.2 l
     have hsum_R : ∑ a ∈ R, hBound (f a).totalDegree =
