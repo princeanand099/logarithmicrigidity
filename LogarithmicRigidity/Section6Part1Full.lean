@@ -54,13 +54,13 @@ private lemma isHomogeneous_eval_smul_s6 {n k : ℕ} {P : MvPolynomial (Fin n) �
 private lemma evalZ1_pderiv_castSucc_s6 (P : MvPolynomial (Fin 3) ℂ) (j : Fin 2) :
     evalZ1 (MvPolynomial.pderiv (Fin.castSucc j) P) = MvPolynomial.pderiv j (evalZ1 P) := by
   induction P using MvPolynomial.induction_on with
-  | C a => simp [evalZ1, MvPolynomial.pderiv_C]
+  | C a => simp [evalZ1]
   | add p q hp hq => simp only [map_add, hp, hq]
   | mul_X p i hp =>
     rw [MvPolynomial.pderiv_mul, map_add, map_mul, map_mul, hp, map_mul, MvPolynomial.pderiv_mul]
     congr 1
     congr 1
-    fin_cases i <;> fin_cases j <;> simp [evalZ1, Fin.castSucc, MvPolynomial.pderiv_X, MvPolynomial.pderiv_C]
+    fin_cases i <;> fin_cases j <;> simp [evalZ1, Fin.castSucc, MvPolynomial.pderiv_X]
 
 private lemma eval_map_ofReal_s6 (P : MvPolynomial (Fin 2) ℝ) (x y : ℝ) :
     MvPolynomial.eval ![(x : ℂ), (y : ℂ)] (P.map (algebraMap ℝ ℂ)) =
@@ -203,8 +203,7 @@ lemma orbit_weighted_zeros_in_chart_gen (X : PlanarPolyVF) {d k M : ℕ}
     rcases Finset.mem_biUnion.mp hq with ⟨i, -, hqi⟩
     obtain ⟨t, rfl⟩ := hSi_rng i q hqi
     exact hD_pos i t
-  have hT_sub_S : T_raw ⊆ S_raw :=
-    Finset.biUnion_subset.mpr fun i hi ↦ (hTSi i).trans (Finset.subset_biUnion_of_mem Si hi)
+  have hT_sub_S : T_raw ⊆ S_raw := Finset.biUnion_subset.mpr fun i hi ↦ (hTSi i).trans (Finset.subset_biUnion_of_mem Si hi)
   refine ⟨S_raw.image Φ, T_raw.image Φ, Finset.image_subset_image hT_sub_S, ?_, ?_, ?_, ?_⟩
   · intro q hq
     rcases Finset.mem_image.mp hq with ⟨p, hp, rfl⟩
@@ -242,6 +241,7 @@ lemma orbit_weighted_zeros_in_chart_gen (X : PlanarPolyVF) {d k M : ℕ}
     simpa [mul_comm] using hsum
 
 set_option maxHeartbeats 800000 in
+-- Projective chart change + Bezout weighted count for d >= 5
 /-- **Projective Singular-Curve Harnack Sharpening for `d ≥ 5`**:
 Any irreducible real polynomial `F ∈ ℝ[x, y]` of degree `d ≥ 5` invariant under `X` whose
 projective closure `homogPoly3 d (F.map (algebraMap ℝ ℂ))` has at least one projective singular
@@ -439,7 +439,8 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       (∀ q ∈ E_extra, ∀ i : Fin M, ∀ t : ℝ, q ≠ Φ (γ ⟨i.1, by omega⟩ t)) ∧
       (∀ q ∈ E_extra, ((q.1 : ℂ), (q.2 : ℂ)) ≠ q₀) := by
     by_cases hpar : Even d
-    · have ha1 : aVal d = 1 := by simp [aVal, hpar]
+    · have ha1 : aVal d = 1 := by
+        unfold aVal; rw [ite_eq_left.mpr (fun h ↦ absurd hpar h)]
       have hM1_lt : M < N := by
         have : hBound d = M + aVal d := by
           unfold hBound; cases hd0 : d with | zero => omega | succ k => simp [M, hd0]
@@ -619,7 +620,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       hq₀_not_S (Finset.image_subset_image hTsubS h)
     have hG'C_ne : G'.map (algebraMap ℝ ℂ) ≠ 0 := fun h0 ↦ hG'_ne (by
       ext e; have := congr_arg (fun q ↦ q.coeff e) h0
-      simp only [MvPolynomial.coeff_map, AddMonoidAlgebra.coeff_zero] at this
+      simp only [MvPolynomial.coeff_map, MvPolynomial.coeff_zero] at this
       exact Complex.ofReal_eq_zero.mp this)
     have hG'C_deg : (G'.map (algebraMap ℝ ℂ)).totalDegree ≤ d - 2 := by
       rw [totalDegree_map_complex]; exact hG'_deg
@@ -812,7 +813,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       exact hE_not_orb _ (hEsub_sub hp₂) i t rfl
     have hG'C_ne : G'.map (algebraMap ℝ ℂ) ≠ 0 := fun h0 ↦ hG'_ne (by
       ext e; have := congr_arg (fun q ↦ q.coeff e) h0
-      simp only [MvPolynomial.coeff_map, AddMonoidAlgebra.coeff_zero] at this
+      simp only [MvPolynomial.coeff_map, MvPolynomial.coeff_zero] at this
       exact Complex.ofReal_eq_zero.mp this)
     have hG'C_deg : (G'.map (algebraMap ℝ ℂ)).totalDegree ≤ d - 2 := by
       rw [totalDegree_map_complex]; exact hG'_deg
@@ -905,7 +906,8 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
 
 /-! ## 5. Main Theorem 1.4(1): `r ≢ 0` Upper Bounds -/
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 1600000 in
+-- Full case analysis across D <= m, D = m + 1, and D = m + 2
 /-- **Theorem 1.4(1) (Full Unconditional Proof)**:
 Every real planar polynomial vector field `X` of foliation degree `m ≥ 1` of the form (1.3)
 with `r ≢ 0` whose saturated projective foliation `ω` of degree `m` has only non-dicritical
@@ -1064,7 +1066,7 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
     MvPolynomial.IsHomogeneous.prod R F_fam (fun a ↦ (f a).totalDegree) hF_hom
   have hFaff_sqf : Squarefree F_aff := squarefree_finset_prod_of_irred R F_fam hF_irr hF_na
   have hFaff_ne : F_aff ≠ 0 := hFaff_sqf.ne_zero
-  have hFaff_inv : ω.IsInvariantCurve F_aff := isInvariantCurve_finset_prod ω hF_inv
+  have hFaff_inv : ω.IsInvariantCurve F_aff := isInvariantCurve_finset_prod ω R F_fam hF_inv
   have hFaff_nd : ω.IsNonDicriticalCurve F_aff :=
     hnd_all F_aff D hFaff_hom hFaff_ne hFaff_sqf hFaff_inv
   -- Carnicer's degree bound: `D ≤ m + 2`.
@@ -1179,7 +1181,12 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
     have hp₀_sing : ∀ j : Fin 3, MvPolynomial.eval p₀
         (MvPolynomial.pderiv j (homogPoly3 (f a₀).totalDegree ((f a₀).map (algebraMap ℝ ℂ)))) = 0 := by
       rw [← homogenizeC_eq_homogPoly3]
-      intro j; fin_cases j <;> assumption
+      intro j
+      change MvPolynomial.eval p₀ (MvPolynomial.pderiv j (F_fam a₀)) = 0
+      fin_cases j
+      · exact hp₀_0
+      · exact hp₀_1
+      · exact hp₀_2
     have hfa₀_inv : f a₀ ∣ X.P * MvPolynomial.pderiv 0 (f a₀) + X.Q * MvPolynomial.pderiv 1 (f a₀) :=
       ⟨Kf a₀, by rw [mul_comm]; exact hf_inv a₀⟩
     match m with
