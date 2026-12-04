@@ -188,6 +188,31 @@ lemma norm_scaled_sub_homog_le {d : ℕ} (g : MvPolynomial (Fin 2) ℝ) (hg : g.
           exact div_le_div₀ (norm_nonneg _) hnum hR_pos hden
     _ = C / R := by rw [← Finset.sum_div]
 
+private lemma isCompact_closedBall_C_fast (R : ℝ) :
+    IsCompact (Metric.closedBall (0 : ℂ) R) := by
+  have hcont : Continuous (fun p : ℝ × ℝ ↦ (p.1 : ℂ) + (p.2 : ℂ) * Complex.I) :=
+    (Complex.continuous_ofReal.comp continuous_fst).add
+      ((Complex.continuous_ofReal.comp continuous_snd).mul continuous_const)
+  have hbox : IsCompact ((fun p : ℝ × ℝ ↦ (p.1 : ℂ) + (p.2 : ℂ) * Complex.I) ''
+      (Set.Icc (-R) R ×ˢ Set.Icc (-R) R)) :=
+    (isCompact_Icc.prod isCompact_Icc).image hcont
+  refine hbox.of_isClosed_subset Metric.isClosed_closedBall fun z hz ↦ ?_
+  rw [Metric.mem_closedBall, dist_zero_right] at hz
+  refine ⟨(z.re, z.im), ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩, Complex.re_add_im z⟩
+  · have := Complex.abs_re_le_norm z; linarith [(abs_le.mp (this.trans hz)).1]
+  · have := Complex.abs_re_le_norm z; linarith [(abs_le.mp (this.trans hz)).2]
+  · have := Complex.abs_im_le_norm z; linarith [(abs_le.mp (this.trans hz)).1]
+  · have := Complex.abs_im_le_norm z; linarith [(abs_le.mp (this.trans hz)).2]
+
+private lemma isCompact_closedBall_prodC_fast (R : ℝ) :
+    IsCompact (Metric.closedBall (0 : ℂ × ℂ) R) := by
+  have heq : Metric.closedBall (0 : ℂ × ℂ) R =
+      Metric.closedBall (0 : ℂ) R ×ˢ Metric.closedBall (0 : ℂ) R := by
+    ext p
+    simp [Metric.mem_closedBall, dist_zero_right, Prod.norm_def, max_le_iff]
+  rw [heq]
+  exact (isCompact_closedBall_C_fast R).prod (isCompact_closedBall_C_fast R)
+
 set_option maxHeartbeats 8000000 in
 /-- Non-escape to `L_∞`: for fixed `M : ℝ`, there exist `R₁ > 0`, `δ_inf > 0`, `c_ratio > 0` such
 that whenever `|β| < δ_inf` and `|α| < |β| * c_ratio`, every Type 1 singularity `(x₀, y₀)` with
@@ -215,7 +240,7 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
     have hclosed : IsClosed S :=
       isClosed_eq ((continuous_norm.comp continuous_fst).max (continuous_norm.comp continuous_snd))
         continuous_const
-    exact (isCompact_closedBall (0 : ℂ × ℂ) 1).of_isClosed_subset hclosed hsub
+    exact (isCompact_closedBall_prodC_fast 1).of_isClosed_subset hclosed hsub
   have hS_ne : S.Nonempty := ⟨(1, 0), by simp [S]⟩
   -- `grad_top(p) = max ‖F_X(p.1, p.2, 0)‖ ‖F_Y(p.1, p.2, 0)‖ > 0` on `S`:
   let gnorm : ℂ × ℂ → ℝ := fun p ↦
@@ -430,7 +455,7 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
   have hf_upper : ‖MvPolynomial.eval ![x₀, y₀] (liftRtoC2 f) / (R : ℂ) ^ m‖ ≤ C_top + 1 := by
     have h1 := norm_sub_norm_le (MvPolynomial.eval ![x₀, y₀] (liftRtoC2 f) / (R : ℂ) ^ m)
       (MvPolynomial.eval ![u, v, 0] F)
-    have h2 : ‖MvPolynomial.eval ![u, v, 0] F‖ ≤ C_top := hp_Fmax huv_S
+    have h2 : ‖MvPolynomial.eval ![u, v, 0] F‖ ≤ C_top := by simpa only [C_top] using hp_Fmax huv_S
     linarith
   -- From `hPA` and `hPB`:
   simp only [christopherPA, christopherPB, map_add, map_sub, map_mul, MvPolynomial.eval_X,
@@ -585,7 +610,7 @@ lemma exists_delta_beta_detJ_ne_zero
     hall (1 / ((n : ℝ) + 1)) (by positivity)
   choose βn hβ_pos hβ_lt xn yn hK hxM hPA hfy hdet using hseq
   let K : Set (ℂ × ℂ) := Metric.closedBall (0 : ℂ × ℂ) R₁
-  have hK_comp : IsCompact K := isCompact_closedBall _ _
+  have hK_comp : IsCompact K := isCompact_closedBall_prodC_fast R₁
   have hmemK : ∀ n, (xn n, yn n) ∈ K := fun n ↦ by
     rw [Metric.mem_closedBall, dist_zero_right, Prod.norm_def]; exact hK n
   obtain ⟨p, _, φ, hφ_mono, hφ_lim⟩ := hK_comp.tendsto_subseq hmemK
@@ -729,7 +754,7 @@ lemma exists_delta_alpha_type1_and_3b {m : ℕ} (hm : 2 ≤ m)
       · exact Or.inr (le_of_not_gt (hbad hd0))
     choose αn hαn xn yn hxM hPA hPB hbad using hseq
     let K : Set (ℂ × ℂ) := Metric.closedBall (0 : ℂ × ℂ) R₁
-    have hK_comp : IsCompact K := isCompact_closedBall _ _
+    have hK_comp : IsCompact K := isCompact_closedBall_prodC_fast R₁
     have hmemK : ∀ n, (xn n, yn n) ∈ K := fun n ↦ by
       rw [Metric.mem_closedBall, dist_zero_right, Prod.norm_def]
       exact hbounded (αn n) (lt_of_lt_of_le (hαn n) (min_le_left _ _)) (xn n) (yn n)
