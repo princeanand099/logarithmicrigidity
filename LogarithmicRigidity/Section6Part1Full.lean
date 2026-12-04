@@ -81,16 +81,18 @@ lemma orbit_weighted_zeros_in_chart_gen (X : PlanarPolyVF) {d k M : ℕ}
         D ^ k * MvPolynomial.eval ![(γ i t).1 / D, (γ i t).2 / D] G' := by
     intro i t D
     have hD_ne : D ≠ 0 := (hD_pos i t).ne'
-    have h1 := eval_chartTransformReal k α β hG_deg (γ i t).1 (γ i t).2 hD_ne
-    rw [hG_back] at h1
-    field_simp [hD_ne] at h1 ⊢
-    linear_combination -h1
+    have h1 : MvPolynomial.eval ![(γ i t).1 / D, (γ i t).2 / D] G' =
+        MvPolynomial.eval ![(γ i t).1, (γ i t).2] G / D ^ k := by
+      simpa only [D, hG_back] using eval_chartTransformReal k α β hG_deg (γ i t).1 (γ i t).2 hD_ne
+    rw [h1, mul_div_cancel₀ _ (pow_ne_zero k hD_ne)]
   have hG_deg1 : 1 ≤ G.totalDegree := by
     by_contra h0
-    obtain ⟨c, rfl⟩ := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (by omega)
+    have hc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (show G.totalDegree = 0 by omega)
     have h0' := hG_eval_orb ⟨0, hM⟩ 0
-    rw [hG'_base ⟨0, hM⟩, mul_zero, MvPolynomial.eval_C] at h0'
-    exact hG_ne (by rw [h0', map_zero])
+    have hbase0 := hG'_base ⟨0, hM⟩
+    dsimp only at h0' hbase0
+    rw [hc, hbase0, mul_zero, MvPolynomial.eval_C] at h0'
+    exact hG_ne (by rw [hc, h0', map_zero])
   have horb : ∀ i : Fin M,
       ∃ (Si Ti : Finset (ℝ × ℝ)), Ti ⊆ Si ∧
         (∀ q ∈ Si, q ∈ Set.range (γ i)) ∧
@@ -101,7 +103,10 @@ lemma orbit_weighted_zeros_in_chart_gen (X : PlanarPolyVF) {d k M : ℕ}
         2 ≤ Si.card + Ti.card := by
     intro i
     have hG0 : MvPolynomial.eval ![(γ i 0).1, (γ i 0).2] G = 0 := by
-      rw [hG_eval_orb i 0, hG'_base i, mul_zero]
+      have h0' := hG_eval_orb i 0
+      have hbase := hG'_base i
+      dsimp only at h0' hbase
+      rw [h0', hbase, mul_zero]
     have hGn : ∃ t, MvPolynomial.eval ![(γ i t).1, (γ i t).2] G ≠ 0 := by
       by_contra hall; push Not at hall
       exact not_eval_eq_zero_on_periodicOrbit (hper i) hF_irr (by omega)
@@ -119,30 +124,33 @@ lemma orbit_weighted_zeros_in_chart_gen (X : PlanarPolyVF) {d k M : ℕ}
     · refine ⟨{p}, {p}, subset_rfl, ?_, ?_, ?_, by simp⟩
       · intro q hq; rw [Finset.mem_singleton.mp hq]; exact hp
       · intro q hq; rw [Finset.mem_singleton.mp hq]; exact hGp
-      · intro q hq; rw [Finset.mem_singleton.mp hq]; exact hJ
+      · intro q hq; rw [Finset.mem_singleton.mp hq]; simpa [map_sub, map_mul] using hJ
   choose Si Ti hTSi hSi_rng hSi_G hTi_J hcard_i using horb
   have hΦ_inj : ∀ {p₁ p₂ : ℝ × ℝ}, 0 < 1 + α * p₁.1 + β * p₁.2 → 0 < 1 + α * p₂.1 + β * p₂.2 →
       Φ p₁ = Φ p₂ → p₁ = p₂ := by
     intro p₁ p₂ h1 h2 hEq
     set D₁ := 1 + α * p₁.1 + β * p₁.2
     set D₂ := 1 + α * p₂.1 + β * p₂.2
+    have hD1 : D₁ ≠ 0 := h1.ne'
+    have hD2 : D₂ ≠ 0 := h2.ne'
     have hx : p₁.1 / D₁ = p₂.1 / D₂ := congr_arg Prod.fst hEq
     have hy : p₁.2 / D₁ = p₂.2 / D₂ := congr_arg Prod.snd hEq
     have hD_inv : 1 / D₁ = 1 / D₂ := by
       have h1' : 1 - α * (p₁.1 / D₁) - β * (p₁.2 / D₁) = 1 / D₁ := by
-        dsimp only [D₁]; field_simp [h1.ne']; ring
+        field_simp [hD1]; dsimp only [D₁]; ring
       have h2' : 1 - α * (p₂.1 / D₂) - β * (p₂.2 / D₂) = 1 / D₂ := by
-        dsimp only [D₂]; field_simp [h2.ne']; ring
+        field_simp [hD2]; dsimp only [D₂]; ring
       rw [← h1', ← h2', hx, hy]
     have hD_eq : D₁ = D₂ := by
-      field_simp [h1.ne', h2.ne'] at hD_inv; exact hD_inv.symm
+      field_simp [hD1, hD2] at hD_inv; exact hD_inv.symm
     rw [hD_eq] at hx hy
-    exact Prod.ext (by field_simp [h2.ne'] at hx; exact hx)
-      (by field_simp [h2.ne'] at hy; exact hy)
+    exact Prod.ext (by field_simp [hD2] at hx; exact hx)
+      (by field_simp [hD2] at hy; exact hy)
   let S_raw : Finset (ℝ × ℝ) := (Finset.univ : Finset (Fin M)).biUnion Si
   let T_raw : Finset (ℝ × ℝ) := (Finset.univ : Finset (Fin M)).biUnion Ti
   have hS_disj : Set.PairwiseDisjoint (↑(Finset.univ : Finset (Fin M))) Si := by
     intro i _ j _ hij
+    change Disjoint (Si i) (Si j)
     rw [Finset.disjoint_left]
     intro q hqi hqj
     have hdisj_ij := periodicOrbit_disjoint_of_range_ne X (hper i) (hper j) (hdisj i j hij)
@@ -154,7 +162,7 @@ lemma orbit_weighted_zeros_in_chart_gen (X : PlanarPolyVF) {d k M : ℕ}
     rcases Finset.mem_biUnion.mp hq with ⟨i, -, hqi⟩
     obtain ⟨t, rfl⟩ := hSi_rng i q hqi
     exact hD_pos i t
-  have hT_sub_S : T_raw ⊆ S_raw := Finset.biUnion_subset_biUnion_of_subset_right _ fun i _ ↦ hTSi i
+  have hT_sub_S : T_raw ⊆ S_raw := Finset.biUnion_subset.mpr fun i hi ↦ (hTSi i).trans (Finset.subset_biUnion_of_mem Si hi)
   refine ⟨S_raw.image Φ, T_raw.image Φ, Finset.image_subset_image hT_sub_S, ?_, ?_, ?_, ?_⟩
   · intro q hq
     rcases Finset.mem_image.mp hq with ⟨p, hp, rfl⟩
@@ -212,7 +220,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
   set F_ℂ := F.map (algebraMap ℝ ℂ)
   set F_hom := homogPoly3 d F_ℂ
   have hFC_deg : F_ℂ.totalDegree = d := by
-    rw [MvPolynomial.totalDegree_map_of_injective _ Complex.ofReal_injective]
+    rw [totalDegree_map_complex]
   have hFhom_hom : F_hom.IsHomogeneous d := homogPoly3_isHomogeneous (le_of_eq hFC_deg)
   -- Case 1: `p₀ 2 ≠ 0` (affine singular point) — reduce directly to `singular_curve_orbit_bound_ge_five`.
   by_cases hz : p₀ 2 ≠ 0
@@ -287,17 +295,15 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       (hon ⟨0, by omega⟩)
   -- Bound all `N` periodic orbits inside `[-Rmax, Rmax]²`.
   choose Rfn hRfn using fun i : Fin N ↦ periodicOrbit_bounded X (hper i)
-  let Rmax : ℝ := (Finset.univ : Finset (Fin N)).fold max 0 Rfn
-  have hRmax_nn : 0 ≤ Rmax := by
-    have h0 : 0 ≤ Rfn ⟨0, by omega⟩ := le_trans (abs_nonneg _) (hRfn ⟨0, by omega⟩ 0).1
-    exact le_trans h0 (Finset.le_fold_max (Finset.mem_univ ⟨0, by omega⟩))
+  let Rmax : ℝ := (insert (0 : ℝ) ((Finset.univ : Finset (Fin N)).image Rfn)).max' (Finset.insert_nonempty _ _)
+  have hRmax_nn : 0 ≤ Rmax := Finset.le_max' _ _ (Finset.mem_insert_self _ _)
   set ε : ℝ := 1 / (4 * (Rmax + 1))
   have hε_pos : 0 < ε := by positivity
   obtain ⟨α, β, hα, hβ, hw₀, _⟩ := exists_small_real_chart_avoiding hε_pos hp₀_ne hp₀_ne
   -- Positivity of `1 + α x + β y` on every orbit `γ i`.
   have hD_pos : ∀ (i : Fin N) (t : ℝ), 0 < 1 + α * (γ i t).1 + β * (γ i t).2 := by
     intro i t
-    have hRi : Rfn i ≤ Rmax := Finset.le_fold_max (Finset.mem_univ i)
+    have hRi : Rfn i ≤ Rmax := Finset.le_max' _ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem Rfn (Finset.mem_univ i)))
     have hx : |(γ i t).1| ≤ Rmax := le_trans (hRfn i t).1 hRi
     have hy : |(γ i t).2| ≤ Rmax := le_trans (hRfn i t).2 hRi
     have h1 : |α * (γ i t).1| ≤ 1 / 4 := by
@@ -321,7 +327,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
   have ⟨hF'C_irr, hF'C_deg⟩ :=
     chartTransformReal_irreducible_complex (by omega : 2 ≤ d) α β rfl hFC_irr
   have hF'_deg : F'.totalDegree = d := by
-    rwa [MvPolynomial.totalDegree_map_of_injective _ Complex.ofReal_injective] at hF'C_deg
+    rwa [totalDegree_map_complex] at hF'C_deg
   have hF'_ne : F' ≠ 0 := fun h0 ↦ hF'C_irr.ne_zero (by simp [F'_ℂ, h0])
   -- Affine singular point `q₀` of `F'_ℂ` coming from `p₀`.
   set w₀ : ℂ := p₀ 2 + (α : ℂ) * p₀ 0 + (β : ℂ) * p₀ 1
@@ -422,18 +428,20 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
         have h2 := hD_pos ⟨M, hM1_lt⟩ t₂
         set D₁ := 1 + α * (γ ⟨M, hM1_lt⟩ t₁).1 + β * (γ ⟨M, hM1_lt⟩ t₁).2
         set D₂ := 1 + α * (γ ⟨M, hM1_lt⟩ t₂).1 + β * (γ ⟨M, hM1_lt⟩ t₂).2
+        have hD1 : D₁ ≠ 0 := h1.ne'
+        have hD2 : D₂ ≠ 0 := h2.ne'
         have hx := congr_arg Prod.fst hEq
         have hy := congr_arg Prod.snd hEq
         have hD_inv : 1 / D₁ = 1 / D₂ := by
           have ha : 1 - α * ((γ ⟨M, hM1_lt⟩ t₁).1 / D₁) - β * ((γ ⟨M, hM1_lt⟩ t₁).2 / D₁) =
-              1 / D₁ := by dsimp [D₁]; field_simp [h1.ne']; ring
+              1 / D₁ := by field_simp [hD1]; dsimp [D₁]; ring
           have hb : 1 - α * ((γ ⟨M, hM1_lt⟩ t₂).1 / D₂) - β * ((γ ⟨M, hM1_lt⟩ t₂).2 / D₂) =
-              1 / D₂ := by dsimp [D₂]; field_simp [h2.ne']; ring
+              1 / D₂ := by field_simp [hD2]; dsimp [D₂]; ring
           rw [← ha, ← hb, hx, hy]
-        have hDeq : D₁ = D₂ := by field_simp [h1.ne', h2.ne'] at hD_inv; exact hD_inv.symm
+        have hDeq : D₁ = D₂ := by field_simp [hD1, hD2] at hD_inv; exact hD_inv.symm
         rw [hDeq] at hx hy
-        exact Prod.ext (by field_simp [h2.ne'] at hx; exact hx)
-          (by field_simp [h2.ne'] at hy; exact hy)
+        exact Prod.ext (by field_simp [hD2] at hx; exact hx)
+          (by field_simp [hD2] at hy; exact hy)
       refine ⟨E0.image Φ, by rw [Finset.card_image_of_injOn hΦ_inj, hE0_card], ?_, ?_, ?_⟩
       · intro q hq
         rcases Finset.mem_image.mp hq with ⟨p, hp, rfl⟩
@@ -448,19 +456,21 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
         have h2 := hD_pos ⟨i.1, by omega⟩ t
         set D₁ := 1 + α * (γ ⟨M, hM1_lt⟩ s).1 + β * (γ ⟨M, hM1_lt⟩ s).2
         set D₂ := 1 + α * (γ ⟨i.1, by omega⟩ t).1 + β * (γ ⟨i.1, by omega⟩ t).2
+        have hD1 : D₁ ≠ 0 := h1.ne'
+        have hD2 : D₂ ≠ 0 := h2.ne'
         have hx := congr_arg Prod.fst heq
         have hy := congr_arg Prod.snd heq
         have hD_inv : 1 / D₁ = 1 / D₂ := by
           have ha : 1 - α * ((γ ⟨M, hM1_lt⟩ s).1 / D₁) - β * ((γ ⟨M, hM1_lt⟩ s).2 / D₁) =
-              1 / D₁ := by dsimp [D₁]; field_simp [h1.ne']; ring
+              1 / D₁ := by field_simp [hD1]; dsimp [D₁]; ring
           have hb : 1 - α * ((γ ⟨i.1, by omega⟩ t).1 / D₂) - β * ((γ ⟨i.1, by omega⟩ t).2 / D₂) =
-              1 / D₂ := by dsimp [D₂]; field_simp [h2.ne']; ring
+              1 / D₂ := by field_simp [hD2]; dsimp [D₂]; ring
           rw [← ha, ← hb, hx, hy]
-        have hDeq : D₁ = D₂ := by field_simp [h1.ne', h2.ne'] at hD_inv; exact hD_inv.symm
+        have hDeq : D₁ = D₂ := by field_simp [hD1, hD2] at hD_inv; exact hD_inv.symm
         rw [hDeq] at hx hy
         have hp_eq : γ ⟨M, hM1_lt⟩ s = γ ⟨i.1, by omega⟩ t :=
-          Prod.ext (by field_simp [h2.ne'] at hx; exact hx)
-            (by field_simp [h2.ne'] at hy; exact hy)
+          Prod.ext (by field_simp [hD2] at hx; exact hx)
+            (by field_simp [hD2] at hy; exact hy)
         have hdisj_i := periodicOrbit_disjoint_of_range_ne X
           (hper ⟨M, hM1_lt⟩) (hper ⟨i.1, by omega⟩) (hdisj ⟨M, hM1_lt⟩ ⟨i.1, by omega⟩ (by
             intro h; have := congr_arg Fin.val h; dsimp at this; omega))
@@ -475,7 +485,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
         odd_degree_points_outside_compact hF'_ne hodd (2 * Rmax) {(q₀.1.re, q₀.2.re)} (d - 3)
       refine ⟨E_extra, hE_card, hE_van, ?_, ?_⟩
       · intro q hq i t heq
-        have hRi : Rfn ⟨i.1, by omega⟩ ≤ Rmax := Finset.le_fold_max (Finset.mem_univ _)
+        have hRi : Rfn ⟨i.1, by omega⟩ ≤ Rmax := Finset.le_max' _ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem Rfn (Finset.mem_univ _)))
         have hx : |(γ ⟨i.1, by omega⟩ t).1| ≤ Rmax := le_trans (hRfn ⟨i.1, by omega⟩ t).1 hRi
         have hy : |(γ ⟨i.1, by omega⟩ t).2| ≤ Rmax := le_trans (hRfn ⟨i.1, by omega⟩ t).2 hRi
         have hD_ge : 1 / 2 ≤ 1 + α * (γ ⟨i.1, by omega⟩ t).1 + β * (γ ⟨i.1, by omega⟩ t).2 := by
@@ -509,17 +519,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
         have hre2 : q.2 = q₀.2.re := by simpa using congr_arg (fun z : ℂ × ℂ ↦ z.2.re) heq
         exact hE_notB q hq (Finset.mem_singleton.mpr (Prod.ext hre1 hre2))
   obtain ⟨E_extra, hE_card, hE_van, hE_not_orb, hE_not_q₀⟩ := hex_extra
-  -- Interpolate a nonzero real polynomial `G'` of degree `≤ d - 2` vanishing at:
-  -- (i) `Φ(γ i 0)` for `i : Fin M`, (ii) `E_extra`, and (iii) `q₀` (`Re` and `Im` = 2 real eqns,
-  -- wait: `G'` is real so `G'(q₀) = 0` is 2 real linear conditions if `q₀ ∉ ℝ²` or 1 if `q₀ ∈ ℝ²`;
-  -- even simpler: interpolate `G' ∈ ℝ[X, Y]` if `q₀` is real, or `G' ∈ ℂ[X, Y]`?
-  -- Wait: `orbit_weighted_zeros_in_chart_gen` needs `G' : MvPolynomial (Fin 2) ℝ`!
-  -- If `q₀` is non-real, `G'(q₀) = 0` ALSO implies `G'(conj q₀) = 0` — TWO singular points!
-  -- So `M + (d - 3) + 2 = M + d - 1 = d(d-1)/2`! Wait: `M + (d - 3) + 2 = M + d - 1` is NOT
-  -- `< d(d-1)/2 = M + d - 1`!
-  -- AHA! If `q₀` is non-real, we only need `d - 4` extra points instead of `d - 3`, because BOTH
-  -- `q₀` and `conj q₀` are distinct singular points of `F'_ℂ`, contributing `2 + 2 = 4`!
-  -- Let's split on `q₀.1.im = 0 ∧ q₀.2.im = 0` vs `q₀.1.im ≠ 0 ∨ q₀.2.im ≠ 0`!
+  -- Split on `q₀.1.im = 0 ∧ q₀.2.im = 0` vs `q₀.1.im ≠ 0 ∨ q₀.2.im ≠ 0`!
   by_cases hq₀_real : q₀.1.im = 0 ∧ q₀.2.im = 0
   · -- `q₀` is real: 1 real linear condition `G'(q₀.1.re, q₀.2.re) = 0` + `M` + `d - 3` = `M + d - 2 < M + d - 1`!
     let eE : Fin (d - 3) ≃ E_extra := (Fintype.equivFinOfCardEq (by simp [hE_card])).symm
@@ -594,7 +594,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       simp only [MvPolynomial.coeff_map, MvPolynomial.coeff_zero] at this
       exact Complex.ofReal_eq_zero.mp this)
     have hG'C_deg : (G'.map (algebraMap ℝ ℂ)).totalDegree ≤ d - 2 :=
-      le_trans (MvPolynomial.totalDegree_map_le _ _) hG'_deg
+      le_trans (MvPolynomial.totalDegree_map _ _) hG'_deg
     have hG'C_ndvd : ¬ (F'_ℂ ∣ G'.map (algebraMap ℝ ℂ)) := by
       rintro ⟨Q, hQ⟩
       have hQ_ne : Q ≠ 0 := fun h0 ↦ hG'C_ne (by rw [hQ, h0, mul_zero])
@@ -602,7 +602,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       rw [← hQ, hF'C_deg] at hdeg; omega
     have hG'C_deg1 : 1 ≤ (G'.map (algebraMap ℝ ℂ)).totalDegree := by
       by_contra h0
-      obtain ⟨c, hc⟩ := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (by omega)
+      have hc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (show (G'.map (algebraMap ℝ ℂ)).totalDegree = 0 by omega)
       have h0' := hG'C_q₀
       rw [hc, MvPolynomial.eval_C] at h0'
       exact hG'C_ne (by rw [hc, h0', map_zero])
@@ -813,7 +813,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       simp only [MvPolynomial.coeff_map, MvPolynomial.coeff_zero] at this
       exact Complex.ofReal_eq_zero.mp this)
     have hG'C_deg : (G'.map (algebraMap ℝ ℂ)).totalDegree ≤ d - 2 :=
-      le_trans (MvPolynomial.totalDegree_map_le _ _) hG'_deg
+      le_trans (MvPolynomial.totalDegree_map _ _) hG'_deg
     have hG'C_ndvd : ¬ (F'_ℂ ∣ G'.map (algebraMap ℝ ℂ)) := by
       rintro ⟨Q, hQ⟩
       have hQ_ne : Q ≠ 0 := fun h0 ↦ hG'C_ne (by rw [hQ, h0, mul_zero])
@@ -821,7 +821,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       rw [← hQ, hF'C_deg] at hdeg; omega
     have hG'C_deg1 : 1 ≤ (G'.map (algebraMap ℝ ℂ)).totalDegree := by
       by_contra h0
-      obtain ⟨c, hc⟩ := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (by omega)
+      have hc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (show (G'.map (algebraMap ℝ ℂ)).totalDegree = 0 by omega)
       have h0' := hG'C_q₀
       rw [hc, MvPolynomial.eval_C] at h0'
       exact hG'C_ne (by rw [hc, h0', map_zero])
@@ -1007,6 +1007,7 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
         exact ⟨rep b, Finset.mem_image_of_mem rep (Finset.mem_univ b), rfl⟩
       rw [hunion, Finset.card_univ, Fintype.card_fin]
     · intro a _ b _ hab
+      change Disjoint _ _
       rw [Finset.disjoint_left]
       intro x hx1 hx2
       rw [Finset.mem_filter] at hx1 hx2
