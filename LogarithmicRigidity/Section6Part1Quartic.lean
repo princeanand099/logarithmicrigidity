@@ -359,7 +359,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
       have hs0 : s ≠ 0 := fun h0 ↦ hdiscC (by rw [← hs, h0]; simp)
       by_cases ha0 : (a : ℂ) ≠ 0
       · -- Roots of `a t^2 + b t + c = 0` are `t₁ = (-b + s) / (2a)`, `t₂ = (-b - s) / (2a)`.
-        -- Set col 0 = `(t₁, 1)`, col 1 = `(t₂ / k, 1 / k)` where `k = 2 a t₁ t₂ + b (t₁ + t₂) + 2 c = -s^2 / a ≠ 0`!
+        -- Set col 0 = `(t₁, 1)`, col 1 = `(t₂ / k, 1 / k)` where `k = 2 a t₁ t₂ + b (t₁ + t₂) + 2 c = -s^2 / (2 a) ≠ 0`!
         let t₁ : ℂ := (-(b : ℂ) + s) / (2 * (a : ℂ))
         let t₂ : ℂ := (-(b : ℂ) - s) / (2 * (a : ℂ))
         let k : ℂ := -s ^ 2 / (a : ℂ)
@@ -876,15 +876,17 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
         have h10 := congr_fun (congr_fun hRR 1) 0
         have h11 := congr_fun (congr_fun hRR 1) 1
         simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply] at h00 h01 h10 h11
-        fin_cases i
-        · simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
+        match i with
+        | 0 =>
+          simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
             Matrix.cons_val_zero, map_add, map_mul, map_sub, MvPolynomial.aeval_C,
             MvPolynomial.algebraMap_eq]
           have h1 : (MvPolynomial.C (R⁻¹ 0 0 * R 0 0 + R⁻¹ 0 1 * R 1 0) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h00]; simp
           have h2 : (MvPolynomial.C (R⁻¹ 0 0 * R 0 1 + R⁻¹ 0 1 * R 1 1) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h01]; simp
           simp only [map_add, map_mul] at h1 h2
           linear_combination MvPolynomial.X 0 * h1 + MvPolynomial.X 1 * h2
-        · simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
+        | 1 =>
+          simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
             Matrix.cons_val_one, map_add, map_mul, map_sub, MvPolynomial.aeval_C,
             MvPolynomial.algebraMap_eq]
           have h1 : (MvPolynomial.C (R⁻¹ 1 0 * R 0 0 + R⁻¹ 1 1 * R 1 0) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h10]; simp
@@ -902,8 +904,9 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
         have h10 := congr_fun (congr_fun hRR 1) 0
         have h11 := congr_fun (congr_fun hRR 1) 1
         simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply] at h00 h01 h10 h11
-        fin_cases i
-        · simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
+        match i with
+        | 0 =>
+          simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
             Matrix.cons_val_zero, map_add, map_mul, map_sub, MvPolynomial.aeval_C,
             MvPolynomial.algebraMap_eq]
           have h1 : (MvPolynomial.C (R 0 0 * R⁻¹ 0 0 + R 0 1 * R⁻¹ 1 0) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h00]; simp
@@ -911,7 +914,8 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
           simp only [map_add, map_mul] at h1 h2
           linear_combination (MvPolynomial.X 0 - MvPolynomial.C x₀) * h1 +
             (MvPolynomial.X 1 - MvPolynomial.C y₀) * h2
-        · simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
+        | 1 =>
+          simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
             Matrix.cons_val_one, map_add, map_mul, map_sub, MvPolynomial.aeval_C,
             MvPolynomial.algebraMap_eq]
           have h1 : (MvPolynomial.C (R 1 0 * R⁻¹ 0 0 + R 1 1 * R⁻¹ 1 0) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h10]; simp
@@ -1071,7 +1075,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
       have hq1 : (Φ (γ i t)).1 = x₀ := congr_arg Prod.fst hq_eq
       have hq2 : (Φ (γ i t)).2 = y₀ := congr_arg Prod.snd hq_eq
       rw [← hq1, ← hq2] at hF₁_sing
-      dsimp only [Φ] at hF₁_sing
+      dsimp only [Φ, F₁] at hF₁_sing
       have hD_ne : 1 + α * (γ i t).1 + β * (γ i t).2 ≠ 0 := (hD_pos i t).ne'
       have hFx0 : MvPolynomial.eval ![(γ i t).1, (γ i t).2] (MvPolynomial.pderiv 0 F) = 0 := by
         set H : MvPolynomial (Fin 2) ℝ := MvPolynomial.X 1 - MvPolynomial.C (γ i t).2
