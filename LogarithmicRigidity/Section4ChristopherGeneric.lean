@@ -188,10 +188,10 @@ lemma norm_scaled_sub_homog_le {d : ℕ} (g : MvPolynomial (Fin 2) ℝ) (hg : g.
           exact div_le_div₀ (norm_nonneg _) hnum hR_pos hden
     _ = C / R := by rw [← Finset.sum_div]
 
+set_option maxHeartbeats 8000000 in
 /-- Non-escape to `L_∞`: for fixed `M : ℝ`, there exist `R₁ > 0`, `δ_inf > 0`, `c_ratio > 0` such
 that whenever `|β| < δ_inf` and `|α| < |β| * c_ratio`, every Type 1 singularity `(x₀, y₀)` with
 `x₀ + M ≠ 0` lies in the compact polydisc `max ‖x₀‖ ‖y₀‖ ≤ R₁`. -/
-set_option maxHeartbeats 1200000 in
 theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
     {f : MvPolynomial (Fin 2) ℝ} (hf : f.totalDegree ≤ m) (M : ℝ)
     (hF100 : MvPolynomial.eval ![1, 0, 0] (homogenizeC m f) ≠ 0)
@@ -316,7 +316,7 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
         rwa [mul_zero] at h
       have h2 := h1.comp hφ_mono.tendsto_atTop
       refine h2.congr fun k ↦ ?_
-      dsimp only [Function.comp_apply]; ring
+      dsimp only [Function.comp_apply]; field_simp; ring
     have hp1_zero : p_lim.1 = 0 :=
       tendsto_nhds_unique (continuous_fst.continuousAt.tendsto.comp hφ_lim) hu_lim
     have hp2_one : ‖p_lim.2‖ = 1 := by
@@ -388,7 +388,8 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
           linarith
   have herr_x : ‖MvPolynomial.eval ![x₀, y₀] (pderiv 0 (liftRtoC2 f)) / (R : ℂ) ^ (m - 1) -
       MvPolynomial.eval ![u, v, 0] (pderiv 0 F)‖ ≤ min (c_grad / 4) 1 := by
-    dsimp only [F]; rw [liftRtoC2_pderiv, show (0 : Fin 3) = (0 : Fin 2).castSucc from rfl, pderiv_homogenizeC 0 hf, ← hx0_eq, ← hy0_eq]
+    have hpd0 : pderiv (0 : Fin 3) F = homogenizeC (m - 1) (pderiv 0 f) := by simpa [F] using pderiv_homogenizeC 0 hf
+    rw [liftRtoC2_pderiv, hpd0, ← hx0_eq, ← hy0_eq]
     refine le_min ?_ ?_
     · calc _ ≤ Cx / R := hCx R hR_ge1 u v huv_le
         _ ≤ c_grad / 4 := by
@@ -407,7 +408,8 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
             linarith
   have herr_y : ‖MvPolynomial.eval ![x₀, y₀] (pderiv 1 (liftRtoC2 f)) / (R : ℂ) ^ (m - 1) -
       MvPolynomial.eval ![u, v, 0] (pderiv 1 F)‖ ≤ min (c_grad / 4) (c_y0 / 4) := by
-    dsimp only [F]; rw [liftRtoC2_pderiv, show (1 : Fin 3) = (1 : Fin 2).castSucc from rfl, pderiv_homogenizeC 1 hf, ← hx0_eq, ← hy0_eq]
+    have hpd1 : pderiv (1 : Fin 3) F = homogenizeC (m - 1) (pderiv 1 f) := by simpa [F] using pderiv_homogenizeC 1 hf
+    rw [liftRtoC2_pderiv, hpd1, ← hx0_eq, ← hy0_eq]
     refine le_min ?_ ?_
     · calc _ ≤ Cy / R := hCy R hR_ge1 u v huv_le
         _ ≤ c_grad / 4 := by
@@ -559,7 +561,7 @@ theorem type1_bounded_of_small_params {m : ℕ} (hm : 2 ≤ m)
 
 /-! ## 3. Compactness for Small `β` (`α = 0`) and Small `α` (Fixed `β < 0`) -/
 
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 8000000 in
 lemma exists_delta_beta_detJ_ne_zero
     (fC : MvPolynomial (Fin 2) ℂ) (M R₁ : ℝ) (hR₁ : 0 < R₁)
     (hCrit_M : ∀ x₀ y₀ : ℂ, MvPolynomial.eval ![x₀, y₀] (pderiv 0 fC) = 0 →
@@ -645,7 +647,7 @@ lemma exists_delta_beta_detJ_ne_zero
     · exact hCrit_M p.1 p.2 hfx_lim hfy_lim hpM
     · exact hMorse p.1 p.2 hfx_lim hfy_lim hH0
 
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 8000000 in
 lemma exists_delta_alpha_type1_and_3b {m : ℕ} (hm : 2 ≤ m)
     {f : MvPolynomial (Fin 2) ℝ} (hf : f.totalDegree ≤ m) (M β R₁ δ_inf c_ratio : ℝ)
     (hR₁ : 0 < R₁) (hβ_neg : β < 0) (hmb_pos : 0 < (m : ℝ) + β)
@@ -1034,7 +1036,7 @@ lemma christopherForm_isSaturated_of_detJ_ne_zero {m : ℕ} (hm : 2 ≤ m)
                 Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg hne1.symm, mul_zero]
           rw [h2]
           -- `fC.coeff (single 1 m) = (homogenizeC m f).coeff (single 1 m)`
-          unfold fC liftRtoC2 homogenizeC
+          dsimp only [F]; unfold fC liftRtoC2 homogenizeC
           rw [MvPolynomial.coeff_map, MvPolynomial.coeff_sum]
           by_cases hmem : Finsupp.single (1 : Fin 2) m ∈ f.support
           · rw [Finset.sum_eq_single (Finsupp.single 1 m)]
