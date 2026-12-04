@@ -183,60 +183,17 @@ private noncomputable def ratioPhiΘ (f_opp f_same : MvPolynomial (Fin 2) ℝ)
    ratioEval f_opp σx σy L cα cβ θ r * ratioDθ f_same σx σy L cα cβ θ r) /
   (ratioEval f_same σx σy L cα cβ θ r) ^ 2
 
-set_option maxHeartbeats 2400000 in
-/-- Construct a `SmoothOval f` on a hexagonal star annulus `[r_min, R]` from a positive-sum
-splitting `sgn * f = f_opp - f_same` where `f_opp, f_same > 0` on the quadrant, `f_opp < f_same`
-on `[0, r_min]`, `f_same < f_opp` at `R`, and the log-ratio derivative
-`f_opp' * f_same - f_opp * f_same' > 0` on `[r_min, R]`. -/
-private lemma smoothOval_of_hexStar_ratio_root (f f_opp f_same : MvPolynomial (Fin 2) ℝ)
-    (σx σy sgn L cα cβ r_min R : ℝ)
-    (hσx : σx = 1 ∨ σx = -1) (hσy : σy = 1 ∨ σy = -1) (hsgn : sgn = 1 ∨ sgn = -1)
-    (hL : 0 < L) (hr_min : 0 < r_min) (hR : r_min < R)
-    (hsplit : ∀ x y : ℝ, sgn * MvPolynomial.eval ![x, y] f =
-      MvPolynomial.eval ![x, y] f_opp - MvPolynomial.eval ![x, y] f_same)
-    (hsplit_d0 : ∀ x y : ℝ, sgn * MvPolynomial.eval ![x, y] (pderiv 0 f) =
-      MvPolynomial.eval ![x, y] (pderiv 0 f_opp) - MvPolynomial.eval ![x, y] (pderiv 0 f_same))
-    (hsplit_d1 : ∀ x y : ℝ, sgn * MvPolynomial.eval ![x, y] (pderiv 1 f) =
-      MvPolynomial.eval ![x, y] (pderiv 1 f_opp) - MvPolynomial.eval ![x, y] (pderiv 1 f_same))
-    (hsame_pos : ∀ θ r : ℝ,
-      0 < MvPolynomial.eval
-        ![(hexLogMap σx σy L (cα + r * hexDirA θ) (cβ + r * hexDirB θ)).1,
-          (hexLogMap σx σy L (cα + r * hexDirA θ) (cβ + r * hexDirB θ)).2] f_same)
-    (hneg : ∀ θ : ℝ, ∀ r ∈ Set.Icc (0 : ℝ) r_min,
-      MvPolynomial.eval
-        ![(hexLogMap σx σy L (cα + r * hexDirA θ) (cβ + r * hexDirB θ)).1,
-          (hexLogMap σx σy L (cα + r * hexDirA θ) (cβ + r * hexDirB θ)).2] f_opp <
-      MvPolynomial.eval
-        ![(hexLogMap σx σy L (cα + r * hexDirA θ) (cβ + r * hexDirB θ)).1,
-          (hexLogMap σx σy L (cα + r * hexDirA θ) (cβ + r * hexDirB θ)).2] f_same)
-    (hpos : ∀ θ : ℝ,
-      MvPolynomial.eval
-        ![(hexLogMap σx σy L (cα + R * hexDirA θ) (cβ + R * hexDirB θ)).1,
-          (hexLogMap σx σy L (cα + R * hexDirA θ) (cβ + R * hexDirB θ)).2] f_same <
-      MvPolynomial.eval
-        ![(hexLogMap σx σy L (cα + R * hexDirA θ) (cβ + R * hexDirB θ)).1,
-          (hexLogMap σx σy L (cα + R * hexDirA θ) (cβ + R * hexDirB θ)).2] f_opp)
-    (hderiv_pos : ∀ θ : ℝ, ∀ r ∈ Set.Icc r_min R,
-      let p := hexLogMap σx σy L (cα + r * hexDirA θ) (cβ + r * hexDirB θ)
-      let dx := p.1 * (L * (2 * hexDirA θ + hexDirB θ))
-      let dy := p.2 * (L * (hexDirA θ + 2 * hexDirB θ))
-      let d_opp := MvPolynomial.eval ![p.1, p.2] (pderiv 0 f_opp) * dx +
-        MvPolynomial.eval ![p.1, p.2] (pderiv 1 f_opp) * dy
-      let d_same := MvPolynomial.eval ![p.1, p.2] (pderiv 0 f_same) * dx +
-        MvPolynomial.eval ![p.1, p.2] (pderiv 1 f_same) * dy
-      0 < d_opp * MvPolynomial.eval ![p.1, p.2] f_same -
-          MvPolynomial.eval ![p.1, p.2] f_opp * d_same) :
-    ∃ r_fn r_fn' : ℝ → ℝ,
-      (∀ θ, r_fn θ ∈ Set.Ioo r_min R) ∧
-      (∀ θ, ratioPhi f_opp f_same σx σy L cα cβ θ (r_fn θ) = 0) ∧
-      (∀ θ r, r ∈ Set.Icc r_min R → ratioPhi f_opp f_same σx σy L cα cβ θ r = 0 → r = r_fn θ) ∧
-      (∀ θ, r_fn (θ + 2 * Real.pi) = r_fn θ) ∧
-      Continuous r_fn ∧
-      (∀ θ, HasDerivAt r_fn (r_fn' θ) θ) ∧
-      Continuous r_fn' := by
-  have hσx_abs : |σx| = 1 := by rcases hσx with rfl | rfl <;> norm_num
-  have hσy_abs : |σy| = 1 := by rcases hσy with rfl | rfl <;> norm_num
-  have hsgn_ne : sgn ≠ 0 := by rcases hsgn with rfl | rfl <;> norm_num
+set_option maxHeartbeats 800000 in
+private lemma ratioPhi_cont_and_derivs (f_opp f_same : MvPolynomial (Fin 2) ℝ)
+    (σx σy L cα cβ : ℝ)
+    (hsame_pos : ∀ θ r : ℝ, 0 < ratioEval f_same σx σy L cα cβ θ r) :
+    Continuous (fun p : ℝ × ℝ ↦ ratioPhi f_opp f_same σx σy L cα cβ p.1 p.2) ∧
+    Continuous (fun p : ℝ × ℝ ↦ ratioPhiR f_opp f_same σx σy L cα cβ p.1 p.2) ∧
+    Continuous (fun p : ℝ × ℝ ↦ ratioPhiΘ f_opp f_same σx σy L cα cβ p.1 p.2) ∧
+    (∀ θ r, HasDerivAt (fun u ↦ ratioPhi f_opp f_same σx σy L cα cβ θ u)
+      (ratioPhiR f_opp f_same σx σy L cα cβ θ r) r) ∧
+    (∀ θ r, HasDerivAt (fun t ↦ ratioPhi f_opp f_same σx σy L cα cβ t r)
+      (ratioPhiΘ f_opp f_same σx σy L cα cβ θ r) θ) := by
   let Ψ := ratioPsi σx σy L cα cβ
   let A := ratioEval f_opp σx σy L cα cβ
   let B := ratioEval f_same σx σy L cα cβ
@@ -244,11 +201,7 @@ private lemma smoothOval_of_hexStar_ratio_root (f f_opp f_same : MvPolynomial (F
   let B_r := ratioDr f_same σx σy L cα cβ
   let A_θ := ratioDθ f_opp σx σy L cα cβ
   let B_θ := ratioDθ f_same σx σy L cα cβ
-  let φ := ratioPhi f_opp f_same σx σy L cα cβ
-  let φ_r := ratioPhiR f_opp f_same σx σy L cα cβ
-  let φ_θ := ratioPhiΘ f_opp f_same σx σy L cα cβ
-  have hB_pos : ∀ θ r, 0 < B θ r := hsame_pos
-  have hB_ne : ∀ θ r, B θ r ≠ 0 := fun θ r ↦ ne_of_gt (hB_pos θ r)
+  have hB_ne : ∀ θ r, B θ r ≠ 0 := fun θ r ↦ ne_of_gt (hsame_pos θ r)
   have hDA_cont : Continuous hexDirA :=
     Real.continuous_cos.sub (Real.continuous_sin.div_const _)
   have hDB_cont : Continuous hexDirB :=
@@ -270,98 +223,8 @@ private lemma smoothOval_of_hexStar_ratio_root (f f_opp f_same : MvPolynomial (F
     (continuous_eval_mv2 f_opp).comp hΨ_cont
   have hB_cont : Continuous (fun p : ℝ × ℝ ↦ B p.1 p.2) :=
     (continuous_eval_mv2 f_same).comp hΨ_cont
-  have hφ_cont : Continuous (fun p : ℝ × ℝ ↦ φ p.1 p.2) :=
+  have hφ_cont : Continuous (fun p : ℝ × ℝ ↦ ratioPhi f_opp f_same σx σy L cα cβ p.1 p.2) :=
     (hA_cont.div hB_cont (fun p ↦ hB_ne p.1 p.2)).sub continuous_const
-  have hφ_dr : ∀ θ r, HasDerivAt (fun u ↦ φ θ u) (φ_r θ r) r := fun θ r ↦ by
-    have hx : HasDerivAt (fun u ↦ (Ψ θ u).1)
-        ((Ψ θ r).1 * (L * (2 * hexDirA θ + hexDirB θ))) r := by
-      have hlin : HasDerivAt (fun u ↦ L * (2 * (cα + u * hexDirA θ) + (cβ + u * hexDirB θ)))
-          (L * (2 * hexDirA θ + hexDirB θ)) r := by
-        have h1 := (((hasDerivAt_id r).mul_const (hexDirA θ)).const_add cα).const_mul 2
-        have h2 := ((hasDerivAt_id r).mul_const (hexDirB θ)).const_add cβ
-        have h3 := (h1.add h2).const_mul L
-        simpa [Pi.add_apply, mul_add, add_mul, mul_assoc, mul_comm, mul_left_comm] using h3
-      have hexp := hlin.exp.const_mul σx
-      have hfn : (fun u ↦ (Ψ θ u).1) = (fun u ↦ σx * Real.exp (L * (2 * (cα + u * hexDirA θ) + (cβ + u * hexDirB θ)))) := by
-        ext u; simp [Ψ, ratioPsi, hexLogMap]
-      rw [hfn]; convert hexp using 1; simp [Ψ, ratioPsi, hexLogMap]; ring
-    have hy : HasDerivAt (fun u ↦ (Ψ θ u).2)
-        ((Ψ θ r).2 * (L * (hexDirA θ + 2 * hexDirB θ))) r := by
-      have hlin : HasDerivAt (fun u ↦ L * ((cα + u * hexDirA θ) + 2 * (cβ + u * hexDirB θ)))
-          (L * (hexDirA θ + 2 * hexDirB θ)) r := by
-        have h1 := ((hasDerivAt_id r).mul_const (hexDirA θ)).const_add cα
-        have h2 := (((hasDerivAt_id r).mul_const (hexDirB θ)).const_add cβ).const_mul 2
-        have h3 := (h1.add h2).const_mul L
-        simpa [Pi.add_apply, mul_add, add_mul, mul_assoc, mul_comm, mul_left_comm] using h3
-      have hexp := hlin.exp.const_mul σy
-      have hfn : (fun u ↦ (Ψ θ u).2) = (fun u ↦ σy * Real.exp (L * ((cα + u * hexDirA θ) + 2 * (cβ + u * hexDirB θ)))) := by
-        ext u; simp [Ψ, ratioPsi, hexLogMap]
-      rw [hfn]; convert hexp using 1; simp [Ψ, ratioPsi, hexLogMap]; ring
-    have hAd := hasDerivAt_eval_mv2 f_opp hx hy
-    have hBd := hasDerivAt_eval_mv2 f_same hx hy
-    exact (hAd.div hBd (hB_ne θ r)).sub_const 1
-  have hφ_dθ : ∀ θ r, HasDerivAt (fun t ↦ φ t r) (φ_θ θ r) θ := fun θ r ↦ by
-    have hx : HasDerivAt (fun t ↦ (Ψ t r).1)
-        ((Ψ θ r).1 * (L * r * (2 * hexDirA' θ + hexDirB' θ))) θ := by
-      have hlin : HasDerivAt (fun t ↦ L * (2 * (cα + r * hexDirA t) + (cβ + r * hexDirB t)))
-          (L * r * (2 * hexDirA' θ + hexDirB' θ)) θ := by
-        have h1 := (((hasDerivAt_hexDirA θ).const_mul r).const_add cα).const_mul 2
-        have h2 := ((hasDerivAt_hexDirB θ).const_mul r).const_add cβ
-        have h3 := (h1.add h2).const_mul L
-        convert h3 using 1
-        · ring
-      have hexp := hlin.exp.const_mul σx
-      have hfn : (fun t ↦ (Ψ t r).1) = (fun t ↦ σx * Real.exp (L * (2 * (cα + r * hexDirA t) + (cβ + r * hexDirB t)))) := by
-        ext t; simp [Ψ, ratioPsi, hexLogMap]
-      rw [hfn]; convert hexp using 1; simp [Ψ, ratioPsi, hexLogMap]; ring
-    have hy : HasDerivAt (fun t ↦ (Ψ t r).2)
-        ((Ψ θ r).2 * (L * r * (hexDirA' θ + 2 * hexDirB' θ))) θ := by
-      have hlin : HasDerivAt (fun t ↦ L * ((cα + r * hexDirA t) + 2 * (cβ + r * hexDirB t)))
-          (L * r * (hexDirA' θ + 2 * hexDirB' θ)) θ := by
-        have h1 := ((hasDerivAt_hexDirA θ).const_mul r).const_add cα
-        have h2 := (((hasDerivAt_hexDirB θ).const_mul r).const_add cβ).const_mul 2
-        have h3 := (h1.add h2).const_mul L
-        convert h3 using 1
-        · ring
-      have hexp := hlin.exp.const_mul σy
-      have hfn : (fun t ↦ (Ψ t r).2) = (fun t ↦ σy * Real.exp (L * ((cα + r * hexDirA t) + 2 * (cβ + r * hexDirB t)))) := by
-        ext t; simp [Ψ, ratioPsi, hexLogMap]
-      rw [hfn]; convert hexp using 1; simp [Ψ, ratioPsi, hexLogMap]; ring
-    have hAd := hasDerivAt_eval_mv2 f_opp hx hy
-    have hBd := hasDerivAt_eval_mv2 f_same hx hy
-    exact (hAd.div hBd (hB_ne θ r)).sub_const 1
-  have hφ_r_pos : ∀ θ, ∀ r ∈ Set.Icc r_min R, 0 < φ_r θ r := fun θ r hr ↦
-    div_pos (hderiv_pos θ r hr) (sq_pos_of_pos (hB_pos θ r))
-  have hmono : ∀ θ, StrictMonoOn (fun r ↦ φ θ r) (Set.Icc r_min R) := fun θ ↦ by
-    apply strictMonoOn_of_deriv_pos (convex_Icc r_min R)
-    · exact (hφ_cont.comp (continuous_const.prodMk continuous_id)).continuousOn
-    · intro r hr
-      rw [interior_Icc] at hr
-      rw [(hφ_dr θ r).deriv]
-      exact hφ_r_pos θ r ⟨le_of_lt hr.1, le_of_lt hr.2⟩
-  have hex_r : ∀ θ : ℝ, ∃ r ∈ Set.Ioo r_min R, φ θ r = 0 := fun θ ↦ by
-    have hcont_r : ContinuousOn (fun r ↦ φ θ r) (Set.Icc r_min R) :=
-      (hφ_cont.comp (continuous_const.prodMk continuous_id)).continuousOn
-    have hlo : φ θ r_min < 0 := by
-      have h1 := hneg θ r_min ⟨le_of_lt hr_min, le_rfl⟩
-      have h2 := hB_pos θ r_min
-      dsimp only [φ, ratioPhi]; rw [sub_neg, div_lt_one h2]; exact h1
-    have hhi : 0 < φ θ R := by
-      have h1 := hpos θ
-      have h2 := hB_pos θ R
-      dsimp only [φ, ratioPhi]; rw [sub_pos, one_lt_div h2]; exact h1
-    obtain ⟨r, hr_mem, hr_eq⟩ := intermediate_value_Icc (le_of_lt hR) hcont_r ⟨le_of_lt hlo, le_of_lt hhi⟩
-    have hr1 : r_min < r := lt_of_le_of_ne hr_mem.1 (fun h0 ↦ by rw [← h0] at hr_eq; linarith)
-    have hr2 : r < R := lt_of_le_of_ne hr_mem.2 (fun h0 ↦ by rw [h0] at hr_eq; linarith)
-    exact ⟨r, ⟨hr1, hr2⟩, hr_eq⟩
-  choose r_fn hr_mem hr_zero using hex_r
-  have hr_uniq : ∀ θ r, r ∈ Set.Icc r_min R → φ θ r = 0 → r = r_fn θ := fun θ r hr h0 ↦
-    (hmono θ).injOn hr ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩ (h0.trans (hr_zero θ).symm)
-  have hr_per : ∀ θ, r_fn (θ + 2 * Real.pi) = r_fn θ := fun θ ↦ by
-    refine (hr_uniq (θ + 2 * Real.pi) (r_fn θ) ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩ ?_).symm
-    have hΨ_per : Ψ (θ + 2 * Real.pi) (r_fn θ) = Ψ θ (r_fn θ) := by
-      simp only [Ψ, ratioPsi, hexDirA_periodic, hexDirB_periodic]
-    simp only [φ, ratioPhi, ratioEval, hΨ_per]; exact hr_zero θ
   have hAr_cont : Continuous (fun p : ℝ × ℝ ↦ A_r p.1 p.2) := by
     have hf0 := (continuous_eval_mv2 (pderiv 0 f_opp)).comp hΨ_cont
     have hf1 := (continuous_eval_mv2 (pderiv 1 f_opp)).comp hΨ_cont
@@ -402,12 +265,134 @@ private lemma smoothOval_of_hexStar_ratio_root (f f_opp f_same : MvPolynomial (F
         ((continuous_const.mul continuous_snd).mul
           ((hDA'_cont.comp continuous_fst).add
             (continuous_const.mul (hDB'_cont.comp continuous_fst))))))
-  have hφ_r_cont : Continuous (fun p : ℝ × ℝ ↦ φ_r p.1 p.2) :=
+  have hφ_r_cont : Continuous (fun p : ℝ × ℝ ↦ ratioPhiR f_opp f_same σx σy L cα cβ p.1 p.2) :=
     ((hAr_cont.mul hB_cont).sub (hA_cont.mul hBr_cont)).div (hB_cont.pow 2)
       (fun p ↦ pow_ne_zero 2 (hB_ne p.1 p.2))
-  have hφ_θ_cont : Continuous (fun p : ℝ × ℝ ↦ φ_θ p.1 p.2) :=
+  have hφ_θ_cont : Continuous (fun p : ℝ × ℝ ↦ ratioPhiΘ f_opp f_same σx σy L cα cβ p.1 p.2) :=
     ((hAθ_cont.mul hB_cont).sub (hA_cont.mul hBθ_cont)).div (hB_cont.pow 2)
       (fun p ↦ pow_ne_zero 2 (hB_ne p.1 p.2))
+  have hφ_dr : ∀ θ r, HasDerivAt (fun u ↦ ratioPhi f_opp f_same σx σy L cα cβ θ u)
+      (ratioPhiR f_opp f_same σx σy L cα cβ θ r) r := fun θ r ↦ by
+    have hx : HasDerivAt (fun u ↦ (Ψ θ u).1)
+        ((Ψ θ r).1 * (L * (2 * hexDirA θ + hexDirB θ))) r := by
+      have hlin : HasDerivAt (fun u ↦ L * (2 * (cα + u * hexDirA θ) + (cβ + u * hexDirB θ)))
+          (L * (2 * hexDirA θ + hexDirB θ)) r := by
+        have h1 := (((hasDerivAt_id r).mul_const (hexDirA θ)).const_add cα).const_mul 2
+        have h2 := ((hasDerivAt_id r).mul_const (hexDirB θ)).const_add cβ
+        have h3 := (h1.add h2).const_mul L
+        simpa [Pi.add_apply, mul_add, add_mul, mul_assoc, mul_comm, mul_left_comm] using h3
+      have hexp := hlin.exp.const_mul σx
+      have hfn : (fun u ↦ (Ψ θ u).1) = (fun u ↦ σx * Real.exp (L * (2 * (cα + u * hexDirA θ) + (cβ + u * hexDirB θ)))) := by
+        ext u; simp [Ψ, ratioPsi, hexLogMap]
+      rw [hfn]; convert hexp using 1; simp [Ψ, ratioPsi, hexLogMap]; ring
+    have hy : HasDerivAt (fun u ↦ (Ψ θ u).2)
+        ((Ψ θ r).2 * (L * (hexDirA θ + 2 * hexDirB θ))) r := by
+      have hlin : HasDerivAt (fun u ↦ L * ((cα + u * hexDirA θ) + 2 * (cβ + u * hexDirB θ)))
+          (L * (hexDirA θ + 2 * hexDirB θ)) r := by
+        have h1 := ((hasDerivAt_id r).mul_const (hexDirA θ)).const_add cα
+        have h2 := (((hasDerivAt_id r).mul_const (hexDirB θ)).const_add cβ).const_mul 2
+        have h3 := (h1.add h2).const_mul L
+        simpa [Pi.add_apply, mul_add, add_mul, mul_assoc, mul_comm, mul_left_comm] using h3
+      have hexp := hlin.exp.const_mul σy
+      have hfn : (fun u ↦ (Ψ θ u).2) = (fun u ↦ σy * Real.exp (L * ((cα + u * hexDirA θ) + 2 * (cβ + u * hexDirB θ)))) := by
+        ext u; simp [Ψ, ratioPsi, hexLogMap]
+      rw [hfn]; convert hexp using 1; simp [Ψ, ratioPsi, hexLogMap]; ring
+    have hAd := hasDerivAt_eval_mv2 f_opp hx hy
+    have hBd := hasDerivAt_eval_mv2 f_same hx hy
+    exact (hAd.div hBd (hB_ne θ r)).sub_const 1
+  have hφ_dθ : ∀ θ r, HasDerivAt (fun t ↦ ratioPhi f_opp f_same σx σy L cα cβ t r)
+      (ratioPhiΘ f_opp f_same σx σy L cα cβ θ r) θ := fun θ r ↦ by
+    have hx : HasDerivAt (fun t ↦ (Ψ t r).1)
+        ((Ψ θ r).1 * (L * r * (2 * hexDirA' θ + hexDirB' θ))) θ := by
+      have hlin : HasDerivAt (fun t ↦ L * (2 * (cα + r * hexDirA t) + (cβ + r * hexDirB t)))
+          (L * r * (2 * hexDirA' θ + hexDirB' θ)) θ := by
+        have h1 := (((hasDerivAt_hexDirA θ).const_mul r).const_add cα).const_mul 2
+        have h2 := ((hasDerivAt_hexDirB θ).const_mul r).const_add cβ
+        have h3 := (h1.add h2).const_mul L
+        convert h3 using 1
+        · ring
+      have hexp := hlin.exp.const_mul σx
+      have hfn : (fun t ↦ (Ψ t r).1) = (fun t ↦ σx * Real.exp (L * (2 * (cα + r * hexDirA t) + (cβ + r * hexDirB t)))) := by
+        ext t; simp [Ψ, ratioPsi, hexLogMap]
+      rw [hfn]; convert hexp using 1; simp [Ψ, ratioPsi, hexLogMap]; ring
+    have hy : HasDerivAt (fun t ↦ (Ψ t r).2)
+        ((Ψ θ r).2 * (L * r * (hexDirA' θ + 2 * hexDirB' θ))) θ := by
+      have hlin : HasDerivAt (fun t ↦ L * ((cα + r * hexDirA t) + 2 * (cβ + r * hexDirB t)))
+          (L * r * (hexDirA' θ + 2 * hexDirB' θ)) θ := by
+        have h1 := ((hasDerivAt_hexDirA θ).const_mul r).const_add cα
+        have h2 := (((hasDerivAt_hexDirB θ).const_mul r).const_add cβ).const_mul 2
+        have h3 := (h1.add h2).const_mul L
+        convert h3 using 1
+        · ring
+      have hexp := hlin.exp.const_mul σy
+      have hfn : (fun t ↦ (Ψ t r).2) = (fun t ↦ σy * Real.exp (L * ((cα + r * hexDirA t) + 2 * (cβ + r * hexDirB t)))) := by
+        ext t; simp [Ψ, ratioPsi, hexLogMap]
+      rw [hfn]; convert hexp using 1; simp [Ψ, ratioPsi, hexLogMap]; ring
+    have hAd := hasDerivAt_eval_mv2 f_opp hx hy
+    have hBd := hasDerivAt_eval_mv2 f_same hx hy
+    exact (hAd.div hBd (hB_ne θ r)).sub_const 1
+  exact ⟨hφ_cont, hφ_r_cont, hφ_θ_cont, hφ_dr, hφ_dθ⟩
+
+set_option maxHeartbeats 800000 in
+/-- Root function `r_fn` and its derivative `r_fn'` for `ratioPhi = 0` on `[r_min, R]`. -/
+private lemma smoothOval_of_hexStar_ratio_root (f_opp f_same : MvPolynomial (Fin 2) ℝ)
+    (σx σy L cα cβ r_min R : ℝ)
+    (hr_min : 0 < r_min) (hR : r_min < R)
+    (hsame_pos : ∀ θ r : ℝ, 0 < ratioEval f_same σx σy L cα cβ θ r)
+    (hneg : ∀ θ : ℝ, ∀ r ∈ Set.Icc (0 : ℝ) r_min,
+      ratioEval f_opp σx σy L cα cβ θ r < ratioEval f_same σx σy L cα cβ θ r)
+    (hpos : ∀ θ : ℝ,
+      ratioEval f_same σx σy L cα cβ θ R < ratioEval f_opp σx σy L cα cβ θ R)
+    (hderiv_pos : ∀ θ : ℝ, ∀ r ∈ Set.Icc r_min R,
+      0 < ratioDr f_opp σx σy L cα cβ θ r * ratioEval f_same σx σy L cα cβ θ r -
+          ratioEval f_opp σx σy L cα cβ θ r * ratioDr f_same σx σy L cα cβ θ r) :
+    ∃ r_fn r_fn' : ℝ → ℝ,
+      (∀ θ, r_fn θ ∈ Set.Ioo r_min R) ∧
+      (∀ θ, ratioPhi f_opp f_same σx σy L cα cβ θ (r_fn θ) = 0) ∧
+      (∀ θ r, r ∈ Set.Icc r_min R → ratioPhi f_opp f_same σx σy L cα cβ θ r = 0 → r = r_fn θ) ∧
+      (∀ θ, r_fn (θ + 2 * Real.pi) = r_fn θ) ∧
+      Continuous r_fn ∧
+      (∀ θ, HasDerivAt r_fn (r_fn' θ) θ) ∧
+      Continuous r_fn' := by
+  obtain ⟨hφ_cont, hφ_r_cont, hφ_θ_cont, hφ_dr, hφ_dθ⟩ :=
+    ratioPhi_cont_and_derivs f_opp f_same σx σy L cα cβ hsame_pos
+  have hφ_r_pos : ∀ θ, ∀ r ∈ Set.Icc r_min R, 0 < ratioPhiR f_opp f_same σx σy L cα cβ θ r :=
+    fun θ r hr ↦ div_pos (hderiv_pos θ r hr) (sq_pos_of_pos (hsame_pos θ r))
+  have hmono : ∀ θ, StrictMonoOn (fun r ↦ ratioPhi f_opp f_same σx σy L cα cβ θ r) (Set.Icc r_min R) :=
+    fun θ ↦ by
+      apply strictMonoOn_of_deriv_pos (convex_Icc r_min R)
+      · exact (hφ_cont.comp (continuous_const.prodMk continuous_id)).continuousOn
+      · intro r hr
+        rw [interior_Icc] at hr
+        rw [(hφ_dr θ r).deriv]
+        exact hφ_r_pos θ r ⟨le_of_lt hr.1, le_of_lt hr.2⟩
+  have hex_r : ∀ θ : ℝ, ∃ r ∈ Set.Ioo r_min R, ratioPhi f_opp f_same σx σy L cα cβ θ r = 0 :=
+    fun θ ↦ by
+      have hcont_r : ContinuousOn (fun r ↦ ratioPhi f_opp f_same σx σy L cα cβ θ r) (Set.Icc r_min R) :=
+        (hφ_cont.comp (continuous_const.prodMk continuous_id)).continuousOn
+      have hlo : ratioPhi f_opp f_same σx σy L cα cβ θ r_min < 0 := by
+        dsimp only [ratioPhi]; rw [sub_neg, div_lt_one (hsame_pos θ r_min)]
+        exact hneg θ r_min ⟨le_of_lt hr_min, le_rfl⟩
+      have hhi : 0 < ratioPhi f_opp f_same σx σy L cα cβ θ R := by
+        dsimp only [ratioPhi]; rw [sub_pos, one_lt_div (hsame_pos θ R)]
+        exact hpos θ
+      obtain ⟨r, hr_mem, hr_eq⟩ := intermediate_value_Icc (le_of_lt hR) hcont_r ⟨le_of_lt hlo, le_of_lt hhi⟩
+      have hr1 : r_min < r := lt_of_le_of_ne hr_mem.1 (fun h0 ↦ by rw [← h0] at hr_eq; linarith)
+      have hr2 : r < R := lt_of_le_of_ne hr_mem.2 (fun h0 ↦ by rw [h0] at hr_eq; linarith)
+      exact ⟨r, ⟨hr1, hr2⟩, hr_eq⟩
+  choose r_fn hr_mem hr_zero using hex_r
+  have hr_uniq : ∀ θ r, r ∈ Set.Icc r_min R → ratioPhi f_opp f_same σx σy L cα cβ θ r = 0 → r = r_fn θ :=
+    fun θ r hr h0 ↦
+      (hmono θ).injOn hr ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩ (h0.trans (hr_zero θ).symm)
+  have hr_per : ∀ θ, r_fn (θ + 2 * Real.pi) = r_fn θ := fun θ ↦ by
+    refine (hr_uniq (θ + 2 * Real.pi) (r_fn θ) ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩ ?_).symm
+    have hΨ_per : ratioPsi σx σy L cα cβ (θ + 2 * Real.pi) (r_fn θ) =
+        ratioPsi σx σy L cα cβ θ (r_fn θ) := by
+      simp only [ratioPsi, hexDirA_periodic, hexDirB_periodic]
+    have hEq : ratioPhi f_opp f_same σx σy L cα cβ (θ + 2 * Real.pi) (r_fn θ) =
+        ratioPhi f_opp f_same σx σy L cα cβ θ (r_fn θ) := by
+      simp only [ratioPhi, ratioEval, hΨ_per]
+    rw [hEq]; exact hr_zero θ
   have hr_cont : Continuous r_fn := by
     rw [continuous_iff_continuousAt]
     intro θ₀
@@ -423,21 +408,21 @@ private lemma smoothOval_of_hexStar_ratio_root (f f_opp f_same : MvPolynomial (F
     have hmem2 : r₀ + ε' ∈ Set.Icc r_min R :=
       ⟨by linarith [(hr_mem θ₀).1],
        by linarith [min_le_right (ε / 2) (min (r₀ - r_min) (R - r₀)), min_le_right (r₀ - r_min) (R - r₀)]⟩
-    have hlo_lt : φ θ₀ (r₀ - ε') < 0 := by
+    have hlo_lt : ratioPhi f_opp f_same σx σy L cα cβ θ₀ (r₀ - ε') < 0 := by
       have := hmono θ₀ hmem1 ⟨le_of_lt (hr_mem θ₀).1, le_of_lt (hr_mem θ₀).2⟩ (by linarith)
       dsimp only at this; rwa [hr_zero θ₀] at this
-    have hhi_gt : 0 < φ θ₀ (r₀ + ε') := by
+    have hhi_gt : 0 < ratioPhi f_opp f_same σx σy L cα cβ θ₀ (r₀ + ε') := by
       have := hmono θ₀ ⟨le_of_lt (hr_mem θ₀).1, le_of_lt (hr_mem θ₀).2⟩ hmem2 (by linarith)
       dsimp only at this; rwa [hr_zero θ₀] at this
-    have hcont_lo : ContinuousAt (fun θ ↦ φ θ (r₀ - ε')) θ₀ :=
+    have hcont_lo : ContinuousAt (fun θ ↦ ratioPhi f_opp f_same σx σy L cα cβ θ (r₀ - ε')) θ₀ :=
       (hφ_cont.comp (continuous_id.prodMk continuous_const)).continuousAt
-    have hcont_hi : ContinuousAt (fun θ ↦ φ θ (r₀ + ε')) θ₀ :=
+    have hcont_hi : ContinuousAt (fun θ ↦ ratioPhi f_opp f_same σx σy L cα cβ θ (r₀ + ε')) θ₀ :=
       (hφ_cont.comp (continuous_id.prodMk continuous_const)).continuousAt
     obtain ⟨δ₁, hδ₁, h1⟩ := Metric.eventually_nhds_iff.mp (hcont_lo.eventually (gt_mem_nhds hlo_lt))
     obtain ⟨δ₂, hδ₂, h2⟩ := Metric.eventually_nhds_iff.mp (hcont_hi.eventually (lt_mem_nhds hhi_gt))
     refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun θ hθ ↦ ?_⟩
-    have hlo' : φ θ (r₀ - ε') < 0 := h1 (lt_of_lt_of_le hθ (min_le_left _ _))
-    have hhi' : 0 < φ θ (r₀ + ε') := h2 (lt_of_lt_of_le hθ (min_le_right _ _))
+    have hlo' : ratioPhi f_opp f_same σx σy L cα cβ θ (r₀ - ε') < 0 := h1 (lt_of_lt_of_le hθ (min_le_left _ _))
+    have hhi' : 0 < ratioPhi f_opp f_same σx σy L cα cβ θ (r₀ + ε') := h2 (lt_of_lt_of_le hθ (min_le_right _ _))
     have hlt1 : r₀ - ε' < r_fn θ := by
       by_contra hge; push Not at hge
       have := (hmono θ).monotoneOn ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩ hmem1 hge
@@ -449,12 +434,16 @@ private lemma smoothOval_of_hexStar_ratio_root (f f_opp f_same : MvPolynomial (F
     rw [Real.dist_eq, abs_lt]
     have hε'_le : ε' ≤ ε / 2 := min_le_left _ _
     constructor <;> linarith
-  let r_fn' : ℝ → ℝ := fun θ ↦ -φ_θ θ (r_fn θ) / φ_r θ (r_fn θ)
+  let r_fn' : ℝ → ℝ := fun θ ↦
+    -ratioPhiΘ f_opp f_same σx σy L cα cβ θ (r_fn θ) /
+      ratioPhiR f_opp f_same σx σy L cα cβ θ (r_fn θ)
   have hr_deriv : ∀ θ, HasDerivAt r_fn (r_fn' θ) θ := fun θ ↦ by
-    have hφ_r_ne : φ_r θ (r_fn θ) ≠ 0 :=
+    have hφ_r_ne : ratioPhiR f_opp f_same σx σy L cα cβ θ (r_fn θ) ≠ 0 :=
       ne_of_gt (hφ_r_pos θ (r_fn θ) ⟨le_of_lt (hr_mem θ).1, le_of_lt (hr_mem θ).2⟩)
     exact hasDerivAt_implicit_1d
-      (fun p : ℝ × ℝ ↦ φ p.1 p.2) (fun p : ℝ × ℝ ↦ φ_θ p.1 p.2) (fun p : ℝ × ℝ ↦ φ_r p.1 p.2)
+      (fun p : ℝ × ℝ ↦ ratioPhi f_opp f_same σx σy L cα cβ p.1 p.2)
+      (fun p : ℝ × ℝ ↦ ratioPhiΘ f_opp f_same σx σy L cα cβ p.1 p.2)
+      (fun p : ℝ × ℝ ↦ ratioPhiR f_opp f_same σx σy L cα cβ p.1 p.2)
       r_fn θ
       (Filter.Eventually.of_forall hr_zero)
       (hφ_dθ θ (r_fn θ))
@@ -521,8 +510,8 @@ lemma smoothOval_of_hexStar_ratio (f f_opp f_same : MvPolynomial (Fin 2) ℝ)
   have hσy_abs : |σy| = 1 := by rcases hσy with rfl | rfl <;> norm_num
   have hsgn_ne : sgn ≠ 0 := by rcases hsgn with rfl | rfl <;> norm_num
   obtain ⟨r_fn, r_fn', hr_mem, hr_zero, hr_uniq, hr_per, hr_cont, hr_deriv, hr'_cont⟩ :=
-    smoothOval_of_hexStar_ratio_root f f_opp f_same σx σy sgn L cα cβ r_min R
-      hσx hσy hsgn hL hr_min hR hsplit hsplit_d0 hsplit_d1 hsame_pos hneg hpos hderiv_pos
+    smoothOval_of_hexStar_ratio_root f_opp f_same σx σy L cα cβ r_min R
+      hr_min hR hsame_pos hneg hpos hderiv_pos
   let Ψ := ratioPsi σx σy L cα cβ
   let A := ratioEval f_opp σx σy L cα cβ
   let B := ratioEval f_same σx σy L cα cβ
@@ -640,8 +629,10 @@ lemma smoothOval_of_hexStar_ratio (f f_opp f_same : MvPolynomial (Fin 2) ℝ)
       have : 0 < r_fn θ * (2 / Real.sqrt 3) := by positivity
       linarith
     hinj := fun s hs t ht hEq ↦ by
-      have hEq' : hexLogMap σx σy L (cα + r_fn s * hexDirA s) (cβ + r_fn s * hexDirB s) =
-          hexLogMap σx σy L (cα + r_fn t * hexDirA t) (cβ + r_fn t * hexDirB t) := hEq
+      have hEq' : (fun p : ℝ × ℝ ↦ hexLogMap σx σy L p.1 p.2)
+            (cα + r_fn s * hexDirA s, cβ + r_fn s * hexDirB s) =
+          (fun p : ℝ × ℝ ↦ hexLogMap σx σy L p.1 p.2)
+            (cα + r_fn t * hexDirA t, cβ + r_fn t * hexDirB t) := hEq
       have hinj_log := hexLogMap_injective hσx_abs hσy_abs hL hEq'
       have h1 : r_fn s * hexDirA s = r_fn t * hexDirA t := by
         have := congr_arg Prod.fst hinj_log; linarith

@@ -879,16 +879,16 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
         match i with
         | 0 =>
           simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
-            Matrix.cons_val_zero, map_add, map_mul, map_sub, MvPolynomial.aeval_C,
-            MvPolynomial.algebraMap_eq]
+            Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, map_add, map_mul, map_sub,
+            MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
           have h1 : (MvPolynomial.C (R⁻¹ 0 0 * R 0 0 + R⁻¹ 0 1 * R 1 0) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h00]; simp
           have h2 : (MvPolynomial.C (R⁻¹ 0 0 * R 0 1 + R⁻¹ 0 1 * R 1 1) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h01]; simp
           simp only [map_add, map_mul] at h1 h2
           linear_combination MvPolynomial.X 0 * h1 + MvPolynomial.X 1 * h2
         | 1 =>
           simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
-            Matrix.cons_val_one, map_add, map_mul, map_sub, MvPolynomial.aeval_C,
-            MvPolynomial.algebraMap_eq]
+            Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, map_add, map_mul, map_sub,
+            MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
           have h1 : (MvPolynomial.C (R⁻¹ 1 0 * R 0 0 + R⁻¹ 1 1 * R 1 0) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h10]; simp
           have h2 : (MvPolynomial.C (R⁻¹ 1 0 * R 0 1 + R⁻¹ 1 1 * R 1 1) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h11]; simp
           simp only [map_add, map_mul] at h1 h2
@@ -907,8 +907,8 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
         match i with
         | 0 =>
           simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
-            Matrix.cons_val_zero, map_add, map_mul, map_sub, MvPolynomial.aeval_C,
-            MvPolynomial.algebraMap_eq]
+            Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, map_add, map_mul, map_sub,
+            MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
           have h1 : (MvPolynomial.C (R 0 0 * R⁻¹ 0 0 + R 0 1 * R⁻¹ 1 0) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h00]; simp
           have h2 : (MvPolynomial.C (R 0 0 * R⁻¹ 0 1 + R 0 1 * R⁻¹ 1 1) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h01]; simp
           simp only [map_add, map_mul] at h1 h2
@@ -916,8 +916,8 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
             (MvPolynomial.X 1 - MvPolynomial.C y₀) * h2
         | 1 =>
           simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
-            Matrix.cons_val_one, map_add, map_mul, map_sub, MvPolynomial.aeval_C,
-            MvPolynomial.algebraMap_eq]
+            Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, map_add, map_mul, map_sub,
+            MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
           have h1 : (MvPolynomial.C (R 1 0 * R⁻¹ 0 0 + R 1 1 * R⁻¹ 1 0) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h10]; simp
           have h2 : (MvPolynomial.C (R 1 0 * R⁻¹ 0 1 + R 1 1 * R⁻¹ 1 1) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h11]; simp
           simp only [map_add, map_mul] at h1 h2
