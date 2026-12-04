@@ -241,12 +241,12 @@ lemma orbit_weighted_zeros_in_chart_gen (X : PlanarPolyVF) {d k M : ℕ}
       Finset.sum_le_sum fun i _ ↦ hcard_i i
     simpa [mul_comm] using hsum
 
+set_option maxHeartbeats 800000 in
 /-- **Projective Singular-Curve Harnack Sharpening for `d ≥ 5`**:
 Any irreducible real polynomial `F ∈ ℝ[x, y]` of degree `d ≥ 5` invariant under `X` whose
 projective closure `homogPoly3 d (F.map (algebraMap ℝ ℂ))` has at least one projective singular
 point `p₀ ∈ ℂℙ²` (either affine or on `L_∞`) carries at most `hBound d - 1` distinct periodic
 orbits of `X`. -/
-set_option maxHeartbeats 800000 in
 theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolynomial (Fin 2) ℝ}
     (hF_irr : Irreducible F) (hF_deg : 5 ≤ F.totalDegree)
     (hF_inv : F ∣ X.P * MvPolynomial.pderiv 0 F + X.Q * MvPolynomial.pderiv 1 F)
@@ -664,14 +664,14 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       (by
         intro z hz
         rcases Finset.mem_insert.mp hz with rfl | hz
-        · simp [map_sub, map_mul, hq₀_sing.2.1, hq₀_sing.2.2]
+        · simp [F'_ℂ, F', map_sub, map_mul, hq₀_sing.2.1, hq₀_sing.2.2]
         · rcases Finset.mem_image.mp hz with ⟨p, hp, rfl⟩
           have hJ := hT_J p hp
           have hEqJ : MvPolynomial.pderiv 0 F'_ℂ * MvPolynomial.pderiv 1 (G'.map (algebraMap ℝ ℂ)) -
               MvPolynomial.pderiv 1 F'_ℂ * MvPolynomial.pderiv 0 (G'.map (algebraMap ℝ ℂ)) =
               (MvPolynomial.pderiv 0 F' * MvPolynomial.pderiv 1 G' -
                MvPolynomial.pderiv 1 F' * MvPolynomial.pderiv 0 G').map (algebraMap ℝ ℂ) := by
-            simp only [F'_ℂ, ← MvPolynomial.pderiv_map, ← map_mul, ← map_sub]
+            simp only [F'_ℂ, MvPolynomial.pderiv_map, map_sub, map_mul]
           rw [hEqJ, eval_map_ofReal_s6, hJ, Complex.ofReal_zero])
     have hSC_card : S_C.card = S_orb.card + (d - 3) + 1 := by
       rw [Finset.card_insert_of_notMem (by simp [hq₀_not_S, hq₀_not_E]),
@@ -766,13 +766,14 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
         MvPolynomial.eval ![q₁.1, q₁.2] (P.map (algebraMap ℝ ℂ)) =
         starRingEnd ℂ (MvPolynomial.eval ![q₀.1, q₀.2] (P.map (algebraMap ℝ ℂ))) := by
       intro P
-      rw [MvPolynomial.eval_map, MvPolynomial.eval_map]
-      simp only [MvPolynomial.eval₂_eq']
-      rw [map_sum]
-      refine Finset.sum_congr rfl fun e _ ↦ ?_
-      rw [map_mul, Complex.conj_ofReal, map_prod]
-      congr 1; refine Finset.prod_congr rfl fun j _ ↦ ?_
-      rw [map_pow]; fin_cases j <;> rfl
+      induction P using MvPolynomial.induction_on with
+      | C a =>
+        simp only [MvPolynomial.map_C, MvPolynomial.eval_C]
+        exact (Complex.conj_ofReal a).symm
+      | add p q hp hq => simp [map_add, hp, hq]
+      | mul_X p j hp =>
+        simp only [map_mul, hp]
+        fin_cases j <;> simp [q₁]
     have hG'C_q₁ : MvPolynomial.eval ![q₁.1, q₁.2] (G'.map (algebraMap ℝ ℂ)) = 0 := by
       rw [hconj_eval G', hG'C_q₀, map_zero]
     have hq₁_sing : MvPolynomial.eval ![q₁.1, q₁.2] F'_ℂ = 0 ∧
@@ -792,11 +793,11 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       intro p
       constructor
       · intro heq; apply hq₀_real
-        exact ⟨by simpa using (congr_arg (fun z : ℂ × ℂ ↦ z.1.im) heq).symm,
-               by simpa using (congr_arg (fun z : ℂ × ℂ ↦ z.2.im) heq).symm⟩
+        exact ⟨by simpa [toC] using (congr_arg (fun z : ℂ × ℂ ↦ z.1.im) heq).symm,
+               by simpa [toC] using (congr_arg (fun z : ℂ × ℂ ↦ z.2.im) heq).symm⟩
       · intro heq; apply hq₀_real
-        have h1 : -q₀.1.im = 0 := by simpa [q₁] using (congr_arg (fun z : ℂ × ℂ ↦ z.1.im) heq).symm
-        have h2 : -q₀.2.im = 0 := by simpa [q₁] using (congr_arg (fun z : ℂ × ℂ ↦ z.2.im) heq).symm
+        have h1 : -q₀.1.im = 0 := by simpa [toC, q₁] using (congr_arg (fun z : ℂ × ℂ ↦ z.1.im) heq).symm
+        have h2 : -q₀.2.im = 0 := by simpa [toC, q₁] using (congr_arg (fun z : ℂ × ℂ ↦ z.2.im) heq).symm
         exact ⟨by linarith, by linarith⟩
     let S_C : Finset (ℂ × ℂ) := insert q₀ (insert q₁ (S_orb.image toC ∪ E_sub.image toC))
     let T_C : Finset (ℂ × ℂ) := insert q₀ (insert q₁ (T_orb.image toC))
@@ -861,16 +862,16 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       (by
         intro z hz
         rcases Finset.mem_insert.mp hz with rfl | hz
-        · simp [map_sub, map_mul, hq₀_sing.2.1, hq₀_sing.2.2]
+        · simp [F'_ℂ, F', map_sub, map_mul, hq₀_sing.2.1, hq₀_sing.2.2]
         · rcases Finset.mem_insert.mp hz with rfl | hz
-          · simp [map_sub, map_mul, hq₁_sing.2.1, hq₁_sing.2.2]
+          · simp [F'_ℂ, F', map_sub, map_mul, hq₁_sing.2.1, hq₁_sing.2.2]
           · rcases Finset.mem_image.mp hz with ⟨p, hp, rfl⟩
             have hJ := hT_J p hp
             have hEqJ : MvPolynomial.pderiv 0 F'_ℂ * MvPolynomial.pderiv 1 (G'.map (algebraMap ℝ ℂ)) -
                 MvPolynomial.pderiv 1 F'_ℂ * MvPolynomial.pderiv 0 (G'.map (algebraMap ℝ ℂ)) =
                 (MvPolynomial.pderiv 0 F' * MvPolynomial.pderiv 1 G' -
                  MvPolynomial.pderiv 1 F' * MvPolynomial.pderiv 0 G').map (algebraMap ℝ ℂ) := by
-              simp only [F'_ℂ, ← MvPolynomial.pderiv_map, ← map_mul, ← map_sub]
+              simp only [F'_ℂ, MvPolynomial.pderiv_map, map_sub, map_mul]
             rw [hEqJ, eval_map_ofReal_s6, hJ, Complex.ofReal_zero])
     have hq₀_not_union : q₀ ∉ S_orb.image toC ∪ E_sub.image toC := by
       simp only [Finset.mem_union, Finset.mem_image, not_or, not_exists, not_and]
@@ -904,6 +905,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
 
 /-! ## 5. Main Theorem 1.4(1): `r ≢ 0` Upper Bounds -/
 
+set_option maxHeartbeats 800000 in
 /-- **Theorem 1.4(1) (Full Unconditional Proof)**:
 Every real planar polynomial vector field `X` of foliation degree `m ≥ 1` of the form (1.3)
 with `r ≢ 0` whose saturated projective foliation `ω` of degree `m` has only non-dicritical
@@ -1036,10 +1038,11 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
     have hce₀ : (f a).coeff e₀ ≠ 0 := MvPolynomial.mem_support_iff.mp he₀
     have hcoeff := congr_arg (fun q ↦ q.coeff e₀) hde
     rw [mul_comm, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map, MvPolynomial.coeff_map] at hcoeff
+    have halg : ∀ r : ℝ, (algebraMap ℝ ℂ) r = (r : ℂ) := fun _ ↦ rfl
     have hcim : c.im = 0 := by
+      rw [halg, halg] at hcoeff
       have him := congr_arg Complex.im hcoeff
-      simp only [Complex.algebraMap_eq_ofReal, Complex.ofReal_im, Complex.mul_im,
-        Complex.ofReal_re, mul_zero, zero_add] at him
+      simp only [Complex.mul_im, Complex.ofReal_im, Complex.ofReal_re, mul_zero, zero_add] at him
       exact (mul_eq_zero.mp him).resolve_right hce₀
     have hc_eq : (c.re : ℂ) = c := Complex.ext rfl (by simp [hcim])
     have hcre_ne : c.re ≠ 0 := fun h0 ↦ hc.ne_zero (by rw [← hc_eq, h0, Complex.ofReal_zero])
@@ -1047,11 +1050,9 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
       ext e
       have hce_e := congr_arg (fun q ↦ q.coeff e) hde
       rw [mul_comm, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map, MvPolynomial.coeff_map,
-        ← hc_eq] at hce_e
-      have hce_e' : ((c.re * (f a).coeff e : ℝ) : ℂ) = (((f b).coeff e : ℝ) : ℂ) := by
-        simpa [Complex.algebraMap_eq_ofReal] using hce_e
+        halg, halg, ← hc_eq, ← Complex.ofReal_mul] at hce_e
       rw [mul_comm, MvPolynomial.coeff_C_mul]
-      exact Complex.ofReal_injective hce_e'
+      exact Complex.ofReal_injective hce_e
     rcases (MvPolynomial.C : ℝ →+* MvPolynomial (Fin 2) ℝ).isUnit_map
       (isUnit_iff_ne_zero.mpr hcre_ne) with ⟨u', hu'⟩
     exact hR_na a ha b hb hab ⟨u', by rw [hu']; exact hreal⟩
@@ -1063,7 +1064,7 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
     MvPolynomial.IsHomogeneous.prod R F_fam (fun a ↦ (f a).totalDegree) hF_hom
   have hFaff_sqf : Squarefree F_aff := squarefree_finset_prod_of_irred R F_fam hF_irr hF_na
   have hFaff_ne : F_aff ≠ 0 := hFaff_sqf.ne_zero
-  have hFaff_inv : ω.IsInvariantCurve F_aff := isInvariantCurve_finset_prod hF_inv
+  have hFaff_inv : ω.IsInvariantCurve F_aff := isInvariantCurve_finset_prod ω hF_inv
   have hFaff_nd : ω.IsNonDicriticalCurve F_aff :=
     hnd_all F_aff D hFaff_hom hFaff_ne hFaff_sqf hFaff_inv
   -- Carnicer's degree bound: `D ≤ m + 2`.
@@ -1085,8 +1086,9 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
     have hprod_eq : F_aff = ∏ i : Fin R.card, F_i i :=
       (Finset.prod_coe_sort R F_fam).symm.trans (Fintype.prod_equiv eR _ _ fun _ ↦ rfl).symm
     have hsum_eq : ∑ i : Fin R.card, d_i i = D :=
-      (Finset.sum_coe_sort R (fun a ↦ (f a).totalDegree)).symm.trans
-        (Fintype.sum_equiv eR _ _ fun _ ↦ rfl).symm
+      (Fintype.sum_equiv eR (fun i ↦ (f (eR i).1).totalDegree)
+        (fun x : R ↦ (f x.1).totalDegree) fun _ ↦ rfl).trans
+        (Finset.sum_coe_sort R (fun a ↦ (f a).totalDegree))
     have hi_irr : ∀ i, Irreducible (F_i i) := fun i ↦ hF_irr _ (eR i).2
     have hi_hom : ∀ i, (F_i i).IsHomogeneous (d_i i) := fun i ↦ hF_hom _ (eR i).2
     have hi_pos : ∀ i, 0 < d_i i := fun i ↦ hf_deg _
@@ -1116,9 +1118,10 @@ theorem theorem_1_4_part1_full {m : ℕ} (hm : 1 ≤ m)
     have hdA_pos : 1 ≤ dA := hf_deg a₀
     have hdB_pos : 1 ≤ dB := by
       obtain ⟨b₀, hb₀⟩ := hR'_ne
-      exact le_trans (hf_deg b₀) (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hb₀)
+      exact le_trans (hf_deg b₀)
+        (Finset.single_le_sum (f := fun b ↦ (f b).totalDegree) (fun _ _ ↦ Nat.zero_le _) hb₀)
     have hdAB : dA + dB = m + 1 := by
-      have hsum := Finset.add_sum_erase R (fun a ↦ (f a).totalDegree) ha₀
+      have hsum : dA + dB = D := Finset.add_sum_erase R (fun a ↦ (f a).totalDegree) ha₀
       omega
     have hsum_R' : ∑ b ∈ R', hBound (f b).totalDegree ≤ hBound dB := by
       let l : List ℕ := R'.toList.map (fun b ↦ (f b).totalDegree)

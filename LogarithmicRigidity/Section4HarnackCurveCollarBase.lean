@@ -52,8 +52,9 @@ lemma exp_16_10_gt : (25 / 6 : ℝ) < Real.exp (16 / 10) := by
   linarith
 
 lemma exp_24_10_gt : (11 : ℝ) < Real.exp (24 / 10) := by
-  have h := exp_ge_pow_add_one (by norm_num : (0 : ℝ) ≤ 24 / 10) 48 (by norm_num)
-  have hnum : (11 : ℝ) < (1 + (24 / 10 : ℝ) / (48 : ℕ)) ^ 48 := by norm_num
+  have h := Real.sum_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 24 / 10) 9
+  have hnum : (11 : ℝ) < ∑ i ∈ Finset.range 9, (24 / 10 : ℝ) ^ i / (i.factorial : ℝ) := by
+    norm_num [Finset.sum_range_succ, Nat.factorial]
   linarith
 
 lemma exp_88_10_gt : (1000 : ℝ) < Real.exp (88 / 10) := by
@@ -142,7 +143,7 @@ lemma sq_sub_even_ge_neg_three_quarters (u : ℝ) (k j : ℕ)
             have heqR : (((j : ℤ) - (2 * k : ℤ) : ℤ) : ℝ) = -1 := by exact_mod_cast heq
             rw [heqR, abs_of_nonneg (by linarith)]
             linarith
-      · have hd_eq : d = u - ((2 * k : ℕ) : ℝ) := by rw [abs_of_neg hneg]; ring
+      · have hd_eq : d = u - ((2 * k : ℕ) : ℝ) := by dsimp only [d]; rw [abs_of_neg hneg]; ring
         have hdiff : ((j : ℝ) - u + 1 / 2) = ((j : ℤ) - (2 * k : ℤ) : ℤ) - d + 1 / 2 := by
           rw [hd_eq]; push_cast; ring
         rw [hdiff]
@@ -276,6 +277,7 @@ structure OuterCollarBase (m : ℕ) where
   hr₀_eq : ∀ θ, phiTri m ((m : ℝ) / 3 + r₀ θ * Real.cos θ)
       ((m : ℝ) / 3 + r₀ θ * Real.sin θ) = outerTarget
 
+set_option maxHeartbeats 800000 in
 /-- Construct the `C¹`, `2π`-periodic level curve `p₀(θ)` for `phiTri m = outerTarget`. -/
 noncomputable def buildOuterCollarBase {m : ℕ} (hm : 4 ≤ m) : OuterCollarBase m := by
   let g : ℝ → ℝ → ℝ := fun θ r ↦
@@ -298,8 +300,8 @@ noncomputable def buildOuterCollarBase {m : ℕ} (hm : 4 ≤ m) : OuterCollarBas
         (continuous_const.add (continuous_snd.mul (Real.continuous_sin.comp continuous_fst)))
     exact ((continuous_phiTri m).comp h1).sub continuous_const
   have hgr_cont : Continuous (fun p : ℝ × ℝ ↦ g_r p.1 p.2) := by
-    have hc := Real.continuous_cos.comp continuous_fst
-    have hs := Real.continuous_sin.comp continuous_fst
+    have hc : Continuous (fun p : ℝ × ℝ ↦ Real.cos p.1) := Real.continuous_cos.comp continuous_fst
+    have hs : Continuous (fun p : ℝ × ℝ ↦ Real.sin p.1) := Real.continuous_sin.comp continuous_fst
     have hnc := (hc.add hs).neg
     have ea := Real.continuous_exp.comp
       (continuous_const.mul (continuous_const.add (continuous_snd.mul hc)))
@@ -309,8 +311,8 @@ noncomputable def buildOuterCollarBase {m : ℕ} (hm : 4 ≤ m) : OuterCollarBas
       (continuous_const.mul (continuous_const.add (continuous_snd.mul hnc)))
     exact continuous_const.mul (((hc.mul ea).add (hs.mul eb)).add (hnc.mul ec))
   have hgθ_cont : Continuous (fun p : ℝ × ℝ ↦ g_θ p.1 p.2) := by
-    have hc := Real.continuous_cos.comp continuous_fst
-    have hs := Real.continuous_sin.comp continuous_fst
+    have hc : Continuous (fun p : ℝ × ℝ ↦ Real.cos p.1) := Real.continuous_cos.comp continuous_fst
+    have hs : Continuous (fun p : ℝ × ℝ ↦ Real.sin p.1) := Real.continuous_sin.comp continuous_fst
     have hnc := (hc.add hs).neg
     have ea := Real.continuous_exp.comp
       (continuous_const.mul (continuous_const.add (continuous_snd.mul hc)))
@@ -321,41 +323,39 @@ noncomputable def buildOuterCollarBase {m : ℕ} (hm : 4 ≤ m) : OuterCollarBas
     exact (continuous_const.mul continuous_snd).mul
       (((hs.neg.mul ea).add (hc.mul eb)).add ((hs.sub hc).mul ec))
   have hg_dr : ∀ θ r, HasDerivAt (fun u ↦ g θ u) (g_r θ r) r := fun θ r ↦ by
-    have ha : HasDerivAt (fun u ↦ -8 * ((m : ℝ) / 3 + u * Real.cos θ)) (-8 * Real.cos θ) r := by
-      convert (((hasDerivAt_id r).mul_const (Real.cos θ)).const_add ((m : ℝ) / 3)).const_mul (-8)
-        using 1; ring
-    have hb : HasDerivAt (fun u ↦ -8 * ((m : ℝ) / 3 + u * Real.sin θ)) (-8 * Real.sin θ) r := by
-      convert (((hasDerivAt_id r).mul_const (Real.sin θ)).const_add ((m : ℝ) / 3)).const_mul (-8)
-        using 1; ring
+    have ha : HasDerivAt (fun u ↦ -8 * ((m : ℝ) / 3 + u * Real.cos θ)) (-8 * Real.cos θ) r :=
+      ((((hasDerivAt_id r).mul_const (Real.cos θ)).const_add ((m : ℝ) / 3)).const_mul (-8)).congr_deriv
+        (by ring)
+    have hb : HasDerivAt (fun u ↦ -8 * ((m : ℝ) / 3 + u * Real.sin θ)) (-8 * Real.sin θ) r :=
+      ((((hasDerivAt_id r).mul_const (Real.sin θ)).const_add ((m : ℝ) / 3)).const_mul (-8)).congr_deriv
+        (by ring)
     have hc : HasDerivAt (fun u ↦ -8 * ((m : ℝ) - ((m : ℝ) / 3 + u * Real.cos θ) -
         ((m : ℝ) / 3 + u * Real.sin θ))) (-8 * (-(Real.cos θ + Real.sin θ))) r := by
       have h1 := ((hasDerivAt_id r).mul_const (Real.cos θ)).const_add ((m : ℝ) / 3)
       have h2 := ((hasDerivAt_id r).mul_const (Real.sin θ)).const_add ((m : ℝ) / 3)
-      convert (((hasDerivAt_const r (m : ℝ)).sub h1).sub h2).const_mul (-8) using 1; ring
-    have hsum := ((ha.exp.add hb.exp).add hc.exp).sub_const outerTarget
-    convert hsum using 1
-    have hceq : (m : ℝ) - ((m : ℝ) / 3 + r * Real.cos θ) - ((m : ℝ) / 3 + r * Real.sin θ) =
-        (m : ℝ) / 3 + r * (-(Real.cos θ + Real.sin θ)) := by ring
-    dsimp only [g_r]; rw [hceq]; ring
+      exact ((((hasDerivAt_const r (m : ℝ)).sub h1).sub h2).const_mul (-8)).congr_deriv (by ring)
+    exact (((ha.exp.add hb.exp).add hc.exp).sub_const outerTarget).congr_deriv (by
+      have hceq : (m : ℝ) - ((m : ℝ) / 3 + r * Real.cos θ) - ((m : ℝ) / 3 + r * Real.sin θ) =
+          (m : ℝ) / 3 + r * (-(Real.cos θ + Real.sin θ)) := by ring
+      rw [hceq]; ring)
   have hg_dθ : ∀ θ r, HasDerivAt (fun t ↦ g t r) (g_θ θ r) θ := fun θ r ↦ by
     have ha : HasDerivAt (fun t ↦ -8 * ((m : ℝ) / 3 + r * Real.cos t))
-        (-8 * r * (-Real.sin θ)) θ := by
-      convert (((Real.hasDerivAt_cos θ).const_mul r).const_add ((m : ℝ) / 3)).const_mul (-8)
-        using 1; ring
+        (-8 * r * (-Real.sin θ)) θ :=
+      ((((Real.hasDerivAt_cos θ).const_mul r).const_add ((m : ℝ) / 3)).const_mul (-8)).congr_deriv
+        (by ring)
     have hb : HasDerivAt (fun t ↦ -8 * ((m : ℝ) / 3 + r * Real.sin t))
-        (-8 * r * Real.cos θ) θ := by
-      convert (((Real.hasDerivAt_sin θ).const_mul r).const_add ((m : ℝ) / 3)).const_mul (-8)
-        using 1; ring
+        (-8 * r * Real.cos θ) θ :=
+      ((((Real.hasDerivAt_sin θ).const_mul r).const_add ((m : ℝ) / 3)).const_mul (-8)).congr_deriv
+        (by ring)
     have hc : HasDerivAt (fun t ↦ -8 * ((m : ℝ) - ((m : ℝ) / 3 + r * Real.cos t) -
         ((m : ℝ) / 3 + r * Real.sin t))) (-8 * r * (Real.sin θ - Real.cos θ)) θ := by
       have h1 := ((Real.hasDerivAt_cos θ).const_mul r).const_add ((m : ℝ) / 3)
       have h2 := ((Real.hasDerivAt_sin θ).const_mul r).const_add ((m : ℝ) / 3)
-      convert (((hasDerivAt_const θ (m : ℝ)).sub h1).sub h2).const_mul (-8) using 1; ring
-    have hsum := ((ha.exp.add hb.exp).add hc.exp).sub_const outerTarget
-    convert hsum using 1
-    have hceq : (m : ℝ) - ((m : ℝ) / 3 + r * Real.cos θ) - ((m : ℝ) / 3 + r * Real.sin θ) =
-        (m : ℝ) / 3 + r * (-(Real.cos θ + Real.sin θ)) := by ring
-    dsimp only [g_θ]; rw [hceq]; ring
+      exact ((((hasDerivAt_const θ (m : ℝ)).sub h1).sub h2).const_mul (-8)).congr_deriv (by ring)
+    exact (((ha.exp.add hb.exp).add hc.exp).sub_const outerTarget).congr_deriv (by
+      have hceq : (m : ℝ) - ((m : ℝ) / 3 + r * Real.cos θ) - ((m : ℝ) / 3 + r * Real.sin θ) =
+          (m : ℝ) / 3 + r * (-(Real.cos θ + Real.sin θ)) := by ring
+      rw [hceq]; ring)
   have hmono : ∀ θ, StrictMonoOn (fun r ↦ g θ r) (Set.Ici (0 : ℝ)) := fun θ ↦ by
     apply strictMonoOn_of_deriv_pos (convex_Ici 0)
     · exact (hg_cont.comp (continuous_const.prodMk continuous_id)).continuousOn
@@ -413,7 +413,7 @@ noncomputable def buildOuterCollarBase {m : ℕ} (hm : 4 ≤ m) : OuterCollarBas
       have := hmono θ₀ h1 (le_of_lt (hr₀_mem θ₀).1) (by linarith)
       dsimp only at this; rwa [hr₀_zero θ₀] at this
     have hhi_gt : 0 < g θ₀ (r₁ + ε') := by
-      have := hmono θ₀ (le_of_lt (hr₀_mem θ₀).1) (by linarith [(hr₀_mem θ₀).1]) (by linarith)
+      have := hmono θ₀ (le_of_lt (hr₀_mem θ₀).1) (by linarith [(hr₀_mem θ₀).1, hε'_pos]) (by linarith [hε'_pos])
       dsimp only at this; rwa [hr₀_zero θ₀] at this
     have hcont_lo : ContinuousAt (fun θ ↦ g θ (r₁ - ε')) θ₀ :=
       (hg_cont.comp (continuous_id.prodMk continuous_const)).continuousAt
@@ -431,7 +431,7 @@ noncomputable def buildOuterCollarBase {m : ℕ} (hm : 4 ≤ m) : OuterCollarBas
       rw [hr₀_zero θ] at this; linarith
     have hlt2 : r₀ θ < r₁ + ε' := by
       by_contra hge; push Not at hge
-      have := (hmono θ).monotoneOn (by linarith [(hr₀_mem θ₀).1]) (le_of_lt (hr₀_mem θ).1) hge
+      have := (hmono θ).monotoneOn (by linarith [(hr₀_mem θ₀).1, hε'_pos]) (le_of_lt (hr₀_mem θ).1) hge
       rw [hr₀_zero θ] at this; linarith
     rw [Real.dist_eq, abs_lt]
     have hε'_le : ε' ≤ ε / 2 := min_le_left _ _
@@ -548,17 +548,17 @@ lemma collarP_not_all_eq {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m) (θ : 
   rw [ha_m3, hb_m3] at heq
   linarith
 
-lemma collarA₀_deriv (θ : ℝ) : HasDerivAt (collarA₀ B) (collarA₀' B θ) θ := by
-  have h := ((B.hr₀_deriv θ).mul (Real.hasDerivAt_cos θ)).const_add ((m : ℝ) / 3)
-  convert h using 1; unfold collarA₀'; ring
+lemma collarA₀_deriv (θ : ℝ) : HasDerivAt (collarA₀ B) (collarA₀' B θ) θ :=
+  (((B.hr₀_deriv θ).mul (Real.hasDerivAt_cos θ)).const_add ((m : ℝ) / 3)).congr_deriv
+    (by unfold collarA₀'; ring)
 
-lemma collarB₀_deriv (θ : ℝ) : HasDerivAt (collarB₀ B) (collarB₀' B θ) θ := by
-  have h := ((B.hr₀_deriv θ).mul (Real.hasDerivAt_sin θ)).const_add ((m : ℝ) / 3)
-  convert h using 1; unfold collarB₀'; ring
+lemma collarB₀_deriv (θ : ℝ) : HasDerivAt (collarB₀ B) (collarB₀' B θ) θ :=
+  (((B.hr₀_deriv θ).mul (Real.hasDerivAt_sin θ)).const_add ((m : ℝ) / 3)).congr_deriv
+    (by unfold collarB₀'; ring)
 
-lemma collarC₀_deriv (θ : ℝ) : HasDerivAt (collarC₀ B) (-(collarA₀' B θ + collarB₀' B θ)) θ := by
-  have h := ((hasDerivAt_const θ (m : ℝ)).sub (collarA₀_deriv B θ)).sub (collarB₀_deriv B θ)
-  convert h using 1; ring
+lemma collarC₀_deriv (θ : ℝ) : HasDerivAt (collarC₀ B) (-(collarA₀' B θ + collarB₀' B θ)) θ :=
+  (((hasDerivAt_const θ (m : ℝ)).sub (collarA₀_deriv B θ)).sub (collarB₀_deriv B θ)).congr_deriv
+    (by ring)
 
 lemma collarP_tangent_orth (θ : ℝ) :
     collarPa B θ * collarA₀' B θ + collarPb B θ * collarB₀' B θ +
@@ -569,10 +569,10 @@ lemma collarP_tangent_orth (θ : ℝ) :
     have ha := ((collarA₀_deriv B θ).const_mul (-8)).exp
     have hb := ((collarB₀_deriv B θ).const_mul (-8)).exp
     have hc := ((collarC₀_deriv B θ).const_mul (-8)).exp
-    convert (ha.add hb).add hc using 1
-    unfold collarPa collarPb collarPc collarC₀
-    have hne : outerTarget ≠ 0 := ne_of_gt outerTarget_pos
-    field_simp [hne]; ring
+    exact ((ha.add hb).add hc).congr_deriv (by
+      unfold collarPa collarPb collarPc collarC₀
+      have hne : outerTarget ≠ 0 := ne_of_gt outerTarget_pos
+      field_simp [hne]; ring)
   have hconst : (fun t ↦ phiTri m (collarA₀ B t) (collarB₀ B t)) = fun _ ↦ outerTarget :=
     funext B.hr₀_eq
   rw [hconst] at hd
@@ -588,7 +588,7 @@ lemma hexInner_collarN (θ da db : ℝ) :
   have hD : collarDen B θ ≠ 0 := ne_of_gt (collarDen_pos B θ)
   unfold hexInner collarNa collarNb
   field_simp [hD]
-  linear_combination (-da - db) * hs
+  linear_combination -(2 * da + 2 * db) * hs
 
 lemma collarN_hexQ_pos {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m) (θ : ℝ) :
     0 < hexQ (collarNa B θ) (collarNb B θ) := by
@@ -642,7 +642,7 @@ lemma collarNa_deriv (θ : ℝ) : HasDerivAt (collarNa B) (collarNa' B θ) θ :=
       (2 * collarPa B θ * (-8 * collarPa B θ * collarA₀' B θ) +
        2 * collarPb B θ * (-8 * collarPb B θ * collarB₀' B θ) +
        2 * collarPc B θ * (-8 * collarPc B θ * (-(collarA₀' B θ + collarB₀' B θ)))) θ :=
-    (((hpa.pow 2).add (hpb.pow 2)).add (hpc.pow 2)).congr_deriv (by norm_num; ring)
+    (((hpa.pow 2).add (hpb.pow 2)).add (hpc.pow 2)).congr_deriv (by norm_num)
   have hnum : HasDerivAt (fun t ↦ 1 - 3 * collarPa B t)
       (-3 * (-8 * collarPa B θ * collarA₀' B θ)) θ :=
     ((hasDerivAt_const θ (1 : ℝ)).sub (hpa.const_mul 3)).congr_deriv (by ring)
@@ -667,7 +667,7 @@ lemma collarNb_deriv (θ : ℝ) : HasDerivAt (collarNb B) (collarNb' B θ) θ :=
       (2 * collarPa B θ * (-8 * collarPa B θ * collarA₀' B θ) +
        2 * collarPb B θ * (-8 * collarPb B θ * collarB₀' B θ) +
        2 * collarPc B θ * (-8 * collarPc B θ * (-(collarA₀' B θ + collarB₀' B θ)))) θ :=
-    (((hpa.pow 2).add (hpb.pow 2)).add (hpc.pow 2)).congr_deriv (by norm_num; ring)
+    (((hpa.pow 2).add (hpb.pow 2)).add (hpc.pow 2)).congr_deriv (by norm_num)
   have hnum : HasDerivAt (fun t ↦ 1 - 3 * collarPb B t)
       (-3 * (-8 * collarPb B θ * collarB₀' B θ)) θ :=
     ((hasDerivAt_const θ (1 : ℝ)).sub (hpb.const_mul 3)).congr_deriv (by ring)
@@ -722,13 +722,15 @@ lemma collar_det_base_pos {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m) (θ :
         -B.r₀ θ ^ 2 * gy := by
       linear_combination (B.r₀ θ * Real.cos θ) * horth - gy * hdet_v
     have hne : gx * (B.r₀ θ * Real.cos θ) + gy * (B.r₀ θ * Real.sin θ) ≠ 0 := ne_of_gt hgv_pos
-    dsimp only [lam]; field_simp [hne]; linear_combination h1
+    apply mul_left_cancel₀ hne
+    rw [h1]; dsimp only [lam]; field_simp [hne]
   have hb'_eq : collarB₀' B θ = lam * gx := by
     have h1 : (gx * (B.r₀ θ * Real.cos θ) + gy * (B.r₀ θ * Real.sin θ)) * collarB₀' B θ =
         B.r₀ θ ^ 2 * gx := by
       linear_combination (B.r₀ θ * Real.sin θ) * horth + gx * hdet_v
     have hne : gx * (B.r₀ θ * Real.cos θ) + gy * (B.r₀ θ * Real.sin θ) ≠ 0 := ne_of_gt hgv_pos
-    dsimp only [lam]; field_simp [hne]; linear_combination h1
+    apply mul_left_cancel₀ hne
+    rw [h1]; dsimp only [lam]; field_simp [hne]
   have hdot : collarNa B θ * gx + collarNb B θ * gy =
       ((pa - pb) ^ 2 + (pb - pc) ^ 2 + (pc - pa) ^ 2) / (3 * collarDen B θ) := by
     have hDne : collarDen B θ ≠ 0 := ne_of_gt hD
@@ -778,13 +780,15 @@ lemma collar_det_deriv_nonneg {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m) (
         -B.r₀ θ ^ 2 * gy := by
       linear_combination (B.r₀ θ * Real.cos θ) * horth - gy * hdet_v
     have hne : gx * (B.r₀ θ * Real.cos θ) + gy * (B.r₀ θ * Real.sin θ) ≠ 0 := ne_of_gt hgv_pos
-    dsimp only [lam]; field_simp [hne]; linear_combination h1
+    apply mul_left_cancel₀ hne
+    rw [h1]; dsimp only [lam]; field_simp [hne]
   have hb'_eq : collarB₀' B θ = lam * gx := by
     have h1 : (gx * (B.r₀ θ * Real.cos θ) + gy * (B.r₀ θ * Real.sin θ)) * collarB₀' B θ =
         B.r₀ θ ^ 2 * gx := by
       linear_combination (B.r₀ θ * Real.sin θ) * horth + gx * hdet_v
     have hne : gx * (B.r₀ θ * Real.cos θ) + gy * (B.r₀ θ * Real.sin θ) ≠ 0 := ne_of_gt hgv_pos
-    dsimp only [lam]; field_simp [hne]; linear_combination h1
+    apply mul_left_cancel₀ hne
+    rw [h1]; dsimp only [lam]; field_simp [hne]
   have heq : collarNa B θ * collarNb' B θ - collarNb B θ * collarNa' B θ =
       8 * lam * (pa * (pb - pc) ^ 2 + pb * (pc - pa) ^ 2 + pc * (pa - pb) ^ 2) /
         (3 * collarDen B θ ^ 2) := by
@@ -795,6 +799,7 @@ lemma collar_det_deriv_nonneg {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m) (
     rw [ha'_eq, hb'_eq, h1a', h1b']
     dsimp only [gx, gy]
     field_simp [hDne]
+    unfold collarDen
     dsimp only [pa, pb, pc]
     ring
   rw [heq]
@@ -856,9 +861,10 @@ lemma phiTri_strict_convex (θ a b : ℝ) (hne : (a, b) ≠ (collarA₀ B θ, co
     have hsum : Real.exp (-8 * a₀) + Real.exp (-8 * b₀) + Real.exp (-8 * c₀) = outerTarget :=
       B.hr₀_eq θ
     unfold collarPa collarPb collarPc
-    dsimp only [c, c₀]
     field_simp [hDne, hTne]
     rw [← hsum]
+    dsimp only [a₀, b₀, c, c₀]
+    unfold collarC₀
     ring
   linarith
 
@@ -1005,8 +1011,8 @@ lemma collar_map_surjective {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m)
   have hK_ne : K.Nonempty := ⟨((m : ℝ) / 3, (m : ℝ) / 3), le_of_lt (phiTri_barycenter_lt hm)⟩
   let distQ : ℝ × ℝ → ℝ := fun p ↦ hexQ (α - p.1) (β - p.2)
   have hdist_cont : Continuous distQ := by
-    have h1 := continuous_const.sub continuous_fst
-    have h2 := continuous_const.sub continuous_snd
+    have h1 : Continuous (fun p : ℝ × ℝ ↦ α - p.1) := continuous_const.sub continuous_fst
+    have h2 : Continuous (fun p : ℝ × ℝ ↦ β - p.2) := continuous_const.sub continuous_snd
     exact ((h1.pow 2).add (h2.pow 2)).add (h1.mul h2)
   obtain ⟨y, hyK, hy_min⟩ := hK_comp.exists_isMinOn hK_ne hdist_cont.continuousOn
   have hy_ne_x : (α, β) ≠ y := fun h ↦ by
@@ -1066,7 +1072,7 @@ lemma collar_map_surjective {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m)
     have hne : ry ≠ 0 := ne_of_gt hry_pos
     have h1 : ((y.1 - (m : ℝ) / 3) / ry) ^ 2 + ((y.2 - (m : ℝ) / 3) / ry) ^ 2 = 1 := by
       rw [div_pow, div_pow, ← add_div, ← hsq, div_self (pow_ne_zero 2 hne)]
-    simpa [z, h1]
+    simp [z, h1]
   have hz_ne : z ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hz_norm; norm_num at hz_norm
   let θ := Complex.arg z
   have hcos_θ : Real.cos θ = (y.1 - (m : ℝ) / 3) / ry := by
@@ -1259,6 +1265,7 @@ lemma collar_map_surjective {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m)
     rw [hQ1, hQ2] at hge
     have hQpos : 0 < s ^ 2 * hexQ (collarNa B θ) (collarNb B θ) :=
       mul_pos (sq_pos_of_ne_zero (ne_of_lt hs_neg)) (collarN_hexQ_pos hm B θ)
+    have hsq_lt : (1 - t) ^ 2 < 1 := by nlinarith
     nlinarith
   exact ⟨s, hs_pos, θ, hα_eq, hβ_eq⟩
 
