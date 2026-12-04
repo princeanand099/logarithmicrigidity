@@ -59,24 +59,24 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
         intro P
         induction P using MvPolynomial.induction_on with
         | C r => simp
-        | add a b ha hb => simp [ha, hb]
-        | mul_X a k ha => simp [ha]
+        | add a b ha hb => simp only [map_add, star_add, ha, hb]
+        | mul_X a k ha => simp only [map_mul, MvPolynomial.map_X, eval_X, star_mul', ha]
       rw [h1, ← hpd_real, hp₀_sing j, star_zero]
     have hconj_ne : (fun i ↦ star (p₀ i)) ≠ 0 := fun h0 ↦ hp₀_ne (by
       ext i; have := congr_fun h0 i; simpa using congr_arg star this)
-    obtain ⟨λc, hλ⟩ := huniq (fun i ↦ star (p₀ i)) hconj_ne hconj_sing
+    obtain ⟨lamc, hlam⟩ := huniq (fun i ↦ star (p₀ i)) hconj_ne hconj_sing
     have hex_j : ∃ j : Fin 3, p₀ j ≠ 0 := by
       by_contra hall; push Not at hall; exact hp₀_ne (funext hall)
     obtain ⟨j₀, hj₀⟩ := hex_j
     let w : Fin 3 → ℂ := (p₀ j₀)⁻¹ • p₀
     have hw_real : ∀ i : Fin 3, star (w i) = w i := by
       have hwj : w j₀ = 1 := by simp [w, hj₀]
-      have hconj_w : (fun i ↦ star (w i)) = (star (p₀ j₀)⁻¹ * λc * p₀ j₀) • w := by
+      have hconj_w : (fun i ↦ star (w i)) = (star (p₀ j₀)⁻¹ * lamc * p₀ j₀) • w := by
         ext i
-        have hi := congr_fun hλ i
+        have hi := congr_fun hlam i
         simp only [w, Pi.smul_apply, smul_eq_mul, star_mul'] at hi ⊢
         rw [hi]; field_simp [hj₀]; ring
-      have hcoeff1 : star (p₀ j₀)⁻¹ * λc * p₀ j₀ = 1 := by
+      have hcoeff1 : star (p₀ j₀)⁻¹ * lamc * p₀ j₀ = 1 := by
         have h := congr_fun hconj_w j₀
         simpa [hwj] using h.symm
       intro i
