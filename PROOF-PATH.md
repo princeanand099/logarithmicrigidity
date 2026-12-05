@@ -12,7 +12,7 @@ All 5 locked headline theorems in `comparator/Challenge.lean` are proved uncondi
 
 ## Key Supporting Pillars
 
-- **§2 Formal Geometry & Blow-ups**: `Preliminaries.lean`, `FormalBlowupShift.lean`, `FormalSeparatrixCore.lean`, `FormalSeparatrix.lean`.
+- **§2 Formal Geometry & Blow-ups**: `Preliminaries.lean`, `FormalPowerSeriesCalculus.lean`, `FormalBlowupCore.lean`, `FormalBlowupShift.lean`, `WeierstrassPrep.lean`, `FormalSeparatrix.lean`.
 - **§3 Carnicer's Bound, Valuations & Logarithmic Rigidity**: `ProjectiveBezoutCore.lean`, `Section3ValuationCore.lean`, `Section3AlgebraicCoreA.lean`, `Section3ResidueValuation.lean`, `Section3LocalCarnicer.lean`, `Section3BlowupRigidity.lean`, `Section3CarnicerBridge.lean`, `Section3CarnicerFull.lean`.
 - **§4 Real Logarithmic Obstruction, Harnack Curves & Christopher Construction**: `RealLogarithmicCalculus.lean`, `Section4UpperBound.lean`, `Section4SharpnessLinear.lean`, `Section4ChristopherForm.lean`, `Section4ChristopherDynamics.lean`, `Section4ChristopherGeneric.lean`, `Section4HarnackExistenceCore.lean`, `Section4HarnackCurveOdd.lean`, `Section4HarnackCurveEvenCore.lean`, `Section4HarnackCurveCollarBase.lean`, `Section4HarnackCurveCollarGaps.lean`, `Section4HarnackCurveCollar.lean`, `Section4HarnackCurveEven.lean`, `Section4HarnackCurve.lean`.
 - **§5 Degree `m + 1` Rigidity & Existence**: `JacobianSyzygies.lean`, `SyzygyKoszul.lean`, `Section5Completeness.lean`, `Section5Part1Full.lean`, `Section5ExistenceFull.lean`, `Section5OriginNonDicritical.lean`.
