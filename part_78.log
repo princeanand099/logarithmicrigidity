@@ -1,0 +1,150 @@
+
+Hint: Replace the deprecated name:
+  Polynomial.finset_̵s̵S̲um_coeff
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:350:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:350:54: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:353:44: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:360:42: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:329:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:491:17: `MvPolynomial.coeff_add` has been deprecated: Use `AddMonoidAlgebra.coeff_add` instead
+
+Note: The updated constant has a different type:
+  ∀ {R : Type u_1} {M : Type u_4} [inst : Semiring R] (x y : AddMonoidAlgebra R M), (x + y).coeff = x.coeff + y.coeff
+instead of
+  ∀ {R : Type u} {σ : Type u_1} [inst : CommSemiring R] (m : σ →₀ ℕ) (p q : MvPolynomial σ R),
+    (p + q).coeff m = p.coeff m + q.coeff m
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coeff_add` to `AddMonoidAlgebra.coeff_add x`).
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:506:16: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:506:27: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:508:16: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:509:39: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:525:39: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:551:48: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:416:44: This simp argument is unused:
+  MvPolynomial.pderiv_X_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Derivation.leibniz, MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0),
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:418:10: This simp argument is unused:
+  MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Derivation.leibniz, MvPolynomial.pderiv_X_self,
+    MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:420:44: This simp argument is unused:
+  MvPolynomial.pderiv_X_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Derivation.leibniz, MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1),
+    MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:422:10: This simp argument is unused:
+  MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Derivation.leibniz, MvPolynomial.pderiv_X_self,
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:432:12: This simp argument is unused:
+  MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0)
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, hφ0, MvPolynomial.pderiv_X_self,
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 1),
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 2),
+    MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 0),
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1),
+    MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0), smul_eq_mul, mul_one, mul_zero, add_zero, zero_add,
+    map_add, map_zero, hp.1, hp.2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:434:12: This simp argument is unused:
+  MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 0)
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, hφ0, MvPolynomial.pderiv_X_self,
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 1),
+    MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0),
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 2),
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1),
+    MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0), smul_eq_mul, mul_one, mul_zero, add_zero, zero_add,
+    map_add, map_zero, hp.1, hp.2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:436:12: This simp argument is unused:
+  MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, hφ0, MvPolynomial.pderiv_X_self,
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 1),
+    MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0),
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 2),
+    MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 0),
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1), smul_eq_mul, mul_one, mul_zero, add_zero, zero_add,
+    map_add, map_zero, hp.1, hp.2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:437:44: This simp argument is unused:
+  add_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, hφ0, MvPolynomial.pderiv_X_self,
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 1),
+    MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0),
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 2),
+    MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 0),
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1),
+    MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0), smul_eq_mul, mul_one, mul_zero, zero_add, map_add,
+    map_zero, hp.1, hp.2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1QuarticCore.lean:437:73: This simp argument is unused:
+  map_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, hφ0, MvPolynomial.pderiv_X_self,
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 1),
+    MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 3) ≠ 0),
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 3) ≠ 2),
+    MvPolynomial.pderiv_X_of_ne (by decide : (2 : Fin 3) ≠ 0),
+    MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1),

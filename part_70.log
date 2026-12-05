@@ -1,0 +1,150 @@
+Hint: Omit it from the simp argument list.
+  [apply] simp [Finsupp.add_apply] at h3
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:549:59: This simp argument is unused:
+  Finsupp.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Finsupp.add_apply]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:559:21: This simp argument is unused:
+  MvPolynomial.eval₂Hom_C
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
+    map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, one_pow, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:566:68: This simp argument is unused:
+  Finsupp.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [e0, Finsupp.add_apply]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:567:68: This simp argument is unused:
+  Finsupp.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [e0, Finsupp.add_apply]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:570:37: This simp argument is unused:
+  Finsupp.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Finsupp.add_apply]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:574:21: This simp argument is unused:
+  MvPolynomial.eval₂Hom_C
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
+    map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, one_pow, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:583:37: This simp argument is unused:
+  Finsupp.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Finsupp.add_apply]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:599:43: This simp argument is unused:
+  Finsupp.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [e0, Finsupp.add_apply, h0']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:600:43: This simp argument is unused:
+  Finsupp.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [e0, Finsupp.add_apply, h1']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:601:43: This simp argument is unused:
+  Finsupp.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [e0, Finsupp.add_apply, h2']
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:610:31: This simp argument is unused:
+  Finsupp.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Finsupp.add_apply]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:640:6: This simp argument is unused:
+  show (1 : Fin 2) ≠ 0 by decide
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ite_true, ite_false] at hle
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:640:38: This simp argument is unused:
+  ite_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ite_true,
+    show (1 : Fin 2) ≠ 0 by decide] at hle
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:750:46: This simp argument is unused:
+  AlgHom.toRingHom_eq_coe
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.eval₂Hom_C, RingHom.coe_coe, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
+    map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+    MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, he0, pow_zero, one_mul] at hc
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:750:71: This simp argument is unused:
+  RingHom.coe_coe
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.eval₂Hom_C, AlgHom.toRingHom_eq_coe, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
+    map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+    MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, he0, pow_zero, one_mul] at hc
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:750:88: This simp argument is unused:
+  MvPolynomial.aeval_C
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.eval₂Hom_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.algebraMap_eq,
+    map_mul, map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+    MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, he0, pow_zero, one_mul] at hc
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:750:110: This simp argument is unused:
+  MvPolynomial.algebraMap_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.eval₂Hom_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_C, map_mul,
+    map_pow, MvPolynomial.aeval_X, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+    MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, he0, pow_zero, one_mul] at hc
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:750:156: This simp argument is unused:
+  MvPolynomial.aeval_X
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.eval₂Hom_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_C,
+    MvPolynomial.algebraMap_eq, map_mul, map_pow, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
+    MvPolynomial.eval₂Hom_X', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, he0, pow_zero, one_mul] at hc
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Nodal.lean:759:37: This simp argument is unused:
+  Finsupp.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Finsupp.add_apply]

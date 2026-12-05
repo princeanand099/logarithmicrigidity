@@ -1,0 +1,150 @@
+The goal is a proposition, so `have` is preferred over `haveI`.
+The difference between `have` and `haveI` is that `haveI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: LogarithmicRigidity/Section3ValuationCore.lean:500:6: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: LogarithmicRigidity/Section3ValuationCore.lean:502:6: Try this: 
+  haveI̵
+
+The goal is a proposition, so `have` is preferred over `haveI`.
+The difference between `have` and `haveI` is that `haveI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: LogarithmicRigidity/Section3ValuationCore.lean:404:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3ValuationCore.lean:446:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3ValuationCore.lean:457:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [9062/9121] Replayed LogarithmicRigidity.Section3LocalCarnicer
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:11:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:40:10: This simp argument is unused:
+  Finsupp.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hij, hij.symm] at hi
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:40:37: This simp argument is unused:
+  hij.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Finsupp.single_apply, hij] at hi
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:62:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:86:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:99:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:101:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:108:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:91:36: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:91:62: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:98:8: `simp at this` is a flexible tactic modifying `this`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section3LocalCarnicer.lean:98:22: `exact hine this`
+uses `this`, which was modified by the flexible tactic `simp` on line 98!
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:91:36: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:91:62: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:124:23: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:124:34: `MvPolynomial.coeff_zero` has been deprecated: Use `AddMonoidAlgebra.coeff_zero` instead
+
+Note: The updated constant has a different type:
+  ∀ {R : Type u_1} {M : Type u_4} [inst : Semiring R], AddMonoidAlgebra.coeff 0 = 0
+instead of
+  ∀ {R : Type u} {σ : Type u_1} [inst : CommSemiring R], AddMonoidAlgebra.coeff 0 = 0
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coeff_zero` to `AddMonoidAlgebra.coeff_zero x`).
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:167:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:190:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:175:6: `simp at h1 h2` is a flexible tactic modifying `h2`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section3LocalCarnicer.lean:175:21: `exact Prod.ext h1 h2`
+uses `h2`, which was modified by the flexible tactic `simp` on line 175!
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:175:6: `simp at h1 h2` is a flexible tactic modifying `h1`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section3LocalCarnicer.lean:175:21: `exact Prod.ext h1 h2`
+uses `h1`, which was modified by the flexible tactic `simp` on line 175!
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:212:32: This simp argument is unused:
+  PowerSeries.coeff_C
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [coeff_psDeriv1D]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:219:14: This simp argument is unused:
+  hne
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hn]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:246:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:279:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:350:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:391:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:393:14: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:396:14: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section3LocalCarnicer.lean:377:100: This line exceeds the 100 character limit, please shorten it!

@@ -1,0 +1,150 @@
+  mul_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, hq0, zero_mul, add_zero, zero_add]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1316:6: This simp argument is unused:
+  add_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, hq0, mul_zero, zero_mul, zero_add]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1107:68: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1121:91: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1137:86: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1167:12: `simp at h0 h1` is a flexible tactic modifying `h1`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section4ChristopherGeneric.lean:1167:12: Try this:
+  [apply] simp only [Fin.isValue, mem_support_iff, ne_eq] at h0 h1
+info: LogarithmicRigidity/Section4ChristopherGeneric.lean:1168:12: `have : e = Finsupp.single 1 m := by ext i; fin_cases i <;> simp [h0, h1]`
+uses `h1`, which was modified by the flexible tactic `simp` on line 1167!
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1167:12: `simp at h0 h1` is a flexible tactic modifying `h0`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section4ChristopherGeneric.lean:1167:12: Try this:
+  [apply] simp only [Fin.isValue, mem_support_iff, ne_eq] at h0 h1
+info: LogarithmicRigidity/Section4ChristopherGeneric.lean:1168:12: `have : e = Finsupp.single 1 m := by ext i; fin_cases i <;> simp [h0, h1]`
+uses `h0`, which was modified by the flexible tactic `simp` on line 1167!
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1190:10: `simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] at hc` is a flexible tactic modifying `hc`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section4ChristopherGeneric.lean:1191:10: `exact MvPolynomial.mem_support_iff.mp he_max hc`
+uses `hc`, which was modified by the flexible tactic `simp` on line 1190!
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:954:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:955:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:987:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1009:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1022:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1026:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1033:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1034:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1047:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1048:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1062:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1071:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1073:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1074:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1096:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1121:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1126:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1143:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1173:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1299:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1107:68: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1121:91: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1137:86: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1484:37: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1568:60: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1590:83: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1654:35: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1348:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1349:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1354:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1357:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1369:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1395:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1417:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1421:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1440:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGeneric.lean:1463:100: This line exceeds the 100 character limit, please shorten it!

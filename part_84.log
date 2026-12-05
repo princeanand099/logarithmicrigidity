@@ -1,0 +1,150 @@
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coeff_add` to `AddMonoidAlgebra.coeff_add x`).
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:847:23: `MvPolynomial.coeff_add` has been deprecated: Use `AddMonoidAlgebra.coeff_add` instead
+
+Note: The updated constant has a different type:
+  ∀ {R : Type u_1} {M : Type u_4} [inst : Semiring R] (x y : AddMonoidAlgebra R M), (x + y).coeff = x.coeff + y.coeff
+instead of
+  ∀ {R : Type u} {σ : Type u_1} [inst : CommSemiring R] (m : σ →₀ ℕ) (p q : MvPolynomial σ R),
+    (p + q).coeff m = p.coeff m + q.coeff m
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coeff_add` to `AddMonoidAlgebra.coeff_add x`).
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:849:23: `MvPolynomial.coeff_add` has been deprecated: Use `AddMonoidAlgebra.coeff_add` instead
+
+Note: The updated constant has a different type:
+  ∀ {R : Type u_1} {M : Type u_4} [inst : Semiring R] (x y : AddMonoidAlgebra R M), (x + y).coeff = x.coeff + y.coeff
+instead of
+  ∀ {R : Type u} {σ : Type u_1} [inst : CommSemiring R] (m : σ →₀ ℕ) (p q : MvPolynomial σ R),
+    (p + q).coeff m = p.coeff m + q.coeff m
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coeff_add` to `AddMonoidAlgebra.coeff_add x`).
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:851:23: `MvPolynomial.coeff_add` has been deprecated: Use `AddMonoidAlgebra.coeff_add` instead
+
+Note: The updated constant has a different type:
+  ∀ {R : Type u_1} {M : Type u_4} [inst : Semiring R] (x y : AddMonoidAlgebra R M), (x + y).coeff = x.coeff + y.coeff
+instead of
+  ∀ {R : Type u} {σ : Type u_1} [inst : CommSemiring R] (m : σ →₀ ℕ) (p q : MvPolynomial σ R),
+    (p + q).coeff m = p.coeff m + q.coeff m
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coeff_add` to `AddMonoidAlgebra.coeff_add x`).
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:930:14: `MvPolynomial.totalDegree_finset_sum` has been deprecated: Use `MvPolynomial.totalDegree_finsetSum` instead
+
+Hint: Replace the deprecated name:
+  M̵v̵P̵o̵l̵y̵n̵o̵m̵i̵a̵l̵.̵t̵o̵t̵a̵l̵D̵e̵g̵r̵e̵e̵_̵f̵i̵n̵s̵e̵t̵_̵s̵u̵m̵t̲o̲t̲a̲l̲D̲e̲g̲r̲e̲e̲_̲f̲i̲n̲s̲e̲t̲S̲u̲m̲
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:953:14: `MvPolynomial.totalDegree_finset_sum` has been deprecated: Use `MvPolynomial.totalDegree_finsetSum` instead
+
+Hint: Replace the deprecated name:
+  M̵v̵P̵o̵l̵y̵n̵o̵m̵i̵a̵l̵.̵t̵o̵t̵a̵l̵D̵e̵g̵r̵e̵e̵_̵f̵i̵n̵s̵e̵t̵_̵s̵u̵m̵t̲o̲t̲a̲l̲D̲e̲g̲r̲e̲e̲_̲f̲i̲n̲s̲e̲t̲S̲u̲m̲
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:205:70: This simp argument is unused:
+  Fin.sum_univ_three
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [evalZ1, linAlgHom3, linSubst3, M_trans]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:234:47: This simp argument is unused:
+  mul_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [M_chart, Matrix.mulVec, dotProduct, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val, Pi.smul_apply, smul_eq_mul, mul_one, add_zero, zero_add, one_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:234:57: This simp argument is unused:
+  add_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [M_chart, Matrix.mulVec, dotProduct, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val, Pi.smul_apply, smul_eq_mul, mul_one, mul_zero, zero_add, one_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:234:67: This simp argument is unused:
+  zero_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [M_chart, Matrix.mulVec, dotProduct, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val, Pi.smul_apply, smul_eq_mul, mul_one, mul_zero, add_zero, one_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:234:77: This simp argument is unused:
+  one_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [M_chart, Matrix.mulVec, dotProduct, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val, Pi.smul_apply, smul_eq_mul, mul_one, mul_zero, add_zero, zero_add]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:311:12: This simp argument is unused:
+  MvPolynomial.pderiv_X_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add, MvPolynomial.pderiv_X_of_ne, Fin.castSucc_zero,
+    Fin.castSucc_one, Fin.reduceEq, not_false_eq_true, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:311:40: This simp argument is unused:
+  MvPolynomial.pderiv_X_of_ne
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add, MvPolynomial.pderiv_X_self, Fin.castSucc_zero,
+    Fin.castSucc_one, Fin.reduceEq, not_false_eq_true, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:311:69: This simp argument is unused:
+  Fin.castSucc_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add, MvPolynomial.pderiv_X_self,
+    MvPolynomial.pderiv_X_of_ne, Fin.castSucc_one, Fin.reduceEq, not_false_eq_true, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:312:12: This simp argument is unused:
+  Fin.castSucc_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add, MvPolynomial.pderiv_X_self,
+    MvPolynomial.pderiv_X_of_ne, Fin.castSucc_zero, Fin.reduceEq, not_false_eq_true, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:312:30: This simp argument is unused:
+  Fin.reduceEq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add, MvPolynomial.pderiv_X_self,
+    MvPolynomial.pderiv_X_of_ne, Fin.castSucc_zero, Fin.castSucc_one, not_false_eq_true, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:312:44: This simp argument is unused:
+  not_false_eq_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add, MvPolynomial.pderiv_X_self,
+    MvPolynomial.pderiv_X_of_ne, Fin.castSucc_zero, Fin.castSucc_one, Fin.reduceEq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:377:68: This simp argument is unused:
+  Matrix.head_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:379:68: This simp argument is unused:
+  Matrix.head_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:381:68: This simp argument is unused:
+  Matrix.head_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:394:68: This simp argument is unused:
+  Matrix.head_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one, ha0]

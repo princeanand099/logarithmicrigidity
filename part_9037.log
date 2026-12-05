@@ -1,0 +1,150 @@
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBoundCore.lean:855:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBoundCore.lean:863:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBoundCore.lean:874:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBoundCore.lean:901:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBoundCore.lean:902:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBoundCore.lean:942:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBoundCore.lean:943:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBoundCore.lean:955:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBoundCore.lean:966:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBoundCore.lean:995:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBoundCore.lean:996:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBoundCore.lean:1003:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [9085/9121] Replayed LogarithmicRigidity.Section4HarnackBound
+warning: LogarithmicRigidity/Section4HarnackBound.lean:74:19: `MvPolynomial.totalDegree_finset_sum` has been deprecated: Use `MvPolynomial.totalDegree_finsetSum` instead
+
+Hint: Replace the deprecated name:
+  M̵v̵P̵o̵l̵y̵n̵o̵m̵i̵a̵l̵.̵t̵o̵t̵a̵l̵D̵e̵g̵r̵e̵e̵_̵f̵i̵n̵s̵e̵t̵_̵s̵u̵m̵t̲o̲t̲a̲l̲D̲e̲g̲r̲e̲e̲_̲f̲i̲n̲s̲e̲t̲S̲u̲m̲
+warning: LogarithmicRigidity/Section4HarnackBound.lean:96:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:122:8: This simp argument is unused:
+  show (0 : Fin 2) ≠ 1 by decide
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, Derivation.leibniz, smul_eq_mul, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
+    MvPolynomial.pderiv_C, show (1 : Fin 2) ≠ 0 by decide, mul_zero, zero_mul, add_zero, zero_add, map_one, map_zero,
+    mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:122:50: This simp argument is unused:
+  zero_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, Derivation.leibniz, smul_eq_mul, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
+    MvPolynomial.pderiv_C, show (1 : Fin 2) ≠ 0 by decide, show (0 : Fin 2) ≠ 1 by decide, mul_zero, add_zero, zero_add,
+    map_one, map_zero, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:122:70: This simp argument is unused:
+  zero_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, Derivation.leibniz, smul_eq_mul, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
+    MvPolynomial.pderiv_C, show (1 : Fin 2) ≠ 0 by decide, show (0 : Fin 2) ≠ 1 by decide, mul_zero, zero_mul, add_zero,
+    map_one, map_zero, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:123:17: This simp argument is unused:
+  map_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, Derivation.leibniz, smul_eq_mul, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
+    MvPolynomial.pderiv_C, show (1 : Fin 2) ≠ 0 by decide, show (0 : Fin 2) ≠ 1 by decide, mul_zero, zero_mul, add_zero,
+    zero_add, map_one, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:128:8: This simp argument is unused:
+  show (0 : Fin 2) ≠ 1 by decide
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.pderiv_X, Pi.single_apply, show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte, mul_zero,
+    zero_add, add_zero, map_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:128:72: This simp argument is unused:
+  add_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.pderiv_X, Pi.single_apply, show (1 : Fin 2) ≠ 0 by decide,
+    show (0 : Fin 2) ≠ 1 by decide, ↓reduceIte, mul_zero, zero_add, map_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:117:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:145:8: This simp argument is unused:
+  show (1 : Fin 2) ≠ 0 by decide
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, Derivation.leibniz, smul_eq_mul, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
+    MvPolynomial.pderiv_C, show (0 : Fin 2) ≠ 1 by decide, mul_zero, zero_mul, zero_add, add_zero, map_one, map_zero,
+    mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:145:50: This simp argument is unused:
+  zero_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, Derivation.leibniz, smul_eq_mul, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
+    MvPolynomial.pderiv_C, show (0 : Fin 2) ≠ 1 by decide, show (1 : Fin 2) ≠ 0 by decide, mul_zero, zero_add, add_zero,
+    map_one, map_zero, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:152:40: This simp argument is unused:
+  show (0 : Fin 2) ≠ 1 by decide
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte, show (1 : Fin 2) ≠ 0 by decide, mul_zero,
+    zero_add, add_zero, map_one, map_zero, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:153:28: This simp argument is unused:
+  add_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte, show (1 : Fin 2) ≠ 0 by decide,
+    show (0 : Fin 2) ≠ 1 by decide, mul_zero, zero_add, map_one, map_zero, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:140:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:205:64: `Polynomial.eval_finset_sum` has been deprecated: Use `Polynomial.eval_finsetSum` instead
+
+Hint: Replace the deprecated name:
+  Polynomial.eval_finset_̵s̵S̲um
+warning: LogarithmicRigidity/Section4HarnackBound.lean:237:65: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section4HarnackBound.lean:242:83: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section4HarnackBound.lean:253:56: `if_neg` has been deprecated: Use `ite_eq_right` instead

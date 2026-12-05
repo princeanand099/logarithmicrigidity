@@ -1,0 +1,150 @@
+✔ [9119/9122] Built LogarithmicRigidity (3.3s)
+✔ [9121/9122] Built Solution (3.3s)
+Build completed successfully (9122 jobs).
+LAKE_BUILD_EXIT=0
+=== 2. STATIC HYGIENE CHECK ===
+HYGIENE_CHECK_PASSED (0 forbidden constructs)
+=== 3. AXIOM AUDIT ===
+'LogarithmicRigidity.lemma_2_1_nondicritical_germ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.theorem_1_1_logarithmic_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.theorem_1_2_standard_bound_and_sharpness' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'LogarithmicRigidity.theorem_1_3_degree_m_plus_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.theorem_1_4_r_nonzero_bounds_and_counterexample' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'LogarithmicRigidity.carnicer_degree_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.induced_one_form_euler' depends on axioms: [propext, Quot.sound]
+'LogarithmicRigidity.lemma_2_1_tau_ratio_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.lemma_2_4_hBound_mono_superadd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.prop_4_1_local_first_integral_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.prop_5_1_euler_homogeneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.prop_5_1_euler_kernel_surj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.prop_5_1_syzygy_correspondence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.prop_5_1_koszul_pencil_forms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.theorem_1_3_part1_koszul_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.lemma_5_2_curve_Cm_geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.lemma_5_2_Linf_smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.lemma_5_2_param_surjective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.lemma_5_2_Fm_no_common_root_Linf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.lemma_5_3_foliation_Fm_cofactor_origin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.lemma_5_3_Linf_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.lemma_5_3_Pm_Qm_coprime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.lemma_5_3_blowup_origin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.prop_5_4_param_factorization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.prop_5_4_div_and_asymp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.prop_5_4_and_theorem_1_3_part2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.lemma_6_1_quartic_geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.quartic_Linf_smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.quartic_real_compact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.quartic_real_smooth_and_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.quartic_hessian_nodes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.sing_Linf_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.counterexample_saturation_cert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.sing_PQ_elim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.sing_PQ_x_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.prop_6_2_counterexample_nondicritical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.prop_6_2_no_real_singularity_on_quartic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.prop_6_2_q4_stratum_nondicritical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.prop_6_2_q6_stratum_nondicritical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.prop_6_2_all_affine_singularities_nondicritical' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'LogarithmicRigidity.prop_6_3_and_theorem_1_4_part2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.floquet_integral_pos_oval1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LogarithmicRigidity.floquet_integral_pos_oval2' depends on axioms: [propext, Classical.choice, Quot.sound]
+=== 4. LAKE COMPARATOR ===
+Resolving dependencies
+Building Challenge
+⚠ [9047/9049] Replayed ChallengeDefs
+warning: comparator/ChallengeDefs.lean: imports `Mathlib` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [9048/9049] Built Challenge (3.7s)
+warning: comparator/Challenge.lean:26:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:49:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:65:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:83:8: declaration uses `sorry`
+warning: comparator/Challenge.lean:101:8: declaration uses `sorry`
+Build completed successfully (9049 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, LogarithmicRigidity.lemma_2_1_nondicritical_germ, LogarithmicRigidity.theorem_1_1_logarithmic_rigidity, LogarithmicRigidity.theorem_1_2_standard_bound_and_sharpness, LogarithmicRigidity.theorem_1_3_degree_m_plus_one, LogarithmicRigidity.theorem_1_4_r_nonzero_bounds_and_counterexample, propext, Classical.choice, Quot.sound, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge
+Building Solution
+⚠ [9047/9121] Replayed ChallengeDefs
+warning: comparator/ChallengeDefs.lean: imports `Mathlib` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [9049/9121] Replayed LogarithmicRigidity.RealLogarithmicCalculus
+warning: LogarithmicRigidity/RealLogarithmicCalculus.lean:74:22: `HasDerivAt.finset_prod` has been deprecated: Use `HasDerivAt.finsetProd` instead
+
+Hint: Replace the deprecated name:
+  HasDerivAt.finset_̵p̵P̲rod
+⚠ [9050/9121] Replayed LogarithmicRigidity.FormalPowerSeriesCalculus
+warning: LogarithmicRigidity/FormalPowerSeriesCalculus.lean: imports `Mathlib.RingTheory.MvPowerSeries.Substitution` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [9053/9121] Replayed LogarithmicRigidity.FormalBlowupShift
+warning: LogarithmicRigidity/FormalBlowupShift.lean:122:10: `simp at h0 h1` is a flexible tactic modifying `h1`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/FormalBlowupShift.lean:122:10: Try this:
+  [apply] simp only [Fin.isValue] at h0 h1
+info: LogarithmicRigidity/FormalBlowupShift.lean:122:25: `exact ⟨h0, h1⟩`
+uses `h1`, which was modified by the flexible tactic `simp` on line 122!
+warning: LogarithmicRigidity/FormalBlowupShift.lean:122:10: `simp at h0 h1` is a flexible tactic modifying `h0`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/FormalBlowupShift.lean:122:10: Try this:
+  [apply] simp only [Fin.isValue] at h0 h1
+info: LogarithmicRigidity/FormalBlowupShift.lean:122:25: `exact ⟨h0, h1⟩`
+uses `h0`, which was modified by the flexible tactic `simp` on line 122!
+warning: LogarithmicRigidity/FormalBlowupShift.lean:212:6: `simp at h0 h1` is a flexible tactic modifying `h0`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/FormalBlowupShift.lean:212:6: Try this:
+  [apply] simp only [Fin.isValue] at h0 h1
+info: LogarithmicRigidity/FormalBlowupShift.lean:212:21: `exact ⟨h0, h1⟩`
+uses `h0`, which was modified by the flexible tactic `simp` on line 212!
+warning: LogarithmicRigidity/FormalBlowupShift.lean:212:6: `simp at h0 h1` is a flexible tactic modifying `h1`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/FormalBlowupShift.lean:212:6: Try this:
+  [apply] simp only [Fin.isValue] at h0 h1
+info: LogarithmicRigidity/FormalBlowupShift.lean:212:21: `exact ⟨h0, h1⟩`
+uses `h1`, which was modified by the flexible tactic `simp` on line 212!
+warning: LogarithmicRigidity/FormalBlowupShift.lean:150:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/FormalBlowupShift.lean:179:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/FormalBlowupShift.lean:180:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/FormalBlowupShift.lean:183:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/FormalBlowupShift.lean:184:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [9054/9121] Replayed LogarithmicRigidity.WeierstrassPrep
+warning: LogarithmicRigidity/WeierstrassPrep.lean:114:26: This simp argument is unused:
+  coeff_sliceX
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [← fin2_finsupp_eq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:221:10: Variable name `hk` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hk
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:350:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:416:6: `simp at h0 h1` is a flexible tactic modifying `h1`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/WeierstrassPrep.lean:416:6: Try this:
+  [apply] simp only [Fin.isValue] at h0 h1
+info: LogarithmicRigidity/WeierstrassPrep.lean:416:21: `exact ⟨h1, h0⟩`
+uses `h1`, which was modified by the flexible tactic `simp` on line 416!
+warning: LogarithmicRigidity/WeierstrassPrep.lean:416:6: `simp at h0 h1` is a flexible tactic modifying `h0`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`

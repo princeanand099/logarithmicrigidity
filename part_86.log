@@ -1,0 +1,150 @@
+  [apply] simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X, Matrix.cons_val_zero,
+    Matrix.cons_val_one, map_add, map_mul, map_sub, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:919:91: This simp argument is unused:
+  map_sub
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.head_cons, map_add, map_mul, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:935:66: This simp argument is unused:
+  Matrix.cons_val_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.aeval_X, Matrix.cons_val_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:935:88: This simp argument is unused:
+  Matrix.cons_val_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.aeval_X, Matrix.cons_val_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:958:66: This simp argument is unused:
+  Matrix.cons_val_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.aeval_X, Matrix.cons_val_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:958:88: This simp argument is unused:
+  Matrix.cons_val_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.aeval_X, Matrix.cons_val_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:1051:44: This simp argument is unused:
+  MvPolynomial.pderiv_X_of_ne
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add, MvPolynomial.pderiv_X_self, Fin.reduceEq,
+    not_false_eq_true, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:1051:73: This simp argument is unused:
+  Fin.reduceEq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add, MvPolynomial.pderiv_X_self,
+    MvPolynomial.pderiv_X_of_ne, not_false_eq_true, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:1052:16: This simp argument is unused:
+  not_false_eq_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add, MvPolynomial.pderiv_X_self,
+    MvPolynomial.pderiv_X_of_ne, Fin.reduceEq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:1134:77: This simp argument is unused:
+  map_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, map_zero, MvPolynomial.pderiv_C,
+    MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_X_of_ne h01, MvPolynomial.pderiv_X_of_ne h10, hφ0, ha.1, ha.2,
+    mul_one, mul_zero, add_zero, zero_add]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:1134:86: This simp argument is unused:
+  map_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, map_one, MvPolynomial.pderiv_C,
+    MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_X_of_ne h01, MvPolynomial.pderiv_X_of_ne h10, hφ0, ha.1, ha.2,
+    mul_one, mul_zero, add_zero, zero_add]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:1141:77: This simp argument is unused:
+  map_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, map_zero, MvPolynomial.pderiv_C,
+    MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_X_of_ne h01, MvPolynomial.pderiv_X_of_ne h10, hφ1, ha.1, ha.2,
+    mul_one, mul_zero, add_zero, zero_add]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:1141:86: This simp argument is unused:
+  map_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, map_one, MvPolynomial.pderiv_C,
+    MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_X_of_ne h01, MvPolynomial.pderiv_X_of_ne h10, hφ1, ha.1, ha.2,
+    mul_one, mul_zero, add_zero, zero_add]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:50:0: Please, add a comment explaining the need for modifying the maxHeartbeat limit, as in
+set_option maxHeartbeats 4000000 in
+-- reason for change
+...
+
+Note: This linter can be disabled with `set_option linter.style.maxHeartbeats false`
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:878:8: `simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply] at h00 h01 h10 h11` is a flexible tactic modifying `h01`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section6Part1Quartic.lean:878:8: Try this:
+  [apply] simp only [AlgHom.coe_comp, Function.comp_apply, AlgHom.coe_id, id_eq] at h00 h01 h10 h11
+info: LogarithmicRigidity/Section6Part1Quartic.lean:879:8: `match i with
+|
+0 =>
+  simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.head_cons, map_add, map_mul, map_sub, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
+  have h1 : (MvPolynomial.C (R⁻¹ 0 0 * R 0 0 + R⁻¹ 0 1 * R 1 0) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h00]; simp
+  have h2 : (MvPolynomial.C (R⁻¹ 0 0 * R 0 1 + R⁻¹ 0 1 * R 1 1) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h01]; simp
+  simp only [map_add, map_mul] at h1 h2
+  linear_combination MvPolynomial.X 0 * h1 + MvPolynomial.X 1 * h2
+|
+1 =>
+  simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.head_cons, map_add, map_mul, map_sub, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
+  have h1 : (MvPolynomial.C (R⁻¹ 1 0 * R 0 0 + R⁻¹ 1 1 * R 1 0) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h10]; simp
+  have h2 : (MvPolynomial.C (R⁻¹ 1 0 * R 0 1 + R⁻¹ 1 1 * R 1 1) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h11]; simp
+  simp only [map_add, map_mul] at h1 h2
+  linear_combination MvPolynomial.X 0 * h1 + MvPolynomial.X 1 * h2`
+uses `h01`, which was modified by the flexible tactic `simp` on line 878!
+warning: LogarithmicRigidity/Section6Part1Quartic.lean:878:8: `simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply] at h00 h01 h10 h11` is a flexible tactic modifying `h00`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section6Part1Quartic.lean:878:8: Try this:
+  [apply] simp only [AlgHom.coe_comp, Function.comp_apply, AlgHom.coe_id, id_eq] at h00 h01 h10 h11
+info: LogarithmicRigidity/Section6Part1Quartic.lean:879:8: `match i with
+|
+0 =>
+  simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.head_cons, map_add, map_mul, map_sub, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
+  have h1 : (MvPolynomial.C (R⁻¹ 0 0 * R 0 0 + R⁻¹ 0 1 * R 1 0) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h00]; simp
+  have h2 : (MvPolynomial.C (R⁻¹ 0 0 * R 0 1 + R⁻¹ 0 1 * R 1 1) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h01]; simp
+  simp only [map_add, map_mul] at h1 h2
+  linear_combination MvPolynomial.X 0 * h1 + MvPolynomial.X 1 * h2
+|
+1 =>
+  simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.head_cons, map_add, map_mul, map_sub, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
+  have h1 : (MvPolynomial.C (R⁻¹ 1 0 * R 0 0 + R⁻¹ 1 1 * R 1 0) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h10]; simp
+  have h2 : (MvPolynomial.C (R⁻¹ 1 0 * R 0 1 + R⁻¹ 1 1 * R 1 1) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h11]; simp
+  simp only [map_add, map_mul] at h1 h2

@@ -1,0 +1,150 @@
+modifies the current goal, which was modified by the flexible tactic `simp` on line 151!
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:151:10: `simp [Ne.symm he]` is a flexible tactic modifying `⊢`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section5ExistenceFull.lean:156:20: `ext i`
+modifies the current goal, which was modified by the flexible tactic `simp` on line 151!
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:151:10: `simp [Ne.symm he]` is a flexible tactic modifying `⊢`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section5ExistenceFull.lean:156:27: `fin_cases i`
+modifies the current goal, which was modified by the flexible tactic `simp` on line 151!
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:293:12: `simp [zero_pow (by omega : dA ≠ 0)] at h0` is a flexible tactic modifying `h0`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section5ExistenceFull.lean:294:12: `exact hx1 h0`
+uses `h0`, which was modified by the flexible tactic `simp` on line 293!
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:137:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:154:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:212:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:265:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:617:10: This simp argument is unused:
+  Polynomial.eval_natCast
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, map_sub, map_mul, map_pow, map_C, map_X, aeval_C, aeval_X, Polynomial.algebraMap_eq,
+    Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_C,
+    Polynomial.eval_X, Polynomial.eval_ofNat, Complex.coe_algebraMap, Matrix.cons_val_zero, Matrix.cons_val_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:617:35: This simp argument is unused:
+  Polynomial.eval_ofNat
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, map_sub, map_mul, map_pow, map_C, map_X, aeval_C, aeval_X, Polynomial.algebraMap_eq,
+    Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_C,
+    Polynomial.eval_X, Polynomial.eval_natCast, Complex.coe_algebraMap, Matrix.cons_val_zero, Matrix.cons_val_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:541:8: `simp [Ne.symm he]` is a flexible tactic modifying `⊢`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section5ExistenceFull.lean:542:8: `by_contra hne'`
+modifies the current goal, which was modified by the flexible tactic `simp` on line 541!
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:541:8: `simp [Ne.symm he]` is a flexible tactic modifying `⊢`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section5ExistenceFull.lean:546:8: `apply he`
+modifies the current goal, which was modified by the flexible tactic `simp` on line 541!
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:541:8: `simp [Ne.symm he]` is a flexible tactic modifying `⊢`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section5ExistenceFull.lean:546:18: `ext i`
+modifies the current goal, which was modified by the flexible tactic `simp` on line 541!
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:541:8: `simp [Ne.symm he]` is a flexible tactic modifying `⊢`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section5ExistenceFull.lean:546:25: `fin_cases i`
+modifies the current goal, which was modified by the flexible tactic `simp` on line 541!
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:698:6: `simp [gmPoly, zero_pow (by omega : m + 1 ≠ 0)] at h1` is a flexible tactic modifying `h1`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section5ExistenceFull.lean:699:6: `exact (Nat.cast_ne_zero.mpr (by omega) : ((m + 1 : ℕ) : ℂ) ≠ 0) (by push_cast; exact h1)`
+uses `h1`, which was modified by the flexible tactic `simp` on line 698!
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:544:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5ExistenceFull.lean:668:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [9106/9121] Replayed LogarithmicRigidity.Section5Part1Full
+warning: LogarithmicRigidity/Section5Part1Full.lean:99:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:100:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:101:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:632:14: `MvPolynomial.coeff_zero` has been deprecated: Use `AddMonoidAlgebra.coeff_zero` instead
+
+Note: The updated constant has a different type:
+  ∀ {R : Type u_1} {M : Type u_4} [inst : Semiring R], AddMonoidAlgebra.coeff 0 = 0
+instead of
+  ∀ {R : Type u} {σ : Type u_1} [inst : CommSemiring R], AddMonoidAlgebra.coeff 0 = 0
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coeff_zero` to `AddMonoidAlgebra.coeff_zero x`).
+warning: LogarithmicRigidity/Section5Part1Full.lean:672:38: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:270:59: `simp [L] at this` is a flexible tactic modifying `this`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section5Part1Full.lean:270:77: `exact h this`
+uses `this`, which was modified by the flexible tactic `simp` on line 270!
+warning: LogarithmicRigidity/Section5Part1Full.lean:271:59: `simp [L] at this` is a flexible tactic modifying `this`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section5Part1Full.lean:271:77: `exact h this`
+uses `this`, which was modified by the flexible tactic `simp` on line 271!
+warning: LogarithmicRigidity/Section5Part1Full.lean:272:59: `simp [L] at this` is a flexible tactic modifying `this`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section5Part1Full.lean:272:77: `exact h this`
+uses `this`, which was modified by the flexible tactic `simp` on line 272!
+warning: LogarithmicRigidity/Section5Part1Full.lean:140:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:250:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:252:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:254:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:321:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:322:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:323:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:324:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:351:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:352:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:353:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:354:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section5Part1Full.lean:382:100: This line exceeds the 100 character limit, please shorten it!
