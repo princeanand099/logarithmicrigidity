@@ -12,7 +12,7 @@ import LogarithmicRigidity.Section3Part2Full
 /-!
 # Section 3 Full Proof: Carnicer Rigidity & Theorem 1.1 (Zero Custom Axioms)
 
-This module completes the unconditional, zero-custom-axiom proof of **Theorem 1.1**
+This module completes the unconditional Mathlib-only proof of **Theorem 1.1**
 (`theorem_1_1_logarithmic_rigidity`):
 
 1. `valuationSubring_complex_residue_field`: every proper valuation subring `V` containing `ℂ`
