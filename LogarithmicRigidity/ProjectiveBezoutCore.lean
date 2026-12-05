@@ -11,14 +11,14 @@ import LogarithmicRigidity.JacobianSyzygies
 /-!
 # Projective Bézout Existence, Conic Smoothness, and Smooth Jacobian Regular Sequences
 
-Ground-up, zero-axiom proofs on top of Mathlib `v4.35.0`:
+Ground-up, unconditional Mathlib-only proofs on top of Mathlib `v4.35.0`:
 - `exists_common_projective_root`: any two nonzero homogeneous polynomials `A, B ∈ ℂ[X, Y, Z]`
   of positive degrees share a nonzero projective root `p ∈ ℂ³ \ {0}` (via the weighted
   homogeneity of the Sylvester resultant determinant).
 - `irreducible_conic_isSmooth`: every irreducible homogeneous quadratic `F ∈ ℂ[X, Y, Z]`
   defines a smooth projective curve (`IsSmoothProjectiveCurve F`).
 - `isSmoothProjectiveCurve_isRegularSeq3`: for any smooth projective curve `F ∈ ℂ[X, Y, Z]`
-  of degree `d ≥ 2`, the Jacobian partial derivatives `(F_X, F_Y, F_Z)` form a regular
+  of degree `d ≥ 2`, the Jacobian coordinate derivatives `(F_X, F_Y, F_Z)` form a regular
   sequence of length 3 in `ℂ[X, Y, Z]` (via Sylvester resultant coprimality + Mathlib's
   Weak Nullstellensatz `MvPolynomial.vanishingIdeal_zeroLocus_eq_radical`).
 -/
