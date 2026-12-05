@@ -1,22 +1,13 @@
 name = "LogarithmicRigidity"
-version = "0.1.0"
+version = "0.2.0"
 keywords = ["math"]
-defaultTargets = ["LogarithmicRigidity", "LogarithmicRigidityConditional"]
+defaultTargets = ["LogarithmicRigidity"]
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
 relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
 maxSynthPendingDepth = 3
-linter.deprecated = false
-linter.unusedVariables = false
-linter.unusedTactic = false
-linter.unusedSimpArgs = false
-linter.style.haveILetI = false
-linter.tacticAnalysis.introMerge = false
-linter.unusedSectionVars = false
-linter.unreachableTactic = false
-linter.unnecessarySeqFocus = false
-linter.unnecessarySimpa = false
 
 [[require]]
 name = "mathlib"
@@ -30,9 +21,6 @@ rev = "v4.35.0"
 
 [[lean_lib]]
 name = "LogarithmicRigidity"
-
-[[lean_lib]]
-name = "LogarithmicRigidityConditional"
 
 [[lean_lib]]
 name = "ChallengeDefs"
