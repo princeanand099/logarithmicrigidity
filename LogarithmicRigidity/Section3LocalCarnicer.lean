@@ -16,7 +16,7 @@ and Brunella's simultaneous-induction proof of valuation-ring membership of Poin
 
 1. `psOrder`, `HasOrder`, and `homogPart` for `MvPowerSeries (Fin 2) ℂ`.
 2. Shifted blow-up substitution `blowXC c = ![X 0, X 0 * (C c + X 1)]`, its exact `X 0 ^ ν`
-   factorization (`blowXC_factor`), and its partial-derivative chain rule (`psDeriv_blowXC`).
+   factorization (`blowXC_factor`), and its coordinate-derivative chain rule (`psDeriv_blowXC`).
 3. **Formal Cauchy–Kovalevskaya / Formal Frobenius** (`exists_formal_separatrix_of_unit_B`):
    if `constantCoeff B ≠ 0`, there is a unique formal separatrix `X 1 - embedX0 φ` (`φ(0) = 0`)
    invariant under `(A, B)`.
