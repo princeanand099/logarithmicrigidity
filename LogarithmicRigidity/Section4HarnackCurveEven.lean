@@ -401,6 +401,7 @@ private lemma interior_energy_diff {m i₀ j₀ : ℕ} (hp₀ : (i₀, j₀) ∈
   rw [evenBdyBump_interior hp₀.1 hp₀.2.1 hp₀.2.2]
   ring
 
+set_option maxHeartbeats 1600000 in
 /-- Unified four-gap lemma for any interior lattice point `(i₀, j₀) ∈ hexInt m` (even `m ≥ 4`)
 and any unit `hexQ`-direction `(uA, uB)` (`hexQ uA uB = 1`):
 1. `same_gap ≥ 4/25`: for `r ∈ [0, 24/25]` and `q ∈ S_same \ {(i₀, j₀)}`, `E(q) ≥ E(p₀) + 4/25`.
@@ -408,7 +409,6 @@ and any unit `hexQ`-direction `(uA, uB)` (`hexQ uA uB = 1`):
 3. `pos_gap ≥ 1/200`: at `r = 24/25`, `∃ q* ∈ S_opp`, `E(q*) + 1/200 ≤ E(p₀)`.
 4. `opp_gap ≥ 1/20`: for `r ∈ [2/5, 24/25]`, `∃ q* ∈ S_opp` such that every `q ∈ S_opp` with
    `hexInner (q - p₀) u < 1/10` satisfies `E(q) ≥ E(q*) + 1/20`. -/
-set_option maxHeartbeats 1600000 in
 lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
     (hp₀ : (i₀, j₀) ∈ hexInt m) {uA uB : ℝ} (hu : hexQ uA uB = 1) :
     let cα := intCenterA m i₀ j₀
@@ -801,7 +801,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
           ⟨hexInt_subset_evenSupport m (mem_hexInt.mpr ⟨by omega, by omega, by omega⟩), ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ hb_even, fun h ↦ by omega, fun h ↦ by omega⟩, ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ hb_even.add even_two, fun h ↦ by omega, fun h ↦ by omega⟩, ?_⟩⟩
-        all_goals (rw [evenEffSign_parity, if_neg]; rintro ⟨h1, h2⟩; simp only [Nat.even_iff] at h1 h2; omega)
+        all_goals (rw [evenEffSign_parity, if_neg]; rintro ⟨h1, h2⟩; simp only [Nat.even_iff] at h1 h2; try (norm_num at h1; done); try (norm_num at h2; done); omega)
       have h6_E : ∀ r : ℝ,
           (evenEnergy m (2, b₀) (intCenterA m 1 b₀ + r * va) (intCenterB m 1 b₀ + r * vb) -
             evenEnergy m (1, b₀) (intCenterA m 1 b₀ + r * va) (intCenterB m 1 b₀ + r * vb) = 11 / 8 - r * p) ∧
@@ -863,10 +863,10 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
           rw [show -(2 : ℝ) / 8 = -2 / 8 from rfl, show -(-1 : ℝ) / 8 = -(-1) / 8 from rfl]
           by_cases hq0 : q.1 = 0
           · unfold evenBdyBump; rw [if_pos (Or.inl hq0), hq0]; push_cast
-            have hIn0 : -hexInner (0 - (1 : ℝ)) ((q.2 : ℝ) - b₀) (-2 / 8) (-(-1) / 8) = -(3 / 8) := by
+            have hIn0 : hexInner (0 - (1 : ℝ)) ((q.2 : ℝ) - b₀) (-2 / 8) (-(-1) / 8) = 3 / 8 := by
               unfold hexInner; ring
             have hQ1' : (1 : ℝ) ≤ hexQ (0 - (1 : ℝ)) ((q.2 : ℝ) - b₀) := by simpa [hq0] using hQ1
-            linarith only [hQ1', hIn0]
+            rw [hIn0]; linarith only [hQ1']
           · have hge1 : (1 : ℝ) ≤ (q.1 : ℝ) := by exact_mod_cast (show 1 ≤ q.1 by omega)
             linarith only [hQ1, hge1, evenBdyBump_nonneg m q.1 q.2, hIn]
         have hstep : ∀ (qs : ℕ × ℕ) (Cq Inq : ℝ),
@@ -926,7 +926,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ even_two, fun h ↦ by omega, fun h ↦ by omega⟩, ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun h ↦ by omega, fun _ ↦ even_two, fun h ↦ by omega⟩, ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ ⟨0, rfl⟩, fun _ ↦ ⟨0, rfl⟩, fun h ↦ by omega⟩, ?_⟩⟩
-        all_goals (rw [evenEffSign_parity, if_neg]; rintro ⟨h1, h2⟩; simp only [Nat.even_iff] at h1 h2; omega)
+        all_goals (rw [evenEffSign_parity, if_neg]; rintro ⟨h1, h2⟩; simp only [Nat.even_iff] at h1 h2; try (norm_num at h1; done); try (norm_num at h2; done); omega)
       have h5_E : ∀ r : ℝ,
           (evenEnergy m (2, 1) (intCenterA m 1 1 + r * va) (intCenterB m 1 1 + r * vb) -
             evenEnergy m (1, 1) (intCenterA m 1 1 + r * va) (intCenterB m 1 1 + r * vb) = 11 / 8 - r * p) ∧
@@ -987,19 +987,19 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
             · have hq2_2 : (2 : ℝ) ≤ (q.2 : ℝ) := by
                 rcases hq2_even with ⟨t, ht⟩; exact_mod_cast (show 2 ≤ q.2 by omega)
               unfold evenBdyBump; rw [if_pos (Or.inl hq10), hq10]; push_cast
-              have hIn' : -hexInner (0 - (1 : ℝ)) ((q.2 : ℝ) - 1) (-1 / 8) (-1 / 8) =
-                  (3 / 8 : ℝ) * ((q.2 : ℝ) - 2) := by unfold hexInner; ring
+              have hIn' : hexInner (0 - (1 : ℝ)) ((q.2 : ℝ) - 1) (-1 / 8) (-1 / 8) =
+                  -(3 / 8 : ℝ) * ((q.2 : ℝ) - 2) := by unfold hexInner; ring
               have hQ1' : (1 : ℝ) ≤ hexQ (0 - (1 : ℝ)) ((q.2 : ℝ) - 1) := by simpa [hq10] using hQ1
-              linarith only [hQ1', hIn', hq2_2]
+              rw [hIn']; linarith only [hQ1', hq2_2]
           · by_cases hq20 : q.2 = 0
             · have hq1_even : Even q.1 := hq'.2.2.1 hq20
               have hq1_2 : (2 : ℝ) ≤ (q.1 : ℝ) := by
                 rcases hq1_even with ⟨t, ht⟩; exact_mod_cast (show 2 ≤ q.1 by omega)
               unfold evenBdyBump; rw [if_pos (Or.inr (Or.inl hq20)), hq20]; push_cast
-              have hIn' : -hexInner ((q.1 : ℝ) - 1) (0 - (1 : ℝ)) (-1 / 8) (-1 / 8) =
-                  (3 / 8 : ℝ) * ((q.1 : ℝ) - 2) := by unfold hexInner; ring
+              have hIn' : hexInner ((q.1 : ℝ) - 1) (0 - (1 : ℝ)) (-1 / 8) (-1 / 8) =
+                  -(3 / 8 : ℝ) * ((q.1 : ℝ) - 2) := by unfold hexInner; ring
               have hQ1' : (1 : ℝ) ≤ hexQ ((q.1 : ℝ) - 1) (0 - (1 : ℝ)) := by simpa [hq20] using hQ1
-              linarith only [hQ1', hIn', hq1_2]
+              rw [hIn']; linarith only [hQ1', hq1_2]
             · have h12 : (3 : ℝ) ≤ (q.1 : ℝ) + (q.2 : ℝ) := by
                 have : 3 ≤ q.1 + q.2 := by
                   have hne : q.1 ≠ 1 ∨ q.2 ≠ 1 := by
@@ -1078,11 +1078,11 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
       constructor
       · rcases h3 with ⟨qs, hqs, hqs1, hle⟩
         refine ⟨(qs.2, qs.1), hmem qs hqs, by rwa [hsign], ?_⟩
-        rw [hE qs, ← hE (b₀, a₀), ← hca, ← hcb]; exact hle
+        rw [hE qs, ← hE (a₀, b₀), ← hca, ← hcb]; exact hle
       · intro r hr
         rcases h4 r hr with ⟨qs, hqs, hqs1, hle⟩
         refine ⟨(qs.2, qs.1), hmem qs hqs, by rwa [hsign], fun q hq hq1 hIn ↦ ?_⟩
-        rw [hE qs, ← hE (q.2, q.1), ← hca, ← hcb]
+        rw [hE qs, ← hE q, ← hca, ← hcb]
         exact hle (q.2, q.1) (hmem q hq) (by rwa [← hsign (q.2, q.1)])
           (by unfold hexInner at hIn ⊢; linarith)
     have hcyc : ∀ (a₀ b₀ : ℕ) (va vb : ℝ), (a₀, b₀) ∈ hexInt m →
@@ -1128,7 +1128,8 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
         · exact hp.2.2.2 (by omega)
         · have h2' : Even p.2 := hp.2.1 h0
           rcases heven with ⟨k, hk⟩; rcases h2' with ⟨a, ha⟩; exact ⟨k - a, by omega⟩
-        · exact hp.2.2.1 (by omega)
+        · have h1' : Even p.1 := hp.2.2.1 (by omega)
+          rcases heven with ⟨k, hk⟩; rcases h1' with ⟨a, ha⟩; exact ⟨k - a, by omega⟩
       have hψ_sign : ∀ p ∈ evenSupport m,
           evenEffSign a₀ b₀ (m - p.1 - p.2) p.1 = evenEffSign b₀ c₀ p.1 p.2 := fun p hp ↦ by
         rw [mem_evenSupport] at hp
@@ -1186,12 +1187,12 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
       constructor
       · rcases h3 with ⟨qs, hqs, hqs1, hle⟩
         refine ⟨(m - qs.1 - qs.2, qs.1), hψ_mem qs hqs, by rwa [hψ_sign qs hqs], ?_⟩
-        rw [hE_ψ qs hqs, ← hE_φ (a₀, b₀) (hexInt_subset_evenSupport m hab), ← hca, hxy]
+        rw [hE_ψ qs hqs, ← hE_φ (a₀, b₀) (hexInt_subset_evenSupport m hab), hxy, ← hca]
         exact hle
       · intro r hr
         rcases h4 r hr with ⟨qs, hqs, hqs1, hle⟩
         refine ⟨(m - qs.1 - qs.2, qs.1), hψ_mem qs hqs, by rwa [hψ_sign qs hqs], fun q hq hq1 hIn ↦ ?_⟩
-        rw [hE_ψ qs hqs, ← hE_φ q hq, ← hca, hxy]
+        rw [hE_ψ qs hqs, ← hE_φ q hq, hxy, ← hca]
         have hIn' : hexInner ((q.2 : ℝ) - b₀) (((m - q.1 - q.2 : ℕ) : ℝ) - c₀) vb vc < 1 / 10 := by
           have hq' := mem_evenSupport.mp hq
           have h1 : ((m - q.1 - q.2 : ℕ) : ℝ) = (m : ℝ) - (q.1 : ℝ) - (q.2 : ℝ) := by
@@ -1210,81 +1211,83 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
     by_cases ha1 : a₀ = 1
     · subst ha1
       by_cases hb1 : b₀ = 1
-      · subst hb1; exact hClassC va vb hv
+      · subst hb1; simpa only [Nat.cast_one] using hClassC va vb hv
       · by_cases hk1 : m - 1 - b₀ = 1
         · -- `(1, m - 2)` with `k₀ = 1`: apply `hcyc` then `hcyc` to reach `(1, 1)`!
-          apply hcyc 1 b₀ va vb hab
+          apply hcyc 1 b₀ va vb hab; dsimp only
           have hbc : (b₀, m - 1 - b₀) ∈ hexInt m := mem_hexInt.mpr ⟨by omega, by omega, by omega⟩
-          apply hcyc b₀ (m - 1 - b₀) vb (-va - vb) hbc
-          have h1 : m - 1 - b₀ = 1 := hk1
+          apply hcyc b₀ (m - 1 - b₀) vb (-va - vb) hbc; dsimp only
           have h2 : m - b₀ - (m - 1 - b₀) = 1 := by omega
-          rw [h1, h2]
-          simpa only [show -vb - (-va - vb) = va by ring] using hClassC (-va - vb) va hv_cyc2
+          rw [h2, hk1, show -vb - (-va - vb) = va by ring]
+          simpa only [Nat.cast_one] using hClassC (-va - vb) va hv_cyc2
         · -- Only `a₀ = 1`: either `Even b₀` (Class B directly) or `Even k₀` (`hcyc` + `hswap`!).
           rcases Nat.even_or_odd b₀ with hbe | hbo
-          · exact hClassB b₀ va vb hab hv hbe (by omega)
+          · simpa only [Nat.cast_one] using hClassB b₀ va vb hab hv hbe (by omega)
           · have hke : Even (m - 1 - b₀) := by
               rcases heven with ⟨t, ht⟩; rcases hbo with ⟨s, hs⟩; exact ⟨t - s - 1, by omega⟩
-            apply hcyc 1 b₀ va vb hab
+            apply hcyc 1 b₀ va vb hab; dsimp only
             have hbc : (b₀, m - 1 - b₀) ∈ hexInt m := mem_hexInt.mpr ⟨by omega, by omega, by omega⟩
-            apply hcyc b₀ (m - 1 - b₀) vb (-va - vb) hbc
+            apply hcyc b₀ (m - 1 - b₀) vb (-va - vb) hbc; dsimp only
+            rw [show -vb - (-va - vb) = va by ring]
             have hca : (m - 1 - b₀, m - b₀ - (m - 1 - b₀)) ∈ hexInt m :=
               mem_hexInt.mpr ⟨by omega, by omega, by omega⟩
             apply hswap (m - 1 - b₀) (m - b₀ - (m - 1 - b₀)) (-va - vb) va hca
             have h2 : m - b₀ - (m - 1 - b₀) = 1 := by omega
-            have h3 : m - 1 - (m - 1 - b₀) = b₀ := by omega
-            have hsim : -vb - (-va - vb) = va := by ring
-            rw [hsim, h2]
-            exact hClassB (m - 1 - b₀) va (-va - vb) (mem_hexInt.mpr ⟨by omega, by omega, by omega⟩)
-              (by unfold hexQ at hv_cyc2 ⊢; linarith) hke (by omega)
+            rw [h2]
+            simpa only [Nat.cast_one] using
+              hClassB (m - 1 - b₀) va (-va - vb) (mem_hexInt.mpr ⟨by omega, by omega, by omega⟩)
+                (by unfold hexQ at hv_cyc2 ⊢; linarith) hke (by omega)
     · by_cases hb1 : b₀ = 1
       · subst hb1
         by_cases hk1 : m - a₀ - 1 = 1
         · -- `(m - 2, 1)` with `k₀ = 1`: apply `hcyc` to reach `(1, 1)`!
-          apply hcyc a₀ 1 va vb hab
-          rw [hk1]; exact hClassC vb (-va - vb) hv_cyc
+          apply hcyc a₀ 1 va vb hab; dsimp only
+          rw [hk1]; simpa only [Nat.cast_one] using hClassC vb (-va - vb) hv_cyc
         · -- Only `b₀ = 1`: apply `hswap` to reach `a₀ = 1`!
           apply hswap a₀ 1 va vb hab
           have h1a : (1, a₀) ∈ hexInt m := mem_hexInt.mpr ⟨by omega, by omega, by omega⟩
           rcases Nat.even_or_odd a₀ with hae | hao
-          · exact hClassB a₀ vb va h1a hv_swap hae (by omega)
+          · simpa only [Nat.cast_one] using hClassB a₀ vb va h1a hv_swap hae (by omega)
           · have hke : Even (m - 1 - a₀) := by
               rcases heven with ⟨t, ht⟩; rcases hao with ⟨s, hs⟩; exact ⟨t - s - 1, by omega⟩
-            apply hcyc 1 a₀ vb va h1a
+            apply hcyc 1 a₀ vb va h1a; dsimp only
             have hac : (a₀, m - 1 - a₀) ∈ hexInt m := mem_hexInt.mpr ⟨by omega, by omega, by omega⟩
-            apply hcyc a₀ (m - 1 - a₀) va (-vb - va) hac
+            apply hcyc a₀ (m - 1 - a₀) va (-vb - va) hac; dsimp only
+            rw [show -va - (-vb - va) = vb by ring]
             have hca : (m - 1 - a₀, m - a₀ - (m - 1 - a₀)) ∈ hexInt m :=
               mem_hexInt.mpr ⟨by omega, by omega, by omega⟩
             apply hswap (m - 1 - a₀) (m - a₀ - (m - 1 - a₀)) (-vb - va) vb hca
             have h2 : m - a₀ - (m - 1 - a₀) = 1 := by omega
-            have hsim : -va - (-vb - va) = vb := by ring
-            rw [hsim, h2]
-            exact hClassB (m - 1 - a₀) vb (-vb - va) (mem_hexInt.mpr ⟨by omega, by omega, by omega⟩)
-              (by unfold hexQ at hv_cyc ⊢; linarith) hke (by omega)
+            rw [h2]
+            simpa only [Nat.cast_one] using
+              hClassB (m - 1 - a₀) vb (-vb - va) (mem_hexInt.mpr ⟨by omega, by omega, by omega⟩)
+                (by unfold hexQ at hv_cyc ⊢; linarith) hke (by omega)
       · by_cases hk1 : m - a₀ - b₀ = 1
         · -- Only `k₀ = 1`: apply `hcyc` + `hswap` to reach `(1, b₀)` or `(1, a₀)`!
-          apply hcyc a₀ b₀ va vb hab
+          apply hcyc a₀ b₀ va vb hab; dsimp only
           have hbc : (b₀, m - a₀ - b₀) ∈ hexInt m := mem_hexInt.mpr ⟨by omega, by omega, by omega⟩
           apply hswap b₀ (m - a₀ - b₀) vb (-va - vb) hbc
           rw [hk1]
           have h1b : (1, b₀) ∈ hexInt m := mem_hexInt.mpr ⟨by omega, by omega, by omega⟩
           rcases Nat.even_or_odd b₀ with hbe | hbo
-          · exact hClassB b₀ (-va - vb) vb h1b (by unfold hexQ at hv_cyc ⊢; linarith) hbe (by omega)
+          · simpa only [Nat.cast_one] using
+              hClassB b₀ (-va - vb) vb h1b (by unfold hexQ at hv_cyc ⊢; linarith) hbe (by omega)
           · have hae : Even a₀ := by
               rcases heven with ⟨t, ht⟩; rcases hbo with ⟨s, hs⟩; exact ⟨t - s - 1, by omega⟩
-            apply hcyc 1 b₀ (-va - vb) vb h1b
+            apply hcyc 1 b₀ (-va - vb) vb h1b; dsimp only
             have hba : (b₀, m - 1 - b₀) ∈ hexInt m := mem_hexInt.mpr ⟨by omega, by omega, by omega⟩
-            apply hcyc b₀ (m - 1 - b₀) vb (-(-va - vb) - vb) hba
+            apply hcyc b₀ (m - 1 - b₀) vb (-(-va - vb) - vb) hba; dsimp only
+            rw [show -vb - (-(-va - vb) - vb) = -va - vb by ring,
+                show -(-va - vb) - vb = va by ring]
             have hab2 : (m - 1 - b₀, m - b₀ - (m - 1 - b₀)) ∈ hexInt m :=
               mem_hexInt.mpr ⟨by omega, by omega, by omega⟩
-            apply hswap (m - 1 - b₀) (m - b₀ - (m - 1 - b₀)) (-(-va - vb) - vb) (-va - vb) hab2
+            apply hswap (m - 1 - b₀) (m - b₀ - (m - 1 - b₀)) va (-va - vb) hab2
             have h2 : m - b₀ - (m - 1 - b₀) = 1 := by omega
             have h3 : m - 1 - b₀ = a₀ := by omega
-            have hsim1 : -(-va - vb) - vb = va := by ring
-            have hsim2 : -vb - (-(-va - vb) - vb) = -va - vb := by ring
-            rw [hsim2, hsim1, h2, h3]
-            exact hClassB a₀ (-va - vb) va (mem_hexInt.mpr ⟨by omega, by omega, by omega⟩)
-              hv_cyc2 hae (by omega)
+            rw [h2, h3]
+            simpa only [Nat.cast_one] using
+              hClassB a₀ (-va - vb) va (mem_hexInt.mpr ⟨by omega, by omega, by omega⟩)
+                hv_cyc2 hae (by omega)
         · -- No rim (`a₀ ≥ 2, b₀ ≥ 2, k₀ ≥ 2`): Class A!
           exact hClassA a₀ b₀ va vb hab hv (by omega) (by omega) (by omega)
   obtain ⟨hGap3, hGap4⟩ := hGaps34_gen i₀ j₀ uA uB hp₀ hu
@@ -1292,6 +1295,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
 
 /-! ## 4. Interior `SmoothOval` Constructor for Each `(i₀, j₀) ∈ hexInt m` -/
 
+set_option maxHeartbeats 800000 in
 /-- For every even `m ≥ 4`, `L ≥ 200 * (1000 * (m + 1)^3 + 1)`, and `(i₀, j₀) ∈ hexInt m`,
 `evenViroPoly m L` carries a `SmoothOval` inside the `Q`-disk of radius `24/25` around
 `(intCenterA m i₀ j₀, intCenterB m i₀ j₀)` in quadrant `((-1)^j₀, (-1)^i₀)`. -/
@@ -1379,8 +1383,18 @@ theorem evenViroPoly_interior_oval {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : E
           Real.exp (-L * evenEnergy m (i₀, j₀) α β) * Real.exp (-(L / 20)) := by
         rw [← Real.exp_add]; exact Real.exp_le_exp.mpr (by nlinarith)
       have hsm : ((m : ℝ) + 1) ^ 2 * Real.exp (-(L / 20)) < 1 := by
-        rw [Real.exp_neg, mul_inv_lt_iff₀ (Real.exp_pos _)]; nlinarith [hL_20]
-      nlinarith [Real.exp_pos (-L * evenEnergy m (i₀, j₀) α β), Real.exp_pos (-(L / 20))])
+        rw [Real.exp_neg, mul_inv_lt_iff₀ (Real.exp_pos _)]
+        nlinarith [hL_20, show (1 : ℝ) ≤ (m : ℝ) + 1 by linarith]
+      calc ∑ q ∈ S_opp, Real.exp (-L * evenEnergy m q α β)
+          ≤ (S_opp.card : ℝ) * Real.exp (-L * (evenEnergy m (i₀, j₀) α β + 3 / 40)) := hopp_le
+        _ ≤ ((m : ℝ) + 1) ^ 2 *
+              (Real.exp (-L * evenEnergy m (i₀, j₀) α β) * Real.exp (-(L / 20))) :=
+            mul_le_mul hS_opp_card hfac (Real.exp_pos _).le (by positivity)
+        _ = (((m : ℝ) + 1) ^ 2 * Real.exp (-(L / 20))) *
+              Real.exp (-L * evenEnergy m (i₀, j₀) α β) := by ring
+        _ < 1 * Real.exp (-L * evenEnergy m (i₀, j₀) α β) :=
+            mul_lt_mul_of_pos_right hsm (Real.exp_pos _)
+        _ ≤ ∑ q ∈ S_same, Real.exp (-L * evenEnergy m q α β) := by rwa [one_mul])
     -- `hpos` at `24/25`
     (fun θ ↦ by
       obtain ⟨hGap1, _, ⟨qs, hqs, hqs1, hGap3⟩, _⟩ := interior_four_gaps hm heven hp₀ (hexQ_hexDir θ)
@@ -1407,8 +1421,18 @@ theorem evenViroPoly_interior_oval {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : E
           Real.exp (-L * evenEnergy m qs α β) * Real.exp (-(L / 200)) := by
         rw [← Real.exp_add]; congr 1; ring
       have hsm : ((m : ℝ) + 1) ^ 2 * Real.exp (-(L / 200)) < 1 := by
-        rw [Real.exp_neg, mul_inv_lt_iff₀ (Real.exp_pos _)]; nlinarith [hL_200]
-      nlinarith [Real.exp_pos (-L * evenEnergy m qs α β), Real.exp_pos (-(L / 200))])
+        rw [Real.exp_neg, mul_inv_lt_iff₀ (Real.exp_pos _)]
+        nlinarith [hL_200, show (1 : ℝ) ≤ (m : ℝ) + 1 by linarith]
+      calc ∑ q ∈ S_same, Real.exp (-L * evenEnergy m q α β)
+          ≤ (S_same.card : ℝ) * Real.exp (-L * (evenEnergy m qs α β + 1 / 200)) := hsame_le
+        _ = (S_same.card : ℝ) * (Real.exp (-L * evenEnergy m qs α β) * Real.exp (-(L / 200))) := by
+            rw [hfac]
+        _ ≤ ((m : ℝ) + 1) ^ 2 * (Real.exp (-L * evenEnergy m qs α β) * Real.exp (-(L / 200))) :=
+            mul_le_mul_of_nonneg_right hS_same_card (by positivity)
+        _ = (((m : ℝ) + 1) ^ 2 * Real.exp (-(L / 200))) * Real.exp (-L * evenEnergy m qs α β) := by ring
+        _ < 1 * Real.exp (-L * evenEnergy m qs α β) :=
+            mul_lt_mul_of_pos_right hsm (Real.exp_pos _)
+        _ ≤ ∑ q ∈ S_opp, Real.exp (-L * evenEnergy m q α β) := by rwa [one_mul])
     -- `hderiv_pos` on `[2/5, 24/25]`
     (fun θ r hr ↦ by
       obtain ⟨hGap1, _, _, hGap4⟩ := interior_four_gaps hm heven hp₀ (hexQ_hexDir θ)
@@ -1492,13 +1516,22 @@ theorem evenViroPoly_interior_oval {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : E
                         mul_le_mul_of_nonneg_left hw_le (by positivity)
             _ = _ := by simp
         have hsmall : (S_same.card : ℝ) * (4 * ((m : ℝ) + 1)) * Real.exp (-(L / 20)) < 1 / 50 := by
-          have h1 : (S_same.card : ℝ) * (4 * ((m : ℝ) + 1)) ≤ 4 * ((m : ℝ) + 1) ^ 3 := by nlinarith
+          have h1 : (S_same.card : ℝ) * (4 * ((m : ℝ) + 1)) ≤ 4 * ((m : ℝ) + 1) ^ 3 := by
+            nlinarith [hS_same_card, hm_pos]
           rw [Real.exp_neg]
           have h2 : 200 * ((m : ℝ) + 1) ^ 3 * (Real.exp (L / 20))⁻¹ < 1 := by
-            rw [mul_inv_lt_iff₀ (Real.exp_pos _)]; linarith [hL_20]
-          nlinarith [Real.exp_pos (L / 20)]
+            rw [mul_inv_lt_iff₀ (Real.exp_pos _)]
+            linarith only [hL_20, show (0 : ℝ) < ((m : ℝ) + 1) ^ 3 by positivity]
+          have h3 : (S_same.card : ℝ) * (4 * ((m : ℝ) + 1)) * (Real.exp (L / 20))⁻¹ ≤
+              4 * ((m : ℝ) + 1) ^ 3 * (Real.exp (L / 20))⁻¹ :=
+            mul_le_mul_of_nonneg_right h1 (by positivity)
+          linarith only [h2, h3]
         have hw0_pos : 0 < w (i₀, j₀) := Real.exp_pos _
-        nlinarith
+        calc ∑ q' ∈ S_same, ip q' * w q'
+            ≤ ((S_same.card : ℝ) * (4 * ((m : ℝ) + 1)) * Real.exp (-(L / 20))) * w (i₀, j₀) :=
+              le_trans hsum_le (le_of_eq (by ring))
+          _ < (1 / 50 : ℝ) * w (i₀, j₀) := mul_lt_mul_of_pos_right hsmall hw0_pos
+          _ ≤ (1 / 50 : ℝ) * ∑ q' ∈ S_same, w q' := by linarith only [hw0_le]
       -- Lower bound `(1 / 20) * ∑_{S_opp} w q < ∑_{S_opp} ip q * w q`.
       have hopp_lb : (1 / 20 : ℝ) * ∑ q ∈ S_opp, w q < ∑ q ∈ S_opp, ip q * w q := by
         have hqs_mem : qs ∈ S_opp := Finset.mem_filter.mpr ⟨hqs, hqs1⟩
@@ -1528,17 +1561,26 @@ theorem evenViroPoly_interior_oval {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : E
                   nlinarith [show 0 < w q from Real.exp_pos _]
         have hsmall : (S_opp.card : ℝ) * (4 * ((m : ℝ) + 1) + 1 / 10) * Real.exp (-(L / 20)) < 1 / 20 := by
           have h1 : (S_opp.card : ℝ) * (4 * ((m : ℝ) + 1) + 1 / 10) ≤ 5 * ((m : ℝ) + 1) ^ 3 := by
-            nlinarith
+            nlinarith [hS_opp_card, show (1 : ℝ) ≤ (m : ℝ) + 1 by linarith]
           rw [Real.exp_neg]
           have h2 : 100 * ((m : ℝ) + 1) ^ 3 * (Real.exp (L / 20))⁻¹ < 1 := by
-            rw [mul_inv_lt_iff₀ (Real.exp_pos _)]; linarith [hL_20]
-          nlinarith [Real.exp_pos (L / 20)]
+            rw [mul_inv_lt_iff₀ (Real.exp_pos _)]
+            linarith only [hL_20, show (0 : ℝ) < ((m : ℝ) + 1) ^ 3 by positivity]
+          have h3 : (S_opp.card : ℝ) * (4 * ((m : ℝ) + 1) + 1 / 10) * (Real.exp (L / 20))⁻¹ ≤
+              5 * ((m : ℝ) + 1) ^ 3 * (Real.exp (L / 20))⁻¹ :=
+            mul_le_mul_of_nonneg_right h1 (by positivity)
+          linarith only [h2, h3]
         have hsplit : ∑ q ∈ S_opp, (ip q - 1 / 10) * w q =
             (∑ q ∈ S_opp, ip q * w q) - (1 / 10 : ℝ) * ∑ q ∈ S_opp, w q := by
           simp_rw [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum]
         rw [hsplit] at hsum_ge
         have hws_pos : 0 < w qs := Real.exp_pos _
-        nlinarith
+        have hlt_w : ((S_opp.card : ℝ) * (4 * ((m : ℝ) + 1) + 1 / 10) * Real.exp (-(L / 20))) * w qs <
+            (1 / 20 : ℝ) * w qs := mul_lt_mul_of_pos_right hsmall hws_pos
+        have hsum_ge' : -(((S_opp.card : ℝ) * (4 * ((m : ℝ) + 1) + 1 / 10) * Real.exp (-(L / 20))) * w qs) ≤
+            (∑ q ∈ S_opp, ip q * w q) - (1 / 10 : ℝ) * ∑ q ∈ S_opp, w q :=
+          le_trans (le_of_eq (by ring)) hsum_ge
+        linarith only [hsum_ge', hlt_w, hws_le]
       have hSp_pos : 0 < ∑ q ∈ S_opp, w q :=
         Finset.sum_pos (fun q _ ↦ Real.exp_pos _) ⟨qs, Finset.mem_filter.mpr ⟨hqs, hqs1⟩⟩
       have hSm_pos : 0 < ∑ q' ∈ S_same, w q' :=
