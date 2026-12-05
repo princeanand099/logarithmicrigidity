@@ -903,12 +903,10 @@ private lemma collar_signed_area_neg {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBa
 
 /-! ## 6. Main Outer-Oval Theorem in Q1 -/
 
-set_option maxHeartbeats 1600000 in
--- outer-collar SmoothOval assembly
-/-- **Main Outer-Oval Theorem**: for every even `m ≥ 4` and `L ≥ 200 * (1000 * (m + 1)^3 + 1)`,
-`evenViroPoly m L` carries a `SmoothOval` in the first quadrant `(0, ∞)²` isolated by
-`W = {q ∈ (0, ∞)² | outerTarget < phiTri m (hexLogInv L q.1 q.2)}`. -/
-theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : ℝ}
+set_option maxHeartbeats 800000 in
+-- outer-collar SmoothOval assembly with opaque OuterCollarBase parameter
+private lemma evenViroPoly_outer_oval_of_base {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
+    (B : OuterCollarBase m) {L : ℝ}
     (hL_ge : 200 * (1000 * ((m : ℝ) + 1) ^ 3 + 1) ≤ L) :
     ∃ O : SmoothOval (evenViroPoly m L),
       O.W = {q : ℝ × ℝ | 0 < q.1 ∧ 0 < q.2 ∧
@@ -920,7 +918,6 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
     linarith
   have hL_20 : 1000 * ((m : ℝ) + 1) ^ 3 < Real.exp (L / 20) :=
     lt_of_lt_of_le hL_200 (Real.exp_le_exp.mpr (by linarith))
-  let B : OuterCollarBase m := buildOuterCollarBase hm
   have hf_eq : evenViroPoly m L = collarFOpp m L - collarFSame m L := eval_evenViroPoly_split m L
   obtain ⟨_, _, _, ha₀'_c, hb₀'_c, hna_c, hnb_c, hna'_c, hnb'_c⟩ := collar_base_cont B
   obtain ⟨hΨ_cont, _, _, _, _, _⟩ := collarPhi_cont_and_derivs hm B L
@@ -1066,5 +1063,15 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
       have hseq : s = s_fn θ := hs_uniq θ s ⟨le_of_lt hs_pos, le_of_lt hs_lt⟩ hφ0
       exact ⟨θ, by simp only [γ, collarPsi, ← hseq, ← hα_eq, ← hβ_eq, hp_eq]⟩
   }, rfl⟩
+
+/-- **Main Outer-Oval Theorem**: for every even `m ≥ 4` and `L ≥ 200 * (1000 * (m + 1)^3 + 1)`,
+`evenViroPoly m L` carries a `SmoothOval` in the first quadrant `(0, ∞)²` isolated by
+`W = {q ∈ (0, ∞)² | outerTarget < phiTri m (hexLogInv L q.1 q.2)}`. -/
+theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : ℝ}
+    (hL_ge : 200 * (1000 * ((m : ℝ) + 1) ^ 3 + 1) ≤ L) :
+    ∃ O : SmoothOval (evenViroPoly m L),
+      O.W = {q : ℝ × ℝ | 0 < q.1 ∧ 0 < q.2 ∧
+        outerTarget < phiTri m (hexLogInv L q.1 q.2).1 (hexLogInv L q.1 q.2).2} :=
+  evenViroPoly_outer_oval_of_base hm heven (buildOuterCollarBase hm) hL_ge
 
 end LogarithmicRigidity
