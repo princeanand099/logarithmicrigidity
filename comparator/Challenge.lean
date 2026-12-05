@@ -87,8 +87,8 @@ theorem theorem_1_3_degree_m_plus_one {m : ℕ} (hm : 1 ≤ m) :
       ¬ ω.IsNonDicriticalCurve F) ∧
     (2 ≤ m →
       ∃ (ω : HomogOneForm m) (F : MvPolynomial (Fin 3) ℂ),
-        ω.IsSaturated ∧ ω.IsReal ∧ F.IsHomogeneous (m + 1) ∧
-        Irreducible F ∧ ω.IsNonDicriticalCurve F) := by
+        ω.IsSaturated ∧ ω.IsReal ∧ (∀ e, (F.coeff e).im = 0) ∧
+        F.IsHomogeneous (m + 1) ∧ Irreducible F ∧ ω.IsNonDicriticalCurve F) := by
   sorry
 
 /-- **Theorem 1.4**: Consider real planar polynomial vector fields `𝒳` of foliation degree
@@ -112,6 +112,8 @@ theorem theorem_1_4_r_nonzero_bounds_and_counterexample :
       ∃ (T₁ T₂ : ℝ) (γ₁ γ₂ : ℝ → ℝ × ℝ),
         counterexampleVF.IsHyperbolicRepellingAlgebraicLimitCycle T₁ γ₁ ∧
         counterexampleVF.IsHyperbolicRepellingAlgebraicLimitCycle T₂ γ₂ ∧
+        (∀ t, MvPolynomial.eval ![(γ₁ t).1, (γ₁ t).2] quarticFMv = 0) ∧
+        (∀ t, MvPolynomial.eval ![(γ₂ t).1, (γ₂ t).2] quarticFMv = 0) ∧
         (∀ t, (γ₁ t).1 < 0) ∧ (∀ t, 0 < (γ₂ t).1) ∧
         Set.range γ₁ ≠ Set.range γ₂ ∧
         Hnodal 3 < 2) := by

@@ -12,7 +12,7 @@ import Mathlib.Analysis.ODE.ExistUnique
 /-!
 # Section 6: Genuine Planar ODE Flows, Periodic Orbits, and Two Hyperbolic Limit Cycles
 
-This module completes the **100% unconditional, zero-custom-axiom** proof of
+This module completes the **100% unconditional, Mathlib-only** proof of
 **Theorem 1.4(2)** on top of Mathlib `v4.35.0`:
 
 1. **Global `C¹` ODE flow on the compact real quartic `C(ℝ) = {quarticF = 0}`**:
@@ -1413,6 +1413,8 @@ theorem theorem_1_4_part2_counterexample_full :
       ∃ (T₁ T₂ : ℝ) (γ₁ γ₂ : ℝ → ℝ × ℝ),
         counterexampleVF.IsHyperbolicRepellingAlgebraicLimitCycle T₁ γ₁ ∧
         counterexampleVF.IsHyperbolicRepellingAlgebraicLimitCycle T₂ γ₂ ∧
+        (∀ t, MvPolynomial.eval ![(γ₁ t).1, (γ₁ t).2] quarticFMv = 0) ∧
+        (∀ t, MvPolynomial.eval ![(γ₂ t).1, (γ₂ t).2] quarticFMv = 0) ∧
         (∀ t, (γ₁ t).1 < 0) ∧ (∀ t, 0 < (γ₂ t).1) ∧
         Set.range γ₁ ≠ Set.range γ₂ ∧
         Hnodal 3 < 2 := by
@@ -1552,7 +1554,10 @@ theorem theorem_1_4_part2_counterexample_full :
         change MvPolynomial.pderiv 1 (MvPolynomial.C 8) = 0; simp
       rw [h2, h4, h8]; ring
     rw [hpy]; simp [quarticFy]
-  refine ⟨T₁, T₂, γ₁, γ₂, ?_, ?_, hγ₁_neg, hγ₂_pos, ?_, prop_6_3_and_theorem_1_4_part2.2.2.2⟩
+  refine ⟨T₁, T₂, γ₁, γ₂, ?_, ?_,
+    fun t ↦ by rw [hf_eval]; exact hγ₁S t,
+    fun t ↦ by rw [hf_eval]; exact hγ₂S t,
+    hγ₁_neg, hγ₂_pos, ?_, prop_6_3_and_theorem_1_4_part2.2.2.2⟩
   · refine ⟨hLC₁, quarticFMv, KMv, quarticFMv_cofactor_mv.1, quarticFMv_cofactor_mv.2,
       fun t ↦ by rw [hf_eval]; exact hγ₁S t,
       fun t ↦ by rw [hpx_eval, hpy_eval]; exact quartic_real_smooth_and_sign.1 _ _ (hγ₁S t), ?_⟩
