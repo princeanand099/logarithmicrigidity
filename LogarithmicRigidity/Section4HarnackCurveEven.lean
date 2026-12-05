@@ -868,7 +868,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
               unfold hexInner; ring
             rw [hIn0]
             exact le_trans (by norm_num : (7 / 8 : ℝ) ≤ 1 - 3 / 8 + 1 / 4)
-              (add_le_add_right (sub_le_sub_right hQ1 _) _)
+              (add_le_add (sub_le_sub_right hQ1 _) le_rfl)
           · have hge1 : (1 : ℝ) ≤ (q.1 : ℝ) := by exact_mod_cast (show 1 ≤ q.1 by omega)
             linarith only [hQ1, hge1, evenBdyBump_nonneg m q.1 q.2, hIn]
         have hstep : ∀ (qs : ℕ × ℕ) (Cq Inq : ℝ),
@@ -996,7 +996,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
               have hterm : -(3 / 8 : ℝ) * ((q.2 : ℝ) - 2) ≤ 0 :=
                 mul_nonpos_of_nonpos_of_nonneg (by norm_num) (sub_nonneg.mpr hq2_2)
               exact le_trans (by norm_num : (5 / 4 : ℝ) ≤ 1 - 0 + 1 / 4)
-                (add_le_add_right (sub_le_sub hQ1 hterm) _)
+                (add_le_add (sub_le_sub hQ1 hterm) le_rfl)
           · by_cases hq20 : q.2 = 0
             · have hq1_even : Even q.1 := hq'.2.2.1 hq20
               have hq1_2 : (2 : ℝ) ≤ (q.1 : ℝ) := by
@@ -1009,7 +1009,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
               have hterm : -(3 / 8 : ℝ) * ((q.1 : ℝ) - 2) ≤ 0 :=
                 mul_nonpos_of_nonpos_of_nonneg (by norm_num) (sub_nonneg.mpr hq1_2)
               exact le_trans (by norm_num : (5 / 4 : ℝ) ≤ 1 - 0 + 1 / 4)
-                (add_le_add_right (sub_le_sub hQ1 hterm) _)
+                (add_le_add (sub_le_sub hQ1 hterm) le_rfl)
             · have h12 : (3 : ℝ) ≤ (q.1 : ℝ) + (q.2 : ℝ) := by
                 have : 3 ≤ q.1 + q.2 := by
                   have hne : q.1 ≠ 1 ∨ q.2 ≠ 1 := by
