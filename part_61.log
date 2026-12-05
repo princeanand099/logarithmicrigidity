@@ -1,0 +1,150 @@
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackCurveEven.lean:1761:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [9108/9120] Replayed LogarithmicRigidity.Section4ChristopherGenericCore
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:184:65: `simp [h0] at hk` is a flexible tactic modifying `hk`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section4ChristopherGenericCore.lean:184:82: `exact hk`
+uses `hk`, which was modified by the flexible tactic `simp` on line 184!
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:255:36: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:255:36: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:341:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:463:25: `simp [S_inf]` is a flexible tactic modifying `⊢`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section4ChristopherGenericCore.lean:463:39: `left`
+modifies the current goal, which was modified by the flexible tactic `simp` on line 463!
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:471:25: `simp [S_inf]` is a flexible tactic modifying `⊢`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section4ChristopherGenericCore.lean:471:39: `right`
+modifies the current goal, which was modified by the flexible tactic `simp` on line 471!
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:532:12: `simp [Q, zero_pow (by omega : m ≠ 0)] at h0` is a flexible tactic modifying `h0`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section4ChristopherGenericCore.lean:533:12: `rw [h0, hR]`
+uses `h0`, which was modified by the flexible tactic `simp` on line 532!
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:545:27: `simp [S_W, hW]` is a flexible tactic modifying `⊢`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section4ChristopherGenericCore.lean:545:43: `exact ⟨u₀, hWu, hre.symm⟩`
+modifies the current goal, which was modified by the flexible tactic `simp` on line 545!
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:815:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:816:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:830:43: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:832:43: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:843:41: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:852:57: `MvPolynomial.coeff_zero` has been deprecated: Use `AddMonoidAlgebra.coeff_zero` instead
+
+Note: The updated constant has a different type:
+  ∀ {R : Type u_1} {M : Type u_4} [inst : Semiring R], AddMonoidAlgebra.coeff 0 = 0
+instead of
+  ∀ {R : Type u} {σ : Type u_1} [inst : CommSemiring R], AddMonoidAlgebra.coeff 0 = 0
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coeff_zero` to `AddMonoidAlgebra.coeff_zero x`).
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:856:35: `MvPolynomial.coeff_zero` has been deprecated: Use `AddMonoidAlgebra.coeff_zero` instead
+
+Note: The updated constant has a different type:
+  ∀ {R : Type u_1} {M : Type u_4} [inst : Semiring R], AddMonoidAlgebra.coeff 0 = 0
+instead of
+  ∀ {R : Type u} {σ : Type u_1} [inst : CommSemiring R], AddMonoidAlgebra.coeff 0 = 0
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coeff_zero` to `AddMonoidAlgebra.coeff_zero x`).
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:915:17: `MvPolynomial.coeff_zero` has been deprecated: Use `AddMonoidAlgebra.coeff_zero` instead
+
+Note: The updated constant has a different type:
+  ∀ {R : Type u_1} {M : Type u_4} [inst : Semiring R], AddMonoidAlgebra.coeff 0 = 0
+instead of
+  ∀ {R : Type u} {σ : Type u_1} [inst : CommSemiring R], AddMonoidAlgebra.coeff 0 = 0
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coeff_zero` to `AddMonoidAlgebra.coeff_zero x`).
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:920:38: `Polynomial.eval_finset_sum` has been deprecated: Use `Polynomial.eval_finsetSum` instead
+
+Hint: Replace the deprecated name:
+  Polynomial.eval_finset_̵s̵S̲um
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:986:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:986:35: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:1040:51: `Polynomial.eval_finset_sum` has been deprecated: Use `Polynomial.eval_finsetSum` instead
+
+Hint: Replace the deprecated name:
+  Polynomial.eval_finset_̵s̵S̲um
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:1053:62: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:1064:60: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:819:62: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:858:34: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:912:38: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:985:44: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:864:69: `simp [h0] at hk` is a flexible tactic modifying `hk`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section4ChristopherGenericCore.lean:864:86: `exact hk`
+uses `hk`, which was modified by the flexible tactic `simp` on line 864!
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:1024:12: `simp at hc` is a flexible tactic modifying `hc`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/Section4ChristopherGenericCore.lean:1025:12: `exact MvPolynomial.mem_support_iff.mp he_max hc`
+uses `hc`, which was modified by the flexible tactic `simp` on line 1024!
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:876:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:877:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:904:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:933:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:1012:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:1013:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4ChristopherGenericCore.lean:819:62: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+

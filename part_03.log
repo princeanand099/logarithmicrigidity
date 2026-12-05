@@ -1,0 +1,150 @@
+  Finsupp.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Finsupp.add_apply, Ne.symm hab]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:393:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:456:37: This simp argument is unused:
+  Polynomial.algebraMap_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [polyToMv2, mv2ToPolyY, Polynomial.aeval_monomial, map_mul, map_pow, aeval_X, Matrix.cons_val_zero,
+    Polynomial.C_mul, Polynomial.C_pow]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:456:63: This simp argument is unused:
+  Polynomial.C_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [polyToMv2, mv2ToPolyY, Polynomial.aeval_monomial, map_mul, map_pow, aeval_X, Matrix.cons_val_zero,
+    Polynomial.algebraMap_eq, Polynomial.C_pow]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:457:6: This simp argument is unused:
+  Polynomial.C_pow
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [polyToMv2, mv2ToPolyY, Polynomial.aeval_monomial, map_mul, map_pow, aeval_X, Matrix.cons_val_zero,
+    Polynomial.algebraMap_eq, Polynomial.C_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:466:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:477:6: This simp argument is unused:
+  Polynomial.algebraMap_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [polyToMv2, Polynomial.aeval_monomial, Polynomial.derivative_monomial, algebraMap_eq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:482:26: This simp argument is unused:
+  map_pow
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, Polynomial.aeval_X, Polynomial.aeval_C, algebraMap_eq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:482:35: This simp argument is unused:
+  Polynomial.aeval_X
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, map_pow, Polynomial.aeval_C, algebraMap_eq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:482:55: This simp argument is unused:
+  Polynomial.aeval_C
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, map_pow, Polynomial.aeval_X, algebraMap_eq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:482:75: This simp argument is unused:
+  algebraMap_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, map_pow, Polynomial.aeval_X, Polynomial.aeval_C]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:478:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:491:53: This simp argument is unused:
+  Polynomial.algebraMap_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [polyToMv2, Polynomial.aeval_monomial, algebraMap_eq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:492:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:635:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:667:2: Try this: 
+  haveI̵
+
+The goal is a proposition, so `have` is preferred over `haveI`.
+The difference between `have` and `haveI` is that `haveI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:602:22: This simp argument is unused:
+  hD_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:665:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:804:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:922:2: Try this: 
+  haveI̵
+
+The goal is a proposition, so `have` is preferred over `haveI`.
+The difference between `have` and `haveI` is that `haveI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:924:2: Try this: 
+  haveI̵
+
+The goal is a proposition, so `have` is preferred over `haveI`.
+The difference between `have` and `haveI` is that `haveI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:1031:23: This simp argument is unused:
+  pderiv_X_self
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:1026:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:1059:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:1065:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:1066:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section3AlgebraicCoreA.lean:1068:100: This line exceeds the 100 character limit, please shorten it!
+

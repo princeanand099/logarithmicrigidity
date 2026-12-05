@@ -1,0 +1,150 @@
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:122:8: This simp argument is unused:
+  show (0 : Fin 2) ≠ 1 by decide
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, Derivation.leibniz, smul_eq_mul, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
+    MvPolynomial.pderiv_C, show (1 : Fin 2) ≠ 0 by decide, mul_zero, zero_mul, add_zero, zero_add, map_one, map_zero,
+    mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:122:50: This simp argument is unused:
+  zero_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, Derivation.leibniz, smul_eq_mul, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
+    MvPolynomial.pderiv_C, show (1 : Fin 2) ≠ 0 by decide, show (0 : Fin 2) ≠ 1 by decide, mul_zero, add_zero, zero_add,
+    map_one, map_zero, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:122:70: This simp argument is unused:
+  zero_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, Derivation.leibniz, smul_eq_mul, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
+    MvPolynomial.pderiv_C, show (1 : Fin 2) ≠ 0 by decide, show (0 : Fin 2) ≠ 1 by decide, mul_zero, zero_mul, add_zero,
+    map_one, map_zero, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:123:17: This simp argument is unused:
+  map_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, Derivation.leibniz, smul_eq_mul, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
+    MvPolynomial.pderiv_C, show (1 : Fin 2) ≠ 0 by decide, show (0 : Fin 2) ≠ 1 by decide, mul_zero, zero_mul, add_zero,
+    zero_add, map_one, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:128:8: This simp argument is unused:
+  show (0 : Fin 2) ≠ 1 by decide
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.pderiv_X, Pi.single_apply, show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte, mul_zero,
+    zero_add, add_zero, map_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:128:72: This simp argument is unused:
+  add_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.pderiv_X, Pi.single_apply, show (1 : Fin 2) ≠ 0 by decide,
+    show (0 : Fin 2) ≠ 1 by decide, ↓reduceIte, mul_zero, zero_add, map_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:117:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:145:8: This simp argument is unused:
+  show (1 : Fin 2) ≠ 0 by decide
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, Derivation.leibniz, smul_eq_mul, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
+    MvPolynomial.pderiv_C, show (0 : Fin 2) ≠ 1 by decide, mul_zero, zero_mul, zero_add, add_zero, map_one, map_zero,
+    mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:145:50: This simp argument is unused:
+  zero_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, Derivation.leibniz, smul_eq_mul, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
+    MvPolynomial.pderiv_C, show (0 : Fin 2) ≠ 1 by decide, show (1 : Fin 2) ≠ 0 by decide, mul_zero, zero_add, add_zero,
+    map_one, map_zero, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:152:40: This simp argument is unused:
+  show (0 : Fin 2) ≠ 1 by decide
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte, show (1 : Fin 2) ≠ 0 by decide, mul_zero,
+    zero_add, add_zero, map_one, map_zero, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:153:28: This simp argument is unused:
+  add_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte, show (1 : Fin 2) ≠ 0 by decide,
+    show (0 : Fin 2) ≠ 1 by decide, mul_zero, zero_add, map_one, map_zero, mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:140:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:205:64: `Polynomial.eval_finset_sum` has been deprecated: Use `Polynomial.eval_finsetSum` instead
+
+Hint: Replace the deprecated name:
+  Polynomial.eval_finset_̵s̵S̲um
+warning: LogarithmicRigidity/Section4HarnackBound.lean:237:65: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section4HarnackBound.lean:242:83: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: LogarithmicRigidity/Section4HarnackBound.lean:253:56: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/Section4HarnackBound.lean:270:6: This simp argument is unused:
+  Polynomial.derivative_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, Polynomial.add_comp, Polynomial.coeff_add, Polynomial.eval_add, hp0, hpx, hpy, hq0, hqx,
+    hqy, and_self]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:283:78: This simp argument is unused:
+  Polynomial.eval_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_X, mul_one, map_mul, Derivation.leibniz,
+    MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte, show (0 : Fin 2) ≠ 1 by decide, show (1 : Fin 2) ≠ 0 by decide,
+    MvPolynomial.eval_X, Matrix.cons_val_zero, smul_eq_mul, mul_zero, zero_add, map_add, map_one, map_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:285:40: This simp argument is unused:
+  show (1 : Fin 2) ≠ 0 by decide
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_one, mul_one, map_mul,
+    Derivation.leibniz, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte, show (0 : Fin 2) ≠ 1 by decide,
+    MvPolynomial.eval_X, Matrix.cons_val_zero, smul_eq_mul, mul_zero, zero_add, map_add, map_one, map_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:287:8: This simp argument is unused:
+  map_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_one, mul_one, map_mul,
+    Derivation.leibniz, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte, show (0 : Fin 2) ≠ 1 by decide,
+    show (1 : Fin 2) ≠ 0 by decide, MvPolynomial.eval_X, Matrix.cons_val_zero, smul_eq_mul, mul_zero, zero_add, map_add,
+    map_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4HarnackBound.lean:287:17: This simp argument is unused:
+  map_zero
+
+Hint: Omit it from the simp argument list.

@@ -1,0 +1,150 @@
+COMMIT=81d554cfa9fd6f4cd13e0c0e39bc8defe782c0c7
+TIMESTAMP=2026-12-05T17:56:04Z
+=== 1. LAKE BUILD ===
+⚠ [9047/9120] Replayed ChallengeDefs
+warning: comparator/ChallengeDefs.lean: imports `Mathlib` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [9049/9120] Replayed LogarithmicRigidity.RealLogarithmicCalculus
+warning: LogarithmicRigidity/RealLogarithmicCalculus.lean:74:22: `HasDerivAt.finset_prod` has been deprecated: Use `HasDerivAt.finsetProd` instead
+
+Hint: Replace the deprecated name:
+  HasDerivAt.finset_̵p̵P̲rod
+⚠ [9050/9120] Replayed LogarithmicRigidity.FormalPowerSeriesCalculus
+warning: LogarithmicRigidity/FormalPowerSeriesCalculus.lean: imports `Mathlib.RingTheory.MvPowerSeries.Substitution` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [9053/9120] Replayed LogarithmicRigidity.FormalBlowupShift
+warning: LogarithmicRigidity/FormalBlowupShift.lean:122:10: `simp at h0 h1` is a flexible tactic modifying `h1`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/FormalBlowupShift.lean:122:10: Try this:
+  [apply] simp only [Fin.isValue] at h0 h1
+info: LogarithmicRigidity/FormalBlowupShift.lean:122:25: `exact ⟨h0, h1⟩`
+uses `h1`, which was modified by the flexible tactic `simp` on line 122!
+warning: LogarithmicRigidity/FormalBlowupShift.lean:122:10: `simp at h0 h1` is a flexible tactic modifying `h0`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/FormalBlowupShift.lean:122:10: Try this:
+  [apply] simp only [Fin.isValue] at h0 h1
+info: LogarithmicRigidity/FormalBlowupShift.lean:122:25: `exact ⟨h0, h1⟩`
+uses `h0`, which was modified by the flexible tactic `simp` on line 122!
+warning: LogarithmicRigidity/FormalBlowupShift.lean:212:6: `simp at h0 h1` is a flexible tactic modifying `h0`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/FormalBlowupShift.lean:212:6: Try this:
+  [apply] simp only [Fin.isValue] at h0 h1
+info: LogarithmicRigidity/FormalBlowupShift.lean:212:21: `exact ⟨h0, h1⟩`
+uses `h0`, which was modified by the flexible tactic `simp` on line 212!
+warning: LogarithmicRigidity/FormalBlowupShift.lean:212:6: `simp at h0 h1` is a flexible tactic modifying `h1`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/FormalBlowupShift.lean:212:6: Try this:
+  [apply] simp only [Fin.isValue] at h0 h1
+info: LogarithmicRigidity/FormalBlowupShift.lean:212:21: `exact ⟨h0, h1⟩`
+uses `h1`, which was modified by the flexible tactic `simp` on line 212!
+warning: LogarithmicRigidity/FormalBlowupShift.lean:150:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/FormalBlowupShift.lean:179:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/FormalBlowupShift.lean:180:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/FormalBlowupShift.lean:183:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/FormalBlowupShift.lean:184:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [9054/9120] Replayed LogarithmicRigidity.WeierstrassPrep
+warning: LogarithmicRigidity/WeierstrassPrep.lean:114:26: This simp argument is unused:
+  coeff_sliceX
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [← fin2_finsupp_eq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:221:10: Variable name `hk` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hk
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:350:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:416:6: `simp at h0 h1` is a flexible tactic modifying `h1`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/WeierstrassPrep.lean:416:6: Try this:
+  [apply] simp only [Fin.isValue] at h0 h1
+info: LogarithmicRigidity/WeierstrassPrep.lean:416:21: `exact ⟨h1, h0⟩`
+uses `h1`, which was modified by the flexible tactic `simp` on line 416!
+warning: LogarithmicRigidity/WeierstrassPrep.lean:416:6: `simp at h0 h1` is a flexible tactic modifying `h0`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: LogarithmicRigidity/WeierstrassPrep.lean:416:6: Try this:
+  [apply] simp only [Fin.isValue] at h0 h1
+info: LogarithmicRigidity/WeierstrassPrep.lean:416:21: `exact ⟨h1, h0⟩`
+uses `h0`, which was modified by the flexible tactic `simp` on line 416!
+warning: LogarithmicRigidity/WeierstrassPrep.lean:432:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:567:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:647:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:780:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:958:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/WeierstrassPrep.lean:958:23: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/WeierstrassPrep.lean:966:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: LogarithmicRigidity/WeierstrassPrep.lean:905:70: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:993:36: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:984:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:905:70: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: LogarithmicRigidity/WeierstrassPrep.lean:993:36: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+⚠ [9055/9120] Replayed LogarithmicRigidity.JacobianSyzygies
+warning: LogarithmicRigidity/JacobianSyzygies.lean:30:26: `MvPolynomial.monomial_mul` has been deprecated: Use `MvPolynomial.monomial_mul_monomial` instead
+
+Hint: Replace the deprecated name:
+  MvPolynomial.monomial_mul_̲m̲o̲n̲o̲m̲i̲a̲l̲
+warning: LogarithmicRigidity/JacobianSyzygies.lean:299:6: Try this: 
+  haveI̵
+
+The goal is a proposition, so `have` is preferred over `haveI`.
+The difference between `have` and `haveI` is that `haveI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+⚠ [9056/9120] Replayed LogarithmicRigidity.SyzygyKoszul
+warning: LogarithmicRigidity/SyzygyKoszul.lean:92:15: `MvPolynomial.coeff_add` has been deprecated: Use `AddMonoidAlgebra.coeff_add` instead
+
+Note: The updated constant has a different type:
+  ∀ {R : Type u_1} {M : Type u_4} [inst : Semiring R] (x y : AddMonoidAlgebra R M), (x + y).coeff = x.coeff + y.coeff
+instead of
+  ∀ {R : Type u} {σ : Type u_1} [inst : CommSemiring R] (m : σ →₀ ℕ) (p q : MvPolynomial σ R),
+    (p + q).coeff m = p.coeff m + q.coeff m
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coeff_add` to `AddMonoidAlgebra.coeff_add x`).
+⚠ [9057/9120] Replayed LogarithmicRigidity.ProjectiveBezoutCore

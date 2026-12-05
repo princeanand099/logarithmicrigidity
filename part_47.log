@@ -1,0 +1,150 @@
+    Pi.single_eq_of_ne, map_one, map_zero, smul_eq_mul, map_mul, eval_add, eval_X, eval_C, Matrix.cons_val_zero,
+    neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero, one_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:573:28: This simp argument is unused:
+  eval_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PA, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne, map_one, map_zero, ↓reduceIte, smul_eq_mul, map_mul, eval_X, eval_C, Matrix.cons_val_zero,
+    neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero, one_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:574:46: This simp argument is unused:
+  one_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PA, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne, map_one, map_zero, ↓reduceIte, smul_eq_mul, map_mul, eval_add, eval_X, eval_C,
+    Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:586:57: This simp argument is unused:
+  pderiv_C_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne, map_one, map_zero, ↓reduceIte, smul_eq_mul, map_mul, eval_sub, eval_add, eval_X, eval_C,
+    Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero, one_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:586:110: This simp argument is unused:
+  Pi.single_eq_of_ne
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same,
+    map_one, map_zero, ↓reduceIte, smul_eq_mul, map_mul, eval_sub, eval_add, eval_X, eval_C, Matrix.cons_val_zero,
+    neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero, one_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:586:139: This simp argument is unused:
+  map_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne, map_one, ↓reduceIte, smul_eq_mul, map_mul, eval_sub, eval_add, eval_X, eval_C,
+    Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero, one_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:586:149: This simp argument is unused:
+  ↓reduceIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne, map_one, map_zero, smul_eq_mul, map_mul, eval_sub, eval_add, eval_X, eval_C,
+    Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero, one_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:587:28: This simp argument is unused:
+  eval_sub
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne, map_one, map_zero, ↓reduceIte, smul_eq_mul, map_mul, eval_add, eval_X, eval_C,
+    Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero, one_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:587:38: This simp argument is unused:
+  eval_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne, map_one, map_zero, ↓reduceIte, smul_eq_mul, map_mul, eval_sub, eval_X, eval_C,
+    Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero, one_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:588:62: This simp argument is unused:
+  one_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne, map_one, map_zero, ↓reduceIte, smul_eq_mul, map_mul, eval_sub, eval_add, eval_X, eval_C,
+    Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:593:57: This simp argument is unused:
+  pderiv_C_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), map_one, map_zero, Fin.reduceEq, ↓reduceIte, smul_eq_mul, map_mul,
+    eval_sub, eval_add, eval_X, eval_C, Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:593:91: This simp argument is unused:
+  Pi.single_eq_same
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X,
+    Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), map_one, map_zero, Fin.reduceEq, ↓reduceIte, smul_eq_mul, map_mul,
+    eval_sub, eval_add, eval_X, eval_C, Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:593:160: This simp argument is unused:
+  map_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), map_zero, Fin.reduceEq, ↓reduceIte, smul_eq_mul, map_mul,
+    eval_sub, eval_add, eval_X, eval_C, Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:593:169: This simp argument is unused:
+  map_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), map_one, Fin.reduceEq, ↓reduceIte, smul_eq_mul, map_mul, eval_sub,
+    eval_add, eval_X, eval_C, Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:593:179: This simp argument is unused:
+  Fin.reduceEq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), map_one, map_zero, ↓reduceIte, smul_eq_mul, map_mul, eval_sub,
+    eval_add, eval_X, eval_C, Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:594:6: This simp argument is unused:
+  ↓reduceIte
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), map_one, map_zero, Fin.reduceEq, smul_eq_mul, map_mul, eval_sub,
+    eval_add, eval_X, eval_C, Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:594:40: This simp argument is unused:
+  eval_sub
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PB, map_sub, map_add, Derivation.leibniz, pderiv_C_mul, pderiv_C, pderiv_X, Pi.single_eq_same,
+    Pi.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), map_one, map_zero, Fin.reduceEq, ↓reduceIte, smul_eq_mul, map_mul,
+    eval_add, eval_X, eval_C, Matrix.cons_val_zero, neg_add_cancel, zero_mul, mul_zero, zero_add, add_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: LogarithmicRigidity/Section4ChristopherForm.lean:594:50: This simp argument is unused:
+  eval_add
