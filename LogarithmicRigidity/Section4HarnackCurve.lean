@@ -21,10 +21,7 @@ namespace LogarithmicRigidity
 
 open MvPolynomial
 
-private lemma Hnodal_two : Hnodal 2 = 1 := by
-  unfold Hnodal
-  rw [if_pos (by decide : Even 2)]
-  norm_num
+private lemma Hnodal_two : Hnodal 2 = 1 := rfl
 
 /-- **Harnack's Curve Existence Theorem** (for all `m ≥ 2`):
 there exists a real polynomial `f₀ ∈ ℝ[x, y]` of degree `≤ m` carrying `Hnodal m` pairwise
@@ -37,7 +34,7 @@ theorem harnack_curve_exists {m : ℕ} (hm : 2 ≤ m) :
   rcases Nat.even_or_odd m with heven | hodd
   · by_cases hm2 : m = 2
     · subst hm2
-      refine ⟨harnackBasePoly, Fin.cast Hnodal_two.symm (fun _ ↦ harnackBaseSmoothOval),
+      refine ⟨harnackBasePoly, fun _ ↦ harnackBaseSmoothOval,
         harnackBasePoly_totalDegree_le, fun i j hij ↦ ?_⟩
       exfalso
       have hi : i.1 < Hnodal 2 := i.2
