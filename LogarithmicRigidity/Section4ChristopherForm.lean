@@ -19,7 +19,7 @@ induced by `christopherVF f M α β`:
 - `B = Z ((X + M Z) F_Y - α F)`
 - `C = Z (X + M Z) F_Z - ((m + β) X - α Y + m M Z) F`
 
-Proves unconditionally (zero custom axioms, zero `sorry`):
+Proves unconditionally over Mathlib:
 1. `christopherForm_euler`: `X A + Y B + Z C = 0` identically.
 2. `christopherForm_homog`: `A, B, C` are homogeneous of degree `m + 1`.
 3. `christopherForm_nonDicritical_of_eigenratio`: any projective singularity `p ∈ ℂℙ²` whose
