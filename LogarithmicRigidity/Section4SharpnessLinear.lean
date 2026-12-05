@@ -11,7 +11,7 @@ import LogarithmicRigidity.Section6ProjectiveFull
 # Section 4: Sharpness of Theorem 1.2 for `m = 1` (Linear Focus)
 
 Constructs the explicit degree-1 real planar linear focus `𝒳 = (x - y) ∂_x + (x + y) ∂_y`
-(`linearFocusVF`) and proves unconditionally (zero custom axioms, zero `sorry`):
+(`linearFocusVF`) and proves unconditionally over Mathlib:
 1. `linearFocusVF.IsStandardDeg 1`
 2. `linearFocusVF.InducesSaturatedFoliation 1 1 linearFocusForm`
 3. Every singularity of `linearFocusForm` in `ℂℙ²` (`[0 : 0 : 1]` with `τ = 2`, and

@@ -10,7 +10,7 @@ import LogarithmicRigidity.Section3AlgebraicCore
 /-!
 # Section 3 Valuation Core: Constant Residues and Logarithmic Form Assembly
 
-This module provides two foundational, zero-axiom algebraic pillars for Theorem 1.1(1):
+This module provides two foundational, unconditional Mathlib-only algebraic pillars for Theorem 1.1(1):
 1. `isLogarithmic_of_constant_residues`: once each irreducible component `F_i` of a reduced
    degree-`(m + 2)` invariant curve `F = ∏ i, F_i` has a constant Poincaré residue `lam i : ℂ`
    (`F_i i ∣ (ω.comp s - C (lam i) * Fhat i * pderiv s (F_i i))` for all `s : Fin 3`),
