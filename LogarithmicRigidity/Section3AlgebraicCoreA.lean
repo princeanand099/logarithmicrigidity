@@ -10,7 +10,7 @@ import LogarithmicRigidity.JacobianSyzygies
 # Section 3 Algebraic Core: Closedness `d(ω / F) = 0` Implies Logarithmic Rigidity
 
 This module proves **Pillar A** of Theorem 1.1 completely unconditionally on top of Mathlib `v4.35.0`
-(zero custom axioms, zero `sorry`):
+(unconditional Mathlib-only):
 
 1. `HomogOneForm.IsClosedDiv`: exact polynomial formulation of `d(ω / F) = 0`.
 2. `exists_const_sub_mul_dvd_of_jacobian_dvd`: in `ℂ[x, y]`, if `f` is irreducible, `f ∤ q`, and
