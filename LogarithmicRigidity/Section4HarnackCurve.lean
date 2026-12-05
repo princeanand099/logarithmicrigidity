@@ -14,14 +14,12 @@ import LogarithmicRigidity.Section4UpperBound
 Combines `harnackBaseSmoothOval` (`m = 2`), `harnack_curve_exists_odd` (`Odd m, m ≥ 3`), and
 `harnack_curve_exists_even` (`Even m, m ≥ 4`) to prove `harnack_curve_exists` for all `m ≥ 2`,
 then feeds it into `theorem_1_2_sharpness_of_harnack_curve`, `theorem_1_2_sharpness_m1`, and
-`theorem_1_2_upper_bound` to establish `theorem_1_2_full`.
+`theorem_1_2_standard_upper_bound` to establish `theorem_1_2_full`.
 -/
 
 namespace LogarithmicRigidity
 
 open MvPolynomial
-
-private lemma Hnodal_two : Hnodal 2 = 1 := rfl
 
 /-- **Harnack's Curve Existence Theorem** (for all `m ≥ 2`):
 there exists a real polynomial `f₀ ∈ ℝ[x, y]` of degree `≤ m` carrying `Hnodal m` pairwise
@@ -37,9 +35,8 @@ theorem harnack_curve_exists {m : ℕ} (hm : 2 ≤ m) :
       refine ⟨harnackBasePoly, fun _ ↦ harnackBaseSmoothOval,
         harnackBasePoly_totalDegree_le, fun i j hij ↦ ?_⟩
       exfalso
-      have hi : i.1 < Hnodal 2 := i.2
-      have hj : j.1 < Hnodal 2 := j.2
-      rw [Hnodal_two] at hi hj
+      have hi : i.1 < 1 := i.2
+      have hj : j.1 < 1 := j.2
       exact hij (Fin.ext (by omega))
     · have hm4 : 4 ≤ m := by
         rcases heven with ⟨k, rfl⟩
@@ -72,7 +69,8 @@ theorem theorem_1_2_full {m : ℕ} (hm : 1 ≤ m) :
       (∀ F : MvPolynomial (Fin 3) ℂ, ∀ n, F.IsHomogeneous n → F ≠ 0 → Squarefree F →
         ω.IsInvariantCurve F → ω.IsNonDicriticalCurve F) ∧
       X.algebraicLimitCycleSet.Finite ∧ X.algebraicLimitCycleSet.ncard = Hnodal m) := by
-  refine ⟨fun X m' ω hstd hm' hind hnd ↦ theorem_1_2_upper_bound hm hstd hm' hind hnd, ?_⟩
+  refine ⟨fun X m' ω hstd hm' hind hnd ↦
+    theorem_1_2_standard_upper_bound hm X m' ω hstd hm' hind hnd, ?_⟩
   by_cases hm1 : m = 1
   · subst hm1
     exact theorem_1_2_sharpness_m1
