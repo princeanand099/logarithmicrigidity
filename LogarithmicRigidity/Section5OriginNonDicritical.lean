@@ -1321,18 +1321,50 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
 
 /-! ## Complete Unconditional Proof of Theorem 1.3(2) -/
 
+private lemma FmHom_isReal (m : ℕ) : ∀ e, ((FmHom m).coeff e).im = 0 := by
+  have hXmul : ∀ (i : Fin 3) (p : MvPolynomial (Fin 3) ℂ),
+      (∀ e, (p.coeff e).im = 0) → ∀ e, ((MvPolynomial.X i * p).coeff e).im = 0 := by
+    intro i p hp e
+    rw [mul_comm, MvPolynomial.X, MvPolynomial.coeff_mul_monomial']
+    split_ifs with h
+    · simpa using hp (e - Finsupp.single i 1)
+    · simp
+  have hXpow : ∀ (i : Fin 3) (k : ℕ) (e : Fin 3 →₀ ℕ),
+      (((MvPolynomial.X i : MvPolynomial (Fin 3) ℂ) ^ k).coeff e).im = 0 := by
+    intro i k
+    induction k with
+    | zero =>
+      intro e
+      rw [pow_zero, MvPolynomial.coeff_one]
+      split_ifs <;> simp
+    | succ k ih =>
+      intro e
+      rw [pow_succ']
+      exact hXmul i _ ih e
+  intro e
+  unfold FmHom
+  have hsub : ∀ e', (((MvPolynomial.X 0 : MvPolynomial (Fin 3) ℂ) ^ m -
+      MvPolynomial.X 1 ^ m).coeff e').im = 0 := fun e' ↦ by
+    rw [MvPolynomial.coeff_sub, Complex.sub_im, hXpow 0 m e', hXpow 1 m e', sub_zero]
+  have h2mul : ((2 * (MvPolynomial.X 1 : MvPolynomial (Fin 3) ℂ) ^ (m + 1)).coeff e).im = 0 := by
+    rw [two_mul, MvPolynomial.coeff_add, Complex.add_im, hXpow 1 (m + 1) e, add_zero]
+  rw [MvPolynomial.coeff_add, MvPolynomial.coeff_add, Complex.add_im, Complex.add_im,
+    hXmul 2 _ hsub e, hXpow 0 (m + 1) e, h2mul]
+  ring
+
 /-- **Theorem 1.3(2) (Complete Unconditional Proof)**: For every `m ≥ 2`, there exists a
 real saturated degree-`m` foliation `ω = foliationFm m hm lam` on `ℂℙ²` admitting the
-irreducible degree-`(m + 1)` non-dicritical invariant algebraic curve `F = FmHom m`. -/
+real irreducible degree-`(m + 1)` non-dicritical invariant algebraic curve `F = FmHom m`. -/
 theorem theorem_1_3_part2_existence_full {m : ℕ} (hm : 2 ≤ m) :
     ∃ (ω : HomogOneForm m) (F : MvPolynomial (Fin 3) ℂ),
-      ω.IsSaturated ∧ ω.IsReal ∧ F.IsHomogeneous (m + 1) ∧
-      Irreducible F ∧ ω.IsNonDicriticalCurve F := by
+      ω.IsSaturated ∧ ω.IsReal ∧ (∀ e, (F.coeff e).im = 0) ∧
+      F.IsHomogeneous (m + 1) ∧ Irreducible F ∧ ω.IsNonDicriticalCurve F := by
   obtain ⟨lam, hlam_pos, hlam_lt, hgood⟩ := exists_good_lam_smooth_nondicritical hm
   have hlam0 : lam ≠ 0 := ne_of_gt hlam_pos
   refine ⟨foliationFm m hm lam, FmHom m,
     foliationFm_isSaturated hm hlam0,
     foliationFm_isReal hm lam,
+    FmHom_isReal m,
     FmHom_isHomogeneous hm,
     FmHom_irreducible hm,
     (FmHom_irreducible hm).ne_zero,
