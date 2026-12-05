@@ -9,7 +9,7 @@ import LogarithmicRigidity.FormalBlowupCore
 # Finite-Degree-in-`X₁` Shift `shiftX1` and Blow-Up Substitution
 
 Defines `polyAt` and `shiftX1` for power series of bounded `X₁`-degree, proving ring
-homomorphism properties, partial derivative equivariance, polynomial evaluation compatibility,
+homomorphism properties, coordinate-derivative equivariance, polynomial evaluation compatibility,
 blow-up substitution identities (`blow_subst_shiftX1_eq`, `coeff_subst_X0_only`), and
 `X₁ - R` divisibility.
 -/
