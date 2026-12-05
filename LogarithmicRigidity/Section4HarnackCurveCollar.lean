@@ -18,10 +18,10 @@ open MvPolynomial
 
 /-! ## 5. Modular Definitions and Continuity/Derivative Helpers -/
 
-private def collarSOpp (m : ℕ) : Finset (ℕ × ℕ) :=
+private noncomputable def collarSOpp (m : ℕ) : Finset (ℕ × ℕ) :=
   (evenSupport m).filter (fun q ↦ evenViroSign q.1 q.2 = 1)
 
-private def collarSSame (m : ℕ) : Finset (ℕ × ℕ) :=
+private noncomputable def collarSSame (m : ℕ) : Finset (ℕ × ℕ) :=
   (evenSupport m).filter (fun q ↦ evenViroSign q.1 q.2 = -1)
 
 private noncomputable def collarFOpp (m : ℕ) (L : ℝ) : MvPolynomial (Fin 2) ℝ :=
@@ -486,6 +486,7 @@ private lemma collar_deriv_pos {m : ℕ} (hm : 4 ≤ m) (heven : Even m) (B : Ou
   nlinarith
 
 set_option maxHeartbeats 800000 in
+-- joint continuity and partial derivatives of collarPhi
 private lemma collarPhi_cont_and_derivs {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m) (L : ℝ) :
     Continuous (fun p : ℝ × ℝ ↦ collarPsi B L p.1 p.2) ∧
     Continuous (fun p : ℝ × ℝ ↦ collarPhi B L p.1 p.2) ∧
@@ -717,6 +718,7 @@ private lemma collar_root_exists {m : ℕ} (hm : 4 ≤ m) (heven : Even m) (B : 
     hs_mem, hs_zero, hs_uniq, hs_per, hs_cont, hs_deriv, hs'_cont⟩
 
 set_option maxHeartbeats 800000 in
+-- signed area homotopy comparison along the collar
 private lemma collar_signed_area_neg {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m)
     {L : ℝ} (hL : 0 < L) (s_fn s_fn' : ℝ → ℝ)
     (hs_pos : ∀ θ, 0 < s_fn θ)
@@ -873,7 +875,8 @@ private lemma collar_signed_area_neg {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBa
       have hpos1 := collar_det_base_pos hm B θ
       have hnn2 := collar_det_deriv_nonneg hm B θ
       have ht0 := ht.1
-      nlinarith)
+      exact mul_pos hspos
+        (add_pos_of_pos_of_nonneg hpos1 (mul_nonneg (mul_nonneg ht0 hspos.le) hnn2)))
   have h2_lhs : (∫ θ in (0 : ℝ)..(2 * Real.pi), (γ θ).2 * ((γ θ).1 * (L * (2 * α' θ + β' θ)))) =
       ∫ θ in (0 : ℝ)..(2 * Real.pi),
         (hexLogMap 1 1 L (collarA₀ B θ + 1 * dα θ) (collarB₀ B θ + 1 * dβ θ)).2 *
@@ -887,14 +890,24 @@ private lemma collar_signed_area_neg {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBa
           (L * (2 * (collarA₀' B θ + 0 * dα' θ) + (collarB₀' B θ + 0 * dβ' θ)))) := by
     dsimp only [I_scale]; congr 1; ext θ
     simp only [collarA₀, collarB₀, one_mul, zero_mul, add_zero]
-  rw [h2_lhs]; rw [← h2_rhs] at h2; linarith
+  have h2' :
+      (∫ θ in (0 : ℝ)..(2 * Real.pi),
+        (hexLogMap 1 1 L (collarA₀ B θ + 1 * dα θ) (collarB₀ B θ + 1 * dβ θ)).2 *
+        ((hexLogMap 1 1 L (collarA₀ B θ + 1 * dα θ) (collarB₀ B θ + 1 * dβ θ)).1 *
+          (L * (2 * (collarA₀' B θ + 1 * dα' θ) + (collarB₀' B θ + 1 * dβ' θ))))) <
+      (∫ θ in (0 : ℝ)..(2 * Real.pi),
+        (hexLogMap 1 1 L (collarA₀ B θ + 0 * dα θ) (collarB₀ B θ + 0 * dβ θ)).2 *
+        ((hexLogMap 1 1 L (collarA₀ B θ + 0 * dα θ) (collarB₀ B θ + 0 * dβ θ)).1 *
+          (L * (2 * (collarA₀' B θ + 0 * dα' θ) + (collarB₀' B θ + 0 * dβ' θ))))) := h2
+  rw [h2_lhs]; rw [← h2_rhs] at h2'; linarith
 
 /-! ## 6. Main Outer-Oval Theorem in Q1 -/
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 1600000 in
+-- outer-collar SmoothOval assembly
 /-- **Main Outer-Oval Theorem**: for every even `m ≥ 4` and `L ≥ 200 * (1000 * (m + 1)^3 + 1)`,
 `evenViroPoly m L` carries a `SmoothOval` in the first quadrant `(0, ∞)²` isolated by
-`W = {q ∈ (0, ∞)² | outerTarget < phiTri m (hexLogInv L q.1 q.2)}`. -/\
+`W = {q ∈ (0, ∞)² | outerTarget < phiTri m (hexLogInv L q.1 q.2)}`. -/
 theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : ℝ}
     (hL_ge : 200 * (1000 * ((m : ℝ) + 1) ^ 3 + 1) ≤ L) :
     ∃ O : SmoothOval (evenViroPoly m L),
@@ -996,7 +1009,7 @@ theorem evenViroPoly_outer_oval {m : ℕ} (hm : 4 ≤ m) (heven : Even m) {L : �
       have hpos1 := collar_det_base_pos hm B θ
       have hnn2 := collar_det_deriv_nonneg hm B θ
       have hspos := (hs_mem θ).1
-      nlinarith
+      linarith [mul_nonneg hspos.le hnn2]
     hinj := fun t₁ ht₁ t₂ ht₂ hEq ↦ by
       have hEq' : (fun p : ℝ × ℝ ↦ hexLogMap 1 1 L p.1 p.2)
             (collarA₀ B t₁ + s_fn t₁ * collarNa B t₁, collarB₀ B t₁ + s_fn t₁ * collarNb B t₁) =
