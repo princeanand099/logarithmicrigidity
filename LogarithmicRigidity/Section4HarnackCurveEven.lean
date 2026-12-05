@@ -801,7 +801,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
           ⟨hexInt_subset_evenSupport m (mem_hexInt.mpr ⟨by omega, by omega, by omega⟩), ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ hb_even, fun h ↦ by omega, fun h ↦ by omega⟩, ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ hb_even.add even_two, fun h ↦ by omega, fun h ↦ by omega⟩, ?_⟩⟩
-        all_goals (rw [evenEffSign_parity, if_neg]; rintro ⟨h1, h2⟩; simp only [Nat.even_iff] at h1 h2; try (norm_num at h1; done); try (norm_num at h2; done); omega)
+        all_goals (rw [evenEffSign_parity, if_neg]; rintro ⟨h1, h2⟩; first | (simp [Nat.even_iff] at h1; done) | (simp [Nat.even_iff] at h2; done) | (simp only [Nat.even_iff] at h1 h2; omega))
       have h6_E : ∀ r : ℝ,
           (evenEnergy m (2, b₀) (intCenterA m 1 b₀ + r * va) (intCenterB m 1 b₀ + r * vb) -
             evenEnergy m (1, b₀) (intCenterA m 1 b₀ + r * va) (intCenterB m 1 b₀ + r * vb) = 11 / 8 - r * p) ∧
@@ -862,11 +862,11 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
               (3 / 8 : ℝ) * ((q.1 : ℝ) - 1) := by unfold hexInner; ring
           rw [show -(2 : ℝ) / 8 = -2 / 8 from rfl, show -(-1 : ℝ) / 8 = -(-1) / 8 from rfl]
           by_cases hq0 : q.1 = 0
-          · unfold evenBdyBump; rw [if_pos (Or.inl hq0), hq0]; push_cast
+          · unfold evenBdyBump; rw [if_pos (Or.inl hq0)]
+            rw [hq0] at hQ1 ⊢; push_cast at hQ1 ⊢
             have hIn0 : hexInner (0 - (1 : ℝ)) ((q.2 : ℝ) - b₀) (-2 / 8) (-(-1) / 8) = 3 / 8 := by
               unfold hexInner; ring
-            have hQ1' : (1 : ℝ) ≤ hexQ (0 - (1 : ℝ)) ((q.2 : ℝ) - b₀) := by simpa [hq0] using hQ1
-            rw [hIn0]; linarith only [hQ1']
+            rw [hIn0]; linarith only [hQ1]
           · have hge1 : (1 : ℝ) ≤ (q.1 : ℝ) := by exact_mod_cast (show 1 ≤ q.1 by omega)
             linarith only [hQ1, hge1, evenBdyBump_nonneg m q.1 q.2, hIn]
         have hstep : ∀ (qs : ℕ × ℕ) (Cq Inq : ℝ),
@@ -926,7 +926,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ even_two, fun h ↦ by omega, fun h ↦ by omega⟩, ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun h ↦ by omega, fun _ ↦ even_two, fun h ↦ by omega⟩, ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ ⟨0, rfl⟩, fun _ ↦ ⟨0, rfl⟩, fun h ↦ by omega⟩, ?_⟩⟩
-        all_goals (rw [evenEffSign_parity, if_neg]; rintro ⟨h1, h2⟩; simp only [Nat.even_iff] at h1 h2; try (norm_num at h1; done); try (norm_num at h2; done); omega)
+        all_goals (rw [evenEffSign_parity, if_neg]; rintro ⟨h1, h2⟩; first | (simp [Nat.even_iff] at h1; done) | (simp [Nat.even_iff] at h2; done) | (simp only [Nat.even_iff] at h1 h2; omega))
       have h5_E : ∀ r : ℝ,
           (evenEnergy m (2, 1) (intCenterA m 1 1 + r * va) (intCenterB m 1 1 + r * vb) -
             evenEnergy m (1, 1) (intCenterA m 1 1 + r * va) (intCenterB m 1 1 + r * vb) = 11 / 8 - r * p) ∧
@@ -986,20 +986,20 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
               unfold hexQ hexInner; norm_num
             · have hq2_2 : (2 : ℝ) ≤ (q.2 : ℝ) := by
                 rcases hq2_even with ⟨t, ht⟩; exact_mod_cast (show 2 ≤ q.2 by omega)
-              unfold evenBdyBump; rw [if_pos (Or.inl hq10), hq10]; push_cast
+              unfold evenBdyBump; rw [if_pos (Or.inl hq10)]
+              rw [hq10] at hQ1 ⊢; push_cast at hQ1 ⊢
               have hIn' : hexInner (0 - (1 : ℝ)) ((q.2 : ℝ) - 1) (-1 / 8) (-1 / 8) =
                   -(3 / 8 : ℝ) * ((q.2 : ℝ) - 2) := by unfold hexInner; ring
-              have hQ1' : (1 : ℝ) ≤ hexQ (0 - (1 : ℝ)) ((q.2 : ℝ) - 1) := by simpa [hq10] using hQ1
-              rw [hIn']; linarith only [hQ1', hq2_2]
+              rw [hIn']; linarith only [hQ1, hq2_2]
           · by_cases hq20 : q.2 = 0
             · have hq1_even : Even q.1 := hq'.2.2.1 hq20
               have hq1_2 : (2 : ℝ) ≤ (q.1 : ℝ) := by
                 rcases hq1_even with ⟨t, ht⟩; exact_mod_cast (show 2 ≤ q.1 by omega)
-              unfold evenBdyBump; rw [if_pos (Or.inr (Or.inl hq20)), hq20]; push_cast
+              unfold evenBdyBump; rw [if_pos (Or.inr (Or.inl hq20))]
+              rw [hq20] at hQ1 ⊢; push_cast at hQ1 ⊢
               have hIn' : hexInner ((q.1 : ℝ) - 1) (0 - (1 : ℝ)) (-1 / 8) (-1 / 8) =
                   -(3 / 8 : ℝ) * ((q.1 : ℝ) - 2) := by unfold hexInner; ring
-              have hQ1' : (1 : ℝ) ≤ hexQ ((q.1 : ℝ) - 1) (0 - (1 : ℝ)) := by simpa [hq20] using hQ1
-              rw [hIn']; linarith only [hQ1', hq1_2]
+              rw [hIn']; linarith only [hQ1, hq1_2]
             · have h12 : (3 : ℝ) ≤ (q.1 : ℝ) + (q.2 : ℝ) := by
                 have : 3 ≤ q.1 + q.2 := by
                   have hne : q.1 ≠ 1 ∨ q.2 ≠ 1 := by
