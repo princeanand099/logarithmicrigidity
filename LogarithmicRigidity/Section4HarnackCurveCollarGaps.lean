@@ -553,7 +553,7 @@ private lemma outer_gaps_ordered_part3 {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
           have hk0 : k = 0 := by
             rw [max_eq_right hu_neg] at hk_dist
             have h2k_lt : ((2 * k : ℕ) : ℝ) < 198 / 100 := by linarith [(abs_le.mp hk_dist).2]
-            have h2k_r : ((2 * k : ℕ) : ℝ) < ((2 : ℕ) : ℝ) := by push_cast; linarith
+            have h2k_r : ((2 * k : ℕ) : ℝ) < ((2 : ℕ) : ℝ) := lt_trans h2k_lt (by norm_num)
             have : 2 * k < 2 := by exact_mod_cast h2k_r
             omega
           subst hk0; rw [hqj_eq2]; push_cast; nlinarith only [hu_neg, hu_lt]
@@ -671,7 +671,7 @@ private lemma outer_gaps_ordered_part3 {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
                 have h1 : ((2 * k : ℕ) : ℝ) > 0 := by linarith [(abs_le.mp hk_dist).1]
                 have h2 : ((2 * k : ℕ) : ℝ) < 24 / 10 := by linarith [(abs_le.mp hk_dist).2]
                 have h1n : 0 < 2 * k := by exact_mod_cast h1
-                have h2r : ((2 * k : ℕ) : ℝ) < ((3 : ℕ) : ℝ) := by push_cast; linarith
+                have h2r : ((2 * k : ℕ) : ℝ) < ((3 : ℕ) : ℝ) := lt_trans h2 (by norm_num)
                 have h2n : 2 * k < 3 := by exact_mod_cast h2r
                 omega
               rw [hk1]; push_cast; nlinarith only [ha_le55, ha_le, ha0_lt_64, hb_gt, hb_lt, hu1, hu_lt]
