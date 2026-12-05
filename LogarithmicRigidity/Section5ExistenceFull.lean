@@ -12,7 +12,7 @@ import LogarithmicRigidity.FormalSeparatrix
 /-!
 # Section 5(2): Existence of Real Degree-`m` Foliations Preserving an Irreducible Degree-`(m + 1)` Curve
 
-This module builds the **100% unconditional, zero-custom-axiom** proof of
+This module builds the **100% unconditional, Mathlib-only** proof of
 **Theorem 1.3(2)** on top of Mathlib `v4.35.0`:
 
 1. **Irreducible degree-`(m + 1)` curve `FmHom m : MvPolynomial (Fin 3) ℂ`**:
