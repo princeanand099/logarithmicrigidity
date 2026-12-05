@@ -12,7 +12,7 @@ import LogarithmicRigidity.ProjectiveBezout
 This module proves the shifted blow-up chain rules and **blow-up stability of non-dicriticality**
 (`isNonDicriticalGerm_blowXC`), with zero custom axioms:
 
-1. `psDeriv1_subst_blowXC` and `psDeriv0_subst_blowXC`: exact partial-derivative chain rules
+1. `psDeriv1_subst_blowXC` and `psDeriv0_subst_blowXC`: exact coordinate-derivative chain rules
    for `subst (blowXC c) H`.
 2. `blowDownWeierstrass`: given a degree-`k` Weierstrass polynomial `W ∈ ℂ[[x]][y₁]`, constructs
    the degree-`k` Weierstrass polynomial `P(x, y) = x^k W(x, (y - c x)/x)` satisfying
