@@ -8,7 +8,7 @@ import LogarithmicRigidity.Section3CarnicerBridge
 /-!
 # Section 3 Full Proof: Constant Poincaré Residue & Theorem 1.1 (Zero Custom Axioms)
 
-Completes the unconditional, zero-custom-axiom proof of **Theorem 1.1**
+Completes the unconditional, unconditional Mathlib-only proof of **Theorem 1.1**
 (`theorem_1_1_logarithmic_rigidity_full`).
 -/
 
