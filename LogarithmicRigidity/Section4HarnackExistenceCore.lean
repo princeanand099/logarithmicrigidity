@@ -116,7 +116,7 @@ lemma harnackBaseOval_signed_area_ne_zero :
 /-! ## 2. 1D Implicit-Function Derivative via Mean Value Theorem -/
 
 /-- **1D Implicit Function Differentiability (Elementary MVT Proof)**:
-If `F : ℝ × ℝ → ℝ` has continuous partial derivatives `Ft, Fs : ℝ × ℝ → ℝ` near `(t₀, s₀)` with
+If `F : ℝ × ℝ → ℝ` has continuous coordinate derivatives `Ft, Fs : ℝ × ℝ → ℝ` near `(t₀, s₀)` with
 `Fs (t₀, s₀) ≠ 0`, and `s : ℝ → ℝ` satisfies `F (t, s t) = 0` near `t₀` and is continuous at `t₀`
 with `s t₀ = s₀`, then `HasDerivAt s (-Ft (t₀, s₀) / Fs (t₀, s₀)) t₀`. -/
 lemma hasDerivAt_implicit_1d (F Ft Fs : ℝ × ℝ → ℝ) (s : ℝ → ℝ) (t₀ : ℝ)
