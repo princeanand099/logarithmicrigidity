@@ -12,12 +12,12 @@ import LogarithmicRigidity.Section3CarnicerMain
 
 This module proves the local valuation-ring membership theorem (`residue_mem_valuationSubring`)
 for Poincaré residues of a non-dicritical plane foliation germ `(A, B)` along a reduced
-invariant algebraic curve `f(x, y) = 0`, with zero custom axioms:
+invariant algebraic curve `f(x, y) = 0`, unconditionally from Mathlib:
 
 1. `isNonDicriticalGerm_of_constantCoeff_ne_zero`: any regular germ (`A(0) ≠ 0 ∨ B(0) ≠ 0`)
    is non-dicritical (its formal separatrix ideal is at most a singleton via Formal Frobenius).
 2. Polynomial shifted blow-up `polyBlowXC c` and its exact compatibility with `blowXC c`,
-   `mvPolyToPowerSeries`, and partial derivatives `pderiv 0`, `pderiv 1`.
+   `mvPolyToPowerSeries`, and coordinate derivatives `pderiv 0`, `pderiv 1`.
 3. `InMaxIdeal V z`: elementary maximal-ideal calculus for a valuation subring `V` of a
    `ℂ`-algebra field `K` with residue field `ℂ`.
 4. `residue_mem_valuationSubring`: blow-up induction on `(m, δ, a)` using
