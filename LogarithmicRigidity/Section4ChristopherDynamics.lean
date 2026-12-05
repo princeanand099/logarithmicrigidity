@@ -14,7 +14,7 @@ import LogarithmicRigidity.Section4UpperBound
 Given any smooth real degree-`m` (`m ≥ 2`) algebraic curve `f(x, y) = 0` whose affine ovals
 lie in `{x + M > 0}`, defines Christopher's degree-`m` planar polynomial vector field
 `𝒳_{f, M, α, β} = (-(x + M) f_y + α f) ∂_x + ((x + M) f_x + β f) ∂_y`
-and proves unconditionally (zero custom axioms, zero `sorry`):
+and proves unconditionally over Mathlib:
 1. `christopherVF_invariance`: `P f_x + Q f_y = (α f_x + β f_y) f`.
 2. `christopherVF_isStandardDeg`: `max (deg P) (deg Q) = m`.
 3. `christopherVF_integral_zero_off_curve`: for ANY periodic orbit `γ₁` of `𝒳_{f, M, α, β}`
