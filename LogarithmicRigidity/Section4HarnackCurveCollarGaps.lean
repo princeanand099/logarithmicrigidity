@@ -558,6 +558,7 @@ private lemma outer_gaps_ordered_part3 {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
             omega
           subst hk0; rw [hqj_eq2]; push_cast; nlinarith only [hu_neg, hu_lt]
         · have hqj4 : (4 : ℝ) ≤ (q.2 : ℝ) := by
+            have hqj2n : 2 ≤ q.2 := by exact_mod_cast hqj2
             rcases hq_even.2 with ⟨t, ht⟩; exact_mod_cast (show 4 ≤ q.2 by omega)
           have hu_ub : b + a / 2 < 211 / 100 := by
             dsimp only [b]; nlinarith only [hs.1, hs.2, hnb_ub, hb0_sm, ha_le, ha0_lt_64]
