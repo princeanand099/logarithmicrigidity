@@ -505,7 +505,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
     have hm0 : (0 : Fin 3) ∈ (Finsupp.single (0 : Fin 3) 1 + Finsupp.single 1 1).support := by simp
     have hm1 : (1 : Fin 3) ∈ (Finsupp.single (0 : Fin 3) 1 + Finsupp.single 1 1).support := by simp
     have hn2 : (2 : Fin 3) ∉ (Finsupp.single (0 : Fin 3) 1 + Finsupp.single 1 1).support := by simp
-    simp only [hm0, hm1, hn2, ↓reduceIte, hs0, hs1, add_zero, Finsupp.coe_zero, Pi.zero_apply] at hc
+    simp only [hm0, hm1, hn2, ↓reduceIte, hs0, hs1, add_zero] at hc
     linear_combination hc
   have hC0 : ω.C.coeff (Finsupp.single 0 1) = -a₂ := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 1 + Finsupp.single 2 1)) ω.euler
@@ -518,7 +518,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
     have hm0 : (0 : Fin 3) ∈ (Finsupp.single (0 : Fin 3) 1 + Finsupp.single 2 1).support := by simp
     have hn1 : (1 : Fin 3) ∉ (Finsupp.single (0 : Fin 3) 1 + Finsupp.single 2 1).support := by simp
     have hm2 : (2 : Fin 3) ∈ (Finsupp.single (0 : Fin 3) 1 + Finsupp.single 2 1).support := by simp
-    simp only [hm0, hn1, hm2, ↓reduceIte, hs0, hs2, add_zero, Finsupp.coe_zero, Pi.zero_apply] at hc
+    simp only [hm0, hn1, hm2, ↓reduceIte, hs0, hs2, add_zero] at hc
     linear_combination hc
   have hC1 : ω.C.coeff (Finsupp.single 1 1) = -b₂ := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 1 1 + Finsupp.single 2 1)) ω.euler
@@ -531,7 +531,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
     have hn0 : (0 : Fin 3) ∉ (Finsupp.single (1 : Fin 3) 1 + Finsupp.single 2 1).support := by simp
     have hm1 : (1 : Fin 3) ∈ (Finsupp.single (1 : Fin 3) 1 + Finsupp.single 2 1).support := by simp
     have hm2 : (2 : Fin 3) ∈ (Finsupp.single (1 : Fin 3) 1 + Finsupp.single 2 1).support := by simp
-    simp only [hn0, hm1, hm2, ↓reduceIte, hs1, hs2, zero_add, Finsupp.coe_zero, Pi.zero_apply] at hc
+    simp only [hn0, hm1, hm2, ↓reduceIte, hs1, hs2, zero_add] at hc
     linear_combination hc
   have hA_eq : ω.A = MvPolynomial.C a₁ * MvPolynomial.X 1 + MvPolynomial.C a₂ * MvPolynomial.X 2 := by
     have := hcoeff1 ω.A ω.homA; rw [hA0, map_zero, zero_mul, zero_add] at this; exact this

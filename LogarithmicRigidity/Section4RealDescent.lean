@@ -483,7 +483,7 @@ lemma exists_scalar_real_of_dvd_conj {H : MvPolynomial (Fin 3) ℂ} {d : ℕ}
   by_cases hc1 : c = -1
   · refine ⟨Complex.I, Complex.I_ne_zero, ?_⟩
     rw [map_mul, conjPoly3_C, hcH_eq, hc1, Complex.conj_I, ← mul_assoc, ← map_mul]
-    congr 1; ring
+    congr 2; ring
   · refine ⟨1 + c, fun h0 ↦ hc1 (by linear_combination h0), ?_⟩
     rw [map_mul, conjPoly3_C, hcH_eq, ← mul_assoc, ← map_mul]
     congr 2
