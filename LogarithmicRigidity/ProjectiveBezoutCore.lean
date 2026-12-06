@@ -86,7 +86,7 @@ lemma exists_nonzero_root_homog2 {d : ℕ} (hd : 1 ≤ d) (P : MvPolynomial (Fin
               have h := hP (MvPolynomial.mem_support_iff.mp he)
               simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_two] using h
             have he0 : e 0 ≠ 0 := by
-              intro h0; apply hne; ext i; fin_cases i <;> simp [h0] <;> omega
+              intro h0; apply hne; ext i; fin_cases i <;> simp [h0] ; omega
             rw [Fin.prod_univ_two]
             simp [zero_pow he0]
           · intro hnot; exact absurd hmem hnot
@@ -97,7 +97,7 @@ lemma exists_nonzero_root_homog2 {d : ℕ} (hd : 1 ≤ d) (P : MvPolynomial (Fin
             simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_two] using h
           have he0 : e 0 ≠ 0 := by
             intro h0; apply hmem
-            have heq : e = Finsupp.single 1 d := by ext i; fin_cases i <;> simp [h0] <;> omega
+            have heq : e = Finsupp.single 1 d := by ext i; fin_cases i <;> simp [h0] ; omega
             rwa [← heq]
           rw [Fin.prod_univ_two]; simp [zero_pow he0]
       rw [h1]
@@ -231,7 +231,7 @@ lemma pderiv_linAlgHom3 (M : Matrix (Fin 3) (Fin 3) ℂ) (P : MvPolynomial (Fin 
         MvPolynomial.C (M i j) * (linAlgHom3 M a * linAlgHom3 M (MvPolynomial.pderiv i (MvPolynomial.X k))) =
         linAlgHom3 M a * MvPolynomial.C (M k j) := by
       rw [Finset.sum_eq_single k]
-      · simp [MvPolynomial.pderiv_X_self]; ring
+      · simp; ring
       · intro i _ hik; rw [MvPolynomial.pderiv_X_of_ne hik.symm, map_zero, mul_zero, mul_zero]
       · intro hnot; exact absurd (Finset.mem_univ k) hnot
     rw [← hsingle, ← Finset.sum_add_distrib]
@@ -382,7 +382,7 @@ lemma sylvesterMat_map {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
 then there exist polynomials `U, V : Polynomial K` not both zero with `deg U < dB`,
 `deg V < dA`, and `U * a + V * b = 0`. -/
 lemma sylvester_kernel_gives_relation {K : Type*} [Field K] {dA dB : ℕ}
-    (hdA : 1 ≤ dA) (hdB : 1 ≤ dB) {a b : Polynomial K}
+    (hdA : 1 ≤ dA) (_hdB : 1 ≤ dB) {a b : Polynomial K}
     (ha_deg : a.natDegree ≤ dA) (hb_deg : b.natDegree ≤ dB)
     (hdet : (sylvesterMat dA dB a b).det = 0) :
     ∃ U V : Polynomial K,
