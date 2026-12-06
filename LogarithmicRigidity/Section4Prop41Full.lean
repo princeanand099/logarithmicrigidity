@@ -5,6 +5,12 @@ Authors: Prince Anand
 -/
 import LogarithmicRigidity.Section4PeriodAnnulus
 
+/-!
+# Section4Prop41Full
+
+Supporting lemmas for `Section4Prop41Full`.
+-/
+
 namespace LogarithmicRigidity
 
 open MvPolynomial
@@ -372,9 +378,9 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
       have hmul := (hasFDerivAt_mvPoly_eval (fR i₀) p).mul hP_fd
       convert hmul using 1
       apply ContinuousLinearMap.ext; rintro ⟨dx, dy⟩
-      simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+      simp only [add_apply, smul_apply,
         ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
-        ContinuousLinearMap.sum_apply, smul_eq_mul, ux, uy]
+        sum_apply, smul_eq_mul, ux, uy]
       have hprod_split : ∀ j ∈ s,
           (∏ l ∈ s.erase j, |MvPolynomial.eval ![p.1, p.2] (fR l)| ^ (μ l / μ i₀)) *
             (|MvPolynomial.eval ![p.1, p.2] (fR j)| ^ (μ j / μ i₀)) = P_prod p := fun j hj ↦ by
@@ -588,9 +594,9 @@ theorem prop_4_1_no_purely_real_logarithmic_limit_cycle {m m' k : ℕ}
       have hsum := HasFDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) ↦ hterm i
       convert hsum using 1
       apply ContinuousLinearMap.ext; rintro ⟨dx, dy⟩
-      simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+      simp only [add_apply, smul_apply,
         ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
-        ContinuousLinearMap.sum_apply, smul_eq_mul, ux, uy]
+        sum_apply, smul_eq_mul, ux, uy]
       rw [Finset.sum_mul, Finset.sum_mul, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ by ring
     have hgrad_rel : ∀ p ∈ U,

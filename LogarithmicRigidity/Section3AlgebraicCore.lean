@@ -5,6 +5,12 @@ Authors: Prince Anand
 -/
 import LogarithmicRigidity.Section3AlgebraicCoreA
 
+/-!
+# Section3AlgebraicCore
+
+Supporting lemmas for `Section3AlgebraicCore`.
+-/
+
 namespace LogarithmicRigidity
 
 open MvPolynomial
@@ -22,7 +28,7 @@ lemma dehomogZ_pderiv0 (P : MvPolynomial (Fin 3) ℂ) :
   | add a b ha hb => simp [map_add, ha, hb]
   | mul_X a j ha =>
     rw [map_mul dehomogZ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul, ha]
-    fin_cases j <;> simp [dehomogZ, pderiv_X_self, pderiv_X_of_ne]
+    fin_cases j <;> simp [dehomogZ]
 
 lemma dehomogZ_pderiv1 (P : MvPolynomial (Fin 3) ℂ) :
     dehomogZ (pderiv 1 P) = pderiv 1 (dehomogZ P) := by
@@ -31,7 +37,7 @@ lemma dehomogZ_pderiv1 (P : MvPolynomial (Fin 3) ℂ) :
   | add a b ha hb => simp [map_add, ha, hb]
   | mul_X a j ha =>
     rw [map_mul dehomogZ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul, ha]
-    fin_cases j <;> simp [dehomogZ, pderiv_X_self, pderiv_X_of_ne]
+    fin_cases j <;> simp [dehomogZ]
 
 /-- Homogenization of `f ∈ ℂ[x, y]` of degree `≤ d` into `ℂ[X, Y, Z]`. -/
 noncomputable def homogC3 (d : ℕ) (f : MvPolynomial (Fin 2) ℂ) : MvPolynomial (Fin 3) ℂ :=
@@ -120,7 +126,7 @@ lemma coeff_dehomogZ_of_homog {d : ℕ} {P : MvPolynomial (Fin 3) ℂ}
           simpa using hwt
         split_ifs with hab
         · exfalso; apply hne
-          ext i; fin_cases i <;> simp [e₀, hab.1, hab.2] <;> omega
+          ext i; fin_cases i <;> simp [e₀, hab.1, hab.2] ; omega
         · rfl
       · intro hnot; exact absurd hmem hnot
     · rw [notMem_support_iff.mp hmem]
@@ -132,7 +138,7 @@ lemma coeff_dehomogZ_of_homog {d : ℕ} {P : MvPolynomial (Fin 3) ℂ}
         simpa using hwt
       split_ifs with hab
       · exfalso; apply hmem
-        have heq : e = e₀ := by ext i; fin_cases i <;> simp [e₀, hab.1, hab.2] <;> omega
+        have heq : e = e₀ := by ext i; fin_cases i <;> simp [e₀, hab.1, hab.2] ; omega
         rwa [← heq]
       · rfl
   · simp only [hle, ↓reduceIte]
@@ -154,14 +160,14 @@ lemma homogC3_dehomogZ {d : ℕ} {P : MvPolynomial (Fin 3) ℂ} (hP : P.IsHomoge
   by_cases hsum : e 0 + e 1 + e 2 = d
   · set e2 : Fin 2 →₀ ℕ := Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)
     have hcoeff : (dehomogZ P).coeff e2 = P.coeff e := by
-      rw [coeff_dehomogZ_of_homog hP (e 0) (e 1), if_pos (by omega)]
-      congr 1; ext i; fin_cases i <;> simp [Fin.ext_iff] <;> omega
+      rw [coeff_dehomogZ_of_homog hP (e 0) (e 1), ite_eq_left (by omega)]
+      congr 1; ext i; fin_cases i <;> simp [Fin.ext_iff] ; omega
     by_cases hmem : e2 ∈ (dehomogZ P).support
     · rw [Finset.sum_eq_single e2]
       · rw [coeff_monomial]
         have heq : Finsupp.single (0 : Fin 3) (e2 0) + Finsupp.single 1 (e2 1) +
             Finsupp.single 2 (d - (e2 0 + e2 1)) = e := by
-          ext i; fin_cases i <;> simp [e2] <;> omega
+          ext i; fin_cases i <;> simp [e2] ; omega
         rw [heq]; simp only [↓reduceIte, hcoeff]
       · intro b _ hne
         rw [coeff_monomial]
@@ -241,10 +247,10 @@ lemma dehomogZ_totalDegree_eq_of_not_dvd_X2 {d : ℕ} {P : MvPolynomial (Fin 3) 
       simpa using hwt
     have he01 : e 0 + e 1 = d := by omega
     have hc : (dehomogZ P).coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)) ≠ 0 := by
-      rw [coeff_dehomogZ_of_homog hP (e 0) (e 1), if_pos (by omega)]
+      rw [coeff_dehomogZ_of_homog hP (e 0) (e 1), ite_eq_left (by omega)]
       have heq : Finsupp.single (0 : Fin 3) (e 0) + Finsupp.single 1 (e 1) +
           Finsupp.single 2 (d - (e 0 + e 1)) = e := by
-        ext i; fin_cases i <;> simp <;> omega
+        ext i; fin_cases i <;> simp ; omega
       rw [heq]; exact mem_support_iff.mp he
     have hmem : Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single 1 (e 1) ∈ (dehomogZ P).support :=
       mem_support_iff.mpr hc
@@ -262,7 +268,7 @@ lemma dehomogZ_totalDegree_eq_of_not_dvd_X2 {d : ℕ} {P : MvPolynomial (Fin 3) 
   have h1 := hX2 e he
   rw [X, monomial_mul_monomial, one_mul]
   have hsub : e = Finsupp.single (2 : Fin 3) 1 + (e - Finsupp.single 2 1) := by
-    apply Finsupp.ext; intro i; fin_cases i <;> simp <;> omega
+    apply Finsupp.ext; intro i; fin_cases i <;> simp ; omega
   rw [← hsub]
 
 lemma dehomogZ_dvd_iff_of_homog {dF dG : ℕ} {F G : MvPolynomial (Fin 3) ℂ}
@@ -452,7 +458,7 @@ lemma dehomogZ_irreducible {d : ℕ} {F : MvPolynomial (Fin 3) ℂ}
           · simp
         have hL : U.coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)) = u.coeff e := by
           have := coeff_dehomogZ_of_homog hU_hom (e 0) (e 1)
-          rw [dehomogZ_homogC3, if_pos (by omega), show u.totalDegree - (e 0 + e 1) = 0 by omega,
+          rw [dehomogZ_homogC3, ite_eq_left (by omega), show u.totalDegree - (e 0 + e 1) = 0 by omega,
             Finsupp.single_zero, add_zero] at this
           have he_fmt : Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single 1 (e 1) = e := by
             ext i; fin_cases i <;> simp
@@ -488,7 +494,7 @@ lemma dehomogZ_irreducible {d : ℕ} {F : MvPolynomial (Fin 3) ℂ}
         · simp
       have hL : V.coeff (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)) = v.coeff e := by
         have := coeff_dehomogZ_of_homog hV_hom (e 0) (e 1)
-        rw [dehomogZ_homogC3, if_pos (by omega), show v.totalDegree - (e 0 + e 1) = 0 by omega,
+        rw [dehomogZ_homogC3, ite_eq_left (by omega), show v.totalDegree - (e 0 + e 1) = 0 by omega,
           Finsupp.single_zero, add_zero] at this
         have he_fmt : Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single 1 (e 1) = e := by
           ext i; fin_cases i <;> simp
@@ -526,7 +532,7 @@ lemma swap02Mv3_pderiv (i : Fin 3) (P : MvPolynomial (Fin 3) ℂ) :
       simp [swap02Mv3, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X]
     rw [hX]
     by_cases hij : i = j
-    · subst hij; simp [pderiv_X_self]
+    · subst hij; simp
     · have hne : Equiv.swap (0 : Fin 3) 2 i ≠ Equiv.swap (0 : Fin 3) 2 j :=
         (Equiv.swap (0 : Fin 3) 2).injective.ne hij
       rw [pderiv_X_of_ne (Ne.symm hij), pderiv_X_of_ne (Ne.symm hne)]; simp
