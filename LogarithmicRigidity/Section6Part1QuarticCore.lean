@@ -415,12 +415,10 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
           MvPolynomial.C β * MvPolynomial.X 1 := by simp [φ]
       have hpd20 : MvPolynomial.pderiv (0 : Fin 2) (φ (MvPolynomial.X 2)) = MvPolynomial.C α := by
         rw [hφ2]; simp [Derivation.leibniz, 
-          MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0),
-          MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]
+          MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)]
       have hpd21 : MvPolynomial.pderiv (1 : Fin 2) (φ (MvPolynomial.X 2)) = MvPolynomial.C β := by
         rw [hφ2]; simp [Derivation.leibniz, 
-          MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1),
-          MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)]
+          MvPolynomial.pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]
       induction P using MvPolynomial.induction_on with
       | C a => simp [φ]
       | add p q hp hq =>
@@ -692,7 +690,7 @@ lemma exists_small_real_chart_avoiding {ε : ℝ} (hε : 0 < ε)
       { β : ℝ | p₁ 0 = 0 ∧ p₁ 2 + (β : ℂ) * p₁ 1 = 0 }).Finite :=
     (hbadβ p₀ hp₀).union (hbadβ p₁ hp₁)
   obtain ⟨β, hβI, hβnot⟩ := Set.Infinite.nonempty
-    ((Set.Ioo_infinite (show -ε < ε by linarith)).diff hfinβ)
+    ((Set.Ioo_infinite (show -ε < ε by linarith)).sdiff hfinβ)
   have hbadα : ∀ p : Fin 3 → ℂ, ¬ (p 0 = 0 ∧ p 2 + (β : ℂ) * p 1 = 0) →
       Set.Finite { α : ℝ | p 2 + (α : ℂ) * p 0 + (β : ℂ) * p 1 = 0 } := by
     intro p hnot
@@ -711,7 +709,7 @@ lemma exists_small_real_chart_avoiding {ε : ℝ} (hε : 0 < ε)
       { α : ℝ | p₁ 2 + (α : ℂ) * p₁ 0 + (β : ℂ) * p₁ 1 = 0 }).Finite :=
     (hbadα p₀ (fun h ↦ hβnot (Or.inl h))).union (hbadα p₁ (fun h ↦ hβnot (Or.inr h)))
   obtain ⟨α, hαI, hαnot⟩ := Set.Infinite.nonempty
-    ((Set.Ioo_infinite (show -ε < ε by linarith)).diff hfinα)
+    ((Set.Ioo_infinite (show -ε < ε by linarith)).sdiff hfinα)
   exact ⟨α, β, abs_lt.mpr hαI, abs_lt.mpr hβI,
     fun h ↦ hαnot (Or.inl h), fun h ↦ hαnot (Or.inr h)⟩
 
