@@ -18,6 +18,7 @@ namespace LogarithmicRigidity
 open MvPolynomial
 
 set_option maxHeartbeats 800000 in
+-- algebraic/analytic elaboration budget
 lemma smoothOval_persist (f₀ g : MvPolynomial (Fin 2) ℝ) (O : SmoothOval f₀)
     {r : ℝ} (hr : 0 < r) :
     ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, |ε| < ε₀ →
@@ -584,8 +585,8 @@ private lemma continuous_eval_mv2_comp {α : Type*} [TopologicalSpace α]
   | add p q hp hq => simp only [map_add]; exact hp.add hq
   | mul_X p i hp =>
     fin_cases i
-    · simp only [map_mul, MvPolynomial.eval_X, Matrix.cons_val_zero]; exact hp.mul h₁
-    · simp only [map_mul, MvPolynomial.eval_X, Matrix.cons_val_one, Matrix.head_cons]; exact hp.mul h₂
+    · simp only [map_mul, MvPolynomial.eval_X]; exact hp.mul h₁
+    · simp only [map_mul, MvPolynomial.eval_X]; exact hp.mul h₂
 
 private lemma starShaped_hasDerivAt_r (f : MvPolynomial (Fin 2) ℝ)
     (h h' : ℝ → ℝ) (hh_deriv : ∀ x, HasDerivAt h (h' x) x)
@@ -860,6 +861,7 @@ private lemma exists_starShaped_radius (f : MvPolynomial (Fin 2) ℝ)
   exact ⟨r_fn, r'_fn, hr_mem, hr_zero, hr_uniq, hr_per, hr_cont, hr_deriv, hr'_cont⟩
 
 set_option maxHeartbeats 800000 in
+-- algebraic/analytic elaboration budget
 /-- **Star-Shaped Annular Level Set → `SmoothOval`**:
 Given a polynomial `f : MvPolynomial (Fin 2) ℝ`, a `C¹` centerline `h : ℝ → ℝ`, a center `x₀`,
 semi-axes `a_x, a_y > 0`, and radii `0 < r_min < R`, consider the sheared polar map
@@ -1046,7 +1048,7 @@ lemma smoothOval_of_starShaped_annulus (f : MvPolynomial (Fin 2) ℝ)
       (((continuous_snd.sub (hh_cont.comp continuous_fst)).div_const a_y).pow 2)) continuous_const
   have hγ_W : Set.range γ ⊆ W := by
     rintro _ ⟨θ, rfl⟩
-    show (((γ θ).1 - x₀) / a_x) ^ 2 + (((γ θ).2 - h (γ θ).1) / a_y) ^ 2 < R ^ 2
+    change (((γ θ).1 - x₀) / a_x) ^ 2 + (((γ θ).2 - h (γ θ).1) / a_y) ^ 2 < R ^ 2
     have h1 : ((γ θ).1 - x₀) / a_x = r_fn θ * Real.cos θ := by
       dsimp only [γ, Ψ]; field_simp [ne_of_gt hax]; ring
     have h2 : ((γ θ).2 - h (γ θ).1) / a_y = r_fn θ * Real.sin θ := by
