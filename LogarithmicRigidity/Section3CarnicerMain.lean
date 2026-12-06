@@ -353,7 +353,7 @@ theorem carnicer_tangency_strong :
         ext e
         rw [coeff_homogPart]
         unfold tangentCone
-        rw [AddMonoidAlgebra.coeff_add, mul_comm (MvPolynomial.X 0), mul_comm (MvPolynomial.X 1),
+        rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, mul_comm (MvPolynomial.X 0), mul_comm (MvPolynomial.X 1),
           MvPolynomial.coeff_mul_X', MvPolynomial.coeff_mul_X']
         have hle_iff : ∀ j : Fin 2, Finsupp.single j 1 ≤ e ↔ j ∈ e.support := by
           intro j; rw [Finsupp.mem_support_iff]; constructor
@@ -1044,7 +1044,7 @@ theorem local_carnicer_order_le {A B f : MvPowerSeries (Fin 2) ℂ} {ν r : ℕ}
     ext e
     rw [coeff_homogPart]
     unfold tangentCone
-    rw [AddMonoidAlgebra.coeff_add, mul_comm (MvPolynomial.X 0), mul_comm (MvPolynomial.X 1),
+    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, mul_comm (MvPolynomial.X 0), mul_comm (MvPolynomial.X 1),
       MvPolynomial.coeff_mul_X', MvPolynomial.coeff_mul_X']
     have hle_iff : ∀ j : Fin 2, Finsupp.single j 1 ≤ e ↔ j ∈ e.support := by
       intro j; rw [Finsupp.mem_support_iff]; constructor
