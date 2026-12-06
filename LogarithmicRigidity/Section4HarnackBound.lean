@@ -283,8 +283,7 @@ lemma mv2RealToPolyY_shift_eval (F : MvPolynomial (Fin 2) K) (x₀ y₀ : K) :
       simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_X, 
         mul_one, map_mul, Derivation.leibniz, MvPolynomial.pderiv_X, Pi.single_apply, ↓reduceIte,
         show (0 : Fin 2) ≠ 1 by decide, 
-        MvPolynomial.eval_X, Matrix.cons_val_zero, smul_eq_mul, mul_zero, zero_add, map_add,
-        map_one]
+        MvPolynomial.eval_X, Matrix.cons_val_zero, smul_eq_mul, mul_zero, zero_add, map_add]
       refine ⟨by rw [hp0], ?_, ?_⟩
       · rw [hpx, hp0]; ring
       · rw [hpy]; ring
@@ -736,7 +735,7 @@ lemma periodicOrbit_not_on_deg1 (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → ℝ �
   have hF_eq : F = MvPolynomial.C a * MvPolynomial.X 0 + MvPolynomial.C b * MvPolynomial.X 1 +
       MvPolynomial.C c := by
     ext e
-    simp only [AddMonoidAlgebra.coeff_add, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
+    simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
       MvPolynomial.coeff_C]
     by_cases hsum : e 0 + e 1 ≤ 1
     · have hcases : e = 0 ∨ e = Finsupp.single 0 1 ∨ e = Finsupp.single 1 1 := by
@@ -1069,7 +1068,7 @@ theorem harnack_periodicOrbits_on_irred (X : PlanarPolyVF) {F : MvPolynomial (Fi
             have hstep : s + ((-(k : ℤ) - 1 : ℤ) : ℝ) * Ti + Ti = s + (((-(k : ℤ) : ℤ) : ℝ)) * Ti := by
               push_cast; ring
             have hper1 : γi (s + ((-(k : ℤ) - 1 : ℤ) : ℝ) * Ti + Ti) =
-                γi (s + ((-(k : ℤ) : ℤ) : ℝ) * Ti) := hpi.2.2.2.1 _
+                γi (s + ((-(k : ℤ) - 1 : ℤ) : ℝ) * Ti) := hpi.2.2.2.1 _
             rw [← hper1, hstep, ih]
         set n : ℤ := ⌊t / Ti⌋
         set s : ℝ := t - (n : ℝ) * Ti
