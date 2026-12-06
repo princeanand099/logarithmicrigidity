@@ -453,8 +453,7 @@ lemma polyToMv2_comp_mv2ToPolyY (u : Polynomial ℂ) :
   | add p q hp hq => simp [map_add, hp, hq]
   | monomial n c =>
     simp only [polyToMv2, mv2ToPolyY, Polynomial.aeval_monomial, map_mul, map_pow,
-      aeval_X, Matrix.cons_val_zero, 
-      Polynomial.C_pow]
+      aeval_X, Matrix.cons_val_zero]
     simp [← Polynomial.C_mul_X_pow_eq_monomial]
 
 lemma mv2ToPolyY_pderiv1 (p : MvPolynomial (Fin 2) ℂ) :
