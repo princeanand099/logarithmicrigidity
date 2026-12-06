@@ -130,7 +130,7 @@ lemma hexDir_to_cos_sin (a b θ : ℝ) :
   constructor
   · rintro ⟨rfl, rfl⟩
     unfold hexDirA hexDirB
-    constructor <;> field_simp [hne] <;> ring
+    constructor <;> field_simp [hne] ; ring
   · rintro ⟨hc, hs⟩
     unfold hexDirA hexDirB
     constructor
@@ -181,7 +181,7 @@ lemma hexDir_polar_exists {a b : ℝ} (hne : a ≠ 0 ∨ b ≠ 0) :
     have harg := Complex.neg_pi_lt_arg z
     have harg2 := Complex.arg_le_pi z
     by_cases h0 : 0 ≤ φ
-    · simp only [θ, if_pos h0, Set.mem_Ico]; exact ⟨h0, by linarith [Real.pi_pos]⟩
+    · simp only [θ, ite_eq_left h0, Set.mem_Ico]; exact ⟨h0, by linarith [Real.pi_pos]⟩
     · simp only [θ, h0, ↓reduceIte, Set.mem_Ico]; exact ⟨by linarith [Real.pi_pos], by linarith⟩
   have hcos_θ : Real.cos θ = u := by
     by_cases h0 : 0 ≤ φ
@@ -256,7 +256,7 @@ lemma hexLogMap_quad_pos {σx σy L α β : ℝ} (hσx : σx = 1 ∨ σx = -1) (
   · rw [← mul_assoc, hσx2, one_mul]; exact Real.exp_pos _
   · rw [← mul_assoc, hσy2, one_mul]; exact Real.exp_pos _
 
-lemma continuous_hexLogInv {L : ℝ} (hL : 0 < L) {x y : ℝ} (hx : x ≠ 0) (hy : y ≠ 0) :
+lemma continuous_hexLogInv {L : ℝ} (_hL : 0 < L) {x y : ℝ} (hx : x ≠ 0) (hy : y ≠ 0) :
     ContinuousAt (fun p : ℝ × ℝ ↦ hexLogInv L p.1 p.2) (x, y) := by
   unfold hexLogInv
   have hcx : ContinuousAt (fun p : ℝ × ℝ ↦ Real.log |p.1|) (x, y) :=
