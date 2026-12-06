@@ -427,8 +427,7 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
               rw [Finsupp.prod_of_support_subset e (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _),
                 Fin.prod_univ_three]
               by_cases he2 : e 2 = 0
-              · simp only [he2, pow_zero, mul_one, Matrix.cons_val_zero, Matrix.cons_val_one,
-                  Matrix.head_cons]
+              · simp only [he2, pow_zero, mul_one, Matrix.cons_val_zero, Matrix.cons_val_one]
                 have h2 := ((MvPolynomial.isHomogeneous_C _ (P.coeff e)).mul
                   ((MvPolynomial.isHomogeneous_X _ (0 : Fin 2)).pow (e 0))).mul
                   ((MvPolynomial.isHomogeneous_X _ (1 : Fin 2)).pow (e 1))
