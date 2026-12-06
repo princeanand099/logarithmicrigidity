@@ -313,7 +313,7 @@ theorem carnicer_tangency_m1_corner {A B f : MvPowerSeries (Fin 2) ℂ}
       · intro e he
         have hzero : constantCoeff (e.prod fun i n ↦ (![X 0, embedX0 φ] i) ^ n) = 0 := by
           have hex : ∃ i : Fin 2, e i ≠ 0 := by
-            by_contra hall; push_neg at hall; exact he (Finsupp.ext hall)
+            by_contra hall; push Not at hall; exact he (Finsupp.ext hall)
           rcases hex with ⟨i, hi⟩
           rw [fin2_finsupp_prod e _ (fun _ ↦ pow_zero _), map_mul, map_pow, map_pow]
           fin_cases i
