@@ -614,7 +614,7 @@ lemma foliationFm_isSaturated {m : ℕ} (hm : 2 ≤ m) {lam : ℝ} (hlam : lam �
         simp only [map_add, map_sub, map_mul, map_pow, map_C, map_X,
           aeval_C, aeval_X, Polynomial.algebraMap_eq, Polynomial.eval_add, Polynomial.eval_sub,
           Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_C, Polynomial.eval_X,
-          Polynomial.eval_natCast, Polynomial.eval_ofNat,
+          
           Complex.coe_algebraMap, Matrix.cons_val_zero, Matrix.cons_val_one]
         push_cast; rw [hxm]; ring
       have hpy0_eq : py0 = 0 := Polynomial.funext fun y ↦ by rw [hpy0, hall y, Polynomial.eval_zero]
