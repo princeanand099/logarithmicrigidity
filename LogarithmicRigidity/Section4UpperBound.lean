@@ -763,7 +763,7 @@ lemma isInvariantCurve_X2_of_standard_eq_deg {m : ℕ}
       simp only [smul_eq_mul, Pi.one_apply, mul_one] at he_deg
       let e' : Fin 2 →₀ ℕ := e + Finsupp.single 0 1
       have hcP : X.P.coeff e' = r.coeff e := by
-        rw [hP, AddMonoidAlgebra.coeff_add, MvPolynomial.coeff_X_mul']
+        rw [hP, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_X_mul']
         have hmem0 : (0 : Fin 2) ∈ e'.support := by simp [e']
         have hsub : e' - Finsupp.single 0 1 = e := by ext i; fin_cases i <;> simp [e']
         have hp0 : p.coeff e' = 0 := by
