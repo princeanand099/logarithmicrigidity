@@ -885,7 +885,7 @@ lemma phiTri_strict_convex (θ a b : ℝ) (hne : (a, b) ≠ (collarA₀ B θ, co
     rw [← hsum]
     dsimp only [a₀, b₀, c, c₀]
     unfold collarC₀
-    ring
+    ring_nf
   linarith
 
 /-- Moving outward along `s * n_Q(θ)` (`s > 0`) strictly exceeds `outerTarget`. -/
@@ -1095,7 +1095,7 @@ lemma collar_map_surjective {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m)
     have hne : ry ≠ 0 := ne_of_gt hry_pos
     have h1 : ((y.1 - (m : ℝ) / 3) / ry) ^ 2 + ((y.2 - (m : ℝ) / 3) / ry) ^ 2 = 1 := by
       rw [div_pow, div_pow, ← add_div, ← hsq, div_self (pow_ne_zero 2 hne)]
-    simpa [z, h1]
+    simp [z, h1]
   have hz_ne : z ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hz_norm; norm_num at hz_norm
   let θ := Complex.arg z
   have hcos_θ : Real.cos θ = (y.1 - (m : ℝ) / 3) / ry := by
