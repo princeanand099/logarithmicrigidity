@@ -845,7 +845,7 @@ lemma squarefree_finset_prod_of_irred {ι : Type*} [DecidableEq ι]
     (hna : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → ¬ Associated (F i) (F j)) :
     Squarefree (∏ i ∈ s, F i) := by
   induction s using Finset.induction_on with
-  | empty => simpa using squarefree_one
+  | empty => simp
   | @insert a s ha ih =>
     rw [Finset.prod_insert ha]
     have hFa : Irreducible (F a) := hirr a (Finset.mem_insert_self a s)
