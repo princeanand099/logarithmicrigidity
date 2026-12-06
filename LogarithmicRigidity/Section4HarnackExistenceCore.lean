@@ -285,8 +285,8 @@ lemma continuous_eval_mv2 (P : MvPolynomial (Fin 2) ℝ) :
   | mul_X p i ih =>
     simp only [map_mul, eval_X]
     fin_cases i
-    · simp only [Fin.isValue]; exact ih.mul continuous_fst
-    · simp only [Fin.isValue]; exact ih.mul continuous_snd
+    · exact ih.mul continuous_fst
+    · exact ih.mul continuous_snd
 
 /-- A smooth `C¹` embedded oval on `{f = 0}` with nonvanishing gradient, isolating open
 neighborhood, and non-zero signed area. -/
