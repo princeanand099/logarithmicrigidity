@@ -489,7 +489,7 @@ lemma jacobian_chartTransformReal_iff (d k : ℕ) (α β : ℝ)
       simp only [Pi.one_apply, smul_eq_mul, mul_one] at hw
       ext e'
       rw [show (m : MvPolynomial (Fin 3) ℝ) = MvPolynomial.C (m : ℝ) from (map_natCast MvPolynomial.C m).symm]
-      simp only [AddMonoidAlgebra.coeff_add, MvPolynomial.coeff_X_mul', MvPolynomial.coeff_pderiv,
+      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_X_mul', MvPolynomial.coeff_pderiv,
         MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial]
       by_cases heq : e' = e
       · subst e'
