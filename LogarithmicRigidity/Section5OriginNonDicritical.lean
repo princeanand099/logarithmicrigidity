@@ -1347,8 +1347,8 @@ private lemma FmHom_isReal (m : ℕ) : ∀ e, ((FmHom m).coeff e).im = 0 := by
       MvPolynomial.X 1 ^ m).coeff e').im = 0 := fun e' ↦ by
     rw [MvPolynomial.coeff_sub, Complex.sub_im, hXpow 0 m e', hXpow 1 m e', sub_zero]
   have h2mul : ((2 * (MvPolynomial.X 1 : MvPolynomial (Fin 3) ℂ) ^ (m + 1)).coeff e).im = 0 := by
-    rw [two_mul, AddMonoidAlgebra.coeff_add, Complex.add_im, hXpow 1 (m + 1) e, add_zero]
-  rw [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, Complex.add_im, Complex.add_im,
+    rw [two_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Complex.add_im, hXpow 1 (m + 1) e, add_zero]
+  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Complex.add_im, Complex.add_im,
     hXmul 2 _ hsub e, hXpow 0 (m + 1) e, h2mul]
   ring
 
