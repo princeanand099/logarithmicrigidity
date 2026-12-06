@@ -160,13 +160,13 @@ theorem isLogarithmic_of_constant_residues {m : ℕ} (ω : HomogOneForm m) (hsat
       have hw_hom_ne : homogeneousComponent n₀ w ≠ 0 := by
         intro h0
         have h1 := congr_arg (fun P : MvPolynomial (Fin 3) ℂ ↦ P.coeff e₀) h0
-        rw [coeff_homogeneousComponent, MvPolynomial.coeff_zero] at h1
+        rw [coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero] at h1
         simp only [n₀, ↓reduceIte] at h1
         exact mem_support_iff.mp he₀ h1
       have hcomp := congr_arg (homogeneousComponent (m + 2 + n₀)) hw
       have hL : homogeneousComponent (m + 2 + n₀) R = 0 := by
         ext e
-        rw [coeff_homogeneousComponent, MvPolynomial.coeff_zero]
+        rw [coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero]
         split_ifs with he
         · by_contra hne
           have hwt := hR_hom hne
@@ -433,8 +433,8 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
       intro z
       obtain ⟨a, b, hb, hab⟩ := hE_le z.2
       exact ⟨a, b, hb, Subtype.ext (by simpa [hφpos_comp] using hab)⟩
-    letI : Algebra (Polynomial ℂ) E := φpos.toAlgebra
-    haveI : IsFractionRing (Polynomial ℂ) E :=
+    let : Algebra (Polynomial ℂ) E := φpos.toAlgebra
+    have : IsFractionRing (Polynomial ℂ) E :=
       { map_units := fun ⟨b, hb⟩ ↦ isUnit_iff_ne_zero.mpr fun h0 ↦
           (mem_nonZeroDivisors_iff_ne_zero.mp hb) (hφpos_inj (by rwa [map_zero]))
         surj := fun z ↦ by
@@ -443,8 +443,8 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
         exists_of_eq := fun {a b} hab ↦ ⟨1, by
           rw [OneMemClass.coe_one, one_mul, one_mul, hφpos_inj hab]⟩ }
     have hμ_int : ∃ μ₀ : Polynomial (Polynomial ℂ), μ₀.Monic ∧ μ₀.map φpos = μ := by
-      letI : Algebra (Polynomial ℂ) K := (Polynomial.aeval x : Polynomial ℂ →ₐ[ℂ] K).toRingHom.toAlgebra
-      haveI : IsScalarTower (Polynomial ℂ) E K :=
+      let : Algebra (Polynomial ℂ) K := (Polynomial.aeval x : Polynomial ℂ →ₐ[ℂ] K).toRingHom.toAlgebra
+      have : IsScalarTower (Polynomial ℂ) E K :=
         IsScalarTower.of_algebraMap_eq fun p ↦ (hφpos_comp p).symm
       have hr_int_pos : IsIntegral (Polynomial ℂ) r := ⟨P, hP_monic, hP_eval⟩
       refine ⟨minpoly (Polynomial ℂ) r, minpoly.monic hr_int_pos, ?_⟩
@@ -487,8 +487,8 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
       intro z
       obtain ⟨a, b, hb, hab⟩ := hE_le z.2
       exact ⟨a, b, hb, Subtype.ext (by simpa [hφneg_comp] using hab)⟩
-    letI : Algebra (Polynomial ℂ) E := φneg.toAlgebra
-    haveI : IsFractionRing (Polynomial ℂ) E :=
+    let : Algebra (Polynomial ℂ) E := φneg.toAlgebra
+    have : IsFractionRing (Polynomial ℂ) E :=
       { map_units := fun ⟨b, hb⟩ ↦ isUnit_iff_ne_zero.mpr fun h0 ↦
           (mem_nonZeroDivisors_iff_ne_zero.mp hb) (hφneg_inj (by rwa [map_zero]))
         surj := fun z ↦ by
@@ -497,9 +497,9 @@ theorem exists_eq_algebraMap_of_isIntegral_poly_and_inv {K : Type*} [Field K] [A
         exists_of_eq := fun {a b} hab ↦ ⟨1, by
           rw [OneMemClass.coe_one, one_mul, one_mul, hφneg_inj hab]⟩ }
     have hμ_int : ∃ μ₀ : Polynomial (Polynomial ℂ), μ₀.Monic ∧ μ₀.map φneg = μ := by
-      letI : Algebra (Polynomial ℂ) K :=
+      let : Algebra (Polynomial ℂ) K :=
         (Polynomial.aeval x⁻¹ : Polynomial ℂ →ₐ[ℂ] K).toRingHom.toAlgebra
-      haveI : IsScalarTower (Polynomial ℂ) E K :=
+      have : IsScalarTower (Polynomial ℂ) E K :=
         IsScalarTower.of_algebraMap_eq fun q ↦ (hφneg_comp q).symm
       have hr_int_neg : IsIntegral (Polynomial ℂ) r := ⟨Q, hQ_monic, hQ_eval⟩
       refine ⟨minpoly (Polynomial ℂ) r, minpoly.monic hr_int_neg, ?_⟩

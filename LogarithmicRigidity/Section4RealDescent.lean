@@ -644,7 +644,7 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
       have : (d_i i : MvPolynomial (Fin 3) ℂ) * F_i i = 0 := heul.symm
       rcases mul_eq_zero.mp this with hd0 | hF0
       · have h1 := congr_arg (fun P : MvPolynomial (Fin 3) ℂ ↦ P.coeff 0) hd0
-        rw [← MvPolynomial.C_eq_coe_nat, MvPolynomial.coeff_C, if_pos rfl,
+        rw [← MvPolynomial.C_eq_coe_nat, MvPolynomial.coeff_C, ite_eq_left rfl,
           AddMonoidAlgebra.coeff_zero] at h1
         exact (Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp (h_deg_pos i))) h1
       · exact hp.ne_zero hF0
