@@ -313,7 +313,7 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
         subst ht0
         have hsub : Set.Icc (0 : ℝ) ((0 : ℕ) * h) = {0} := by simp
         rw [hsub]
-        rw [hasDerivWithinAt_iff_tendsto_slope]; simp [Set.sdiff_self]
+        rw [hasDerivWithinAt_iff_tendsto_slope]; simp
       · have ht0 : t = 0 := by simp at ht; linarith
         subst ht0; simp
     | succ k ih =>
