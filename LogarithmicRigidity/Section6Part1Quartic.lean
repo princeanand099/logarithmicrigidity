@@ -573,7 +573,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
                 MvPolynomial.monomial (Finsupp.single 1 2) (c : ℂ) := by
               rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
                 Fin.prod_univ_two]; simp
-            dsimp only [Q₂]; rw [hm1, hm2, hm3, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
+            dsimp only [Q₂]; rw [hm1, hm2, hm3, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
               MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
             simp only [eq_comm]
           rw [hQ₂_c]
@@ -786,7 +786,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
                 MvPolynomial.monomial (Finsupp.single 1 2) c := by
               rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
                 Fin.prod_univ_two]; simp
-            dsimp only [Q₂r]; rw [hm1, hm2, hm3, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
+            dsimp only [Q₂r]; rw [hm1, hm2, hm3, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
               MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
             simp only [eq_comm]
           rw [hQ₂_c]
@@ -849,15 +849,15 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
         intro e hlt; by_contra hne
         exact absurd (hrem_ord e (MvPolynomial.mem_support_iff.mpr hne)) (by omega)
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
-      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
+      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
           hRem_c _ (by simp), add_zero]
-      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
+      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
           hRem_c _ (by simp), add_zero]
-      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
+      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
           hRem_c _ (by simp), add_zero]
-      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
+      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
           hRem_c _ (by simp), add_zero]
-      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this),
+      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this),
           hRem_c _ (by simp), add_zero]
     -- Construct a nonzero real conic `G₃` (`totalDegree ≤ 2`, 6 coefficients) satisfying 5 constraints:
     -- `G₃.coeff 0 = 0`, `G₃.coeff (1, 0) = 0`, and `G₃(affInv (Φ (γ i 0))) = 0` (`i = 0, 1, 2`).
