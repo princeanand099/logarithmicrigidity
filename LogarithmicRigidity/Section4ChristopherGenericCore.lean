@@ -1332,7 +1332,7 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
     have hc := hfx_coeff_top f₁ hf₁_deg hF₁100
     intro h0
     have h1 := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 (m - 1))) h0
-    rw [hf₂_p0, AddMonoidAlgebra.coeff_add, MvPolynomial.coeff_C, AddMonoidAlgebra.coeff_zero] at h1
+    rw [hf₂_p0, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h1
     have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 (m - 1) :=
       Ne.symm (Finsupp.single_ne_zero.mpr (by omega))
     rw [ite_eq_right hne0, add_zero] at h1
@@ -1379,7 +1379,7 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
     have hc := (hfy_coeff_top f₁ hf₁_deg hF₁010).1
     intro h0
     have h1 := congr_arg (fun q ↦ q.coeff (Finsupp.single 1 (m - 1))) h0
-    rw [hf₃_p1, hf₂_p1, AddMonoidAlgebra.coeff_add, MvPolynomial.coeff_C, AddMonoidAlgebra.coeff_zero] at h1
+    rw [hf₃_p1, hf₂_p1, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h1
     have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 (m - 1) :=
       Ne.symm (Finsupp.single_ne_zero.mpr (by omega))
     rw [ite_eq_right hne0, add_zero] at h1
