@@ -643,8 +643,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     have hne : fY.coeff (e + Finsupp.single 0 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
     have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hne)
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at hle ⊢
-    simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ite_true,
-      show (1 : Fin 2) ≠ 0 by decide] at hle
+    simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ite_true] at hle
     omega
   have hfY_not_dvd_gY : ¬ (fY ∣ gY) := by
     rintro ⟨q, hq⟩
@@ -838,7 +837,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
       simp only [Set.mem_singleton_iff]
       field_simp [h2]
       linear_combination heq
-  obtain ⟨β, hβ_not⟩ := Set.Infinite.nonempty ((Set.infinite_univ (α := ℂ)).diff hbad_fin)
+  obtain ⟨β, hβ_not⟩ := Set.Infinite.nonempty ((Set.infinite_univ (α := ℂ)).sdiff hbad_fin)
   have hβ_pair : ∀ u : ℂ, ¬ (MvPolynomial.eval ![u, β] fY = 0 ∧ MvPolynomial.eval ![u, β] gY = 0) :=
     fun u hu ↦ hβ_not.2 (Or.inl (Or.inl ⟨u, hu⟩))
   have hβ_p01 : MvPolynomial.eval ![0, 1, β] F ≠ 0 := by
