@@ -547,7 +547,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         by_contra hne
         have h3 := hg _ (MvPolynomial.mem_support_iff.mpr hne)
         simp [Finsupp.add_apply] at h3
-      rw [AddMonoidAlgebra.coeff_add, hg0, add_zero] at h1
+      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hg0, add_zero] at h1
       have hxy : (MvPolynomial.X 0 * MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff
           (Finsupp.single 0 1 + Finsupp.single 1 1) = 1 := by
         rw [show (MvPolynomial.X 0 * MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ) =
@@ -990,7 +990,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
         have h1' := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq
         simp [Finsupp.add_apply] at h0' h1'
         omega
-      rw [AddMonoidAlgebra.coeff_add, hxy0, hg0, add_zero] at hev
+      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hxy0, hg0, add_zero] at hev
       exact hne hev.symm
     have hevalZ1_F' : evalZ1 F' =
         ∑ e ∈ F.support, MvPolynomial.C (F.coeff e) *
@@ -1084,7 +1084,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     have hg0 : g.coeff e = 0 := by
       by_contra hne; exact absurd (hg e (MvPolynomial.mem_support_iff.mpr hne)) (by omega)
     have hg'eq : g' = (evalZ1 F' - evalZ1 F) + g := by dsimp only [g']; rw [hF_z1]; ring
-    rw [MvPolynomial.mem_support_iff, hg'eq, AddMonoidAlgebra.coeff_add, h1, hg0, add_zero] at he
+    rw [MvPolynomial.mem_support_iff, hg'eq, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, h1, hg0, add_zero] at he
     exact he rfl
   have hFY0'_ne : evalZ0 (MvPolynomial.pderiv 1 F') ≠ 0 := by
     intro h0
@@ -1508,8 +1508,8 @@ theorem one_nodal_quartic_normalized_not_nondicritical
     have hL_ne : L ≠ 0 := by
       intro h0
       have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single (2 : Fin 3) 1)) h0
-      simp only [L, AddMonoidAlgebra.coeff_add, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
-        AddMonoidAlgebra.coeff_zero] at hc
+      simp only [L, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
+        AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
       have h02 : (Finsupp.single (2 : Fin 3) 1) ≠ Finsupp.single 0 1 := by
         intro h; have := congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 2) h; simp at this
       have h12 : (Finsupp.single (2 : Fin 3) 1) ≠ Finsupp.single 1 1 := by
@@ -1603,7 +1603,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
             have h3 := hg' _ (MvPolynomial.mem_support_iff.mpr hne)
             simp [Finsupp.add_apply] at h3
             omega
-          rw [hF'_z1, AddMonoidAlgebra.coeff_add, hg'0, add_zero] at hev
+          rw [hF'_z1, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hg'0, add_zero] at hev
           have hxy : (MvPolynomial.X 0 * MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff
               (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1)) ≠ 0 := by
             rw [hev]; exact MvPolynomial.mem_support_iff.mp he
@@ -1628,7 +1628,7 @@ theorem one_nodal_quartic_normalized_not_nondicritical
             by_contra hne
             have h3 := hg' _ (MvPolynomial.mem_support_iff.mpr hne)
             simp [Finsupp.add_apply] at h3
-          rw [AddMonoidAlgebra.coeff_add, hg'0, add_zero] at h1
+          rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hg'0, add_zero] at h1
           have hxy : (MvPolynomial.X 0 * MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff
               (Finsupp.single 0 1 + Finsupp.single 1 1) = 1 := by
             rw [show (MvPolynomial.X 0 * MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ) =
