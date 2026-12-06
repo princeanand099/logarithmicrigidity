@@ -173,7 +173,7 @@ lemma pderiv0_reflYPoly (f : MvPolynomial (Fin 2) ℝ) :
     rw [map_mul, Derivation.leibniz, Derivation.leibniz, map_add]
     simp only [smul_eq_mul, map_mul, hp]
     rcases (show i = 0 ∨ i = 1 by fin_cases i <;> simp) with rfl | rfl
-    · simp [pderiv_X_self]
+    · simp
     · simp [pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)]
 
 lemma pderiv1_reflYPoly (f : MvPolynomial (Fin 2) ℝ) :
@@ -187,7 +187,7 @@ lemma pderiv1_reflYPoly (f : MvPolynomial (Fin 2) ℝ) :
     simp only [smul_eq_mul, map_mul, hp]
     rcases (show i = 0 ∨ i = 1 by fin_cases i <;> simp) with rfl | rfl
     · simp [pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]
-    · simp [pderiv_X_self]; ring
+    · simp; ring
 
 /-- Pull a `SmoothOval` of `reflYPoly f` back to a `SmoothOval` of `f` via `(x, y) ↦ (x, -y)`. -/
 noncomputable def smoothOval_pullback_reflY {f : MvPolynomial (Fin 2) ℝ}

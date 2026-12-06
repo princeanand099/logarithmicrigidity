@@ -9,7 +9,7 @@ import Mathlib
 # Public Definitions for Logarithmic Rigidity and Algebraic Limit Cycles
 
 This module contains **only** concrete, genuine mathematical definitions built directly
-on Lean 4 core and Mathlib `v4.35.0` (zero `opaque` types, zero custom axioms, zero
+on Lean 4 core and Mathlib `v4.35.0` (zero abstract types, zero custom axioms, zero
 hypothesis-bundle wrappers) for Prince Anand (November 2026),
 *Logarithmic Rigidity and Algebraic Limit Cycles of Non-Dicritical Foliations*.
 -/

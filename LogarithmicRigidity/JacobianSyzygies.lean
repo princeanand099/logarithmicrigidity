@@ -27,7 +27,7 @@ private lemma euler_monomial (m : Fin 3 →₀ ℕ) (c : ℂ) :
     rw [MvPolynomial.pderiv_monomial]
     by_cases hi : m i = 0
     · simp [hi]
-    · rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
+    · rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
       have hadd : Finsupp.single i 1 + (m - Finsupp.single i 1) = m := by
         ext j
         by_cases hj : j = i
@@ -296,7 +296,7 @@ theorem prop_5_4_and_theorem_1_3_part2 {m : ℕ} (hm : 2 ≤ m) :
   · intro ε hε E hE
     have hunc : ¬ (Set.Ioo (0 : ℝ) ε).Countable := by
       intro hc
-      haveI : Countable (Set.Ioo (0 : ℝ) ε) := hc.to_subtype
+      have : Countable (Set.Ioo (0 : ℝ) ε) := hc.to_subtype
       have hle : Cardinal.mk (Set.Ioo (0 : ℝ) ε) ≤ Cardinal.aleph0 := Cardinal.mk_le_aleph0
       rw [Cardinal.mk_Ioo_real hε] at hle
       exact not_le_of_gt Cardinal.aleph0_lt_continuum hle
