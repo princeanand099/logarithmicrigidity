@@ -5,11 +5,18 @@ Authors: Prince Anand
 -/
 import LogarithmicRigidity.Section6Part1QuarticCore
 
+/-!
+# Section6Part1Quartic
+
+Supporting lemmas for `Section6Part1Quartic`.
+-/
+
 namespace LogarithmicRigidity
 
 open MvPolynomial
 
 set_option maxHeartbeats 800000 in
+-- algebraic/analytic elaboration budget
 private lemma pderiv_linAlgHom3_eq_zero_of_unit
     (M : Matrix (Fin 3) (Fin 3) ℂ) (hM : IsUnit M.det)
     (F : MvPolynomial (Fin 3) ℂ) (q : Fin 3 → ℂ)
@@ -34,6 +41,7 @@ private lemma pderiv_linAlgHom3_eq_zero_of_unit
   intro j; exact congr_fun hv0 j
 
 set_option maxHeartbeats 800000 in
+-- algebraic/analytic elaboration budget
 private lemma evalZ1_linAlgHom3_block (N : Matrix (Fin 2) (Fin 2) ℂ) (P : MvPolynomial (Fin 3) ℂ) :
     evalZ1 (linAlgHom3 ![![N 0 0, N 0 1, 0], ![N 1 0, N 1 1, 0], ![0, 0, 1]] P) =
       MvPolynomial.aeval
@@ -45,9 +53,10 @@ private lemma evalZ1_linAlgHom3_block (N : Matrix (Fin 2) (Fin 2) ℂ) (P : MvPo
   | add p q hp hq => rw [map_add, map_add, map_add, map_add, hp, hq]
   | mul_X p i hp =>
     rw [map_mul, map_mul, map_mul, map_mul, hp]; congr 1
-    fin_cases i <;> simp [evalZ1, linAlgHom3, linSubst3, Fin.sum_univ_three]
+    fin_cases i <;> simp [evalZ1, linAlgHom3, linSubst3]
 
 set_option maxHeartbeats 4000000 in
+-- algebraic/analytic elaboration budget
 private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
     (ω : HomogOneForm 3) (hω_sat : ω.IsSaturated)
     {F : MvPolynomial (Fin 2) ℝ} (hF_irr : Irreducible F) (hF_deg : F.totalDegree = 4)
@@ -202,7 +211,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
       | add a b ha hb => simp [ha, hb]
       | mul_X a i ha =>
         simp only [map_mul, ha]; congr 1
-        fin_cases i <;> simp [evalZ1, linAlgHom3, linSubst3, M_trans, Fin.sum_univ_three]
+        fin_cases i <;> simp [evalZ1, linAlgHom3, linSubst3, M_trans]
     rw [htr, ← h1]
     dsimp only [F₂, transReal]
     suffices ∀ P : MvPolynomial (Fin 2) ℝ,
@@ -231,7 +240,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
       · simp [M_chart, Matrix.mulVec, dotProduct, Fin.sum_univ_three, y₀, div_eq_inv_mul]
       · simp only [M_chart, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
           Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-          Pi.smul_apply, smul_eq_mul, mul_one, mul_zero, add_zero, zero_add, one_mul]
+          Pi.smul_apply, smul_eq_mul, mul_one]
         dsimp only [x₀, y₀]
         push_cast
         field_simp [hD₀C']
@@ -308,8 +317,8 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
       | mul_X a j ha =>
         fin_cases i <;> fin_cases j <;>
           (simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add,
-            MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_X_of_ne, Fin.castSucc_zero,
-            Fin.castSucc_one, Fin.reduceEq, not_false_eq_true, ha];
+            
+            ha];
            simp [evalZ1]; try ring)
     have h0 : MvPolynomial.eval ![0, 0] (F₂.map (algebraMap ℝ ℂ)) = 0 := by
       rw [← hF₂_z1, hevZ1, hF₂_001]
@@ -374,11 +383,11 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
               field_simp [ha0]; ring
             rw [this]; exact div_ne_zero hs0 ha0
           rw [hdet]; exact isUnit_iff_ne_zero.mpr (div_ne_zero htne hk0)
-        · simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+        · simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one]
           dsimp only [t₁]; field_simp [ha0]; linear_combination hs
-        · simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+        · simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one]
           dsimp only [t₂]; field_simp [ha0, hk0]; linear_combination hs
-        · simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+        · simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one]
           dsimp only [t₁, t₂, k]; field_simp [ha0, hk0, hs0]; linear_combination -hs
       · push Not at ha0
         -- `a = 0`, so `b ^ 2 ≠ 0`, hence `b ≠ 0`!
@@ -391,9 +400,9 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
             rw [Matrix.det_fin_two]; simp [N₀]
           rw [hdet]; exact isUnit_iff_ne_zero.mpr (one_div_ne_zero hb0)
         · simp [N₀, ha0]
-        · simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, ha0]
+        · simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one, ha0]
           field_simp [hb0]; ring
-        · simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, ha0]
+        · simp only [N₀, Matrix.cons_val_zero, Matrix.cons_val_one, ha0]
           field_simp [hb0]; ring
     obtain ⟨N, hN_unit, hN0, hN1, hN01⟩ := hex_N
     let M_N : Matrix (Fin 3) (Fin 3) ℂ :=
@@ -450,7 +459,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
               Fin.sum_univ_three] at hw
             simp only [Pi.one_apply, smul_eq_mul, mul_one] at hw
             rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
-            simp [Finsupp.add_apply, Finsupp.single_apply]; omega
+            simp [Finsupp.add_apply]; omega
           · exact absurd rfl hcne
         omega
       rcases hFC_irr.isUnit_or_isUnit hev with hu | hv
@@ -559,12 +568,12 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
             have hm2 : MvPolynomial.C (b : ℂ) * (MvPolynomial.X 0 * MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ) =
                 MvPolynomial.monomial (Finsupp.single 0 1 + Finsupp.single 1 1) (b : ℂ) := by
               rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-                Fin.prod_univ_two]; simp [Finsupp.add_apply, Finsupp.single_apply]
+                Fin.prod_univ_two]; simp [Finsupp.add_apply]
             have hm3 : MvPolynomial.C (c : ℂ) * (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ) ^ 2 =
                 MvPolynomial.monomial (Finsupp.single 1 2) (c : ℂ) := by
               rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
                 Fin.prod_univ_two]; simp
-            dsimp only [Q₂]; rw [hm1, hm2, hm3, MvPolynomial.coeff_add, MvPolynomial.coeff_add,
+            dsimp only [Q₂]; rw [hm1, hm2, hm3, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
               MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
             simp only [eq_comm]
           rw [hQ₂_c]
@@ -578,7 +587,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
           · have heq : e = Finsupp.single 0 2 := by ext i; fin_cases i <;> simp [h0', h1']
             subst heq; simp [a, Finsupp.ext_iff]
           · have heq : e = Finsupp.single 0 1 + Finsupp.single 1 1 := by
-              ext i; fin_cases i <;> simp [h0', h1', Finsupp.add_apply, Finsupp.single_apply]
+              ext i; fin_cases i <;> simp [h0', h1', Finsupp.add_apply]
             subst heq; simp [b, Finsupp.ext_iff]
           · have heq : e = Finsupp.single 1 2 := by ext i; fin_cases i <;> simp [h0', h1']
             subst heq; simp [c, Finsupp.ext_iff]
@@ -600,11 +609,11 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
           Fin.prod_univ_two, map_mul, map_pow, map_pow]
         have hlin : ∀ i : Fin 2, (φN (MvPolynomial.X i)).IsHomogeneous 1 := fun i ↦ by
           fin_cases i
-          · dsimp only [φN]; simp only [MvPolynomial.aeval_X, Matrix.cons_val_zero]
+          · dsimp only [φN]; simp only [MvPolynomial.aeval_X]
             have h1 := (MvPolynomial.isHomogeneous_C (Fin 2) (N 0 0)).mul (MvPolynomial.isHomogeneous_X ℂ (0 : Fin 2))
             have h2 := (MvPolynomial.isHomogeneous_C (Fin 2) (N 0 1)).mul (MvPolynomial.isHomogeneous_X ℂ (1 : Fin 2))
             simp only [zero_add] at h1 h2; exact h1.add h2
-          · dsimp only [φN]; simp only [MvPolynomial.aeval_X, Matrix.cons_val_one]
+          · dsimp only [φN]; simp only [MvPolynomial.aeval_X]
             have h1 := (MvPolynomial.isHomogeneous_C (Fin 2) (N 1 0)).mul (MvPolynomial.isHomogeneous_X ℂ (0 : Fin 2))
             have h2 := (MvPolynomial.isHomogeneous_C (Fin 2) (N 1 1)).mul (MvPolynomial.isHomogeneous_X ℂ (1 : Fin 2))
             simp only [zero_add] at h1 h2; exact h1.add h2
@@ -669,9 +678,9 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
       · -- `a ≠ 0`: set `R = ![![-b / (2 * a), 1], ![1, 0]]`, `det R = -1 ≠ 0`!
         let R₀ : Matrix (Fin 2) (Fin 2) ℝ := ![![-b / (2 * a), 1], ![1, 0]]
         refine ⟨R₀, by rw [Matrix.det_fin_two]; simp [R₀], ?_, ?_⟩
-        · simp only [R₀, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+        · simp only [R₀, Matrix.cons_val_zero, Matrix.cons_val_one]
           field_simp [ha0]; linear_combination -hdisc
-        · simp only [R₀, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+        · simp only [R₀, Matrix.cons_val_zero, Matrix.cons_val_one]
           field_simp [ha0]; ring
     obtain ⟨R, hR_det, hR20, hR11⟩ := hex_R
     have hR_unit : IsUnit R.det := isUnit_iff_ne_zero.mpr hR_det
@@ -696,7 +705,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
       have h01 := congr_fun (congr_fun hRR 0) 1
       have h10 := congr_fun (congr_fun hRR 1) 0
       have h11 := congr_fun (congr_fun hRR 1) 1
-      simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply] at h00 h01 h10 h11
+      simp [Matrix.mul_apply, Fin.sum_univ_two] at h00 h01 h10 h11
       ext <;> dsimp only [affFwd, affInv]
       · linear_combination (p.1 - x₀) * h00 + (p.2 - y₀) * h01
       · linear_combination (p.1 - x₀) * h10 + (p.2 - y₀) * h11
@@ -707,7 +716,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
       have h01 := congr_fun (congr_fun hRR 0) 1
       have h10 := congr_fun (congr_fun hRR 1) 0
       have h11 := congr_fun (congr_fun hRR 1) 1
-      simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply] at h00 h01 h10 h11
+      simp [Matrix.mul_apply, Fin.sum_univ_two] at h00 h01 h10 h11
       ext <;> dsimp only [affFwd, affInv]
       · linear_combination p.1 * h00 + p.2 * h01
       · linear_combination p.1 * h10 + p.2 * h11
@@ -772,12 +781,12 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
             have hm2 : MvPolynomial.C b * (MvPolynomial.X 0 * MvPolynomial.X 1 : MvPolynomial (Fin 2) ℝ) =
                 MvPolynomial.monomial (Finsupp.single 0 1 + Finsupp.single 1 1) b := by
               rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-                Fin.prod_univ_two]; simp [Finsupp.add_apply, Finsupp.single_apply]
+                Fin.prod_univ_two]; simp [Finsupp.add_apply]
             have hm3 : MvPolynomial.C c * (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℝ) ^ 2 =
                 MvPolynomial.monomial (Finsupp.single 1 2) c := by
               rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
                 Fin.prod_univ_two]; simp
-            dsimp only [Q₂r]; rw [hm1, hm2, hm3, MvPolynomial.coeff_add, MvPolynomial.coeff_add,
+            dsimp only [Q₂r]; rw [hm1, hm2, hm3, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
               MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
             simp only [eq_comm]
           rw [hQ₂_c]
@@ -793,7 +802,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
           · have heq : e = Finsupp.single 0 2 := by ext i; fin_cases i <;> simp [h0', h1']
             subst heq; simp [a, Finsupp.ext_iff]
           · have heq : e = Finsupp.single 0 1 + Finsupp.single 1 1 := by
-              ext i; fin_cases i <;> simp [h0', h1', Finsupp.add_apply, Finsupp.single_apply]
+              ext i; fin_cases i <;> simp [h0', h1', Finsupp.add_apply]
             subst heq; simp [b, Finsupp.ext_iff]
           · have heq : e = Finsupp.single 1 2 := by ext i; fin_cases i <;> simp [h0', h1']
             subst heq; simp [c, Finsupp.ext_iff]
@@ -808,11 +817,11 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
             Fin.prod_univ_two, map_mul, map_pow, map_pow]
           have hlin : ∀ i : Fin 2, (linR (MvPolynomial.X i)).IsHomogeneous 1 := fun i ↦ by
             fin_cases i
-            · dsimp only [linR]; simp only [MvPolynomial.aeval_X, Matrix.cons_val_zero]
+            · dsimp only [linR]; simp only [MvPolynomial.aeval_X]
               have h1 := (MvPolynomial.isHomogeneous_C (Fin 2) (R 0 0)).mul (MvPolynomial.isHomogeneous_X ℝ (0 : Fin 2))
               have h2 := (MvPolynomial.isHomogeneous_C (Fin 2) (R 0 1)).mul (MvPolynomial.isHomogeneous_X ℝ (1 : Fin 2))
               simp only [zero_add] at h1 h2; exact h1.add h2
-            · dsimp only [linR]; simp only [MvPolynomial.aeval_X, Matrix.cons_val_one]
+            · dsimp only [linR]; simp only [MvPolynomial.aeval_X]
               have h1 := (MvPolynomial.isHomogeneous_C (Fin 2) (R 1 0)).mul (MvPolynomial.isHomogeneous_X ℝ (0 : Fin 2))
               have h2 := (MvPolynomial.isHomogeneous_C (Fin 2) (R 1 1)).mul (MvPolynomial.isHomogeneous_X ℝ (1 : Fin 2))
               simp only [zero_add] at h1 h2; exact h1.add h2
@@ -835,20 +844,20 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
               (a * R 0 1 ^ 2 + b * R 0 1 * R 1 1 + c * R 1 1 ^ 2) := by
           rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_two]; simp
-        rw [hm, MvPolynomial.coeff_monomial, if_neg (Ne.symm hne)]
+        rw [hm, MvPolynomial.coeff_monomial, ite_eq_right (Ne.symm hne)]
       have hRem_c : ∀ e : Fin 2 →₀ ℕ, e 0 + e 1 < 3 → (linR (F₂ - Q₂r)).coeff e = 0 := by
         intro e hlt; by_contra hne
         exact absurd (hrem_ord e (MvPolynomial.mem_support_iff.mpr hne)) (by omega)
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
-      · rw [hF₃_split, MvPolynomial.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
+      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
           hRem_c _ (by simp), add_zero]
-      · rw [hF₃_split, MvPolynomial.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
+      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
           hRem_c _ (by simp), add_zero]
-      · rw [hF₃_split, MvPolynomial.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
+      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
           hRem_c _ (by simp), add_zero]
-      · rw [hF₃_split, MvPolynomial.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
+      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this),
           hRem_c _ (by simp), add_zero]
-      · rw [hF₃_split, MvPolynomial.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this),
+      · rw [hF₃_split, AddMonoidAlgebra.coeff_add, hQ_c _ (by intro h; have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp at this),
           hRem_c _ (by simp), add_zero]
     -- Construct a nonzero real conic `G₃` (`totalDegree ≤ 2`, 6 coefficients) satisfying 5 constraints:
     -- `G₃.coeff 0 = 0`, `G₃.coeff (1, 0) = 0`, and `G₃(affInv (Φ (γ i 0))) = 0` (`i = 0, 1, 2`).
@@ -875,11 +884,11 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
         have h01 := congr_fun (congr_fun hRR 0) 1
         have h10 := congr_fun (congr_fun hRR 1) 0
         have h11 := congr_fun (congr_fun hRR 1) 1
-        simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply] at h00 h01 h10 h11
+        simp [Matrix.mul_apply, Fin.sum_univ_two] at h00 h01 h10 h11
         match i with
         | 0 =>
           simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
-            Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, map_add, map_mul, map_sub,
+            Matrix.cons_val_zero, Matrix.cons_val_one, map_add, map_mul, map_sub,
             MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
           have h1 : (MvPolynomial.C (R⁻¹ 0 0 * R 0 0 + R⁻¹ 0 1 * R 1 0) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h00]; simp
           have h2 : (MvPolynomial.C (R⁻¹ 0 0 * R 0 1 + R⁻¹ 0 1 * R 1 1) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h01]; simp
@@ -887,7 +896,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
           linear_combination MvPolynomial.X 0 * h1 + MvPolynomial.X 1 * h2
         | 1 =>
           simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
-            Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, map_add, map_mul, map_sub,
+            Matrix.cons_val_zero, Matrix.cons_val_one, map_add, map_mul, map_sub,
             MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
           have h1 : (MvPolynomial.C (R⁻¹ 1 0 * R 0 0 + R⁻¹ 1 1 * R 1 0) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h10]; simp
           have h2 : (MvPolynomial.C (R⁻¹ 1 0 * R 0 1 + R⁻¹ 1 1 * R 1 1) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h11]; simp
@@ -903,11 +912,11 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
         have h01 := congr_fun (congr_fun hRR 0) 1
         have h10 := congr_fun (congr_fun hRR 1) 0
         have h11 := congr_fun (congr_fun hRR 1) 1
-        simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply] at h00 h01 h10 h11
+        simp [Matrix.mul_apply, Fin.sum_univ_two] at h00 h01 h10 h11
         match i with
         | 0 =>
           simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
-            Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, map_add, map_mul, map_sub,
+            Matrix.cons_val_zero, Matrix.cons_val_one, map_add, map_mul, 
             MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
           have h1 : (MvPolynomial.C (R 0 0 * R⁻¹ 0 0 + R 0 1 * R⁻¹ 1 0) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h00]; simp
           have h2 : (MvPolynomial.C (R 0 0 * R⁻¹ 0 1 + R 0 1 * R⁻¹ 1 1) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h01]; simp
@@ -916,7 +925,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
             (MvPolynomial.X 1 - MvPolynomial.C y₀) * h2
         | 1 =>
           simp only [AlgHom.comp_apply, AlgHom.id_apply, pushAff, pullAff, MvPolynomial.aeval_X,
-            Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, map_add, map_mul, map_sub,
+            Matrix.cons_val_zero, Matrix.cons_val_one, map_add, map_mul, 
             MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
           have h1 : (MvPolynomial.C (R 1 0 * R⁻¹ 0 0 + R 1 1 * R⁻¹ 1 0) : MvPolynomial (Fin 2) ℝ) = 0 := by rw [h10]; simp
           have h2 : (MvPolynomial.C (R 1 0 * R⁻¹ 0 1 + R 1 1 * R⁻¹ 1 1) : MvPolynomial (Fin 2) ℝ) = 1 := by rw [h11]; simp
@@ -927,12 +936,12 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
     have hdeg_push : ∀ P : MvPolynomial (Fin 2) ℝ, (pushAff P).totalDegree ≤ P.totalDegree := by
       intro P
       conv_lhs => rw [P.as_sum, map_sum]
-      refine (MvPolynomial.totalDegree_finset_sum _ _).trans (Finset.sup_le fun e he ↦ ?_)
+      refine (MvPolynomial.totalDegree_finsetSum _ _).trans (Finset.sup_le fun e he ↦ ?_)
       have hle := MvPolynomial.le_totalDegree he
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at hle
       have hL1 : ∀ i : Fin 2, (pushAff (MvPolynomial.X i)).totalDegree ≤ 1 := fun i ↦ by
         fin_cases i <;>
-          (dsimp only [pushAff]; simp only [MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one];
+          (dsimp only [pushAff]; simp only [MvPolynomial.aeval_X];
            refine (MvPolynomial.totalDegree_add _ _).trans (max_le ?_ ?_) <;>
            refine (MvPolynomial.totalDegree_mul _ _).trans ?_ <;>
            simp only [MvPolynomial.totalDegree_C, zero_add] <;>
@@ -950,12 +959,12 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
     have hdeg_pull : ∀ P : MvPolynomial (Fin 2) ℝ, (pullAff P).totalDegree ≤ P.totalDegree := by
       intro P
       conv_lhs => rw [P.as_sum, map_sum]
-      refine (MvPolynomial.totalDegree_finset_sum _ _).trans (Finset.sup_le fun e he ↦ ?_)
+      refine (MvPolynomial.totalDegree_finsetSum _ _).trans (Finset.sup_le fun e he ↦ ?_)
       have hle := MvPolynomial.le_totalDegree he
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at hle
       have hL1 : ∀ i : Fin 2, (pullAff (MvPolynomial.X i)).totalDegree ≤ 1 := fun i ↦ by
         fin_cases i <;>
-          (dsimp only [pullAff]; simp only [MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one];
+          (dsimp only [pullAff]; simp only [MvPolynomial.aeval_X];
            refine (MvPolynomial.totalDegree_add _ _).trans (max_le ?_ ?_)
            · refine (MvPolynomial.totalDegree_add _ _).trans (max_le (by simp) ?_)
              exact (MvPolynomial.totalDegree_mul _ _).trans (by simp)
@@ -1048,8 +1057,8 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
           | mul_X a k ha =>
             fin_cases j <;> fin_cases k <;>
               (simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add,
-                MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_X_of_ne, Fin.reduceEq,
-                not_false_eq_true, ha];
+                MvPolynomial.pderiv_X_self, 
+                ha];
                simp [transReal]; try ring)
         have hev0 : ∀ P : MvPolynomial (Fin 2) ℝ, MvPolynomial.eval ![0, 0] (transReal P) =
             MvPolynomial.eval ![x₀, y₀] P := by
@@ -1131,14 +1140,14 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
           | 0 =>
             rw [map_mul]
             constructor <;>
-              (simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, map_one, map_zero,
+              (simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, 
                 MvPolynomial.pderiv_C, MvPolynomial.pderiv_X_self,
                 MvPolynomial.pderiv_X_of_ne h01, MvPolynomial.pderiv_X_of_ne h10,
                 hφ0, ha.1, ha.2, mul_one, mul_zero, add_zero, zero_add]; ring)
           | 1 =>
             rw [map_mul]
             constructor <;>
-              (simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, map_one, map_zero,
+              (simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, 
                 MvPolynomial.pderiv_C, MvPolynomial.pderiv_X_self,
                 MvPolynomial.pderiv_X_of_ne h01, MvPolynomial.pderiv_X_of_ne h10,
                 hφ1, ha.1, ha.2, mul_one, mul_zero, add_zero, zero_add]; ring)
