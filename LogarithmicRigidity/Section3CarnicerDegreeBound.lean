@@ -33,7 +33,7 @@ open MvPowerSeries
 
 private lemma mvPolyToPowerSeries_add'' (p q : MvPolynomial (Fin 2) ℂ) :
     mvPolyToPowerSeries (p + q) = mvPolyToPowerSeries p + mvPolyToPowerSeries q := by
-  ext e; change (p + q).coeff e = p.coeff e + q.coeff e; exact AddMonoidAlgebra.coeff_add e p q
+  ext e; change (p + q).coeff e = p.coeff e + q.coeff e; rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
 
 private lemma mvPolyToPowerSeries_C'' (c : ℂ) :
     mvPolyToPowerSeries (MvPolynomial.C c) = MvPowerSeries.C c := by
