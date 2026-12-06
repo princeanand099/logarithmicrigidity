@@ -939,7 +939,7 @@ theorem isNonDicriticalGerm_blowXC {A B A₁ B₁ : MvPowerSeries (Fin 2) ℂ} {
       intro hd
       rcases hd with ⟨q, hq⟩
       rcases hg_irr.isUnit_or_isUnit hq with huX | huq
-      · exact hX0_prime.not_unit huX
+      · exact hX0_prime.not_isUnit huX
       · apply hne_X0
         apply le_antisymm
         · rw [Ideal.span_singleton_le_span_singleton]; exact ⟨q, hq⟩
