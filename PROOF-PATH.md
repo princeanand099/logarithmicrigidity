@@ -1,22 +1,30 @@
-# Manuscript-to-Lean Correspondence
+# Proof Architecture
 
-All 5 locked headline theorems in `comparator/Challenge.lean` are proved unconditionally in `LogarithmicRigidity` using only Mathlib `v4.35.0` and `[propext, Classical.choice, Quot.sound]` (0 custom axioms, 0 `sorry`, 0 `opaque` interfaces).
+1. **Formal Power Series, Blow-Ups, and Non-Dicritical Germs (Section 2)**
+   - `Preliminaries` establishes the induced projective 1-form Euler identity, the $\tau$-ratio criterion (`lemma_2_1_tau_ratio_criterion`), and monotonicity/superadditivity of `hBound` (`lemma_2_4_hBound_mono_superadd`).
+   - `FormalPowerSeriesCalculus`, `FormalBlowupCore`, `FormalBlowupShift`, `WeierstrassPrep`, and `FormalSeparatrix` develop bivariate formal power series derivations, Weierstrass preparation, formal diagonalization, and finiteness of formal separatrix ideals, proving `lemma_2_1_nondicritical_germ`.
+   - `ProjectiveBezoutCore` and `ProjectiveBezout` prove Sylvester resultant homogeneity, existence of common projective roots, and regular-sequence properties of smooth projective curves.
 
-| Manuscript Result | Section | Entry Module | Locked Declaration | Axioms |
-|---|---|---|---|---|
-| **Lemma 2.1** (non-dicritical germ criterion) | §2 | `LogarithmicRigidity/FormalSeparatrix.lean` | `lemma_2_1_nondicritical_germ` | Standard 3 only |
-| **Theorem 1.1** (logarithmic rigidity & `k ≥ 3`) | §1, §3 | `LogarithmicRigidity/Section3CarnicerFull.lean` | `theorem_1_1_logarithmic_rigidity` | Standard 3 only |
-| **Theorem 1.2** (standard bound `≤ H_nodal(m)` & sharpness) | §1, §4 | `LogarithmicRigidity/Section4HarnackCurve.lean` | `theorem_1_2_standard_bound_and_sharpness` | Standard 3 only |
-| **Theorem 1.3** (degree `m + 1` nonexistence & existence) | §1, §5 | `LogarithmicRigidity/Section5Part1Full.lean`, `Section5OriginNonDicritical.lean` | `theorem_1_3_degree_m_plus_one` | Standard 3 only |
-| **Theorem 1.4** (`r ≢ 0` bounds for foliation degree `m` & `m = 3` quartic counterexample) | §1, §6, App. A | `LogarithmicRigidity/Section6Part1Full.lean`, `Section6LimitCyclesFull.lean` | `theorem_1_4_r_nonzero_bounds_and_counterexample` | Standard 3 only |
+2. **Carnicer's Bound, Valuations, and Logarithmic Rigidity (Section 3)**
+   - `Section3Discriminant`, `Section3LocalCarnicer`, `Section3CarnicerTangency`, `Section3BlowupRigidity`, and `Section3CarnicerMain` prove the local tangency and blow-up order inequality (`local_carnicer_order_le`).
+   - `Section3ValuationCore`, `Section3AlgebraicCoreA`, `Section3AlgebraicCore`, `Section3ResidueValuation`, and `Section3CarnicerBridge` establish local valuation-ring membership for Poincaré residues (`residue_mem_valuationSubring`) and complex residue fields on curve function fields.
+   - `Section3CarnicerDegreeBound`, `Section3Part2Full`, and `Section3CarnicerFull` prove Carnicer's degree bound (`carnicer_degree_bound`), the component lower bound $k \ge 3$ (`theorem_1_1_part2_ge_three`), and `theorem_1_1_logarithmic_rigidity_full`.
 
-*Note on Theorem 1.4*: Part (1) is stated for systems of foliation degree exactly `m` (`X.InducesSaturatedFoliation m m ω`); in Part (2), the 2-nodal geometry of `quarticFMv` is additionally proved in `LogarithmicRigidity/CounterexampleCert.lean` (`lemma_6_1_quartic_geometry`, `quartic_hessian_nodes`).
+3. **Real Logarithmic Obstruction, Harnack Curves, and Sharpness (Section 4)**
+   - `RealLogarithmicCalculus`, `Section4RealDescent`, `Section4PeriodAnnulus`, and `Section4Prop41Full` prove the real logarithmic first-integral obstruction (`prop_4_1_no_purely_real_logarithmic_limit_cycle`) and affine degree bound.
+   - `Section4HarnackBoundCore`, `Section4HarnackBound`, `Section4UpperBoundCore`, and `Section4UpperBound` prove the standard upper bound $\le H_{\mathrm{nodal}}(m)$ (`theorem_1_2_standard_upper_bound`).
+   - `Section4SharpnessLinear`, `Section4ChristopherForm`, `Section4ChristopherDynamics`, `Section4ChristopherGenericCore`, `Section4ChristopherGeneric`, `Section4HarnackExistenceCore`, `Section4HarnackExistence`, `Section4HarnackCurveCore`, `Section4HarnackCurveHex`, `Section4HarnackCurveOdd`, `Section4HarnackCurveEvenCore`, `Section4HarnackCurveCollarBase`, `Section4HarnackCurveCollarGaps`, `Section4HarnackCurveCollar`, `Section4HarnackCurveLens`, `Section4HarnackCurveEven`, and `Section4HarnackCurve` construct maximal real Harnack curves for odd and even degrees together with Christopher's perturbation, proving `theorem_1_2_full`.
 
-## Primary Supporting Pillars (Highlights of the 73 Library Modules)
+4. **Degree $m + 1$ Invariant Curves (Section 5)**
+   - `JacobianSyzygies`, `SyzygyKoszul`, and `Section5Part1Full` establish the Euler–Koszul syzygy correspondence (`prop_5_1_syzygy_correspondence`) and nonexistence of smooth irreducible non-dicritical invariant curves of degree $m + 1$ (`theorem_1_3_part1_full`).
+   - `Section5Completeness`, `Section5SmoothNonDicritical`, `Section5ExistenceFull`, and `Section5OriginNonDicritical` construct the real saturated degree-$m$ foliation and real irreducible non-dicritical curve of degree $m + 1$ for every $m \ge 2$ (`theorem_1_3_part2_existence_full`).
 
-- **§2 Formal Geometry & Blow-ups**: `Preliminaries.lean`, `FormalPowerSeriesCalculus.lean`, `FormalBlowupCore.lean`, `FormalBlowupShift.lean`, `WeierstrassPrep.lean`, `FormalSeparatrix.lean`.
-- **§3 Carnicer's Bound, Valuations & Logarithmic Rigidity**: `ProjectiveBezoutCore.lean`, `ProjectiveBezout.lean`, `Section3ValuationCore.lean`, `Section3AlgebraicCoreA.lean`, `Section3ResidueValuation.lean`, `Section3LocalCarnicer.lean`, `Section3BlowupRigidity.lean`, `Section3CarnicerBridge.lean`, `Section3CarnicerMain.lean`, `Section3CarnicerFull.lean`, `Section3CarnicerDegreeBound.lean`.
-- **§4 Real Logarithmic Obstruction, Harnack Curves & Christopher Construction**: `RealLogarithmicCalculus.lean`, `Section4HarnackBound.lean`, `Section4UpperBound.lean`, `Section4SharpnessLinear.lean`, `Section4ChristopherForm.lean`, `Section4ChristopherDynamics.lean`, `Section4ChristopherGeneric.lean`, `Section4HarnackExistenceCore.lean`, `Section4HarnackCurveOdd.lean`, `Section4HarnackCurveEvenCore.lean`, `Section4HarnackCurveCollarBase.lean`, `Section4HarnackCurveCollarGaps.lean`, `Section4HarnackCurveCollar.lean`, `Section4HarnackCurveLens.lean`, `Section4HarnackCurveEven.lean`, `Section4HarnackCurve.lean`.
-- **§5 Degree `m + 1` Rigidity & Existence**: `JacobianSyzygies.lean`, `SyzygyKoszul.lean`, `Section5Completeness.lean`, `Section5Part1Full.lean`, `Section5ExistenceFull.lean`, `Section5OriginNonDicritical.lean`.
-- **§6 `r ≢ 0` Bounds & Explicit Quartic Counterexample**: `CaseRNonZero.lean`, `CounterexampleCert.lean`, `Section6GeometryCert.lean`, `Section6ElimCert.lean`, `Section6RealSingFree.lean`, `Section6Q4Cert.lean`, `Section6Q6Cert.lean`, `Section6ProjectiveFull.lean`, `Section6SingularSyzygy.lean`, `Section6Part1Nodal.lean`, `Section6Part1Quartic.lean`, `Section6Part1Full.lean`, `Section6LimitCyclesFull.lean`.
-- **Export, Sanity Checks & Verification**: `LogarithmicRigidity/HeadlineTheorems.lean`, `LogarithmicRigidity/SanityChecks.lean`, `LogarithmicRigidity/AuditAxioms.lean`, `LogarithmicRigidity.lean`, `comparator/ChallengeDefs.lean`, `comparator/Challenge.lean`, `comparator/Solution.lean`.
+5. **Nonzero $r$ Bounds and Explicit Quartic Counterexample (Section 6)**
+   - `CaseRNonZero`, `Section6Part1Base`, `Section6Part1Core`, `Section6SingularSyzygy`, `Section6Part1NodalCore`, `Section6Part1Nodal`, `Section6Part1QuarticCore`, `Section6Part1Quartic`, and `Section6Part1Full` prove the $r \not\equiv 0$ algebraic limit cycle upper bound $\le \mathrm{rNonZeroBound}(m)$ for foliation degree $m$ (`theorem_1_4_part1_full`).
+   - `CounterexampleCert`, `Section6GeometryCert`, `Section6ElimCert`, `Section6RealSingFree`, `Section6Q4Cert`, `Section6Q6Cert`, `Section6ProjectiveFull`, and `Section6LimitCyclesFull` verify the geometry, irreducibility, global non-dicriticality, and positive Floquet integrals of two distinct hyperbolic repelling algebraic limit cycles on `quarticFMv` (`theorem_1_4_part2_counterexample_full`).
+
+6. **Verification**
+   - `HeadlineTheorems` exports the five main theorem statements.
+   - `SanityChecks` verifies small-case evaluations of `Hnodal`, `hBound`, `rNonZeroBound`, and concrete witnesses.
+   - `AuditAxioms` prints axiom dependencies for 43 declarations.
+   - `comparator/` provides standalone statement definitions (`ChallengeDefs.lean`), challenge statements (`Challenge.lean`), and proofs (`Solution.lean`) checked by `lake comparator`.
