@@ -1116,9 +1116,9 @@ theorem tangentCone_ne_zero_of_isNonDicriticalGerm {A B : MvPowerSeries (Fin 2) 
       · rw [add_zero]
     · have heq : totalDeg e = ν + 1 := by omega
       have hc0 := congr_arg (fun P : MvPolynomial (Fin 2) ℂ ↦ P.coeff e) htc0
-      rw [AddMonoidAlgebra.coeff_zero] at hc0
+      rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc0
       unfold tangentCone at hc0
-      rw [AddMonoidAlgebra.coeff_add, mul_comm (MvPolynomial.X 0), mul_comm (MvPolynomial.X 1),
+      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, mul_comm (MvPolynomial.X 0), mul_comm (MvPolynomial.X 1),
         MvPolynomial.coeff_mul_X', MvPolynomial.coeff_mul_X'] at hc0
       simp only [coeff_homogPart, ← hle_iff] at hc0
       by_cases h0 : Finsupp.single (0 : Fin 2) 1 ≤ e <;>
