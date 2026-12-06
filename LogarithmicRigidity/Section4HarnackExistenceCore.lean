@@ -35,7 +35,7 @@ lemma harnackOvalCount_succ {m : ℕ} (hm : 2 ≤ m) :
   have h2 : (m * (m - 1)) / 2 = ((m - 1) * (m - 2)) / 2 + (m - 1) := by
     rw [h1, Nat.add_mul_div_left _ _ (by norm_num : 0 < 2)]
   have h3 : (m + 1 - 1) * (m + 1 - 2) = m * (m - 1) := by
-    congr 1 <;> omega
+    congr 1
   rw [h3, h2]; omega
 
 /-- Base Harnack M-curve of degree `2`: `f₂(x, y) = (x² + y² - 1) / 2`. -/
@@ -227,7 +227,7 @@ lemma hasDerivAt_implicit_1d (F Ft Fs : ℝ × ℝ → ℝ) (s : ℝ → ℝ) (t
       nhdsWithin_le_nhds (hs_cont.eventually (Metric.ball_mem_nhds (s t₀) hε))
     filter_upwards [hclose, hs_ev] with t ht hst
     have hcond : |t - t₀| < r ∧ |s t - s t₀| < r ∧ F (t, s t) = 0 := ⟨ht.2.1, ht.2.2.1, ht.2.2.2⟩
-    have hξ_eq : ξ t = (hxi t hcond.1 hcond.2.1 hcond.2.2).choose := dif_pos hcond
+    have hξ_eq : ξ t = (hxi t hcond.1 hcond.2.1 hcond.2.2).choose := dite_eq_left hcond
     rw [Real.dist_eq, hξ_eq]
     exact lt_of_le_of_lt (hxi t hcond.1 hcond.2.1 hcond.2.2).choose_spec.1 hst
   have hFs_tendsto : Filter.Tendsto (fun t ↦ Fs (t, ξ t)) (nhdsWithin t₀ {t₀}ᶜ)
@@ -240,7 +240,7 @@ lemma hasDerivAt_implicit_1d (F Ft Fs : ℝ × ℝ → ℝ) (s : ℝ → ℝ) (t
   refine hdiv_tendsto.congr' ?_
   filter_upwards [hclose] with t ht
   have hcond : |t - t₀| < r ∧ |s t - s t₀| < r ∧ F (t, s t) = 0 := ⟨ht.2.1, ht.2.2.1, ht.2.2.2⟩
-  have hξ_eq : ξ t = (hxi t hcond.1 hcond.2.1 hcond.2.2).choose := dif_pos hcond
+  have hξ_eq : ξ t = (hxi t hcond.1 hcond.2.1 hcond.2.2).choose := dite_eq_left hcond
   have hspec := (hxi t hcond.1 hcond.2.1 hcond.2.2).choose_spec
   rw [← hξ_eq] at hspec
   dsimp only [Pi.div_apply]; rw [slope_def_field, slope_def_field]
@@ -285,8 +285,8 @@ lemma continuous_eval_mv2 (P : MvPolynomial (Fin 2) ℝ) :
   | mul_X p i ih =>
     simp only [map_mul, eval_X]
     fin_cases i
-    · simp only [Fin.isValue, Matrix.cons_val_zero]; exact ih.mul continuous_fst
-    · simp only [Fin.isValue, Matrix.cons_val_one]; exact ih.mul continuous_snd
+    · simp only [Fin.isValue]; exact ih.mul continuous_fst
+    · simp only [Fin.isValue]; exact ih.mul continuous_snd
 
 /-- A smooth `C¹` embedded oval on `{f = 0}` with nonvanishing gradient, isolating open
 neighborhood, and non-zero signed area. -/
