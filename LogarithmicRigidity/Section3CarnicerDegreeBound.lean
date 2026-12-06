@@ -653,7 +653,7 @@ lemma prime_X0_mvPS : Prime (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ) := b
       rw [MvPowerSeries.X, MvPowerSeries.coeff_monomial_same, map_zero] at this
       exact this),
     fun hu ↦ not_isUnit_zero (show IsUnit (0 : ℂ) by
-      have := (MvPowerSeries.isUnit_iff_constantCoeff).mp hu; simpa using this),
+      have := (MvPowerSeries.isUnit_iff_constantCoeff).mp hu; simp at this),
     fun a b hab ↦ ?_⟩
   by_contra hnor; push Not at hnor
   exact hnor.2 (by simpa using X0_pow_dvd_mul_of_not_dvd (k := 1) hnor.1 (by simpa using hab))
