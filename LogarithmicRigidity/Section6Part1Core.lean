@@ -5,6 +5,12 @@ Authors: Prince Anand
 -/
 import LogarithmicRigidity.Section6Part1Base
 
+/-!
+# Section6Part1Core
+
+Supporting lemmas for `Section6Part1Core`.
+-/
+
 namespace LogarithmicRigidity
 
 private lemma totalDegree_map_ofReal_eq (f : MvPolynomial (Fin 2) ℝ) :
@@ -222,11 +228,11 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
     rcases hAB_reg with hA | hB
     · left; intro h0
       have hc := congr_arg (fun q ↦ q.coeff 0) h0
-      rw [coeff_homogPart, if_pos (by unfold totalDeg; simp), MvPolynomial.coeff_zero] at hc
+      rw [coeff_homogPart, ite_eq_left (by unfold totalDeg; simp), AddMonoidAlgebra.coeff_zero] at hc
       exact hA hc
     · right; intro h0
       have hc := congr_arg (fun q ↦ q.coeff 0) h0
-      rw [coeff_homogPart, if_pos (by unfold totalDeg; simp), MvPolynomial.coeff_zero] at hc
+      rw [coeff_homogPart, ite_eq_left (by unfold totalDeg; simp), AddMonoidAlgebra.coeff_zero] at hc
       exact hB hc
   have hinv_fC : mvPolyToPowerSeries fC ∣
       mvPolyToPowerSeries A * psDeriv 1 (mvPolyToPowerSeries fC) -
@@ -277,7 +283,7 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
       have hcoeff0 : ∀ e : Fin 2 →₀ ℕ, e 0 = 0 → fC.coeff e = 0 := fun e he ↦ by
         have hc := congr_arg (MvPowerSeries.coeff e) hg
         rw [MvPowerSeries.X, MvPowerSeries.coeff_monomial_mul,
-          if_neg (fun h ↦ by have h0 := h 0; simp at h0; omega)] at hc
+          ite_eq_right (fun h ↦ by have h0 := h 0; simp at h0; omega)] at hc
         exact hc
       refine ⟨∑ e ∈ fC.support, MvPolynomial.monomial (e - Finsupp.single 0 1) (fC.coeff e), ?_⟩
       rw [Finset.mul_sum]
@@ -289,7 +295,7 @@ lemma periodicOrbit_avoids_singular_point (X : PlanarPolyVF) {T : ℝ} {γ : ℝ
       ext i
       by_cases hi : (0 : Fin 2) = i
       · subst hi; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
-      · rw [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, if_neg hi]; omega
+      · rw [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, ite_eq_right hi]; omega
     have hsq : Squarefree (mvPolyToPowerSeries fC) :=
       squarefree_mvPolyToPowerSeries_of_not_dvd_X0 hfC_irr.ne_zero hfC_irr.squarefree hX0_ps
     have hfC_ne : mvPolyToPowerSeries fC ≠ 0 := hsq.ne_zero
@@ -503,11 +509,11 @@ lemma exists_nonzero_real_poly_of_constraints {k n : ℕ}
     apply hv_ne; ext e
     have hc := congr_arg (fun q ↦ q.coeff e.1) h0
     simp only [toPoly, LinearMap.coe_mk, AddHom.coe_mk, MvPolynomial.coeff_sum,
-      MvPolynomial.coeff_zero] at hc
+      AddMonoidAlgebra.coeff_zero] at hc
     rw [Finset.sum_eq_single e] at hc
     · simpa [MvPolynomial.coeff_monomial] using hc
     · intro b _ hne
-      rw [MvPolynomial.coeff_monomial, if_neg (fun h ↦ hne (Subtype.ext h))]
+      rw [MvPolynomial.coeff_monomial, ite_eq_right (fun h ↦ hne (Subtype.ext h))]
     · intro hnot; exact absurd (Finset.mem_univ e) hnot
   · refine Finset.sup_le fun e he ↦ ?_
     have heE : e ∈ E := by
@@ -515,7 +521,7 @@ lemma exists_nonzero_real_poly_of_constraints {k n : ℕ}
       apply MvPolynomial.mem_support_iff.mp he
       simp only [toPoly, LinearMap.coe_mk, AddHom.coe_mk, MvPolynomial.coeff_sum]
       refine Finset.sum_eq_zero fun b _ ↦ ?_
-      rw [MvPolynomial.coeff_monomial, if_neg (fun h : b.1 = e ↦ hnot (h ▸ b.2))]
+      rw [MvPolynomial.coeff_monomial, ite_eq_right (fun h : b.1 = e ↦ hnot (h ▸ b.2))]
     simp only [E, Finset.mem_image, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at heE
     rcases heE with ⟨⟨a, b⟩, ⟨⟨_, _⟩, hle⟩, rfl⟩
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
@@ -666,7 +672,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
     by_cases hpar : Even d
     · -- `d` even: `aVal d = 1`, so `M + 1 ≤ N`, take `d - 3` points on `γ M`!
       have ha1 : aVal d = 1 := by
-        unfold aVal; rw [if_pos hpar]
+        unfold aVal; rw [ite_eq_left hpar]
       have hM1_lt : M < N := by
         have : hBound d = M + aVal d := by rcases Nat.exists_eq_succ_of_ne_zero (by omega : d ≠ 0) with ⟨k, hk⟩; simp [hk, hBound, M]
         omega
@@ -799,7 +805,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
       have heq : (eEquiv ⟨1 + M + j.1 - (1 + M), by omega⟩).1 = q := by
         have : (⟨1 + M + j.1 - (1 + M), by omega⟩ : Fin (d - 3)) = j := Fin.ext hsub
         rw [this]; simp [j]
-      simp only [L, hne0, hnotlt, dite_false, evalRealLM, AlgHom.toLinearMap_apply, MvPolynomial.aeval_def, MvPolynomial.eval₂_id] at h
+      simp only [L, hne0, hnotlt, dite_false, evalRealLM, AlgHom.toLinearMap_apply, MvPolynomial.aeval_def] at h
       rwa [heq] at h
     have hG_deg1 : 1 ≤ G.totalDegree := by
       by_contra h0
@@ -930,7 +936,7 @@ theorem singular_curve_orbit_bound_ge_five (X : PlanarPolyVF) {F : MvPolynomial 
       have heq : (eEquiv ⟨2 + (M - 1) + j.1 - (2 + (M - 1)), by omega⟩).1 = q := by
         have : (⟨2 + (M - 1) + j.1 - (2 + (M - 1)), by omega⟩ : Fin (d - 3)) = j := Fin.ext hsub
         rw [this]; simp [j]
-      simp only [L, hne0, hne1, hnotlt, dite_false, evalRealLM, AlgHom.toLinearMap_apply, MvPolynomial.aeval_def, MvPolynomial.eval₂_id] at h
+      simp only [L, hne0, hne1, hnotlt, dite_false, evalRealLM, AlgHom.toLinearMap_apply, MvPolynomial.aeval_def] at h
       rwa [heq] at h
     have hGC_ne : G.map (algebraMap ℝ ℂ) ≠ 0 := fun h0 ↦
       hG_ne (MvPolynomial.map_injective (algebraMap ℝ ℂ) Complex.ofReal_injective (by rw [h0, map_zero]))
