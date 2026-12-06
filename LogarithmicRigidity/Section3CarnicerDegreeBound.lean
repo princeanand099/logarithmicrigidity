@@ -33,7 +33,7 @@ open MvPowerSeries
 
 private lemma mvPolyToPowerSeries_add'' (p q : MvPolynomial (Fin 2) ℂ) :
     mvPolyToPowerSeries (p + q) = mvPolyToPowerSeries p + mvPolyToPowerSeries q := by
-  ext e; change (p + q).coeff e = p.coeff e + q.coeff e; exact MvPolynomial.coeff_add e p q
+  ext e; change (p + q).coeff e = p.coeff e + q.coeff e; exact AddMonoidAlgebra.coeff_add e p q
 
 private lemma mvPolyToPowerSeries_C'' (c : ℂ) :
     mvPolyToPowerSeries (MvPolynomial.C c) = MvPowerSeries.C c := by
@@ -78,7 +78,7 @@ private lemma isUnit_mvPoly_iff_C {σ : Type*} [DecidableEq σ] {p : MvPolynomia
       ext e
       by_cases he : e = 0
       · subst he; simp
-      · rw [MvPolynomial.coeff_C, if_neg (Ne.symm he)]
+      · rw [MvPolynomial.coeff_C, ite_eq_right (Ne.symm he)]
         by_contra hc
         have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hc)
         rw [hd0] at hle
@@ -98,7 +98,7 @@ private lemma isHomogeneous_zero_eq_C {P : MvPolynomial (Fin 3) ℂ} (hP : P.IsH
   ext e
   by_cases he : e = 0
   · subst he; simp
-  · rw [MvPolynomial.coeff_C, if_neg (Ne.symm he)]
+  · rw [MvPolynomial.coeff_C, ite_eq_right (Ne.symm he)]
     by_contra hc
     have h1 := hP hc
     rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)] at h1
@@ -195,17 +195,17 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
         dsimp only [g₀] at hc; rw [show (0 : MvPolynomial (Fin 2) ℂ).coeff e2 = 0 from rfl, G.as_sum, map_sum, MvPolynomial.coeff_sum] at hc
         rw [Finset.sum_eq_single e] at hc
         · simp only [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-            Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, Matrix.cons_val_fin_one,
+            Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, 
             he20, pow_zero, mul_one, MvPolynomial.algebraMap_eq, ← mul_assoc] at hc
           have hmon : MvPolynomial.C (G.coeff e) * MvPolynomial.X 0 ^ e 0 *
               MvPolynomial.X 1 ^ e 1 = MvPolynomial.monomial e2 (G.coeff e) := by
             rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
               Fin.prod_univ_two]; simp [e2, mul_assoc]
-          rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl] at hc
+          rw [hmon, MvPolynomial.coeff_monomial, ite_eq_left rfl] at hc
           exact MvPolynomial.mem_support_iff.mp he hc
         · intro m hm hne
           simp only [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-            Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, Matrix.cons_val_fin_one,
+            Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, 
             MvPolynomial.algebraMap_eq]
           by_cases hm2 : m 2 = 0
           · rw [hm2, pow_zero, mul_one, ← mul_assoc]
@@ -214,7 +214,7 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
                 MvPolynomial.X 1 ^ m 1 = MvPolynomial.monomial m2 (G.coeff m) := by
               rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
                 Fin.prod_univ_two]; simp [m2, mul_assoc]
-            rw [hmon, MvPolynomial.coeff_monomial, if_neg]
+            rw [hmon, MvPolynomial.coeff_monomial, ite_eq_right]
             intro heq; apply hne; ext i; fin_cases i
             · simpa [m2, e2] using congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq
             · simpa [m2, e2] using congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) heq
@@ -228,7 +228,7 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
       have h1 := he2 e he
       rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul,
         show Finsupp.single (2 : Fin 3) 1 + (e - Finsupp.single 2 1) = e by
-          ext i; fin_cases i <;> simp <;> omega]
+          ext i; fin_cases i <;> simp ; omega]
     obtain ⟨a, b, hab, hgb⟩ := exists_ne_zero_eval_mv2 hg₀_ne
     refine ⟨![a, b, 0], fun h0 ↦ hab.elim (fun h ↦ h (congr_fun h0 0)) (fun h ↦ h (congr_fun h0 1)), ?_, ?_⟩
     · rw [hu, map_mul, MvPolynomial.eval_X]; simp
@@ -264,7 +264,7 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
       dsimp only [dehom]; rw [MvPolynomial.aeval_monomial, MvPolynomial.monomial_eq,
         Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three,
         Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
-      simp [MvPolynomial.algebraMap_eq, mul_assoc]
+      simp [MvPolynomial.algebraMap_eq]
     have hhomog_dehom : ∀ (k : ℕ) (P : MvPolynomial (Fin 3) ℂ), P.IsHomogeneous k →
         homogZ3 k (dehom P) = P := by
       intro k P hP
@@ -278,26 +278,26 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
           by_cases hm₀ : m₀ ∈ P.support
           · rw [Finset.sum_eq_single m₀]
             · dsimp only [dehom]; rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
-              simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, Matrix.cons_val_fin_one,
+              simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, 
                 one_pow, mul_one, MvPolynomial.algebraMap_eq, ← mul_assoc]
               have hmon : MvPolynomial.C (P.coeff m₀) * MvPolynomial.X 0 ^ m₀ 0 * MvPolynomial.X 1 ^ m₀ 1 =
                   MvPolynomial.monomial e (P.coeff m₀) := by
                 rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
                 simp [m₀, mul_assoc]
-              rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl]
+              rw [hmon, MvPolynomial.coeff_monomial, ite_eq_left rfl]
             · intro m hm hne
               have hm_sum : m 0 + m 1 + m 2 = k := by
                 have := hP (MvPolynomial.mem_support_iff.mp hm)
                 rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)] at this; simpa [Fin.sum_univ_three] using this
               dsimp only [dehom]; rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
-              simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, Matrix.cons_val_fin_one,
+              simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, 
                 one_pow, mul_one, MvPolynomial.algebraMap_eq, ← mul_assoc]
               let m2 : Fin 2 →₀ ℕ := Finsupp.single 0 (m 0) + Finsupp.single 1 (m 1)
               have hmon : MvPolynomial.C (P.coeff m) * MvPolynomial.X 0 ^ m 0 * MvPolynomial.X 1 ^ m 1 =
                   MvPolynomial.monomial m2 (P.coeff m) := by
                 rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
                 simp [m2, mul_assoc]
-              rw [hmon, MvPolynomial.coeff_monomial, if_neg]
+              rw [hmon, MvPolynomial.coeff_monomial, ite_eq_right]
               intro heq; apply hne; ext i; fin_cases i
               · simpa [m₀, m2] using congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq
               · simpa [m₀, m2] using congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) heq
@@ -311,14 +311,14 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
               have := hP (MvPolynomial.mem_support_iff.mp hm)
               rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)] at this; simpa [Fin.sum_univ_three] using this
             dsimp only [dehom]; rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
-            simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, Matrix.cons_val_fin_one,
+            simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, 
               one_pow, mul_one, MvPolynomial.algebraMap_eq, ← mul_assoc]
             let m2 : Fin 2 →₀ ℕ := Finsupp.single 0 (m 0) + Finsupp.single 1 (m 1)
             have hmon : MvPolynomial.C (P.coeff m) * MvPolynomial.X 0 ^ m 0 * MvPolynomial.X 1 ^ m 1 =
                 MvPolynomial.monomial m2 (P.coeff m) := by
               rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
               simp [m2, mul_assoc]
-            rw [hmon, MvPolynomial.coeff_monomial, if_neg]
+            rw [hmon, MvPolynomial.coeff_monomial, ite_eq_right]
             intro heq; apply hm₀
             have heq' : m = m₀ := by
               ext i; fin_cases i
@@ -333,14 +333,14 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
             have := hP (MvPolynomial.mem_support_iff.mp hm)
             rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)] at this; simpa [Fin.sum_univ_three] using this
           dsimp only [dehom]; rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
-          simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, Matrix.cons_val_fin_one,
+          simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, 
             one_pow, mul_one, MvPolynomial.algebraMap_eq, ← mul_assoc]
           let m2 : Fin 2 →₀ ℕ := Finsupp.single 0 (m 0) + Finsupp.single 1 (m 1)
           have hmon : MvPolynomial.C (P.coeff m) * MvPolynomial.X 0 ^ m 0 * MvPolynomial.X 1 ^ m 1 =
               MvPolynomial.monomial m2 (P.coeff m) := by
             rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
             simp [m2, mul_assoc]
-          rw [hmon, MvPolynomial.coeff_monomial, if_neg]
+          rw [hmon, MvPolynomial.coeff_monomial, ite_eq_right]
           intro heq
           have h0 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq
           have h1 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) heq
@@ -353,16 +353,16 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
           rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)] at this; simpa [Fin.sum_univ_three] using this
         let m2 : Fin 2 →₀ ℕ := Finsupp.single 0 (m 0) + Finsupp.single 1 (m 1)
         have hm2_mem : m2 ∈ (dehom P).support := by
-          rw [MvPolynomial.mem_support_iff, hdehom_coeff, if_pos (by simp [m2]; omega)]
+          rw [MvPolynomial.mem_support_iff, hdehom_coeff, ite_eq_left (by simp [m2]; omega)]
           have heqm : Finsupp.single (0 : Fin 3) (m2 0) + Finsupp.single 1 (m2 1) + Finsupp.single 2 (k - (m2 0 + m2 1)) = m := by
-            ext i; fin_cases i <;> simp [m2] <;> omega
+            ext i; fin_cases i <;> simp [m2] ; omega
           rw [heqm]; exact MvPolynomial.mem_support_iff.mp hm
         rw [Finset.sum_eq_single m2]
         · have heqm : Finsupp.single (0 : Fin 3) (m2 0) + Finsupp.single 1 (m2 1) + Finsupp.single 2 (k - (m2 0 + m2 1)) = m := by
-            ext i; fin_cases i <;> simp [m2] <;> omega
-          rw [MvPolynomial.coeff_monomial, if_pos heqm, hdehom_coeff, if_pos (by simp [m2]; omega), heqm]
+            ext i; fin_cases i <;> simp [m2] ; omega
+          rw [MvPolynomial.coeff_monomial, ite_eq_left heqm, hdehom_coeff, ite_eq_left (by simp [m2]; omega), heqm]
         · intro e _ hne
-          rw [MvPolynomial.coeff_monomial, if_neg]
+          rw [MvPolynomial.coeff_monomial, ite_eq_right]
           intro heq; apply hne; ext i; fin_cases i
           · simpa [m2] using congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 0) heq
           · simpa [m2] using congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 1) heq
@@ -410,17 +410,17 @@ private lemma exists_proj_point_zero_ne_zero' {d₁ dG : ℕ} {F₁ G : MvPolyno
         rwa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at this
       rw [MvPolynomial.monomial_mul_monomial, one_mul]
       refine congr_arg (fun d ↦ MvPolynomial.monomial d (h.coeff e)) ?_
-      ext i; fin_cases i <;> simp <;> omega
+      ext i; fin_cases i <;> simp ; omega
     have hdehom_deg : ∀ (k : ℕ) (P : MvPolynomial (Fin 3) ℂ), P.IsHomogeneous k → (dehom P).totalDegree ≤ k := by
       intro k P hP
       rw [P.as_sum, map_sum]
-      refine le_trans (MvPolynomial.totalDegree_finset_sum _ _) (Finset.sup_le fun e he ↦ ?_)
+      refine le_trans (MvPolynomial.totalDegree_finsetSum _ _) (Finset.sup_le fun e he ↦ ?_)
       have he_sum : e 0 + e 1 + e 2 = k := by
         have := hP (MvPolynomial.mem_support_iff.mp he)
         rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)] at this; simpa [Fin.sum_univ_three] using this
       dsimp only [dehom]; rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_three]
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
-        Matrix.head_cons, Matrix.cons_val_fin_one, one_pow, mul_one, MvPolynomial.algebraMap_eq,
+        Matrix.head_cons, one_pow, mul_one, MvPolynomial.algebraMap_eq,
         ← mul_assoc]
       have h0 : (MvPolynomial.C (P.coeff e) * MvPolynomial.X 0 ^ e 0 : MvPolynomial (Fin 2) ℂ).totalDegree ≤ e 0 := by
         refine le_trans (MvPolynomial.totalDegree_mul _ _) ?_
@@ -689,7 +689,7 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
           · change MvPowerSeries.subst vψ (MvPowerSeries.C a * MvPowerSeries.X 0 + MvPowerSeries.C b * MvPowerSeries.X 1) = MvPowerSeries.X 0
             rw [← MvPowerSeries.coe_substAlgHom hψ_has, map_add, map_mul, map_mul]
             simp only [MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C, MvPowerSeries.subst_X hψ_has]
-            simp only [vψ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+            simp only [vψ, Matrix.cons_val_zero, Matrix.cons_val_one]
             rw [mul_sub, ← mul_assoc, ← map_mul MvPowerSeries.C, mul_inv_cancel₀ ha, map_one, one_mul,
               ← mul_assoc, ← map_mul MvPowerSeries.C, ← mul_assoc, mul_inv_cancel₀ ha, one_mul]
             ring
@@ -704,7 +704,7 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
           · change MvPowerSeries.subst vφ (MvPowerSeries.C a⁻¹ * MvPowerSeries.X 0 - MvPowerSeries.C (a⁻¹ * b) * MvPowerSeries.X 1) = MvPowerSeries.X 0
             rw [← MvPowerSeries.coe_substAlgHom hφ_has, map_sub, map_mul, map_mul]
             simp only [MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_C, MvPowerSeries.subst_X hφ_has]
-            simp only [vφ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+            simp only [vφ, Matrix.cons_val_zero, Matrix.cons_val_one]
             rw [mul_add, ← mul_assoc, ← map_mul MvPowerSeries.C, inv_mul_cancel₀ ha, map_one, one_mul,
               ← mul_assoc, ← map_mul MvPowerSeries.C]
             ring
@@ -712,7 +712,7 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
             rw [MvPowerSeries.subst_X hφ_has]; rfl
         rw [hvec, MvPowerSeries.subst_self]; rfl
       refine ⟨RingEquiv.mk (Equiv.mk φ ψ hcomp1 hcomp2) (map_mul φ) (map_add φ), ?_⟩
-      show φ (MvPowerSeries.X 0) = l; rw [show φ = MvPowerSeries.substAlgHom hφ_has from rfl, MvPowerSeries.coe_substAlgHom]
+      change φ (MvPowerSeries.X 0) = l; rw [show φ = MvPowerSeries.substAlgHom hφ_has from rfl, MvPowerSeries.coe_substAlgHom]
       simp [vφ, l, MvPowerSeries.subst_X hφ_has]
     · have hb : b ≠ 0 := hab.resolve_left ha
       push Not at ha
@@ -755,7 +755,7 @@ private lemma prime_linear_mvPS {a b : ℂ} (hab : a ≠ 0 ∨ b ≠ 0) :
             rw [← mul_assoc, ← map_mul MvPowerSeries.C, inv_mul_cancel₀ hb, map_one, one_mul]
         rw [hvec, MvPowerSeries.subst_self]; rfl
       refine ⟨RingEquiv.mk (Equiv.mk φ ψ hcomp1 hcomp2) (map_mul φ) (map_add φ), ?_⟩
-      show φ (MvPowerSeries.X 0) = l; rw [show φ = MvPowerSeries.substAlgHom hφ_has from rfl, MvPowerSeries.coe_substAlgHom]
+      change φ (MvPowerSeries.X 0) = l; rw [show φ = MvPowerSeries.substAlgHom hφ_has from rfl, MvPowerSeries.coe_substAlgHom]
       simp [vφ, l, ha, MvPowerSeries.subst_X hφ_has]
   obtain ⟨e, he⟩ := hlin_equiv
   rw [← he]
@@ -973,14 +973,14 @@ theorem carnicer_degree_bound {m d : ℕ}
         have hc0 := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 1)) h0
         have hc1 := congr_arg (fun q ↦ q.coeff (Finsupp.single 1 1)) h0
         have hc2 := congr_arg (fun q ↦ q.coeff (Finsupp.single 2 1)) h0
-        simp [L₁, MvPolynomial.coeff_X', MvPolynomial.coeff_C_mul, Finsupp.single_eq_single_iff] at hc0 hc1 hc2
+        simp [L₁, MvPolynomial.coeff_X, MvPolynomial.coeff_C_mul, Finsupp.single_eq_single_iff] at hc0 hc1 hc2
         rcases hind with h | h | h <;> simp [hc0, hc1, hc2] at h
       have hL₂_ne : L₂ ≠ 0 := by
         intro h0
         have hc0 := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 1)) h0
         have hc1 := congr_arg (fun q ↦ q.coeff (Finsupp.single 1 1)) h0
         have hc2 := congr_arg (fun q ↦ q.coeff (Finsupp.single 2 1)) h0
-        simp [L₂, MvPolynomial.coeff_X', MvPolynomial.coeff_C_mul, Finsupp.single_eq_single_iff] at hc0 hc1 hc2
+        simp [L₂, MvPolynomial.coeff_X, MvPolynomial.coeff_C_mul, Finsupp.single_eq_single_iff] at hc0 hc1 hc2
         rcases hind with h | h | h <;> simp [hc0, hc1, hc2] at h
       have hq₁_ne : q₁ ≠ 0 := fun h0 ↦ hL₁_ne (by rw [hq₁, h0, mul_zero])
       have hq₂_ne : q₂ ≠ 0 := fun h0 ↦ hL₂_ne (by rw [hq₂, h0, mul_zero])
@@ -1002,7 +1002,7 @@ theorem carnicer_degree_bound {m d : ℕ}
       have he0 := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 1)) hprop
       have he1 := congr_arg (fun q ↦ q.coeff (Finsupp.single 1 1)) hprop
       have he2 := congr_arg (fun q ↦ q.coeff (Finsupp.single 2 1)) hprop
-      simp [L₁, L₂, MvPolynomial.coeff_X', MvPolynomial.coeff_C_mul, Finsupp.single_eq_single_iff] at he0 he1 he2
+      simp [L₁, L₂, MvPolynomial.coeff_X, MvPolynomial.coeff_C_mul, Finsupp.single_eq_single_iff] at he0 he1 he2
       rcases hind with h | h | h
       · exact h (mul_left_cancel₀ hc1_ne (by linear_combination a₁ * he0 - a₀ * he1))
       · exact h (mul_left_cancel₀ hc1_ne (by linear_combination a₂ * he0 - a₀ * he2))
@@ -1170,7 +1170,7 @@ theorem carnicer_degree_bound {m d : ℕ}
   have hlam0 : lam = 0 := by
     rcases hlam s₀ with ⟨Q, hQ⟩
     have hev := congr_arg (MvPolynomial.eval p) hQ
-    simp only [map_sub, map_mul, map_pow, MvPolynomial.eval_C, hp_F₁, zero_mul] at hev
+    simp only [map_sub, map_mul, MvPolynomial.eval_C, hp_F₁, zero_mul] at hev
     have hcomp_p : MvPolynomial.eval p (ω'.comp s₀) = 0 := by
       fin_cases s₀ <;> simp [HomogOneForm.comp, ω', hp_L, zero_pow (by omega : r ≠ 0)]
     rw [hcomp_p, zero_sub, neg_eq_zero] at hev

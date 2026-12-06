@@ -760,7 +760,7 @@ lemma collar_det_base_pos {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m) (θ :
   have hpos := collarP_not_all_eq hm B θ
   exact mul_pos hlam_pos (div_pos hpos (by linarith))
 
-lemma collar_det_deriv_nonneg {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m) (θ : ℝ) :
+lemma collar_det_deriv_nonneg {m : ℕ} (_hm : 4 ≤ m) (B : OuterCollarBase m) (θ : ℝ) :
     0 ≤ collarNa B θ * collarNb' B θ - collarNb B θ * collarNa' B θ := by
   set pa := collarPa B θ; set pb := collarPb B θ; set pc := collarPc B θ
   set gx := pc - pa; set gy := pc - pb
