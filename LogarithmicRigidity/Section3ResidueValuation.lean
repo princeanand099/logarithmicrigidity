@@ -691,8 +691,7 @@ private lemma X1_dvd_mvPoly_of_X1_dvd_ps {f : MvPolynomial (Fin 2) ℂ}
           exact MvPolynomial.mem_support_iff.mp hb (hzero b (by omega))
         ext i; fin_cases i
         · have := congr_arg (fun d : Fin 2 →₀ ℕ ↦ d 0) heq
-          simp only [Finsupp.tsub_apply, 
-            tsub_zero] at this
+          simp only [Finsupp.tsub_apply] at this
           simpa using this
         · have := congr_arg (fun d : Fin 2 →₀ ℕ ↦ d 1) heq
           simp only [Finsupp.tsub_apply, Finsupp.single_eq_same] at this
@@ -709,8 +708,7 @@ private lemma X1_dvd_mvPoly_of_X1_dvd_ps {f : MvPolynomial (Fin 2) ℂ}
       have hbe : b = e := by
         ext i; fin_cases i
         · have := congr_arg (fun d : Fin 2 →₀ ℕ ↦ d 0) heq
-          simp only [Finsupp.tsub_apply, 
-            tsub_zero] at this
+          simp only [Finsupp.tsub_apply] at this
           simpa using this
         · have := congr_arg (fun d : Fin 2 →₀ ℕ ↦ d 1) heq
           simp only [Finsupp.tsub_apply, Finsupp.single_eq_same] at this
@@ -1308,7 +1306,7 @@ private lemma chart1_blowup_step {K : Type*} [Field K] [Algebra ℂ K]
             mvPolyToPowerSeries (eDivPoly eX0 true) * mvPolyToPowerSeries f from
             map_mul mvPolyToPSAlgHom _ _]
           exact mul_dvd_mul hX1_eDiv hX1_f
-        exact hprime_X1.not_unit (hsq (X 1) (he1 ▸ hsq_X1))
+        exact hprime_X1.not_isUnit (hsq (X 1) (he1 ▸ hsq_X1))
       have hX0_ndvd : ¬ ((X 0 : MvPowerSeries (Fin 2) ℂ) ∣ X 1 * mvPolyToPowerSeries f₁) := by
         intro h
         rcases hprime_X0.dvd_or_dvd h with h0 | h0
