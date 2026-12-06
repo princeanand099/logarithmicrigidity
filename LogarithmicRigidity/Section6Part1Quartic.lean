@@ -319,7 +319,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
           (simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add,
             
             ha];
-           simp [evalZ1]; try ring)
+           simp [evalZ1])
     have h0 : MvPolynomial.eval ![0, 0] (F₂.map (algebraMap ℝ ℂ)) = 0 := by
       rw [← hF₂_z1, hevZ1, hF₂_001]
     have hx : MvPolynomial.eval ![0, 0] (MvPolynomial.pderiv 0 (F₂.map (algebraMap ℝ ℂ))) = 0 := by
@@ -1059,7 +1059,7 @@ private lemma singular_quartic_one_sing_contradiction (X : PlanarPolyVF)
               (simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add,
                 MvPolynomial.pderiv_X_self, 
                 ha];
-               simp [transReal]; try ring)
+               simp [transReal])
         have hev0 : ∀ P : MvPolynomial (Fin 2) ℝ, MvPolynomial.eval ![0, 0] (transReal P) =
             MvPolynomial.eval ![x₀, y₀] P := by
           intro P
