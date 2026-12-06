@@ -929,7 +929,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ even_two, fun h ↦ by omega, fun h ↦ by omega⟩, ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun h ↦ by omega, fun _ ↦ even_two, fun h ↦ by omega⟩, ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ ⟨0, rfl⟩, fun _ ↦ ⟨0, rfl⟩, fun h ↦ by omega⟩, ?_⟩⟩
-        all_goals (rw [evenEffSign_parity, ite_eq_right]; rintro ⟨h1, h2⟩; first | simp [Nat.even_iff] at h1 | simp [Nat.even_iff] at h2)
+        all_goals (rw [evenEffSign_parity, ite_eq_right]; rintro ⟨h1, h2⟩; simp [Nat.even_iff] at h1 h2)
       have h5_E : ∀ r : ℝ,
           (evenEnergy m (2, 1) (intCenterA m 1 1 + r * va) (intCenterB m 1 1 + r * vb) -
             evenEnergy m (1, 1) (intCenterA m 1 1 + r * va) (intCenterB m 1 1 + r * vb) = 11 / 8 - r * p) ∧
