@@ -8,8 +8,9 @@ import Mathlib
 /-!
 # Public Definitions for Logarithmic Rigidity and Algebraic Limit Cycles
 
-This module contains public definitions and explicit polynomial families built directly
-on Lean 4 core and Mathlib `v4.35.0` for Prince Anand (November 2026),
+This module contains **only** concrete, genuine mathematical definitions built directly
+on Lean 4 core and Mathlib `v4.35.0` (zero `opaque` types, zero custom axioms, zero
+hypothesis-bundle wrappers) for Prince Anand (November 2026),
 *Logarithmic Rigidity and Algebraic Limit Cycles of Non-Dicritical Foliations*.
 -/
 
@@ -38,7 +39,7 @@ def rNonZeroBound : ℕ → ℕ
   | 3 => 2
   | m => m * (m - 1) / 2 - 1 + aVal (m + 1)
 
-/-- Projectively invariant ratio `τ = (tr J)² / det J` at a non-degenerate singularity (Eq. (2.2)). -/
+/-- Projectively invariant ratio `τ = (tr J)² / det J` at a non-degenerate singularity (2.2). -/
 noncomputable def tauRatio (tr det : ℂ) : ℂ :=
   tr ^ 2 / det
 
@@ -72,6 +73,205 @@ def InducedOneForm.B {R : Type*} [CommRing R] (ω : InducedOneForm R) : R :=
 def InducedOneForm.C {R : Type*} [CommRing R] (ω : InducedOneForm R) : R :=
   ω.Y * ω.Ph - ω.X * ω.Qh
 
+/-! ## Genuine Projective Foliations, Formal Separatrices, and Planar Limit Cycles -/
+
+/-- Formal partial derivative `∂/∂x_i` on `ℂ[[x, y]] = MvPowerSeries (Fin 2) ℂ`. -/
+noncomputable def psDeriv (i : Fin 2) (p : MvPowerSeries (Fin 2) ℂ) : MvPowerSeries (Fin 2) ℂ :=
+  fun n ↦ ((n i + 1 : ℕ) : ℂ) * MvPowerSeries.coeff (n + Finsupp.single i 1) p
+
+/-- Embedding of `ℂ[x, y]` into `ℂ[[x, y]]`. -/
+noncomputable def mvPolyToPowerSeries (p : MvPolynomial (Fin 2) ℂ) : MvPowerSeries (Fin 2) ℂ :=
+  fun n ↦ p.coeff n
+
+/-- A local foliation germ `a dx + b dy` on `(ℂ², 0)` is *non-dicritical* if only finitely
+many distinct formal separatrix ideals `(g)` (`g ∈ ℂ[[x, y]]` irreducible, `g(0, 0) = 0`,
+`g ∣ (a ∂_y g - b ∂_x g)`) pass through the origin (Section 2, p. 4). -/
+def IsNonDicriticalGerm (a b : MvPowerSeries (Fin 2) ℂ) : Prop :=
+  Set.Finite
+    { I : Ideal (MvPowerSeries (Fin 2) ℂ) |
+      ∃ g : MvPowerSeries (Fin 2) ℂ,
+        Irreducible g ∧
+        MvPowerSeries.constantCoeff g = 0 ∧
+        g ∣ (a * psDeriv 1 g - b * psDeriv 0 g) ∧
+        I = Ideal.span {g} }
+
+/-- A holomorphic singular foliation `ℱ` of degree `m` on `ℂℙ²` defined by a homogeneous
+polynomial 1-form `ω = A dX + B dY + C dZ` of degree `m + 1` satisfying Euler's projective
+condition `X A + Y B + Z C = 0` (Section 2, p. 3). -/
+structure HomogOneForm (m : ℕ) where
+  A : MvPolynomial (Fin 3) ℂ
+  B : MvPolynomial (Fin 3) ℂ
+  C : MvPolynomial (Fin 3) ℂ
+  homA : A.IsHomogeneous (m + 1)
+  homB : B.IsHomogeneous (m + 1)
+  homC : C.IsHomogeneous (m + 1)
+  euler : MvPolynomial.X 0 * A + MvPolynomial.X 1 * B + MvPolynomial.X 2 * C = 0
+
+/-- Saturation condition `gcd(A, B, C) = 1` in `ℂ[X, Y, Z]` (Section 2, p. 3). -/
+def HomogOneForm.IsSaturated {m : ℕ} (ω : HomogOneForm m) : Prop :=
+  ∀ H : MvPolynomial (Fin 3) ℂ, H ∣ ω.A → H ∣ ω.B → H ∣ ω.C → IsUnit H
+
+/-- A projective point `[p₀ : p₁ : p₂] ∈ ℂℙ²` (`p ≠ 0`) lies in `Sing(ℱ)`. -/
+def HomogOneForm.IsSingularAt {m : ℕ} (ω : HomogOneForm m) (p : Fin 3 → ℂ) : Prop :=
+  p ≠ 0 ∧ MvPolynomial.eval p ω.A = 0 ∧ MvPolynomial.eval p ω.B = 0 ∧ MvPolynomial.eval p ω.C = 0
+
+/-- Linear coordinate change `M : Fin 3 → Fin 3 → ℂ` restricted to the affine chart `Z = 1`:
+maps `(x, y) ↦ M · (x, y, 1)ᵀ`. -/
+noncomputable def chartLinearSubst (M : Matrix (Fin 3) (Fin 3) ℂ) (i : Fin 3) :
+    MvPolynomial (Fin 2) ℂ :=
+  MvPolynomial.C (M i 0) * MvPolynomial.X 0 +
+  MvPolynomial.C (M i 1) * MvPolynomial.X 1 +
+  MvPolynomial.C (M i 2)
+
+/-- First component `a(x, y)` of the pullback `M*ω` restricted to the affine chart `Z = 1`. -/
+noncomputable def HomogOneForm.chartA {m : ℕ} (ω : HomogOneForm m)
+    (M : Matrix (Fin 3) (Fin 3) ℂ) : MvPowerSeries (Fin 2) ℂ :=
+  mvPolyToPowerSeries
+    (MvPolynomial.C (M 0 0) * MvPolynomial.aeval (chartLinearSubst M) ω.A +
+     MvPolynomial.C (M 1 0) * MvPolynomial.aeval (chartLinearSubst M) ω.B +
+     MvPolynomial.C (M 2 0) * MvPolynomial.aeval (chartLinearSubst M) ω.C)
+
+/-- Second component `b(x, y)` of the pullback `M*ω` restricted to the affine chart `Z = 1`. -/
+noncomputable def HomogOneForm.chartB {m : ℕ} (ω : HomogOneForm m)
+    (M : Matrix (Fin 3) (Fin 3) ℂ) : MvPowerSeries (Fin 2) ℂ :=
+  mvPolyToPowerSeries
+    (MvPolynomial.C (M 0 1) * MvPolynomial.aeval (chartLinearSubst M) ω.A +
+     MvPolynomial.C (M 1 1) * MvPolynomial.aeval (chartLinearSubst M) ω.B +
+     MvPolynomial.C (M 2 1) * MvPolynomial.aeval (chartLinearSubst M) ω.C)
+
+/-- A singularity `p ∈ Sing(ℱ)` is *non-dicritical* if in local affine coordinates centered
+at `p` (via an invertible projective linear change `M ∈ GL₃(ℂ)` with `M e₂ = p`), the
+restricted foliation germ `a dx + b dy` is non-dicritical. -/
+def HomogOneForm.IsNonDicriticalAt {m : ℕ} (ω : HomogOneForm m) (p : Fin 3 → ℂ) : Prop :=
+  ∃ M : Matrix (Fin 3) (Fin 3) ℂ,
+    IsUnit M.det ∧ (∀ i : Fin 3, M i 2 = p i) ∧
+    IsNonDicriticalGerm (ω.chartA M) (ω.chartB M)
+
+/-- A homogeneous polynomial `F ∈ ℂ[X, Y, Z]` defines an `ℱ`-invariant curve if
+`ω ∧ dF ≡ 0 (mod F)` (Section 2, p. 4). -/
+def HomogOneForm.IsInvariantCurve {m : ℕ} (ω : HomogOneForm m)
+    (F : MvPolynomial (Fin 3) ℂ) : Prop :=
+  F ∣ (ω.B * MvPolynomial.pderiv 2 F - ω.C * MvPolynomial.pderiv 1 F) ∧
+  F ∣ (ω.C * MvPolynomial.pderiv 0 F - ω.A * MvPolynomial.pderiv 2 F) ∧
+  F ∣ (ω.A * MvPolynomial.pderiv 1 F - ω.B * MvPolynomial.pderiv 0 F)
+
+/-- A reduced `ℱ`-invariant algebraic curve `S = {F = 0} ⊂ ℂℙ²` is *non-dicritical* if
+every singularity of `ℱ` on `S` is non-dicritical. -/
+def HomogOneForm.IsNonDicriticalCurve {m : ℕ} (ω : HomogOneForm m)
+    (F : MvPolynomial (Fin 3) ℂ) : Prop :=
+  F ≠ 0 ∧ Squarefree F ∧ ω.IsInvariantCurve F ∧
+  ∀ p : Fin 3 → ℂ, MvPolynomial.eval p F = 0 → ω.IsSingularAt p → ω.IsNonDicriticalAt p
+
+/-- A foliation `ω` is *logarithmic* with respect to a reduced curve `F = ∏_{i : Fin k} F_i`
+if there exist `λ_i ∈ ℂ*` with `∑ λ_i deg F_i = 0` such that
+`ω = ∑_i λ_i (∏_{j ≠ i} F_j) dF_i` (equivalently `ω / F = ∑_i λ_i dF_i / F_i`, Theorem 1.1). -/
+def HomogOneForm.IsLogarithmic {m : ℕ} (ω : HomogOneForm m)
+    (k : ℕ) (F_i : Fin k → MvPolynomial (Fin 3) ℂ) (d_i : Fin k → ℕ) : Prop :=
+  ∃ lam : Fin k → ℂ,
+    (∀ i, lam i ≠ 0) ∧
+    (∑ i : Fin k, lam i * (d_i i : ℂ)) = 0 ∧
+    ω.A = ∑ i : Fin k, MvPolynomial.C (lam i) *
+      (∏ j ∈ Finset.univ.erase i, F_i j) * MvPolynomial.pderiv 0 (F_i i) ∧
+    ω.B = ∑ i : Fin k, MvPolynomial.C (lam i) *
+      (∏ j ∈ Finset.univ.erase i, F_i j) * MvPolynomial.pderiv 1 (F_i i) ∧
+    ω.C = ∑ i : Fin k, MvPolynomial.C (lam i) *
+      (∏ j ∈ Finset.univ.erase i, F_i j) * MvPolynomial.pderiv 2 (F_i i)
+
+/-- A homogeneous polynomial `F ∈ ℂ[X, Y, Z]` defines a *smooth* projective curve if
+`F_X = F_Y = F_Z = 0` has no nonzero solution in `ℂ³`. -/
+def IsSmoothProjectiveCurve (F : MvPolynomial (Fin 3) ℂ) : Prop :=
+  ∀ p : Fin 3 → ℂ, p ≠ 0 →
+    MvPolynomial.eval p (MvPolynomial.pderiv 0 F) ≠ 0 ∨
+    MvPolynomial.eval p (MvPolynomial.pderiv 1 F) ≠ 0 ∨
+    MvPolynomial.eval p (MvPolynomial.pderiv 2 F) ≠ 0
+
+/-- A homogeneous 1-form `ω` is *real* if all coefficients of `A, B, C` are real. -/
+def HomogOneForm.IsReal {m : ℕ} (ω : HomogOneForm m) : Prop :=
+  (∀ e, (ω.A.coeff e).im = 0) ∧
+  (∀ e, (ω.B.coeff e).im = 0) ∧
+  (∀ e, (ω.C.coeff e).im = 0)
+
+/-- Real planar polynomial vector field `𝒳 = P(x, y) ∂_x + Q(x, y) ∂_y`. -/
+structure PlanarPolyVF where
+  P : MvPolynomial (Fin 2) ℝ
+  Q : MvPolynomial (Fin 2) ℝ
+
+/-- Evaluation of a real planar polynomial vector field at `(x, y) ∈ ℝ²`. -/
+noncomputable def PlanarPolyVF.evalAt (X : PlanarPolyVF) (p : ℝ × ℝ) : ℝ × ℝ :=
+  (MvPolynomial.eval ![p.1, p.2] X.P, MvPolynomial.eval ![p.1, p.2] X.Q)
+
+/-- A standard degree-`m` real planar polynomial system (Eq. (1.1), `r ≡ 0`). -/
+def PlanarPolyVF.IsStandardDeg (X : PlanarPolyVF) (m : ℕ) : Prop :=
+  max X.P.totalDegree X.Q.totalDegree = m
+
+/-- A real planar polynomial system of the form (1.3) with `r ≢ 0` homogeneous of degree `m`. -/
+def PlanarPolyVF.IsForm13Nonzero (X : PlanarPolyVF) (m : ℕ) : Prop :=
+  ∃ (p q r : MvPolynomial (Fin 2) ℝ),
+    r ≠ 0 ∧ r.IsHomogeneous m ∧
+    max (max p.totalDegree q.totalDegree) m = m ∧
+    X.P = p + MvPolynomial.X 0 * r ∧
+    X.Q = q + MvPolynomial.X 1 * r
+
+/-- Homogenization of `f ∈ ℝ[x, y]` of degree `≤ d` into `ℂ[X, Y, Z]`. -/
+noncomputable def homogenizeC (d : ℕ) (f : MvPolynomial (Fin 2) ℝ) : MvPolynomial (Fin 3) ℂ :=
+  ∑ e ∈ f.support,
+    MvPolynomial.monomial
+      (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1) +
+        Finsupp.single 2 (d - (e 0 + e 1)))
+      ((f.coeff e : ℝ) : ℂ)
+
+/-- Saturated projective foliation `ℱ` of degree `m'` induced by a real planar polynomial
+vector field `X` (Section 2, Eq. (2.1)). -/
+def PlanarPolyVF.InducesSaturatedFoliation (X : PlanarPolyVF) (m m' : ℕ)
+    (ω : HomogOneForm m') : Prop :=
+  ω.IsSaturated ∧
+  ∃ H : MvPolynomial (Fin 3) ℂ, H ≠ 0 ∧ H.IsHomogeneous (m - m') ∧
+    ∃ (p q r : MvPolynomial (Fin 2) ℝ),
+      p.totalDegree ≤ m ∧ q.totalDegree ≤ m ∧ (r = 0 ∨ r.IsHomogeneous m) ∧
+      X.P = p + MvPolynomial.X 0 * r ∧ X.Q = q + MvPolynomial.X 1 * r ∧
+      H * ω.A = MvPolynomial.X 2 * homogenizeC m q + MvPolynomial.X 1 * homogenizeC m r ∧
+      H * ω.B = -(MvPolynomial.X 2 * homogenizeC m p + MvPolynomial.X 0 * homogenizeC m r) ∧
+      H * ω.C = MvPolynomial.X 1 * homogenizeC m p - MvPolynomial.X 0 * homogenizeC m q
+
+/-- Genuine `C¹` periodic orbit `γ : ℝ → ℝ × ℝ` of minimal period `T > 0` for `X`. -/
+def PlanarPolyVF.IsPeriodicOrbit (X : PlanarPolyVF) (T : ℝ) (γ : ℝ → ℝ × ℝ) : Prop :=
+  0 < T ∧
+  (∀ t, HasDerivAt (fun s ↦ (γ s).1) (X.evalAt (γ t)).1 t) ∧
+  (∀ t, HasDerivAt (fun s ↦ (γ s).2) (X.evalAt (γ t)).2 t) ∧
+  (∀ t, γ (t + T) = γ t) ∧
+  (∀ s ∈ Set.Ioo (0 : ℝ) T, γ s ≠ γ 0)
+
+/-- An *isolated periodic orbit* (limit cycle) of `X`. -/
+def PlanarPolyVF.IsLimitCycle (X : PlanarPolyVF) (T : ℝ) (γ : ℝ → ℝ × ℝ) : Prop :=
+  X.IsPeriodicOrbit T γ ∧
+  ∃ U : Set (ℝ × ℝ), IsOpen U ∧ Set.range γ ⊆ U ∧
+    ∀ T' γ', X.IsPeriodicOrbit T' γ' → Set.range γ' ⊆ U → Set.range γ' = Set.range γ
+
+/-- An *algebraic limit cycle* of `X`: a limit cycle lying on a nonzero invariant curve. -/
+def PlanarPolyVF.IsAlgebraicLimitCycle (X : PlanarPolyVF) (T : ℝ) (γ : ℝ → ℝ × ℝ) : Prop :=
+  X.IsLimitCycle T γ ∧
+  ∃ (f K : MvPolynomial (Fin 2) ℝ),
+    f ≠ 0 ∧
+    X.P * MvPolynomial.pderiv 0 f + X.Q * MvPolynomial.pderiv 1 f = K * f ∧
+    ∀ t, MvPolynomial.eval ![(γ t).1, (γ t).2] f = 0
+
+/-- A *hyperbolic repelling algebraic limit cycle* on a smooth invariant curve `{f = 0}` with
+normal Floquet multiplier `exp(∫_0^T K(γ(t)) dt) > 1`. -/
+def PlanarPolyVF.IsHyperbolicRepellingAlgebraicLimitCycle (X : PlanarPolyVF)
+    (T : ℝ) (γ : ℝ → ℝ × ℝ) : Prop :=
+  X.IsLimitCycle T γ ∧
+  ∃ (f K : MvPolynomial (Fin 2) ℝ),
+    f ≠ 0 ∧
+    X.P * MvPolynomial.pderiv 0 f + X.Q * MvPolynomial.pderiv 1 f = K * f ∧
+    (∀ t, MvPolynomial.eval ![(γ t).1, (γ t).2] f = 0) ∧
+    (∀ t, MvPolynomial.eval ![(γ t).1, (γ t).2] (MvPolynomial.pderiv 0 f) ≠ 0 ∨
+          MvPolynomial.eval ![(γ t).1, (γ t).2] (MvPolynomial.pderiv 1 f) ≠ 0) ∧
+    1 < Real.exp (∫ t in (0 : ℝ)..T, MvPolynomial.eval ![(γ t).1, (γ t).2] K)
+
+/-- The set of distinct algebraic limit cycle orbits (as subsets of `ℝ²`) of `X`. -/
+def PlanarPolyVF.algebraicLimitCycleSet (X : PlanarPolyVF) : Set (Set (ℝ × ℝ)) :=
+  { Γ : Set (ℝ × ℝ) | ∃ T γ, X.IsAlgebraicLimitCycle T γ ∧ Γ = Set.range γ }
+
 /-! ## Section 5: Jacobian Syzygies and Degree-`(m + 1)` Irreducible Curves -/
 
 /-- A triple `(P₁, P₂, P₃)` in `ℂ[X, Y, Z]` is a Jacobian syzygy of `F` if
@@ -87,8 +287,7 @@ noncomputable def formOfSyzygy (P₁ P₂ P₃ : MvPolynomial (Fin 3) ℂ) :
    P₃ * MvPolynomial.X 0 - P₁ * MvPolynomial.X 2,
    P₁ * MvPolynomial.X 1 - P₂ * MvPolynomial.X 0)
 
-/-- A triple `(a, b, c)` in a commutative ring `R` is a regular sequence of length 3 if
-`a` is regular in `R`, `b` is regular modulo `(a)`, and `c` is regular modulo `(a, b)`. -/
+/-- A triple `(a, b, c)` in a commutative ring `R` is a regular sequence of length 3. -/
 def IsRegularSeq3 {R : Type*} [CommRing R] (a b c : R) : Prop :=
   (∀ x : R, x * a = 0 → x = 0) ∧
   (∀ x y : R, x * b = y * a → ∃ w : R, x = w * a) ∧
@@ -177,9 +376,17 @@ def vecQ {R : Type*} [CommRing R] (x y : R) : R :=
   320 * x ^ 3 + 16 * x ^ 2 * y + 21 * x ^ 2 - 144 * x * y ^ 2 + 78 * x * y -
     612 * x + 48 * y ^ 4 + 8 * y ^ 3 + 48 * y ^ 2 + 8 * y
 
+/-- Explicit 2-nodal quartic `f(x, y) ∈ ℝ[x, y]` as an `MvPolynomial (Fin 2) ℝ`. -/
+noncomputable def quarticFMv : MvPolynomial (Fin 2) ℝ :=
+  quarticF (MvPolynomial.X 0) (MvPolynomial.X 1)
+
+/-- Explicit degree-3 counterexample vector field (6.2) as a `PlanarPolyVF`. -/
+noncomputable def counterexampleVF : PlanarPolyVF where
+  P := vecP (MvPolynomial.X 0) (MvPolynomial.X 1)
+  Q := vecQ (MvPolynomial.X 0) (MvPolynomial.X 1)
+
 /-- Induced homogeneous 1-form of the degree-3 counterexample (6.2) restricted to
-`L_∞ = {Z = 0}` via Equation (2.1), with `p_3(X, Y) = 8 X³ + 172 X² Y - 312 Y³`,
-`q_3(X, Y) = 320 X³ + 16 X² Y - 144 X Y² + 8 Y³`, and `r(X, Y) = 48 Y³`. -/
+`L_∞ = {Z = 0}` via Equation (2.1). -/
 def counterexampleLinfForm {R : Type*} [CommRing R] (X Y : R) : InducedOneForm R where
   X := X
   Y := Y

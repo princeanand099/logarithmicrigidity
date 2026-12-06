@@ -1,27 +1,69 @@
-/-
-Copyright (c) 2026 Prince Anand. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Prince Anand
--/
 import LogarithmicRigidity.Preliminaries
 import LogarithmicRigidity.RealLogarithmicCalculus
-import LogarithmicRigidity.JacobianSyzygies
+import LogarithmicRigidity.FormalPowerSeriesCalculus
+import LogarithmicRigidity.FormalBlowupCore
+import LogarithmicRigidity.FormalBlowupShift
+import LogarithmicRigidity.WeierstrassPrep
+import LogarithmicRigidity.FormalSeparatrix
 import LogarithmicRigidity.SyzygyKoszul
+import LogarithmicRigidity.JacobianSyzygies
+import LogarithmicRigidity.ProjectiveBezoutCore
+import LogarithmicRigidity.ProjectiveBezout
+import LogarithmicRigidity.Section3ValuationCore
+import LogarithmicRigidity.Section3ResidueValuation
+import LogarithmicRigidity.Section3Discriminant
+import LogarithmicRigidity.Section3AlgebraicCoreA
+import LogarithmicRigidity.Section3AlgebraicCore
+import LogarithmicRigidity.Section3BlowupRigidity
+import LogarithmicRigidity.Section3LocalCarnicer
+import LogarithmicRigidity.Section3CarnicerTangency
+import LogarithmicRigidity.Section3CarnicerBridge
+import LogarithmicRigidity.Section3CarnicerMain
+import LogarithmicRigidity.Section3CarnicerFull
+import LogarithmicRigidity.Section3CarnicerDegreeBound
+import LogarithmicRigidity.Section3Part2Full
+import LogarithmicRigidity.Section4RealDescent
+import LogarithmicRigidity.Section4PeriodAnnulus
+import LogarithmicRigidity.Section4Prop41Full
+import LogarithmicRigidity.Section4SharpnessLinear
+import LogarithmicRigidity.Section4HarnackBoundCore
+import LogarithmicRigidity.Section4HarnackBound
+import LogarithmicRigidity.Section4UpperBoundCore
+import LogarithmicRigidity.Section4UpperBound
+import LogarithmicRigidity.Section4ChristopherDynamics
+import LogarithmicRigidity.Section4ChristopherForm
+import LogarithmicRigidity.Section4HarnackExistenceCore
+import LogarithmicRigidity.Section4HarnackExistence
+import LogarithmicRigidity.Section4HarnackCurveCore
+import LogarithmicRigidity.Section4HarnackCurveHex
+import LogarithmicRigidity.Section4HarnackCurveOdd
+import LogarithmicRigidity.Section4HarnackCurveEvenCore
+import LogarithmicRigidity.Section4HarnackCurveCollar
+import LogarithmicRigidity.Section4HarnackCurveEven
+import LogarithmicRigidity.Section4HarnackCurve
+import LogarithmicRigidity.Section4ChristopherGenericCore
+import LogarithmicRigidity.Section4ChristopherGeneric
+import LogarithmicRigidity.Section5SmoothNonDicritical
 import LogarithmicRigidity.Section5Completeness
+import LogarithmicRigidity.Section5Part1Full
+import LogarithmicRigidity.Section5ExistenceFull
+import LogarithmicRigidity.Section5OriginNonDicritical
 import LogarithmicRigidity.CaseRNonZero
 import LogarithmicRigidity.CounterexampleCert
-import LogarithmicRigidity.Section6ElimCert
-import LogarithmicRigidity.Section6GeometryCert
 import LogarithmicRigidity.Section6RealSingFree
 import LogarithmicRigidity.Section6Q4Cert
 import LogarithmicRigidity.Section6Q6Cert
+import LogarithmicRigidity.Section6ElimCert
+import LogarithmicRigidity.Section6GeometryCert
+import LogarithmicRigidity.Section6ProjectiveFull
+import LogarithmicRigidity.Section6LimitCyclesFull
+import LogarithmicRigidity.Section6SingularSyzygy
+import LogarithmicRigidity.Section6Part1Base
+import LogarithmicRigidity.Section6Part1Core
+import LogarithmicRigidity.Section6Part1NodalCore
+import LogarithmicRigidity.Section6Part1Nodal
+import LogarithmicRigidity.Section6Part1QuarticCore
+import LogarithmicRigidity.Section6Part1Quartic
+import LogarithmicRigidity.Section6Part1Full
+import LogarithmicRigidity.HeadlineTheorems
 import LogarithmicRigidity.SanityChecks
-import LogarithmicRigidityConditional
-
-/-!
-# Logarithmic Rigidity and Algebraic Limit Cycles of Non-Dicritical Foliations
-
-Root aggregator importing:
-1. All unconditional Mathlib-only modules (`LogarithmicRigidity.*`, zero custom axioms).
-2. The strictly separated conditional full-manuscript formalization (`LogarithmicRigidityConditional`).
--/
