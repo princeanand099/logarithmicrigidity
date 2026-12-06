@@ -831,7 +831,6 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
       rw [subst_mvPolyToPowerSeries _ hsubX0]
       change MvPolynomial.aeval ![X 0, X 0 * X 1] (pmMv m lam) = _
       rw [← hcompX, AlgHom.comp_apply, hPm_blowX]
-      change mvPolyToPSAlgHom (MvPolynomial.X 0 ^ (m - 1) * pBlowMv m lam) = _
       rw [map_mul, map_pow, mvPolyToPSAlgHom_X]
       rfl
     have hQm_sub : subst ![X 0, X 0 * X 1] (mvPolyToPowerSeries (qmMv m lam)) -
@@ -842,7 +841,6 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         X 1 * MvPolynomial.aeval ![X 0, X 0 * X 1] (pmMv m lam) = _
       rw [← hcompX, AlgHom.comp_apply, AlgHom.comp_apply, ← mvPolyToPSAlgHom_X 1,
         ← map_mul, ← map_sub, hQm_blowX]
-      change mvPolyToPSAlgHom (MvPolynomial.X 0 ^ (m - 1) * qBlowMv m lam) = _
       rw [map_mul, map_pow, mvPolyToPSAlgHom_X]
       rfl
     have hblow_eq : X 0 * mvPolyToPowerSeries (pBlowMv m lam) * psDeriv 0 gTilde +
@@ -1107,7 +1105,6 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           X 0 * MvPolynomial.aeval ![X 0 * X 1, X 1] (qmMv m lam) = _
         rw [← hcompV, AlgHom.comp_apply, AlgHom.comp_apply, ← mvPolyToPSAlgHom_X 0,
           ← map_mul, ← map_sub, hPm_blowV]
-        change mvPolyToPSAlgHom (MvPolynomial.X 1 ^ (m - 1) * pBlowVMv m lam) = _
         rw [map_mul, map_pow, mvPolyToPSAlgHom_X]
         rfl
       have hQmV_factor : ∃ qV : MvPowerSeries (Fin 2) ℂ,
