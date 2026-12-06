@@ -37,7 +37,7 @@ lemma psDeriv_X_of_ne {i j : Fin 2} (hij : i ≠ j) :
   have hne : e + Finsupp.single i 1 ≠ Finsupp.single j 1 := by
     intro hEq
     have hi := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g i) hEq
-    simp [Finsupp.single_apply, hij, hij.symm] at hi
+    simp [hij] at hi
   simp [hne]
 
 /-! ## 1. Order and Initial Homogeneous Form of Bivariate Formal Power Series -/
@@ -83,12 +83,12 @@ lemma coeff_homogPart (ν : ℕ) (f : MvPowerSeries (Fin 2) ℂ) (e : Fin 2 →�
   unfold homogPart
   rw [MvPolynomial.coeff_sum]
   by_cases he : totalDeg e = ν
-  · rw [if_pos he]
+  · rw [ite_eq_left he]
     have he0_le : e 0 ≤ ν := by unfold totalDeg at he; omega
     rw [Finset.sum_eq_single (e 0)]
     · rw [MvPolynomial.coeff_monomial]
       have hfmt : Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single 1 (ν - e 0) = e := by
-        ext j; fin_cases j <;> simp <;> unfold totalDeg at he <;> omega
+        ext j; fin_cases j <;> simp ; unfold totalDeg at he ; omega
       rw [hfmt]; simp
     · intro i _ hine
       rw [MvPolynomial.coeff_monomial]
@@ -96,16 +96,16 @@ lemma coeff_homogPart (ν : ℕ) (f : MvPowerSeries (Fin 2) ℂ) (e : Fin 2 →�
         intro hEq
         have := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g 0) hEq
         simp at this; exact hine this
-      rw [if_neg hne]
+      rw [ite_eq_right hne]
     · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
-  · rw [if_neg he]
+  · rw [ite_eq_right he]
     refine Finset.sum_eq_zero fun i hi ↦ ?_
     rw [MvPolynomial.coeff_monomial]
     have hi_le : i ≤ ν := by rw [Finset.mem_range] at hi; omega
     have hne : Finsupp.single (0 : Fin 2) i + Finsupp.single 1 (ν - i) ≠ e := by
       intro hEq; apply he
       rw [← hEq]; unfold totalDeg; simp; omega
-    rw [if_neg hne]
+    rw [ite_eq_right hne]
 
 lemma homogPart_isHomogeneous (ν : ℕ) (f : MvPowerSeries (Fin 2) ℂ) :
     (homogPart ν f).IsHomogeneous ν := by
@@ -121,7 +121,7 @@ lemma homogPart_ne_zero_of_hasOrder {f : MvPowerSeries (Fin 2) ℂ} {ν : ℕ}
   obtain ⟨e, he, hc⟩ := hf.2
   intro h0
   have h1 := congr_arg (fun P : MvPolynomial (Fin 2) ℂ ↦ P.coeff e) h0
-  rw [coeff_homogPart, if_pos he, MvPolynomial.coeff_zero] at h1
+  rw [coeff_homogPart, ite_eq_left he, AddMonoidAlgebra.coeff_zero] at h1
   exact hc h1
 
 /-- Tangent cone polynomial `C_ω(x, y) = x A_ν(x, y) + y B_ν(x, y)` of a germ `(A, B)` at
@@ -164,7 +164,7 @@ lemma embedX0_mul (φ ψ : PowerSeries ℂ) :
   ext e
   rw [coeff_embedX0, coeff_mul]
   by_cases he1 : e 1 = 0
-  · rw [if_pos he1, PowerSeries.coeff_mul]
+  · rw [ite_eq_left he1, PowerSeries.coeff_mul]
     refine Finset.sum_bij (fun p _ ↦ (Finsupp.single 0 p.1, Finsupp.single 0 p.2)) ?_ ?_ ?_ ?_
     · intro p hp
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp ⊢
@@ -187,7 +187,7 @@ lemma embedX0_mul (φ ψ : PowerSeries ℂ) :
       · ext i; fin_cases i <;> simp [hx1.2]
     · intro p _
       simp [coeff_embedX0]
-  · rw [if_neg he1]
+  · rw [ite_eq_right he1]
     symm
     refine Finset.sum_eq_zero fun x hx ↦ ?_
     rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
@@ -209,14 +209,14 @@ lemma psDeriv1D_add (φ ψ : PowerSeries ℂ) :
   ext n; simp only [coeff_psDeriv1D, map_add]; ring
 
 lemma psDeriv1D_C (a : ℂ) : psDeriv1D (PowerSeries.C a) = 0 := by
-  ext n; simp [coeff_psDeriv1D, PowerSeries.coeff_C]
+  ext n; simp [coeff_psDeriv1D]
 
 lemma psDeriv1D_X : psDeriv1D (PowerSeries.X : PowerSeries ℂ) = 1 := by
   ext n; simp only [coeff_psDeriv1D, PowerSeries.coeff_X, PowerSeries.coeff_one]
   by_cases hn : n = 0
   · subst hn; simp
   · have hne : n + 1 ≠ 1 := by omega
-    simp [hn, hne]
+    simp [hn]
 
 lemma psDeriv1D_mul (φ ψ : PowerSeries ℂ) :
     psDeriv1D (φ * ψ) = psDeriv1D φ * ψ + φ * psDeriv1D ψ := by
@@ -388,12 +388,12 @@ lemma coeff_evalCurve_congr (f : MvPowerSeries (Fin 2) ℂ) {φ ψ : PowerSeries
       ext e; rw [pow_zero, pow_zero, coeff_embedX0, coeff_one]
       by_cases he : e = 0
       · subst he; simp
-      · rw [if_neg he]
+      · rw [ite_eq_right he]
         by_cases he1 : e 1 = 0
-        · rw [if_pos he1]
+        · rw [ite_eq_left he1]
           have he0 : e 0 ≠ 0 := fun h0 ↦ he (by ext i; fin_cases i <;> simp [h0, he1])
           simp [PowerSeries.coeff_one, he0]
-        · rw [if_neg he1]
+        · rw [ite_eq_right he1]
     | succ k ih => rw [pow_succ, pow_succ, ih, ← embedX0_mul]
   rw [hpow, hpow, coeff_X0_pow_mul', coeff_X0_pow_mul']
   split_ifs with hle
@@ -572,7 +572,7 @@ lemma polyToMvPS_C (p : PowerSeries ℂ) :
     polyToMvPS (Polynomial.C p) = embedX0 p := by
   ext e
   rw [coeff_polyToMvPS, coeff_embedX0, Polynomial.coeff_C]
-  split_ifs with h1 <;> simp [h1]
+  split_ifs with h1 <;> simp
 
 lemma polyToMvPS_X_sub_C (φ : PowerSeries ℂ) :
     polyToMvPS (Polynomial.X - Polynomial.C φ) = X 1 - embedX0 φ := by
@@ -758,7 +758,7 @@ lemma coeff_C_add_X1_pow_eq_zero_of_ne (c : ℂ) (m : ℕ) {a : Fin 2 →₀ ℕ
   | zero =>
     rw [pow_zero, coeff_one]
     have hne : a ≠ 0 := fun h ↦ ha (by rw [h]; simp)
-    rw [if_neg hne]
+    rw [ite_eq_right hne]
   | succ m ih =>
     rw [pow_succ, mul_add, map_add, coeff_mul_C, coeff_mul_X_eq]
     rw [ih ha, zero_mul, zero_add]
@@ -802,7 +802,7 @@ theorem blowXC_factor (c : ℂ) {g : MvPowerSeries (Fin 2) ℂ} {ν : ℕ}
     rw [coeff_X0_pow_mul']
     split_ifs with hle
     · have hadd : e - Finsupp.single (0 : Fin 2) ν + Finsupp.single 0 ν = e := by
-        ext i; fin_cases i <;> simp <;> omega
+        ext i; fin_cases i <;> simp ; omega
       change coeff e (subst (blowXC c) g) =
         coeff (e - Finsupp.single (0 : Fin 2) ν + Finsupp.single 0 ν) (subst (blowXC c) g)
       rw [hadd]
@@ -812,7 +812,7 @@ theorem blowXC_factor (c : ℂ) {g : MvPowerSeries (Fin 2) ℂ} {ν : ℕ}
       · rw [hg d hd, zero_smul]
       · rw [hprod d, coeff_X0_pow_mul_C_add_X1_pow]
         have hne : e 0 ≠ d 0 + d 1 := by unfold totalDeg at hd; omega
-        rw [if_neg hne, smul_zero]
+        rw [ite_eq_right hne, smul_zero]
   · rw [← coeff_zero_eq_constantCoeff]
     change coeff (0 + Finsupp.single 0 ν) (subst (blowXC c) g) = _; rw [zero_add]
     rw [coeff_subst (hasSubst_blowXC c)]
@@ -825,11 +825,11 @@ theorem blowXC_factor (c : ℂ) {g : MvPowerSeries (Fin 2) ℂ} {ν : ℕ}
       have hdeg : d 0 + d 1 = ν := by
         by_contra hne
         have hne' : (Finsupp.single (0 : Fin 2) ν) 0 ≠ d 0 + d 1 := by simp; omega
-        simp [hne'] at hd
+        simp at hd
         exact hne hd.1.symm
       rw [Finset.mem_coe, Finset.mem_image]
       refine ⟨d 0, Finset.mem_range.mpr (by omega), ?_⟩
-      ext i; fin_cases i <;> simp <;> omega)]
+      ext i; fin_cases i <;> simp ; omega)]
     rw [Finset.sum_image (by
       intro i _ j _ hEq
       have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
@@ -845,7 +845,7 @@ theorem blowXC_factor (c : ℂ) {g : MvPowerSeries (Fin 2) ℂ} {ν : ℕ}
     have hsum : d 0 + d 1 = ν := by omega
     have hs0 : (Finsupp.single (0 : Fin 2) ν) 0 = d 0 + d 1 := by simp [hsum]
     have hs1 : (Finsupp.single (0 : Fin 2) ν) 1 = 0 := by simp
-    rw [if_pos hs0, hs1, Finsupp.single_zero, coeff_zero_eq_constantCoeff, map_pow, map_add,
+    rw [ite_eq_left hs0, hs1, Finsupp.single_zero, coeff_zero_eq_constantCoeff, map_pow, map_add,
       constantCoeff_C, constantCoeff_X, add_zero, smul_eq_mul, MvPolynomial.eval_monomial]
     rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
     simp [hd0, hd1]
@@ -857,7 +857,7 @@ lemma evalCurve_C (a : ℂ) {φ : PowerSeries ℂ} (hφ : PowerSeries.constantCo
     rw [coeff_C, coeff_embedX0]
     by_cases he : e = 0
     · subst he; simp
-    · rw [if_neg he]
+    · rw [ite_eq_right he]
       by_cases he1 : e 1 = 0
       · simp only [he1, ↓reduceIte, PowerSeries.coeff_C]
         have he0 : e 0 ≠ 0 := fun h0 ↦ he (by ext i; fin_cases i <;> simp [h0, he1])
@@ -879,7 +879,7 @@ lemma evalCurve_X0 {φ : PowerSeries ℂ} (hφ : PowerSeries.constantCoeff φ = 
       · rfl
     · simp only [he1, ↓reduceIte]
       have hne : e ≠ Finsupp.single 0 1 := fun h ↦ he1 (by rw [h]; simp)
-      rw [if_neg hne]
+      rw [ite_eq_right hne]
   rw [h1, evalCurve_embedX0 _ _ hφ]
 
 lemma evalCurve_pow (f : MvPowerSeries (Fin 2) ℂ) (k : ℕ) {φ : PowerSeries ℂ}
@@ -1006,7 +1006,7 @@ theorem evalCurve_subst_blowXC (c : ℂ) (g : MvPowerSeries (Fin 2) ℂ) {φ : P
           · rfl
         · simp only [he1, ↓reduceIte]
           have hne : e ≠ Finsupp.single 0 1 := fun h ↦ he1 (by rw [h]; simp)
-          rw [if_neg hne]
+          rw [ite_eq_right hne]
       rw [hψ_eq, mul_pow, ← mul_assoc, ← pow_add, coeff_X0_pow_mul']
       have hlt : ¬ (d 0 + d 1 ≤ (Finsupp.single (0 : Fin 2) n) 0) := by
         simp; unfold totalDeg at hd; omega
@@ -1049,7 +1049,7 @@ theorem tangentCone_ne_zero_of_isNonDicriticalGerm {A B : MvPowerSeries (Fin 2) 
     intro h0
     apply hBν_ne
     ext e
-    rw [MvPolynomial.coeff_zero, coeff_homogPart]
+    rw [AddMonoidAlgebra.coeff_zero, coeff_homogPart]
     split_ifs with he
     · have hcoeff : PB.coeff (e 1) = coeff e B := by
         dsimp only [PB]
@@ -1065,7 +1065,7 @@ theorem tangentCone_ne_zero_of_isNonDicriticalGerm {A B : MvPowerSeries (Fin 2) 
             Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
           have hsub : ν - e 0 = e 1 := by unfold totalDeg at he; omega
           have hfmt : Finsupp.single (0 : Fin 2) (e 0) + Finsupp.single 1 (ν - e 0) = e := by
-            ext i; fin_cases i <;> simp <;> omega
+            ext i; fin_cases i <;> simp ; omega
           rw [hfmt, hsub]; simp
         · intro i hi hne
           have hi_le : i ≤ ν := by rw [Finset.mem_range] at hi; omega
@@ -1089,7 +1089,7 @@ theorem tangentCone_ne_zero_of_isNonDicriticalGerm {A B : MvPowerSeries (Fin 2) 
       rw [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hPB_ne,
         Polynomial.IsRoot, hPB_eval]
       exact hc
-    exact (Set.Infinite.diff (Set.infinite_univ (α := ℂ)) hfin).mono fun c hc ↦ hc.2
+    exact (Set.Infinite.sdiff (Set.infinite_univ (α := ℂ)) hfin).mono fun c hc ↦ hc.2
   -- 3. `X 0 * A + X 1 * B` vanishes in total degree `< ν + 2`.
   have hXAB_lo : ∀ e : Fin 2 →₀ ℕ, totalDeg e < ν + 2 → coeff e (X 0 * A + X 1 * B) = 0 := by
     intro e he
@@ -1102,7 +1102,7 @@ theorem tangentCone_ne_zero_of_isNonDicriticalGerm {A B : MvPowerSeries (Fin 2) 
       · intro h i
         by_cases hij : i = j
         · subst hij; simp; omega
-        · simp [Finsupp.single_apply, hij]
+        · simp [hij]
     by_cases hlt : totalDeg e < ν + 1
     · split_ifs with h0 h1 h1
       · have he0 : 1 ≤ e 0 := by simpa using h0 0
@@ -1116,9 +1116,9 @@ theorem tangentCone_ne_zero_of_isNonDicriticalGerm {A B : MvPowerSeries (Fin 2) 
       · rw [add_zero]
     · have heq : totalDeg e = ν + 1 := by omega
       have hc0 := congr_arg (fun P : MvPolynomial (Fin 2) ℂ ↦ P.coeff e) htc0
-      rw [MvPolynomial.coeff_zero] at hc0
+      rw [AddMonoidAlgebra.coeff_zero] at hc0
       unfold tangentCone at hc0
-      rw [MvPolynomial.coeff_add, mul_comm (MvPolynomial.X 0), mul_comm (MvPolynomial.X 1),
+      rw [AddMonoidAlgebra.coeff_add, mul_comm (MvPolynomial.X 0), mul_comm (MvPolynomial.X 1),
         MvPolynomial.coeff_mul_X', MvPolynomial.coeff_mul_X'] at hc0
       simp only [coeff_homogPart, ← hle_iff] at hc0
       by_cases h0 : Finsupp.single (0 : Fin 2) 1 ≤ e <;>
@@ -1187,7 +1187,7 @@ theorem tangentCone_ne_zero_of_isNonDicriticalGerm {A B : MvPowerSeries (Fin 2) 
         · exact Or.inr (Polynomial.dvd_iff_isRoot.mpr hQ)
       exact hprime.irreducible
     · simp [map_sub, constantCoeff_X, ← coeff_zero_eq_constantCoeff, coeff_embedX0,
-        PowerSeries.coeff_zero_eq_constantCoeff, hψ0]
+        PowerSeries.coeff_zero_eq_constantCoeff]
     · apply dvd_X1_sub_embedX0_of_evalCurve_eq_zero hψ0
       have hX1d : psDeriv 1 (X 1 : MvPowerSeries (Fin 2) ℂ) = 1 := by
         ext e; rw [coeff_psDeriv, coeff_X_eq, coeff_one]; by_cases h : e = 0 <;> simp [h]
@@ -1267,7 +1267,7 @@ theorem tangentCone_ne_zero_of_isNonDicriticalGerm {A B : MvPowerSeries (Fin 2) 
         PowerSeries.constantCoeff_C, hφ, add_zero]
     rw [hcoeff1 c₁.1 (φ_fn c₁) (hφ_fn0 c₁), hcoeff1 c₂.1 (φ_fn c₂) (hφ_fn0 c₂)] at hc1
     exact Subtype.ext hc1
-  haveI : Finite sepIdeals := Set.finite_coe_iff.mpr hnd
+  have : Finite sepIdeals := Set.finite_coe_iff.mpr hnd
   have hfin_good : S_good.Finite :=
     Set.finite_coe_iff.mp (Finite.of_injective (fun c : S_good ↦ (⟨f_inj c, hφ_mem c⟩ : sepIdeals))
       (fun c₁ c₂ h ↦ hf_inj (congr_arg Subtype.val h)))
