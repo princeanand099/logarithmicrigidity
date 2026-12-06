@@ -5,6 +5,12 @@ Authors: Prince Anand
 -/
 import LogarithmicRigidity.ProjectiveBezoutCore
 
+/-!
+# ProjectiveBezout
+
+Supporting lemmas for `ProjectiveBezout`.
+-/
+
 namespace LogarithmicRigidity
 
 /-! ## 3. Irreducible Conics Are Smooth (`m = 1`) -/
@@ -64,7 +70,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
           have hne : G.coeff (e + Finsupp.single 2 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
           have hd := hG_hom hne
           rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at hd ⊢
-          simp [Finsupp.add_apply, Finsupp.single_apply, Fin.ext_iff] at hd ⊢
+          simp [Finsupp.add_apply, Fin.ext_iff] at hd ⊢
           omega
         by_cases hmem : Finsupp.single (2 : Fin 3) 1 ∈ (MvPolynomial.pderiv 2 G).support
         · rw [Finset.sum_eq_single (Finsupp.single 2 1)]
@@ -109,7 +115,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
         have hne : G.coeff (e + Finsupp.single 0 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
         have hd := hG_hom hne
         rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at hd ⊢
-        simp [Finsupp.add_apply, Finsupp.single_apply, Fin.ext_iff] at hd ⊢; omega
+        simp [Finsupp.add_apply, Fin.ext_iff] at hd ⊢; omega
       have hev : MvPolynomial.eval ![0, 0, 1] (MvPolynomial.pderiv 0 G) =
           (MvPolynomial.pderiv 0 G).coeff (Finsupp.single 2 1) := by
         rw [MvPolynomial.eval_eq']
@@ -145,7 +151,7 @@ theorem irreducible_conic_isSmooth {F : MvPolynomial (Fin 3) ℂ}
         have hne : G.coeff (e + Finsupp.single 1 1) ≠ 0 := fun h0 ↦ he (by rw [h0, zero_mul])
         have hd := hG_hom hne
         rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at hd ⊢
-        simp [Finsupp.add_apply, Finsupp.single_apply, Fin.ext_iff] at hd ⊢; omega
+        simp [Finsupp.add_apply, Fin.ext_iff] at hd ⊢; omega
       have hev : MvPolynomial.eval ![0, 0, 1] (MvPolynomial.pderiv 1 G) =
           (MvPolynomial.pderiv 1 G).coeff (Finsupp.single 2 1) := by
         rw [MvPolynomial.eval_eq']
@@ -332,7 +338,7 @@ lemma evalX0One_homogX0 {k : ℕ} {f : MvPolynomial (Fin 2) ℂ} :
   have hne12 : (1 : Fin 3) ≠ 2 := by decide
   have hne20 : (2 : Fin 3) ≠ 0 := by decide
   have hne21 : (2 : Fin 3) ≠ 1 := by decide
-  simp only [hne02, hne12, hne20, hne21, ↓reduceIte, add_zero, zero_add, one_pow, one_mul]
+  simp only [hne02, hne12, hne21, ↓reduceIte, add_zero, zero_add]
   rw [← MvPolynomial.monomial_zero', MvPolynomial.X, MvPolynomial.X, MvPolynomial.monomial_pow,
     MvPolynomial.monomial_pow, MvPolynomial.monomial_mul_monomial, MvPolynomial.monomial_mul_monomial]
   have heq : (0 : Fin 2 →₀ ℕ) + (e 0 • Finsupp.single (0 : Fin 2) 1 + e 1 • Finsupp.single 1 1) = e := by
@@ -773,7 +779,7 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
       · exfalso
         let r := z / y
         have hsc : (![y * u 0, y * u 1, z] : Fin 3 → ℂ) = y • ![u 0, u 1, r] := by
-          funext i; fin_cases i <;> simp [r] <;> field_simp [hy]
+          funext i; fin_cases i <;> simp [r] ; field_simp [hy]
         rw [hsc, eval_smul_of_isHomogeneous ha₁_hom] at ha1'
         rw [hsc, eval_smul_of_isHomogeneous hb₁_hom] at hb1'
         have har : ((toPolyZ a₁).map (MvPolynomial.eval u)).eval r = 0 := by
@@ -855,13 +861,13 @@ theorem isSmoothProjectiveCurve_isRegularSeq3 {d : ℕ} (hd : 2 ≤ d)
                 have h2 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq
                 simp at h1 h2
                 ext i; fin_cases i <;> simp [he0', he'0, h1, h2]
-              rw [if_neg hne']
+              rw [ite_eq_right hne']
             · simp [zero_pow he'0]
           · intro hnot; exact absurd he hnot
         rw [hev_c] at hc
         exact (MvPolynomial.mem_support_iff.mp he) hc
       rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
-      congr 2; apply Finsupp.ext; intro i; fin_cases i <;> simp <;> omega
+      congr 2; apply Finsupp.ext; intro i; fin_cases i <;> simp ; omega
     have ha0_hom : (ev0 a₂).IsHomogeneous (d - 1) := by
       rw [a₂.as_sum, map_sum]
       refine MvPolynomial.IsHomogeneous.sum _ _ _ fun e he ↦ ?_

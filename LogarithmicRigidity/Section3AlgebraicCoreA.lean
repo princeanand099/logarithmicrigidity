@@ -46,7 +46,7 @@ lemma eq_C_of_isUnit_mvPoly {σ : Type*} [DecidableEq σ] {u : MvPolynomial σ �
   rw [coeff_C]
   by_cases he : e = 0
   · subst he; simp
-  · simp only [he, Ne.symm he, ↓reduceIte]
+  · simp only [Ne.symm he, ↓reduceIte]
     exact IsNilpotent.eq_zero (h.2 e he)
 
 lemma prime_X_fin3 (i : Fin 3) : Prime (X i : MvPolynomial (Fin 3) ℂ) := by
@@ -106,7 +106,7 @@ lemma prime_X_fin3 (i : Fin 3) : Prime (X i : MvPolynomial (Fin 3) ℂ) := by
                 simp_rw [hpt]
                 rw [monomial_eq, map_one, one_mul,
                   Finsupp.prod_of_support_subset e' (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _)]
-              rw [hprod, C_mul_monomial, mul_one, coeff_monomial, if_neg hne]
+              rw [hprod, C_mul_monomial, mul_one, coeff_monomial, ite_eq_right hne]
             · have h0 : e'.prod (fun j k ↦
                   Function.update (fun j : Fin 3 ↦ (X j : MvPolynomial (Fin 3) ℂ)) i 0 j ^ k) = 0 := by
                 rw [Finsupp.prod_of_support_subset e' (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _)]
@@ -252,9 +252,9 @@ lemma pderiv_comm_fin3 (a b : Fin 3) (P : MvPolynomial (Fin 3) ℂ) :
         e + Finsupp.single b 1 + Finsupp.single a 1 := by
       rw [add_assoc, add_comm (Finsupp.single a 1), ← add_assoc]
     have ha : (e + Finsupp.single b (1 : ℕ)) a = e a := by
-      simp [Finsupp.add_apply, Finsupp.single_apply, hab]
+      simp [Finsupp.add_apply, hab]
     have hb : (e + Finsupp.single a (1 : ℕ)) b = e b := by
-      simp [Finsupp.add_apply, Finsupp.single_apply, Ne.symm hab]
+      simp [Finsupp.add_apply, Ne.symm hab]
     rw [hadd, ha, hb]; ring
 
 /-- Key algebraic cancellation: if `F = Fi * Fhat` (`Fi` irreducible, `Fi ∤ Fhat`),
@@ -453,7 +453,7 @@ lemma polyToMv2_comp_mv2ToPolyY (u : Polynomial ℂ) :
   | add p q hp hq => simp [map_add, hp, hq]
   | monomial n c =>
     simp only [polyToMv2, mv2ToPolyY, Polynomial.aeval_monomial, map_mul, map_pow,
-      aeval_X, Matrix.cons_val_zero, Polynomial.algebraMap_eq, Polynomial.C_mul,
+      aeval_X, Matrix.cons_val_zero, 
       Polynomial.C_pow]
     simp [← Polynomial.C_mul_X_pow_eq_monomial]
 
@@ -474,12 +474,12 @@ lemma polyToMv2_pderiv0 (u : Polynomial ℂ) :
   | add p q hp hq => simp [map_add, hp, hq]
   | monomial n c =>
     simp only [polyToMv2, Polynomial.aeval_monomial, Polynomial.derivative_monomial,
-      Polynomial.algebraMap_eq, algebraMap_eq]
+      algebraMap_eq]
     rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, pderiv_C, mul_zero, add_zero, Derivation.leibniz_pow, pderiv_X_self,
       nsmul_eq_mul, smul_eq_mul, mul_one]
     by_cases hn : n = 0
     · subst hn; simp
-    · simp only [map_mul, map_pow, Polynomial.aeval_X, Polynomial.aeval_C, algebraMap_eq]
+    · simp only [map_mul]
       rw [← C_eq_coe_nat]
       ring
 
@@ -488,7 +488,7 @@ lemma polyToMv2_pderiv1 (u : Polynomial ℂ) :
   induction u using Polynomial.induction_on' with
   | add p q hp hq => simp [map_add, hp, hq]
   | monomial n c =>
-    simp only [polyToMv2, Polynomial.aeval_monomial, Polynomial.algebraMap_eq, algebraMap_eq]
+    simp only [polyToMv2, Polynomial.aeval_monomial, algebraMap_eq]
     rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, pderiv_C, mul_zero, add_zero, Derivation.leibniz_pow,
       pderiv_X_of_ne (show (0 : Fin 2) ≠ 1 by decide), smul_zero, smul_zero, mul_zero]
 
@@ -599,7 +599,7 @@ private lemma exists_const_of_domain_derivation
     | succ k ih =>
       rw [pow_succ, hD_mul, ih]
       cases k with
-      | zero => simp [hD_one]
+      | zero => simp
       | succ j =>
         simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
         rw [show x ^ (j + 1) = x ^ j * x from pow_succ x j]
@@ -632,7 +632,7 @@ private lemma exists_const_of_domain_derivation
   let ψ : K →+* L := IsLocalization.lift (M := nonZeroDivisors (Polynomial ℂ)) (g := φ)
     (fun y ↦ isUnit_iff_ne_zero.mpr (fun h0 ↦
       nonZeroDivisors.ne_zero y.2 (hφ_inj (by rwa [map_zero]))))
-  letI : Algebra K L := ψ.toAlgebra
+  let : Algebra K L := ψ.toAlgebra
   have hψ_alg : ∀ u : Polynomial ℂ,
       algebraMap K L (algebraMap (Polynomial ℂ) K u) = φ u := fun u ↦ by
     change ψ (algebraMap (Polynomial ℂ) K u) = φ u
@@ -664,7 +664,7 @@ private lemma exists_const_of_domain_derivation
         (inv_mul_cancel₀ (Polynomial.leadingCoeff_ne_zero.mpr hPf_ne)),
       by rw [Polynomial.eval₂_mul, show Polynomial.eval₂ (algebraMap K L) yL P_f = 0 from hPf_eval, mul_zero]⟩
   let S : Subalgebra K L := Algebra.adjoin K {yL}
-  haveI hS_fin : Module.Finite K S :=
+  have hS_fin : Module.Finite K S :=
     Algebra.finite_adjoin_simple_of_isIntegral hy_int
   have hmk_mem_S : ∀ g : MvPolynomial (Fin 2) ℂ, ι (mk g) ∈ S := by
     intro g
@@ -919,9 +919,9 @@ lemma exists_const_sub_mul_dvd_of_jacobian_dvd_of_pderiv1_ne {f p q : MvPolynomi
   classical
   have hf_prime : Prime f := UniqueFactorizationMonoid.irreducible_iff_prime.mp hf
   let I : Ideal (MvPolynomial (Fin 2) ℂ) := Ideal.span {f}
-  haveI hI_prime : I.IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf_prime
+  have hI_prime : I.IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf_prime
   let A := MvPolynomial (Fin 2) ℂ ⧸ I
-  haveI : IsDomain A := Ideal.Quotient.isDomain I
+  have : IsDomain A := Ideal.Quotient.isDomain I
   let mk : MvPolynomial (Fin 2) ℂ →+* A := Ideal.Quotient.mk I
   have hmk_zero : ∀ g, mk g = 0 ↔ f ∣ g := fun g ↦ by
     rw [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
@@ -1028,7 +1028,7 @@ lemma swapMv2_pderiv (i : Fin 2) (P : MvPolynomial (Fin 2) ℂ) :
       simp [swapMv2, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X]
     rw [hX]
     by_cases hij : i = j
-    · subst hij; simp [pderiv_X_self]
+    · subst hij; simp
     · have hne : Equiv.swap (0 : Fin 2) 1 i ≠ Equiv.swap (0 : Fin 2) 1 j :=
         (Equiv.swap (0 : Fin 2) 1).injective.ne hij
       simp [pderiv_X, Pi.single_eq_of_ne (Ne.symm hij), Pi.single_eq_of_ne (Ne.symm hne)]
