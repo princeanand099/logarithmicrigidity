@@ -46,7 +46,7 @@ lemma prime_mvPoly_X {n : ℕ} (i : Fin n) :
       have hzero : ∀ e : Fin n →₀ ℕ, e i = 0 → p.coeff e = 0 := by
         intro e hei
         have hc := congr_arg (fun q ↦ q.coeff e) h0
-        rw [MvPolynomial.coeff_zero] at hc
+        rw [AddMonoidAlgebra.coeff_zero] at hc
         have hφ_c : (φ p).coeff e = p.coeff e := by
           conv_lhs => rw [p.as_sum, map_sum, MvPolynomial.coeff_sum]
           rw [Finset.sum_eq_single e]
@@ -58,7 +58,7 @@ lemma prime_mvPoly_X {n : ℕ} (i : Fin n) :
               have hji : j ≠ i := fun h ↦ by subst h; exact Finsupp.mem_support_iff.mp hj hei
               simp [hji]
             rw [hprod, ← MvPolynomial.smul_eq_C_mul, MvPolynomial.smul_monomial, smul_eq_mul, mul_one,
-              MvPolynomial.coeff_monomial, if_pos rfl]
+              MvPolynomial.coeff_monomial, ite_eq_left rfl]
           · intro d hd hne
             dsimp only [φ]; rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
             by_cases hdi : d i = 0
@@ -69,7 +69,7 @@ lemma prime_mvPoly_X {n : ℕ} (i : Fin n) :
                 have hji : j ≠ i := fun h ↦ by subst h; exact Finsupp.mem_support_iff.mp hj hdi
                 simp [hji]
               rw [hprod, ← MvPolynomial.smul_eq_C_mul, MvPolynomial.smul_monomial, smul_eq_mul, mul_one,
-                MvPolynomial.coeff_monomial, if_neg hne]
+                MvPolynomial.coeff_monomial, ite_eq_right hne]
             · have hprod0 : (d.prod fun j k ↦ (if j = i then (0 : MvPolynomial (Fin n) ℂ) else MvPolynomial.X j) ^ k) = 0 := by
                 rw [Finsupp.prod]
                 exact Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hdi) (by simp [zero_pow hdi])
@@ -85,20 +85,20 @@ lemma prime_mvPoly_X {n : ℕ} (i : Fin n) :
         have hge1 : 1 ≤ e i := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hle)
         by_cases hmem : e ∈ p.support
         · rw [Finset.sum_eq_single e]
-          · rw [MvPolynomial.coeff_monomial, if_pos rfl]
+          · rw [MvPolynomial.coeff_monomial, ite_eq_left rfl]
           · intro b hb hne
-            rw [MvPolynomial.coeff_monomial, if_neg]
+            rw [MvPolynomial.coeff_monomial, ite_eq_right]
             intro heq; apply hne
             have hbi : 1 ≤ b i := Nat.pos_of_ne_zero (fun h0 ↦ MvPolynomial.mem_support_iff.mp hb (hzero b h0))
             ext j
             have hj := congr_arg (fun d : Fin n →₀ ℕ ↦ d j) heq
             by_cases hji : j = i
             · subst hji; simp only [Finsupp.tsub_apply, Finsupp.single_eq_same] at hj; omega
-            · simp only [Finsupp.tsub_apply, Finsupp.single_apply, if_neg (Ne.symm hji), tsub_zero] at hj; exact hj
+            · simp only [Finsupp.tsub_apply, Finsupp.single_apply, ite_eq_right (Ne.symm hji), tsub_zero] at hj; exact hj
           · intro hnot; exact absurd hmem hnot
         · rw [MvPolynomial.notMem_support_iff.mp hmem]; symm
           refine Finset.sum_eq_zero fun b hb ↦ ?_
-          rw [MvPolynomial.coeff_monomial, if_neg]
+          rw [MvPolynomial.coeff_monomial, ite_eq_right]
           intro heq
           have hbi : 1 ≤ b i := Nat.pos_of_ne_zero (fun h0 ↦ MvPolynomial.mem_support_iff.mp hb (hzero b h0))
           have hbe : b = e := by
@@ -106,7 +106,7 @@ lemma prime_mvPoly_X {n : ℕ} (i : Fin n) :
             have hj := congr_arg (fun d : Fin n →₀ ℕ ↦ d j) heq
             by_cases hji : j = i
             · subst hji; simp only [Finsupp.tsub_apply, Finsupp.single_eq_same] at hj; omega
-            · simp only [Finsupp.tsub_apply, Finsupp.single_apply, if_neg (Ne.symm hji), tsub_zero] at hj; exact hj
+            · simp only [Finsupp.tsub_apply, Finsupp.single_apply, ite_eq_right (Ne.symm hji), tsub_zero] at hj; exact hj
           exact hmem (hbe ▸ hb)
       · exact hzero e (by by_contra hne; exact hle (Finsupp.mem_support_iff.mpr hne))
   refine ⟨MvPolynomial.X_ne_zero i, fun hu ↦ ?_, fun a b hab ↦ ?_⟩
@@ -483,7 +483,7 @@ lemma exists_univariate_X0_comb_of_coprime {f g : MvPolynomial (Fin 2) ℂ}
     intro p
     induction p using MvPolynomial.induction_on with
     | C c =>
-      simp [toPolyY, fromPolyY, toX0, ← Polynomial.C_eq_algebraMap,
+      simp [toPolyY, fromPolyY, toX0, 
         Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C]
     | add a b ha hb => simp only [map_add, ha, hb]
     | mul_X a i ha =>
@@ -505,7 +505,7 @@ lemma exists_univariate_X0_comb_of_coprime {f g : MvPolynomial (Fin 2) ℂ}
         induction q using Polynomial.induction_on' with
         | add a b ha hb => simp only [map_add, ha, hb]
         | monomial m c =>
-          simp only [Polynomial.aeval_monomial, Polynomial.algebraMap_eq, map_mul, map_pow,
+          simp only [Polynomial.aeval_monomial, map_mul, map_pow,
             MvPolynomial.aeval_C, MvPolynomial.aeval_X, Matrix.cons_val_zero,
             MvPolynomial.algebraMap_eq]
           rw [show (algebraMap ℂ (Polynomial (Polynomial ℂ))) c = Polynomial.C (Polynomial.C c) from rfl,
@@ -803,9 +803,9 @@ lemma squarefree_mvPolyToPowerSeries_of_not_dvd_X0 {f : MvPolynomial (Fin 2) ℂ
             intro e he1
             have h1 := congr_arg (fun r : MvPolynomial (Fin 2) ℂ ↦
               r.coeff (e - Finsupp.single 1 1)) hpd
-            rw [MvPolynomial.coeff_pderiv, MvPolynomial.coeff_zero] at h1
+            rw [MvPolynomial.coeff_pderiv, AddMonoidAlgebra.coeff_zero] at h1
             have hadd : e - Finsupp.single (1 : Fin 2) 1 + Finsupp.single 1 1 = e := by
-              ext i; fin_cases i <;> simp <;> omega
+              ext i; fin_cases i <;> simp ; omega
             have hsub : (((e - Finsupp.single (1 : Fin 2) 1 : Fin 2 →₀ ℕ) 1 : ℕ) : ℂ) + 1 = (e 1 : ℂ) := by
               have hnat : ((e - Finsupp.single (1 : Fin 2) 1 : Fin 2 →₀ ℕ) 1) + 1 = e 1 := by
                 rw [Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
@@ -913,7 +913,7 @@ lemma squarefree_mvPolyToPowerSeries_of_not_dvd_X0 {f : MvPolynomial (Fin 2) ℂ
       rw [← hbez, show mvPolyToPowerSeries (u * g₂ + v * MvPolynomial.pderiv 1 g₂) =
         mvPolyToPowerSeries u * mvPolyToPowerSeries g₂ +
         mvPolyToPowerSeries v * mvPolyToPowerSeries (MvPolynomial.pderiv 1 g₂) from by
-          show mvPolyToPSAlgHom (u * g₂ + v * MvPolynomial.pderiv 1 g₂) =
+          change mvPolyToPSAlgHom (u * g₂ + v * MvPolynomial.pderiv 1 g₂) =
             mvPolyToPSAlgHom u * mvPolyToPSAlgHom g₂ +
             mvPolyToPSAlgHom v * mvPolyToPSAlgHom (MvPolynomial.pderiv 1 g₂)
           rw [map_add, map_mul, map_mul]]
@@ -1024,7 +1024,7 @@ lemma squarefree_mvPolyToPowerSeries_of_not_dvd_X0 {f : MvPolynomial (Fin 2) ℂ
         have hx1 : x.1 1 + x.2 1 = 0 := by
           have := congr_arg (fun d : Fin 2 →₀ ℕ ↦ d 1) hx; simpa using this
         by_cases h1 : x.1 0 = 0
-        · have hx1_0 : x.1 = 0 := by ext i; fin_cases i <;> simp [h1] <;> omega
+        · have hx1_0 : x.1 = 0 := by ext i; fin_cases i <;> simp [h1] ; omega
           rw [hx1_0, coeff_zero_eq_constantCoeff, ha0, zero_mul]
         · have hx2_0 : x.2 = 0 := by ext i; fin_cases i <;> simp <;> omega
           rw [hx2_0, coeff_zero_eq_constantCoeff, hb0, mul_zero]
@@ -1685,7 +1685,7 @@ lemma monic_poly_of_forall_valuationSubring {K : Type*} [Field K] [Algebra ℂ K
     · rw [h1, map_one]; rfl
     · exact Classical.choose_spec (hlift_ex a)
   have hlift_one : lift 1 = 1 := by
-    dsimp only [lift]; rw [if_neg one_ne_zero, if_pos rfl]
+    dsimp only [lift]; rw [ite_eq_right one_ne_zero, ite_eq_left rfl]
   let d := P₀.natDegree
   let P : Polynomial (Polynomial ℂ) :=
     ∑ i ∈ Finset.range (d + 1), Polynomial.monomial i (lift (P₀.coeff i))
@@ -1694,24 +1694,24 @@ lemma monic_poly_of_forall_valuationSubring {K : Type*} [Field K] [Algebra ℂ K
     dsimp only [P]
     rw [Polynomial.finsetSum_coeff]
     by_cases hj : j ≤ d
-    · rw [if_pos hj, Finset.sum_eq_single j]
-      · simp [Polynomial.coeff_monomial]
+    · rw [ite_eq_left hj, Finset.sum_eq_single j]
+      · simp
       · intro i _ hij; simp [Polynomial.coeff_monomial, hij]
       · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
-    · rw [if_neg hj]
+    · rw [ite_eq_right hj]
       refine Finset.sum_eq_zero fun i hi ↦ ?_
       rw [Finset.mem_range] at hi
       simp [Polynomial.coeff_monomial, show i ≠ j by omega]
   have hP_deg : P.natDegree = d := by
     refine le_antisymm ?_ ?_
     · refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun j hj ↦ ?_
-      rw [hP_coeff, if_neg (by omega)]
+      rw [hP_coeff, ite_eq_right (by omega)]
     · refine Polynomial.le_natDegree_of_ne_zero ?_
-      rw [hP_coeff, if_pos le_rfl]
+      rw [hP_coeff, ite_eq_left le_rfl]
       have hlc : P₀.coeff d = 1 := hP₀_monic.leadingCoeff
       rw [hlc, hlift_one]; exact one_ne_zero
   have hP_monic : P.Monic := by
-    rw [Polynomial.Monic, Polynomial.leadingCoeff, hP_deg, hP_coeff, if_pos le_rfl]
+    rw [Polynomial.Monic, Polynomial.leadingCoeff, hP_deg, hP_coeff, ite_eq_left le_rfl]
     have hlc : P₀.coeff d = 1 := hP₀_monic.leadingCoeff
     rw [hlc, hlift_one]
   refine ⟨P, hP_monic, ?_⟩
@@ -1721,7 +1721,7 @@ lemma monic_poly_of_forall_valuationSubring {K : Type*} [Field K] [Algebra ℂ K
       Polynomial.eval₂_eq_sum_range' _ (Nat.lt_succ_self d)]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     rw [Finset.mem_range] at hi
-    rw [hP_coeff, if_pos (by omega)]
+    rw [hP_coeff, ite_eq_left (by omega)]
     change Polynomial.aeval t (lift (P₀.coeff i)) * r ^ i = (P₀.coeff i).1 * r ^ i
     rw [hlift_spec]
   rw [hev]
@@ -1853,7 +1853,7 @@ lemma curve_field_algebraic_over_gen {K : Type*} [Field K] [Algebra ℂ K]
     intro i hi
     dsimp only [P]
     rw [Polynomial.finsetSum_coeff, Finset.sum_eq_single i]
-    · simp [Polynomial.coeff_monomial]
+    · simp
     · intro k _ hki; simp [Polynomial.coeff_monomial, hki]
     · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
   have hP_ne : P ≠ 0 := by
