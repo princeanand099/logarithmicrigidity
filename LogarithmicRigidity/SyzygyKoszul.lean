@@ -89,7 +89,7 @@ private lemma eq_const_mul_add_const_mul_of_isHomogeneous
   ext m
   by_cases hm : ∑ j : Fin 3, m j = k
   · rw [heq]
-    simp only [MvPolynomial.coeff_add, MvPolynomial.coeff_C_mul]
+    simp only [AddMonoidAlgebra.coeff_add, MvPolynomial.coeff_C_mul]
     rw [coeff_mul_of_isHomogeneous u A k hA m hm,
         coeff_mul_of_isHomogeneous v B k hB m hm]
   · have hP0 : P.coeff m = 0 := by

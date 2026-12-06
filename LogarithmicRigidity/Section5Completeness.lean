@@ -63,7 +63,7 @@ private lemma exists_mul_X_of_support_pos (f : MvPolynomial (Fin 3) ℂ) (i : Fi
   rw [Finset.sum_mul]
   conv_lhs => rw [f.as_sum]
   refine Finset.sum_congr rfl fun m hm ↦ ?_
-  rw [MvPolynomial.X, MvPolynomial.monomial_mul, mul_one, sub_single_add_single (h m hm)]
+  rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, mul_one, sub_single_add_single (h m hm)]
 
 private lemma isRegularSeq3_X012 :
     IsRegularSeq3 (MvPolynomial.X (0 : Fin 3) : MvPolynomial (Fin 3) ℂ)
@@ -78,7 +78,7 @@ private lemma isRegularSeq3_X012 :
     have hm0 : m 0 = 0 := by omega
     let m1 : Fin 3 →₀ ℕ := m + Finsupp.single (1 : Fin 3) 1
     have hm1_0 : m1 0 = 0 := by
-      simp [m1, Finsupp.add_apply, Finsupp.single_apply, hm0]
+      simp [m1, Finsupp.add_apply, hm0]
     have hL : (x * MvPolynomial.X 1).coeff m1 = x.coeff m :=
       mem_support_of_mul_X_eq 1 m
     have hR : (y * MvPolynomial.X 0).coeff m1 = 0 :=
@@ -94,13 +94,13 @@ private lemma isRegularSeq3_X012 :
       have hm1 : m 1 = 0 := by omega
       let m2 : Fin 3 →₀ ℕ := m + Finsupp.single (2 : Fin 3) 1
       have hm2_0 : m2 0 = 0 := by
-        simp [m2, Finsupp.add_apply, Finsupp.single_apply, hm0]
+        simp [m2, Finsupp.add_apply, hm0]
       have hm2_1 : m2 1 = 0 := by
-        simp [m2, Finsupp.add_apply, Finsupp.single_apply, hm1]
+        simp [m2, Finsupp.add_apply, hm1]
       have hL : (x * MvPolynomial.X 2).coeff m2 = x.coeff m :=
         mem_support_of_mul_X_eq 2 m
       have hR : (y * MvPolynomial.X 0 + z * MvPolynomial.X 1).coeff m2 = 0 := by
-        rw [MvPolynomial.coeff_add,
+        rw [AddMonoidAlgebra.coeff_add,
           coeff_mul_X_eq_zero_of_zero 0 m2 hm2_0,
           coeff_mul_X_eq_zero_of_zero 1 m2 hm2_1, add_zero]
       rw [hxyz] at hL
@@ -114,13 +114,13 @@ private lemma isRegularSeq3_X012 :
       simp only [u, Finset.sum_mul]
       refine Finset.sum_congr rfl fun m hm ↦ ?_
       have hmi : 1 ≤ m 0 := (Finset.mem_filter.mp hm).2
-      rw [MvPolynomial.X, MvPolynomial.monomial_mul, mul_one, sub_single_add_single hmi]
+      rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, mul_one, sub_single_add_single hmi]
     have hv : v * MvPolynomial.X 1 = ∑ m ∈ s1, MvPolynomial.monomial m (x.coeff m) := by
       simp only [v, Finset.sum_mul]
       refine Finset.sum_congr rfl fun m hm ↦ ?_
       have hmem := Finset.mem_filter.mp hm
       have hmi : 1 ≤ m 1 := (hsup m hmem.1).resolve_left hmem.2
-      rw [MvPolynomial.X, MvPolynomial.monomial_mul, mul_one, sub_single_add_single hmi]
+      rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, mul_one, sub_single_add_single hmi]
     rw [hu, hv, Finset.sum_filter_add_sum_filter_not, ← x.as_sum]
 
 /-- **Proposition 5.1(1) (Euler Kernel Surjectivity)**: Every triple `(A, B, C)` in
