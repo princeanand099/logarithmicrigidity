@@ -131,7 +131,7 @@ lemma christopherVF_isStandardDeg {m : ℕ} (hm : 1 ≤ m)
         Finsupp.add_apply, coeff_C_mul, coeff_C_mul, coeff_X_mul']
       have hmem0 : (0 : Fin 2) ∈ (Finsupp.single (0 : Fin 2) m).support := by
         rw [Finsupp.mem_support_iff, Finsupp.single_eq_same]; omega
-      rw [if_pos hmem0, coeff_pderiv, coeff_pderiv]
+      rw [ite_eq_left hmem0, coeff_pderiv, coeff_pderiv]
       have hsub : Finsupp.single (0 : Fin 2) m - Finsupp.single 0 1 + Finsupp.single 0 1 =
           Finsupp.single 0 m := by
         refine Finsupp.ext fun i ↦ ?_
@@ -786,6 +786,7 @@ private lemma ode_dist_le_gronwall (X : PlanarPolyVF) {p₀ : ℝ × ℝ} {R : �
     2 * dist (γ₁ t₀) (γ₂ s₀) * Real.exp (C * u)), dist_nonneg (x := γ₁ (t₀ + u)) (y := γ₂ (s₀ + u))]
 
 set_option maxHeartbeats 800000 in
+-- algebraic/analytic elaboration budget
 /-- **Oval Isolation Theorem (Christopher 2001, Zero Custom Axioms)**:
 If `(T, γ)` is a periodic orbit of `christopherVF f M α β` (`α ≠ 0`) lying on an isolated
 component of `{f = 0}` inside `{x + M > 0}` with non-zero weighted line integral
@@ -795,7 +796,7 @@ theorem christopherVF_oval_isLimitCycle
     (f : MvPolynomial (Fin 2) ℝ) (M α β : ℝ) (hα : α ≠ 0)
     {T : ℝ} {γ : ℝ → ℝ × ℝ}
     (hper : (christopherVF f M α β).IsPeriodicOrbit T γ)
-    (honf : ∀ t, eval ![(γ t).1, (γ t).2] f = 0)
+    (_honf : ∀ t, eval ![(γ t).1, (γ t).2] f = 0)
     (hposM : ∀ t, 0 < (γ t).1 + M)
     (hint_ne : ∫ t in (0 : ℝ)..T, deriv (fun u ↦ (γ u).2) t / ((γ t).1 + M) ≠ 0)
     (W₀ : Set (ℝ × ℝ)) (hW₀_open : IsOpen W₀) (hγW₀ : Set.range γ ⊆ W₀)
