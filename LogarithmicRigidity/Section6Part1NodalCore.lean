@@ -1257,7 +1257,7 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
       by_contra hne
       have h3 := hg _ (MvPolynomial.mem_support_iff.mpr hne)
       simp [Finsupp.add_apply] at h3
-    rw [AddMonoidAlgebra.coeff_add, hg0, add_zero] at h1
+    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hg0, add_zero] at h1
     have hxy : (MvPolynomial.X 0 * MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff
         (Finsupp.single 0 1 + Finsupp.single 1 1) = 1 := by
       rw [show (MvPolynomial.X 0 * MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ) =
