@@ -2,7 +2,7 @@
 set -euo pipefail
 
 echo "=== 1. STATIC HYGIENE CHECK ==="
-hygiene_hits=$(grep -rnE '\b(sorry|sorryAx|admit|axiom|native_decide|unsafe|unsafeCast|implemented_by|extern|partial|skipKernelTC|local instance)\b' \
+hygiene_hits=$(grep -rnE '\b(sorry|sorryAx|admit|axiom|opaque|native_decide|unsafe|unsafeCast|implemented_by|extern|partial|skipKernelTC|local instance|ofReduceBool|trustCompiler)\b' \
   LogarithmicRigidity.lean LogarithmicRigidity/ comparator/ChallengeDefs.lean comparator/Solution.lean \
   | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(--|/[-!]|/-)' \
   | grep -vE 'AuditAxioms\.lean' || true)
