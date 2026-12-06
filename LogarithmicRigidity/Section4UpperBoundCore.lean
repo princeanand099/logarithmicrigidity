@@ -440,7 +440,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
           MvPolynomial.C (P.coeff (Finsupp.single 2 1)) * MvPolynomial.X 2 := by
     intro P hP
     ext e
-    simp only [AddMonoidAlgebra.coeff_add, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X]
+    simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X]
     by_cases hdeg : e 0 + e 1 + e 2 = 1
     · have hcases : e = Finsupp.single 0 1 ∨ e = Finsupp.single 1 1 ∨ e = Finsupp.single 2 1 := by
         have : (e 0 = 1 ∧ e 1 = 0 ∧ e 2 = 0) ∨ (e 0 = 0 ∧ e 1 = 1 ∧ e 2 = 0) ∨
@@ -475,28 +475,28 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
       simp [hn0, hn1, hn2]
   have hA0 : ω.A.coeff (Finsupp.single 0 1) = 0 := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 2)) ω.euler
-    rw [AddMonoidAlgebra.coeff_zero, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
+    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
       MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul'] at hc
     have hsub0 : Finsupp.single (0 : Fin 3) 2 - Finsupp.single 0 1 = Finsupp.single 0 1 := by
       ext i; fin_cases i <;> simp
     simpa [hsub0] using hc
   have hB1 : ω.B.coeff (Finsupp.single 1 1) = 0 := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 1 2)) ω.euler
-    rw [AddMonoidAlgebra.coeff_zero, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
+    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
       MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul'] at hc
     have hsub1 : Finsupp.single (1 : Fin 3) 2 - Finsupp.single 1 1 = Finsupp.single 1 1 := by
       ext i; fin_cases i <;> simp
     simpa [hsub1] using hc
   have hC2 : ω.C.coeff (Finsupp.single 2 1) = 0 := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 2 2)) ω.euler
-    rw [AddMonoidAlgebra.coeff_zero, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
+    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
       MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul'] at hc
     have hsub2 : Finsupp.single (2 : Fin 3) 2 - Finsupp.single 2 1 = Finsupp.single 2 1 := by
       ext i; fin_cases i <;> simp
     simpa [hsub2] using hc
   have hB0 : ω.B.coeff (Finsupp.single 0 1) = -a₁ := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 1 + Finsupp.single 1 1)) ω.euler
-    rw [AddMonoidAlgebra.coeff_zero, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
+    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
       MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul'] at hc
     have hs0 : Finsupp.single (0 : Fin 3) 1 + Finsupp.single 1 1 - Finsupp.single 0 1 =
         Finsupp.single 1 1 := by ext i; fin_cases i <;> simp
@@ -509,7 +509,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
     linear_combination hc
   have hC0 : ω.C.coeff (Finsupp.single 0 1) = -a₂ := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 1 + Finsupp.single 2 1)) ω.euler
-    rw [AddMonoidAlgebra.coeff_zero, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
+    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
       MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul'] at hc
     have hs0 : Finsupp.single (0 : Fin 3) 1 + Finsupp.single 2 1 - Finsupp.single 0 1 =
         Finsupp.single 2 1 := by ext i; fin_cases i <;> simp
@@ -522,7 +522,7 @@ theorem not_isPeriodicOrbit_of_foliationDeg_zero {m : ℕ}
     linear_combination hc
   have hC1 : ω.C.coeff (Finsupp.single 1 1) = -b₂ := by
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 1 1 + Finsupp.single 2 1)) ω.euler
-    rw [AddMonoidAlgebra.coeff_zero, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
+    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
       MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul'] at hc
     have hs1 : Finsupp.single (1 : Fin 3) 1 + Finsupp.single 2 1 - Finsupp.single 1 1 =
         Finsupp.single 2 1 := by ext i; fin_cases i <;> simp

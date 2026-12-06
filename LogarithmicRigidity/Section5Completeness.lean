@@ -100,7 +100,7 @@ private lemma isRegularSeq3_X012 :
       have hL : (x * MvPolynomial.X 2).coeff m2 = x.coeff m :=
         mem_support_of_mul_X_eq 2 m
       have hR : (y * MvPolynomial.X 0 + z * MvPolynomial.X 1).coeff m2 = 0 := by
-        rw [AddMonoidAlgebra.coeff_add,
+        rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
           coeff_mul_X_eq_zero_of_zero 0 m2 hm2_0,
           coeff_mul_X_eq_zero_of_zero 1 m2 hm2_1, add_zero]
       rw [hxyz] at hL
