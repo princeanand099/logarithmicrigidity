@@ -30,13 +30,13 @@ private lemma mem_even0 {m : ℕ} (k : ℕ) (hk : 2 * k ≤ m) :
     (0, 2 * k) ∈ evenSupport m ∧ evenViroSign 0 (2 * k) = 1 := by
   refine ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ even_two_mul k, fun _ ↦ ⟨0, rfl⟩,
     fun _ ↦ ⟨0, rfl⟩⟩, ?_⟩
-  unfold evenViroSign; rw [if_pos ⟨⟨0, rfl⟩, even_two_mul k⟩]
+  unfold evenViroSign; rw [ite_eq_left ⟨⟨0, rfl⟩, even_two_mul k⟩]
 
 private lemma evenEnergy_zero_even (m k : ℕ) (a b : ℝ) :
     evenEnergy m (0, 2 * k) a b =
       (3 / 4 : ℝ) * a ^ 2 + (((2 * k : ℕ) : ℝ) - (b + a / 2)) ^ 2 + 1 / 4 := by
   unfold evenEnergy evenBdyBump
-  rw [if_pos (Or.inl rfl), hexQ_split]; push_cast; ring
+  rw [ite_eq_left (Or.inl rfl), hexQ_split]; push_cast; ring
 
 /-- Outer-collar gap bundle at base point `(a₀, b₀)` with third coordinate `c₀ = m - a₀ - b₀`. -/
 private def OuterGapsAt (m : ℕ) (a₀ b₀ : ℝ) : Prop :=
@@ -207,7 +207,7 @@ private lemma outer_gaps_ordered_part1 {m : ℕ} (hm : 4 ≤ m)
     have hqs_mem : (1, j₁) ∈ evenSupport m :=
       hexInt_subset_evenSupport m (mem_hexInt.mpr ⟨le_rfl, hj₁_ge, by omega⟩)
     have hqs_sign : evenViroSign 1 j₁ = -1 := by
-      unfold evenViroSign; rw [if_neg]; rintro ⟨h, _⟩; exact Nat.not_even_one h
+      unfold evenViroSign; rw [ite_eq_right]; rintro ⟨h, _⟩; exact Nat.not_even_one h
     refine ⟨(1, j₁), hqs_mem, hqs_sign, fun q hq hq1 ↦ ?_⟩
     have hqs_E : evenEnergy m (1, j₁) a₀ b₀ ≤ (3 / 4 : ℝ) * (1 - a₀) ^ 2 + 1 / 4 := by
       unfold evenEnergy
@@ -223,7 +223,7 @@ private lemma outer_gaps_ordered_part1 {m : ℕ} (hm : 4 ≤ m)
     by_cases hq0 : q.1 = 0
     · have hq_E : (3 / 4 : ℝ) * a₀ ^ 2 + 1 / 4 ≤ evenEnergy m q a₀ b₀ := by
         unfold evenEnergy evenBdyBump
-        rw [if_pos (Or.inl hq0), hexQ_split, hq0]
+        rw [ite_eq_left (Or.inl hq0), hexQ_split, hq0]
         push_cast; nlinarith only [sq_nonneg ((q.2 : ℝ) - b₀ + (0 - a₀) / 2)]
       nlinarith only [hqs_E, hq_E, ha0_gt]
     · have hq_ge2 : (2 : ℝ) ≤ (q.1 : ℝ) := by
@@ -238,7 +238,7 @@ private lemma outer_gaps_ordered_part1 {m : ℕ} (hm : 4 ≤ m)
     have hqs_mem : (1, 1) ∈ evenSupport m :=
       hexInt_subset_evenSupport m (mem_hexInt.mpr ⟨le_rfl, le_rfl, by omega⟩)
     have hqs_sign : evenViroSign 1 1 = -1 := by
-      unfold evenViroSign; rw [if_neg]; rintro ⟨h, _⟩; exact Nat.not_even_one h
+      unfold evenViroSign; rw [ite_eq_right]; rintro ⟨h, _⟩; exact Nat.not_even_one h
     refine ⟨(1, 1), hqs_mem, hqs_sign, fun q hq hq1 ↦ ?_⟩
     have hqs_E : evenEnergy m (1, 1) a₀ b₀ = hexQ (1 - a₀) (1 - b₀) := by
       unfold evenEnergy; rw [evenBdyBump_interior le_rfl le_rfl (by omega), add_zero]; push_cast; rfl
@@ -249,14 +249,14 @@ private lemma outer_gaps_ordered_part1 {m : ℕ} (hm : 4 ≤ m)
     by_cases hq0 : q.1 = 0
     · by_cases hqj0 : q.2 = 0
       · have hq_E : evenEnergy m q a₀ b₀ = hexQ a₀ b₀ + 1 / 4 := by
-          unfold evenEnergy evenBdyBump; rw [if_pos (Or.inl hq0), hq0, hqj0]
+          unfold evenEnergy evenBdyBump; rw [ite_eq_left (Or.inl hq0), hq0, hqj0]
           push_cast; unfold hexQ; ring
         rw [hqs_E, hq_E]; unfold hexQ; nlinarith only [ha0_gt, hord1]
       · have hqj2 : (2 : ℝ) ≤ (q.2 : ℝ) := by
           rcases hq_even.2 with ⟨t, ht⟩
           exact_mod_cast (show 2 ≤ q.2 by omega)
         have hq_E : (3 / 4 : ℝ) * a₀ ^ 2 + 1 + 1 / 4 ≤ evenEnergy m q a₀ b₀ := by
-          unfold evenEnergy evenBdyBump; rw [if_pos (Or.inl hq0), hexQ_split, hq0]
+          unfold evenEnergy evenBdyBump; rw [ite_eq_left (Or.inl hq0), hexQ_split, hq0]
           push_cast; nlinarith only [hqj2, ha0_gt, hord1, hmid]
         have hqs_ub : hexQ (1 - a₀) (1 - b₀) ≤ 61 / 100 := by
           unfold hexQ; nlinarith only [ha0_gt, ha0_lt_64, hord1, hmid]
@@ -273,7 +273,7 @@ private lemma outer_gaps_ordered_part1 {m : ℕ} (hm : 4 ≤ m)
       rw [hqs_E]; nlinarith only [hq_E, hqs_ub, ha0_lt_64]
 
 /-- Part 2 of `outer_gaps_ordered`: `out_gap ≥ 1/5` at `s = 27/20`. -/
-private lemma outer_gaps_ordered_part2 {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
+private lemma outer_gaps_ordered_part2 {m : ℕ} (_hm : 4 ≤ m) (heven : Even m)
     {a₀ b₀ c₀ : ℝ} (hc₀ : c₀ = (m : ℝ) - a₀ - b₀) (hord1 : a₀ ≤ b₀) (hord2 : b₀ ≤ c₀)
     (hB : OrderedCollarBounds m a₀ b₀ c₀) :
     let pa := Real.exp (-8 * a₀) / outerTarget
@@ -421,7 +421,7 @@ private lemma outer_gaps_ordered_part2 {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
         (2 * (q.1 : ℝ) + (q.2 : ℝ)) * a₁ - ((q.1 : ℝ) + 2 * (q.2 : ℝ)) * b₁ - 1 / 4 := by
       unfold evenEnergy
       rw [evenBdyBump_interior hint.1 hint.2.1 hint.2.2]
-      unfold evenBdyBump; rw [if_pos (Or.inl rfl)]
+      unfold evenBdyBump; rw [ite_eq_left (Or.inl rfl)]
       push_cast; unfold hexQ; ring
     have hi1 : (1 : ℝ) ≤ (q.1 : ℝ) := by exact_mod_cast hint.1
     have hj1 : (1 : ℝ) ≤ (q.2 : ℝ) := by exact_mod_cast hint.2.1
@@ -446,6 +446,7 @@ private lemma outer_gaps_ordered_part2 {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
       linarith
 
 set_option maxHeartbeats 800000 in
+-- algebraic/analytic elaboration budget
 /-- Part 3 of `outer_gaps_ordered`: `bad_opp_gap ≥ 1/20` on `s ∈ [0, 27/20]`. -/
 private lemma outer_gaps_ordered_part3 {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
     {a₀ b₀ c₀ : ℝ} (hc₀ : c₀ = (m : ℝ) - a₀ - b₀) (hord1 : a₀ ≤ b₀) (hord2 : b₀ ≤ c₀)
@@ -523,13 +524,13 @@ private lemma outer_gaps_ordered_part3 {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
       exact_mod_cast (show 2 ≤ q.2 by omega)
     have hqE : evenEnergy m q a b =
         (3 / 4 : ℝ) * a ^ 2 + ((q.2 : ℝ) - (b + a / 2)) ^ 2 + 1 / 4 := by
-      unfold evenEnergy evenBdyBump; rw [if_pos (Or.inl hq0), hexQ_split, hq0]; push_cast; ring
+      unfold evenEnergy evenBdyBump; rw [ite_eq_left (Or.inl hq0), hexQ_split, hq0]; push_cast; ring
     rw [evenEnergy_zero_even m k a b, hqE]
     by_cases hu_neg : b + a / 2 < 0
-    · rw [if_pos hu_neg] at hk_sq_le
+    · rw [ite_eq_left hu_neg] at hk_sq_le
       nlinarith only [hk_sq_le, hqj2, hu_neg]
     · push Not at hu_neg
-      rw [if_neg (not_lt_of_ge hu_neg)] at hk_sq_le
+      rw [ite_eq_right (not_lt_of_ge hu_neg)] at hk_sq_le
       by_cases hb0_sm : b₀ ≤ 17 / 20
       · by_cases hqj_eq2 : q.2 = 2
         · have hpb_gt445 : (445 / 1000 : ℝ) < pb := by rw [hqj_eq2] at hpb_j; push_cast at hpb_j; linarith
@@ -589,7 +590,7 @@ private lemma outer_gaps_ordered_part3 {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
         nlinarith only [hqi2, ha_le55, evenBdyBump_nonneg m q.1 q.2,
           sq_nonneg ((q.2 : ℝ) - b + ((q.1 : ℝ) - a) / 2)]
       by_cases hu_neg : b + a / 2 < 0
-      · rw [if_pos hu_neg] at hk_sq_le
+      · rw [ite_eq_left hu_neg] at hk_sq_le
         have hqE2 : (3 / 4 : ℝ) * (2 - a) ^ 2 + (1 - (b + a / 2)) ^ 2 ≤ evenEnergy m q a b := by
           unfold evenEnergy; rw [hexQ_split]
           have h1 : (1 : ℝ) - (b + a / 2) ≤ (q.2 : ℝ) - b + ((q.1 : ℝ) - a) / 2 := by
@@ -598,7 +599,7 @@ private lemma outer_gaps_ordered_part3 {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
           nlinarith only [hqi2, ha_le55, h1, hu_neg, evenBdyBump_nonneg m q.1 q.2]
         nlinarith only [hqE2, hk_sq_le, ha_le55, ha_gt, hu_neg]
       · push Not at hu_neg
-        rw [if_neg (not_lt_of_ge hu_neg)] at hk_sq_le
+        rw [ite_eq_right (not_lt_of_ge hu_neg)] at hk_sq_le
         nlinarith only [hqE, hk_sq_le, ha_le55, ha_gt]
     · push Not at ha_le55
       have hs_lt310 : s < 3 / 10 := by
@@ -620,7 +621,7 @@ private lemma outer_gaps_ordered_part3 {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
           have hnb_nn : 0 ≤ nb := by
             dsimp only [nb]; exact div_nonneg (by linarith) (by linarith only [hD_ge])
           dsimp only [b]; nlinarith only [hs.1, hnb_nn, ha0_gt, hord1, ha_le55]
-        rw [if_neg (not_lt_of_ge hu_nn)] at hk_sq_le
+        rw [ite_eq_right (not_lt_of_ge hu_nn)] at hk_sq_le
         have hqE : (3 / 4 : ℝ) * (2 - a) ^ 2 ≤ evenEnergy m q a b := by
           unfold evenEnergy; rw [hexQ_split]
           nlinarith only [hqi2, ha_lt564, evenBdyBump_nonneg m q.1 q.2,
@@ -649,7 +650,7 @@ private lemma outer_gaps_ordered_part3 {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
         · have hqE : evenEnergy m q a b =
               (3 / 4 : ℝ) * ((q.1 : ℝ) - a) ^ 2 + (-b + ((q.1 : ℝ) - a) / 2) ^ 2 + 1 / 4 := by
             unfold evenEnergy evenBdyBump
-            rw [if_pos (Or.inr (Or.inl hqj0)), hexQ_split, hqj0]; push_cast; ring
+            rw [ite_eq_left (Or.inr (Or.inl hqj0)), hexQ_split, hqj0]; push_cast; ring
           rw [hqE]
           by_cases hqi_eq2 : q.1 = 2
           · rw [hqi_eq2]; push_cast
@@ -678,11 +679,11 @@ private lemma outer_gaps_ordered_part3 {m : ℕ} (hm : 4 ≤ m) (heven : Even m)
               rw [hk1]; push_cast; nlinarith only [ha_le55, ha_le, ha0_lt_64, hb_gt, hb_lt, hu1, hu_lt]
           · have hqi4 : (4 : ℝ) ≤ (q.1 : ℝ) := by
               rcases hq_even.1 with ⟨t, ht⟩; exact_mod_cast (show 4 ≤ q.1 by omega)
-            rw [if_neg (not_lt_of_ge (le_of_lt hu_pos))] at hk_sq_le
+            rw [ite_eq_right (not_lt_of_ge (le_of_lt hu_pos))] at hk_sq_le
             nlinarith only [hqi4, ha_le, ha0_lt_64, hk_sq_le, sq_nonneg (-b + ((q.1 : ℝ) - a) / 2)]
         · have hqj2 : (2 : ℝ) ≤ (q.2 : ℝ) := by
             rcases hq_even.2 with ⟨t, ht⟩; exact_mod_cast (show 2 ≤ q.2 by omega)
-          rw [if_neg (not_lt_of_ge (le_of_lt hu_pos))] at hk_sq_le
+          rw [ite_eq_right (not_lt_of_ge (le_of_lt hu_pos))] at hk_sq_le
           have hqE : (3 / 4 : ℝ) * (2 - a) ^ 2 + (3 - (b + a / 2)) ^ 2 ≤ evenEnergy m q a b := by
             unfold evenEnergy; rw [hexQ_split]
             have h1 : 3 - (b + a / 2) ≤ (q.2 : ℝ) - b + ((q.1 : ℝ) - a) / 2 := by linarith

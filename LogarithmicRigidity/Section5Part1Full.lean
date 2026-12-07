@@ -629,7 +629,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
           by_contra h0; have he0' : e 0 = 0 := by omega
           have hc := congr_arg (fun q : MvPolynomial (Fin 2) ℂ ↦
             q.coeff (Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2))) hF'_zero
-          rw [MvPolynomial.coeff_zero] at hc
+          rw [AddMonoidAlgebra.coeff_zero] at hc
           have hev_c : (MvPolynomial.aeval (![0, MvPolynomial.X 0, MvPolynomial.X 1] :
               Fin 3 → MvPolynomial (Fin 2) ℂ) G).coeff
               (Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2)) = G.coeff e := by
@@ -669,7 +669,7 @@ theorem theorem_1_3_part1_full {m : ℕ} (hm : 1 ≤ m)
           exact (MvPolynomial.mem_support_iff.mp he) (hev_c.symm.trans hc')
         rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
         rw [show Finsupp.single (0 : Fin 3) 1 + (e - Finsupp.single 0 1) = e by
-          ext i; fin_cases i <;> simp <;> omega]
+          ext i; fin_cases i <;> simp ; omega]
       rcases hX0_dvd with ⟨Q, hQ⟩
       have hLF : F = L * linAlgHom3 ML⁻¹ Q := by
         have h := congr_arg (linAlgHom3 ML⁻¹) hQ

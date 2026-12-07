@@ -40,7 +40,7 @@ private lemma coeff_sliceX_zero_m (f : MvPowerSeries (Fin 2) ℂ) (k : ℕ) :
 /-! ## 1. Univariate Root-Multiplicity & `swapXY` Helper Lemmas -/
 
 /-- For any nonzero `P ∈ ℂ[T]`, `∑ c ∈ P.roots.toFinset, P.rootMultiplicity c = P.natDegree`. -/
-lemma sum_rootMultiplicity_eq_natDegree {P : Polynomial ℂ} (hP : P ≠ 0) :
+lemma sum_rootMultiplicity_eq_natDegree {P : Polynomial ℂ} (_hP : P ≠ 0) :
     ∑ c ∈ P.roots.toFinset, P.rootMultiplicity c = P.natDegree := by
   have hsp : P.Splits := IsAlgClosed.splits P
   have hcard : P.roots.card = P.natDegree := Polynomial.Splits.natDegree_eq_card_roots hsp |>.symm
@@ -81,22 +81,22 @@ lemma coeff_eval₂_homogPart (r : ℕ) (g : MvPowerSeries (Fin 2) ℂ) (j : ℕ
     simp [Matrix.cons_val_zero, Matrix.cons_val_one]
   rw [hpoly, Polynomial.finsetSum_coeff]
   by_cases hj : j ≤ r
-  · rw [if_pos hj, Finset.sum_eq_single (r - j)]
-    · rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Nat.sub_sub_self hj, if_pos rfl, mul_one]
+  · rw [ite_eq_left hj, Finset.sum_eq_single (r - j)]
+    · rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Nat.sub_sub_self hj, ite_eq_left rfl, mul_one]
     · intro i hi hne
       have hi_le : i ≤ r := by rw [Finset.mem_range] at hi; omega
       rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-      rw [if_neg (by omega), mul_zero]
+      rw [ite_eq_right (by omega), mul_zero]
     · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
-  · rw [if_neg hj]
+  · rw [ite_eq_right hj]
     refine Finset.sum_eq_zero fun i hi ↦ ?_
     have hi_le : i ≤ r := by rw [Finset.mem_range] at hi; omega
-    rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
+    rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_right (by omega), mul_zero]
 
 lemma natDegree_eval₂_homogPart_le (r : ℕ) (g : MvPowerSeries (Fin 2) ℂ) :
     (MvPolynomial.eval₂ Polynomial.C ![1, Polynomial.X] (homogPart r g)).natDegree ≤ r := by
   refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun j hj ↦ ?_
-  rw [coeff_eval₂_homogPart, if_neg (by omega)]
+  rw [coeff_eval₂_homogPart, ite_eq_right (by omega)]
 
 /-- `swapXY` preserves `HasOrder`. -/
 lemma hasOrder_swapXY {f : MvPowerSeries (Fin 2) ℂ} {r : ℕ} (hf : HasOrder f r) :
@@ -177,12 +177,12 @@ lemma yOrder_swapXY_chart2 {g g₁ : MvPowerSeries (Fin 2) ℂ} {r : ℕ}
     have hle : r ≤ (Finsupp.single (0 : Fin 2) (r + k)) 0 := by simp
     have hsub : Finsupp.single (0 : Fin 2) (r + k) - Finsupp.single 0 r = Finsupp.single 0 k := by
       ext i; fin_cases i <;> simp
-    rw [if_pos hle, hsub] at h1
+    rw [ite_eq_left hle, hsub] at h1
     rw [← h1]
     have hfmt : Finsupp.single (0 : Fin 2) (r + k) = Finsupp.single 0 (r + k) + Finsupp.single 1 0 := by simp
     rw [hfmt, coeff_subst_blowXC_eq_poly_comp 0 (swapXY g) (r + k) 0]
     simp only [map_zero, zero_add, Polynomial.comp_X]
-    rw [coeff_eval₂_homogPart, if_pos (Nat.zero_le _), Nat.sub_zero, Finsupp.single_zero, add_zero,
+    rw [coeff_eval₂_homogPart, ite_eq_left (Nat.zero_le _), Nat.sub_zero, Finsupp.single_zero, add_zero,
       coeff_swapXY]
     have hfmt1 : Finsupp.single (0 : Fin 2) ((Finsupp.single (0 : Fin 2) (r + k)) 1) +
         Finsupp.single 1 ((Finsupp.single (0 : Fin 2) (r + k)) 0) = Finsupp.single 1 (r + k) := by
@@ -210,27 +210,27 @@ lemma rootMultiplicity_zero_swapXY_homogPart {g : MvPowerSeries (Fin 2) ℂ} {r 
     dsimp only [Qg, Pg]
     rw [coeff_eval₂_homogPart, coeff_eval₂_homogPart]
     by_cases hj : j ≤ r
-    · rw [if_pos hj, if_pos hj, if_pos (Nat.sub_le r j), Nat.sub_sub_self hj, coeff_swapXY]
+    · rw [ite_eq_left hj, ite_eq_left hj, ite_eq_left (Nat.sub_le r j), Nat.sub_sub_self hj, coeff_swapXY]
       have hfmt : Finsupp.single (0 : Fin 2) ((Finsupp.single (0 : Fin 2) (r - j) + Finsupp.single 1 j : Fin 2 →₀ ℕ) 1) +
           Finsupp.single 1 ((Finsupp.single (0 : Fin 2) (r - j) + Finsupp.single 1 j : Fin 2 →₀ ℕ) 0) =
           Finsupp.single 0 j + Finsupp.single 1 (r - j) := by
         ext i; fin_cases i <;> simp
       rw [hfmt]
-    · rw [if_neg hj, if_neg hj]
+    · rw [ite_eq_right hj, ite_eq_right hj]
   have hPg_ne : Pg ≠ 0 := by
     intro h0
     rcases hg.2 with ⟨e, he, hc⟩
     have he1 : e 1 ≤ r := by unfold totalDeg at he; omega
     have h1 := congr_arg (fun P : Polynomial ℂ ↦ P.coeff (e 1)) h0
-    rw [Polynomial.coeff_zero, coeff_eval₂_homogPart, if_pos he1] at h1
+    rw [Polynomial.coeff_zero, coeff_eval₂_homogPart, ite_eq_left he1] at h1
     have hfmt : Finsupp.single (0 : Fin 2) (r - e 1) + Finsupp.single 1 (e 1) = e := by
-      ext i; fin_cases i <;> simp <;> unfold totalDeg at he <;> omega
+      ext i; fin_cases i <;> simp ; unfold totalDeg at he ; omega
     rw [hfmt] at h1; exact hc h1
   have hQg_ne : Qg ≠ 0 := by
     intro h0
     have hdeg_le : Pg.natDegree ≤ r := natDegree_eval₂_homogPart_le r g
     have h1 := congr_arg (fun P : Polynomial ℂ ↦ P.coeff (r - Pg.natDegree)) h0
-    rw [Polynomial.coeff_zero, hQg_coeff, if_pos (Nat.sub_le r _), Nat.sub_sub_self hdeg_le] at h1
+    rw [Polynomial.coeff_zero, hQg_coeff, ite_eq_left (Nat.sub_le r _), Nat.sub_sub_self hdeg_le] at h1
     exact (Polynomial.leadingCoeff_ne_zero.mpr hPg_ne) h1
   set s := Pg.natDegree
   have hs_le : s ≤ r := natDegree_eval₂_homogPart_le r g
@@ -248,7 +248,7 @@ lemma rootMultiplicity_zero_swapXY_homogPart {g : MvPowerSeries (Fin 2) ℂ} {r 
         · intro k _ hk
           simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Ne.symm hk]
         · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
-      · rw [hQg_coeff, if_neg hjr]
+      · rw [hQg_coeff, ite_eq_right hjr]
         symm; refine Finset.sum_eq_zero fun k hk ↦ ?_
         rw [Finset.mem_range] at hk
         simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, show j - (r - s) ≠ k by omega]
@@ -261,7 +261,7 @@ lemma rootMultiplicity_zero_swapXY_homogPart {g : MvPowerSeries (Fin 2) ℂ} {r 
     obtain ⟨Q₁, hQ₁⟩ := Polynomial.pow_rootMultiplicity_dvd Qg 0
     rw [map_zero, sub_zero] at hQ₁
     have hc := congr_arg (fun P : Polynomial ℂ ↦ P.coeff (r - s)) hQ₁
-    rw [Polynomial.coeff_X_pow_mul', if_neg (by omega), hQg_coeff, if_pos (Nat.sub_le r s),
+    rw [Polynomial.coeff_X_pow_mul', ite_eq_right (by omega), hQg_coeff, ite_eq_left (Nat.sub_le r s),
       Nat.sub_sub_self hs_le] at hc
     exact (Polynomial.leadingCoeff_ne_zero.mpr hPg_ne) hc
   omega
@@ -269,6 +269,7 @@ lemma rootMultiplicity_zero_swapXY_homogPart {g : MvPowerSeries (Fin 2) ℂ} {r 
 /-! ## 2. Strong Carnicer Tangency Inequality (`carnicer_tangency_strong`) -/
 
 set_option maxHeartbeats 800000 in
+-- algebraic/analytic elaboration budget
 /-- **Strong Carnicer Tangency Inequality (Unconditional, Zero Custom Axioms)**:
 Let `(A, B)` be a non-dicritical germ in `ℂ[[x, y]]` with `X 0 ∣ B` and `¬ X 0 ∣ A`, and let
 `f ∈ ℂ[[x, y]]` be a squarefree invariant curve (`f ∣ A f_y - B f_x`) with `¬ X 0 ∣ f` and
@@ -330,7 +331,7 @@ theorem carnicer_tangency_strong :
         intro e he
         by_cases hB0 : B = 0
         · rw [hB0, map_zero]
-        · have hle : ν ≤ psOrder B := by dsimp only [ν]; rw [if_neg hB0]; exact min_le_right _ _
+        · have hle : ν ≤ psOrder B := by dsimp only [ν]; rw [ite_eq_right hB0]; exact min_le_right _ _
           exact (hasOrder_psOrder hB0).1 e (lt_of_lt_of_le he hle)
       have hν_le_k : ν ≤ k := by
         have h1 : ν ≤ psOrder A := by dsimp only [ν]; split_ifs <;> [exact le_rfl; exact min_le_left _ _]
@@ -338,10 +339,10 @@ theorem carnicer_tangency_strong :
       have hAB_hom_ne : homogPart ν A ≠ 0 ∨ homogPart ν B ≠ 0 := by
         by_cases hB0 : B = 0
         · left
-          have hνA : ν = psOrder A := by dsimp only [ν]; rw [if_pos hB0]
+          have hνA : ν = psOrder A := by dsimp only [ν]; rw [ite_eq_left hB0]
           rw [hνA]; exact homogPart_ne_zero_of_hasOrder (hasOrder_psOrder hA_ne)
         · have hmin : ν = psOrder A ∨ ν = psOrder B := by
-            dsimp only [ν]; rw [if_neg hB0]; exact min_choice _ _
+            dsimp only [ν]; rw [ite_eq_right hB0]; exact min_choice _ _
           rcases hmin with h | h
           · left; rw [h]; exact homogPart_ne_zero_of_hasOrder (hasOrder_psOrder hA_ne)
           · right; rw [h]; exact homogPart_ne_zero_of_hasOrder (hasOrder_psOrder hB0)
@@ -352,7 +353,7 @@ theorem carnicer_tangency_strong :
         ext e
         rw [coeff_homogPart]
         unfold tangentCone
-        rw [MvPolynomial.coeff_add, mul_comm (MvPolynomial.X 0), mul_comm (MvPolynomial.X 1),
+        rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, mul_comm (MvPolynomial.X 0), mul_comm (MvPolynomial.X 1),
           MvPolynomial.coeff_mul_X', MvPolynomial.coeff_mul_X']
         have hle_iff : ∀ j : Fin 2, Finsupp.single j 1 ≤ e ↔ j ∈ e.support := by
           intro j; rw [Finsupp.mem_support_iff]; constructor
@@ -364,7 +365,7 @@ theorem carnicer_tangency_strong :
         dsimp only [G]
         rw [map_add, mul_comm (X 0) A, mul_comm (X 1) B, coeff_mul_X_eq, coeff_mul_X_eq]
         by_cases he : totalDeg e = ν + 1
-        · rw [if_pos he]
+        · rw [ite_eq_left he]
           by_cases h0 : Finsupp.single (0 : Fin 2) 1 ≤ e <;>
             by_cases h1 : Finsupp.single (1 : Fin 2) 1 ≤ e
           · have he0 : 1 ≤ e 0 := by simpa using h0 0
@@ -379,7 +380,7 @@ theorem carnicer_tangency_strong :
             have htd1 : totalDeg (e - Finsupp.single 1 1) = ν := by unfold totalDeg at he ⊢; simp; omega
             simp [h0, h1, htd1]
           · simp [h0, h1]
-        · rw [if_neg he]
+        · rw [ite_eq_right he]
           by_cases h0 : Finsupp.single (0 : Fin 2) 1 ≤ e <;>
             by_cases h1 : Finsupp.single (1 : Fin 2) 1 ≤ e
           · have he0 : 1 ≤ e 0 := by simpa using h0 0
@@ -402,19 +403,19 @@ theorem carnicer_tangency_strong :
             by_cases h1 : Finsupp.single (1 : Fin 2) 1 ≤ e
           · have he0 : 1 ≤ e 0 := by simpa using h0 0
             have he1 : 1 ≤ e 1 := by simpa using h1 1
-            rw [if_pos h0, if_pos h1, hA_lo _ (by unfold totalDeg at he ⊢; simp; omega),
+            rw [ite_eq_left h0, ite_eq_left h1, hA_lo _ (by unfold totalDeg at he ⊢; simp; omega),
               hB_lo _ (by unfold totalDeg at he ⊢; simp; omega), add_zero]
           · have he0 : 1 ≤ e 0 := by simpa using h0 0
-            rw [if_pos h0, if_neg h1, hA_lo _ (by unfold totalDeg at he ⊢; simp; omega), add_zero]
+            rw [ite_eq_left h0, ite_eq_right h1, hA_lo _ (by unfold totalDeg at he ⊢; simp; omega), add_zero]
           · have he1 : 1 ≤ e 1 := by simpa using h1 1
-            rw [if_neg h0, if_pos h1, hB_lo _ (by unfold totalDeg at he ⊢; simp; omega), zero_add]
+            rw [ite_eq_right h0, ite_eq_left h1, hB_lo _ (by unfold totalDeg at he ⊢; simp; omega), zero_add]
           · simp [h0, h1]
         · have hne : homogPart (ν + 1) G ≠ 0 := by rw [hG_hom]; exact htc_ne
           obtain ⟨e, he⟩ := MvPolynomial.support_nonempty.mpr hne
           rw [MvPolynomial.mem_support_iff, coeff_homogPart] at he
           by_cases hdeg : totalDeg e = ν + 1
-          · rw [if_pos hdeg] at he; exact ⟨e, hdeg, he⟩
-          · rw [if_neg hdeg] at he; exact absurd rfl he
+          · rw [ite_eq_left hdeg] at he; exact ⟨e, hdeg, he⟩
+          · rw [ite_eq_right hdeg] at he; exact absurd rfl he
       let Pω : Polynomial ℂ := MvPolynomial.eval₂ Polynomial.C ![1, Polynomial.X] (homogPart (ν + 1) G)
       have hG_X0 : (X 0 : MvPowerSeries (Fin 2) ℂ) ∣ G :=
         dvd_add (dvd_mul_right _ _) (dvd_mul_of_dvd_right hB_X0 _)
@@ -485,12 +486,12 @@ theorem carnicer_tangency_strong :
             have hle : ν ≤ (Finsupp.single (0 : Fin 2) (ν + n)) 0 := by simp
             have hsub : Finsupp.single (0 : Fin 2) (ν + n) - Finsupp.single 0 ν = Finsupp.single 0 n := by
               ext i; fin_cases i <;> simp
-            rw [if_pos hle, hsub] at h2
+            rw [ite_eq_left hle, hsub] at h2
             rw [h2, show X 0 * X 1 * subst (blowXC 0) q = (X 0 * subst (blowXC 0) q) * X 1 by ring,
               coeff_mul_X_eq]
             have hnot : ¬ (Finsupp.single (1 : Fin 2) 1 ≤ Finsupp.single 0 (ν + n)) := by
               intro h; have := h 1; simp at this
-            rw [if_neg hnot]
+            rw [ite_eq_right hnot]
           dsimp only [A']; rw [map_zero, zero_add]
           exact dvd_add hA₁_X1 (dvd_mul_right _ _)
         · rintro rfl hf_ndX1 ⟨q, hq⟩
@@ -509,10 +510,10 @@ theorem carnicer_tangency_strong :
             rw [hq, show X 0 ^ r * (X 1 * q) = (X 0 ^ r * q) * X 1 by ring, coeff_mul_X_eq] at h2
             have hnot : ¬ (Finsupp.single (1 : Fin 2) 1 ≤ Finsupp.single 0 n) := by
               intro h; have := h 1; simp at this
-            rw [if_neg hnot] at h2
+            rw [ite_eq_right hnot] at h2
             have h3 := coeff_subst_blowXC_eq_poly_comp 0 f n 0
             simp only [Finsupp.single_zero, add_zero, map_zero, zero_add, Polynomial.comp_X] at h3
-            rw [h2, coeff_eval₂_homogPart, if_pos (Nat.zero_le _), Nat.sub_zero,
+            rw [h2, coeff_eval₂_homogPart, ite_eq_left (Nat.zero_le _), Nat.sub_zero,
               Finsupp.single_zero, add_zero] at h3
             exact h3.symm
       obtain ⟨_, _, _, _, _, _, _, _, _, _, hPω_ne, hPf_ne, _, _, _, _⟩ := hchart1_step 0
@@ -521,7 +522,7 @@ theorem carnicer_tangency_strong :
         rw [Polynomial.le_rootMultiplicity_iff hPω_ne, pow_one,
           Polynomial.dvd_iff_isRoot, Polynomial.IsRoot, ← Polynomial.coeff_zero_eq_eval_zero]
         dsimp only [Pω]
-        rw [coeff_eval₂_homogPart, if_pos (Nat.zero_le _), Nat.sub_zero, Finsupp.single_zero,
+        rw [coeff_eval₂_homogPart, ite_eq_left (Nat.zero_le _), Nat.sub_zero, Finsupp.single_zero,
           add_zero]
         have hG_X1 : (X 1 : MvPowerSeries (Fin 2) ℂ) ∣ G :=
           dvd_add (dvd_mul_of_dvd_right hA_X1 _) (dvd_mul_right _ _)
@@ -529,7 +530,7 @@ theorem carnicer_tangency_strong :
         rw [hq, mul_comm, coeff_mul_X_eq]
         have hnot : ¬ (Finsupp.single (1 : Fin 2) 1 ≤ Finsupp.single 0 (ν + 1)) := by
           intro h; have := h 1; simp at this
-        rw [if_neg hnot]
+        rw [ite_eq_right hnot]
       have hchart1_bound :
           s ≤ Pω.natDegree ∧
           (((X 1 : MvPowerSeries (Fin 2) ℂ) ∣ A) →
@@ -612,7 +613,7 @@ theorem carnicer_tangency_strong :
                 intro φ; ext e
                 rw [coeff_subst (hasSubst_blowXC c), coeff_embedX0]
                 by_cases he1 : e 1 = 0
-                · rw [if_pos he1, finsum_eq_single _ (Finsupp.single 0 (e 0))]
+                · rw [ite_eq_left he1, finsum_eq_single _ (Finsupp.single 0 (e 0))]
                   · rw [coeff_embedX0]
                     simp only [Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0), ↓reduceIte,
                       Finsupp.single_eq_same, smul_eq_mul]
@@ -630,41 +631,41 @@ theorem carnicer_tangency_strong :
                       simp only [blowXC, Matrix.cons_val_zero, X_pow_eq, coeff_monomial]
                       have hne' : e ≠ Finsupp.single (0 : Fin 2) (a 0) := fun h ↦
                         ha0 (by have := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g 0) h; simpa using this.symm)
-                      rw [if_neg hne', smul_zero]
-                    · rw [coeff_embedX0, if_neg ha1, zero_smul]
-                · rw [if_neg he1]
+                      rw [ite_eq_right hne', smul_zero]
+                    · rw [coeff_embedX0, ite_eq_right ha1, zero_smul]
+                · rw [ite_eq_right he1]
                   refine finsum_eq_zero_of_forall_eq_zero fun a ↦ ?_
                   by_cases ha1 : a 1 = 0
                   · rw [fin2_finsupp_prod a _ (fun _ ↦ pow_zero _), ha1, pow_zero, mul_one]
                     simp only [blowXC, Matrix.cons_val_zero, X_pow_eq, coeff_monomial]
                     have hne' : e ≠ Finsupp.single (0 : Fin 2) (a 0) := fun h ↦ he1 (by rw [h]; simp)
-                    rw [if_neg hne', smul_zero]
-                  · rw [coeff_embedX0, if_neg ha1, zero_smul]
+                    rw [ite_eq_right hne', smul_zero]
+                  · rw [coeff_embedX0, ite_eq_right ha1, zero_smul]
               have hlin : polyToMvPS (Polynomial.C (PowerSeries.C c * PowerSeries.X) +
                   Polynomial.C PowerSeries.X * Polynomial.X) = X 0 * (C c + X 1) := by
                 rw [map_add, polyToMvPS_C, map_mul, polyToMvPS_C, show polyToMvPS Polynomial.X = X 1 from by simpa using polyToMvPS_X_pow 1]
                 have hemX : embedX0 (PowerSeries.X : PowerSeries ℂ) = X 0 := by
                   ext e; rw [coeff_embedX0, coeff_X_eq]
                   by_cases he1 : e 1 = 0
-                  · rw [if_pos he1, PowerSeries.coeff_X]
+                  · rw [ite_eq_left he1, PowerSeries.coeff_X]
                     by_cases he0 : e 0 = 1
                     · have hfmt : e = Finsupp.single 0 1 := by ext i; fin_cases i <;> simp [he0, he1]
-                      rw [if_pos he0, hfmt, if_pos rfl]
+                      rw [ite_eq_left he0, hfmt, ite_eq_left rfl]
                     · have hne : e ≠ Finsupp.single 0 1 := fun h ↦ he0 (by rw [h]; simp)
-                      rw [if_neg he0, if_neg hne]
+                      rw [ite_eq_right he0, ite_eq_right hne]
                   · have hne : e ≠ Finsupp.single 0 1 := fun h ↦ he1 (by rw [h]; simp)
-                    rw [if_neg he1, if_neg hne]
+                    rw [ite_eq_right he1, ite_eq_right hne]
                 have hemC : embedX0 (PowerSeries.C c : PowerSeries ℂ) = C c := by
                   ext e; rw [coeff_embedX0, coeff_C]
                   by_cases he1 : e 1 = 0
-                  · rw [if_pos he1, PowerSeries.coeff_C]
+                  · rw [ite_eq_left he1, PowerSeries.coeff_C]
                     by_cases he0 : e 0 = 0
                     · have hfmt : e = 0 := by ext i; fin_cases i <;> simp [he0, he1]
-                      rw [if_pos he0, hfmt, if_pos rfl]
+                      rw [ite_eq_left he0, hfmt, ite_eq_left rfl]
                     · have hne : e ≠ 0 := fun h ↦ he0 (by rw [h]; simp)
-                      rw [if_neg he0, if_neg hne]
+                      rw [ite_eq_right he0, ite_eq_right hne]
                   · have hne : e ≠ 0 := fun h ↦ he1 (by rw [h]; simp)
-                    rw [if_neg he1, if_neg hne]
+                    rw [ite_eq_right he1, ite_eq_right hne]
                 rw [embedX0_mul, hemC, hemX]; ring
               dsimp only [Wtilde]
               conv_lhs => rw [hW₀_sum]
@@ -692,7 +693,7 @@ theorem carnicer_tangency_strong :
               rw [coeff_polyToMvPS, coeff_X0_pow_mul'] at hc1
               have hlt' : ¬ (m ≤ (Finsupp.single (0 : Fin 2) n + Finsupp.single 1 j : Fin 2 →₀ ℕ) 0) := by
                 simp; omega
-              rw [if_neg hlt'] at hc1
+              rw [ite_eq_right hlt'] at hc1
               simpa using hc1
             let W₁' : Polynomial (PowerSeries ℂ) :=
               ∑ j ∈ Finset.range (m + 1),
@@ -703,22 +704,22 @@ theorem carnicer_tangency_strong :
                 else 0 := by
               intro j; dsimp only [W₁']; rw [Polynomial.finsetSum_coeff]
               by_cases hj : j ≤ m
-              · rw [if_pos hj, Finset.sum_eq_single j]
+              · rw [ite_eq_left hj, Finset.sum_eq_single j]
                 · simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
                 · intro b _ hb; simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Ne.symm hb]
                 · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
-              · rw [if_neg hj]; refine Finset.sum_eq_zero fun b hb ↦ ?_
+              · rw [ite_eq_right hj]; refine Finset.sum_eq_zero fun b hb ↦ ?_
                 rw [Finset.mem_range] at hb
                 simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, show j ≠ b by omega]
             have hcomp : Wtilde = Polynomial.C (PowerSeries.X ^ m) * W₁' := by
               ext j n
               rw [Polynomial.coeff_C_mul, hW₁'_coeff j]
               by_cases hj : j ≤ m
-              · rw [if_pos hj, PowerSeries.coeff_X_pow_mul']
+              · rw [ite_eq_left hj, PowerSeries.coeff_X_pow_mul']
                 split_ifs with hn
                 · simp [Nat.sub_add_cancel hn]
                 · exact hWtilde_lo j n (by omega)
-              · rw [if_neg hj, mul_zero,
+              · rw [ite_eq_right hj, mul_zero,
                   Polynomial.coeff_eq_zero_of_natDegree_lt (by omega : Wtilde.natDegree < j),
                   map_zero]
             have hW₁'_ps : polyToMvPS W₁' = (↑(suU⁻¹) : MvPowerSeries (Fin 2) ℂ) * f₁ := by
@@ -728,19 +729,19 @@ theorem carnicer_tangency_strong :
                 have hemX : embedX0 (PowerSeries.X : PowerSeries ℂ) = X 0 := by
                   ext e; rw [coeff_embedX0, coeff_X_eq]
                   by_cases he1 : e 1 = 0
-                  · rw [if_pos he1, PowerSeries.coeff_X]
+                  · rw [ite_eq_left he1, PowerSeries.coeff_X]
                     by_cases he0 : e 0 = 1
                     · have hfmt : e = Finsupp.single 0 1 := by ext i; fin_cases i <;> simp [he0, he1]
-                      rw [if_pos he0, hfmt, if_pos rfl]
+                      rw [ite_eq_left he0, hfmt, ite_eq_left rfl]
                     · have hne : e ≠ Finsupp.single 0 1 := fun h ↦ he0 (by rw [h]; simp)
-                      rw [if_neg he0, if_neg hne]
+                      rw [ite_eq_right he0, ite_eq_right hne]
                   · have hne : e ≠ Finsupp.single 0 1 := fun h ↦ he1 (by rw [h]; simp)
-                    rw [if_neg he1, if_neg hne]
+                    rw [ite_eq_right he1, ite_eq_right hne]
                 rw [hemX]
               rw [h1, hWtilde_ps, hsubW₀]
             have hW₁'_deg_le : W₁'.natDegree ≤ m := by
               refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun j hj ↦ ?_
-              rw [hW₁'_coeff, if_neg (by omega)]
+              rw [hW₁'_coeff, ite_eq_right (by omega)]
             have hW₁'_cm : W₁'.coeff m = 1 := by
               have hWt_m : Wtilde.coeff m = PowerSeries.X ^ m := by
                 dsimp only [Wtilde]
@@ -870,7 +871,7 @@ theorem carnicer_tangency_strong :
           apply le_antisymm (by omega)
           have hcoeff_m : Pf.coeff m ≠ 0 := by
             dsimp only [Pf]
-            rw [coeff_eval₂_homogPart, if_pos (by omega), hrm, Nat.sub_self, Finsupp.single_zero,
+            rw [coeff_eval₂_homogPart, ite_eq_left (by omega), hrm, Nat.sub_self, Finsupp.single_zero,
               zero_add, ← hmf, ← coeff_sliceX_zero_m]
             exact (isYRegular_yOrder hf_ndX0).2
           exact Polynomial.le_natDegree_of_ne_zero hcoeff_m
@@ -934,12 +935,12 @@ theorem carnicer_tangency_strong :
             have hle : ν ≤ (Finsupp.single (0 : Fin 2) (ν + n)) 0 := by simp
             have hsub : Finsupp.single (0 : Fin 2) (ν + n) - Finsupp.single 0 ν = Finsupp.single 0 n := by
               ext i; fin_cases i <;> simp
-            rw [if_pos hle, hsub] at h2
+            rw [ite_eq_left hle, hsub] at h2
             rw [h2, show X 0 * X 1 * subst (blowXC 0) q = (X 0 * subst (blowXC 0) q) * X 1 by ring,
               coeff_mul_X_eq]
             have hnot : ¬ (Finsupp.single (1 : Fin 2) 1 ≤ Finsupp.single 0 (ν + n)) := by
               intro h; have := h 1; simp at this
-            rw [if_neg hnot]
+            rw [ite_eq_right hnot]
           dsimp only [At]; rw [map_zero, zero_add]
           exact dvd_add hAs₁_X1 (dvd_mul_right _ _)
         obtain ⟨hfs₁_ndX1, hfs₁_sw_yord⟩ := yOrder_swapXY_chart2 hf_ndX0 (by omega) hfs₁
@@ -1043,7 +1044,7 @@ theorem local_carnicer_order_le {A B f : MvPowerSeries (Fin 2) ℂ} {ν r : ℕ}
     ext e
     rw [coeff_homogPart]
     unfold tangentCone
-    rw [MvPolynomial.coeff_add, mul_comm (MvPolynomial.X 0), mul_comm (MvPolynomial.X 1),
+    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, mul_comm (MvPolynomial.X 0), mul_comm (MvPolynomial.X 1),
       MvPolynomial.coeff_mul_X', MvPolynomial.coeff_mul_X']
     have hle_iff : ∀ j : Fin 2, Finsupp.single j 1 ≤ e ↔ j ∈ e.support := by
       intro j; rw [Finsupp.mem_support_iff]; constructor
@@ -1055,7 +1056,7 @@ theorem local_carnicer_order_le {A B f : MvPowerSeries (Fin 2) ℂ} {ν r : ℕ}
     dsimp only [G]
     rw [map_add, mul_comm (X 0) A, mul_comm (X 1) B, coeff_mul_X_eq, coeff_mul_X_eq]
     by_cases he : totalDeg e = ν + 1
-    · rw [if_pos he]
+    · rw [ite_eq_left he]
       by_cases h0 : Finsupp.single (0 : Fin 2) 1 ≤ e <;>
         by_cases h1 : Finsupp.single (1 : Fin 2) 1 ≤ e
       · have he0 : 1 ≤ e 0 := by simpa using h0 0
@@ -1070,7 +1071,7 @@ theorem local_carnicer_order_le {A B f : MvPowerSeries (Fin 2) ℂ} {ν r : ℕ}
         have htd1 : totalDeg (e - Finsupp.single 1 1) = ν := by unfold totalDeg at he ⊢; simp; omega
         simp [h0, h1, htd1]
       · simp [h0, h1]
-    · rw [if_neg he]
+    · rw [ite_eq_right he]
       by_cases h0 : Finsupp.single (0 : Fin 2) 1 ≤ e <;>
         by_cases h1 : Finsupp.single (1 : Fin 2) 1 ≤ e
       · have he0 : 1 ≤ e 0 := by simpa using h0 0
@@ -1093,19 +1094,19 @@ theorem local_carnicer_order_le {A B f : MvPowerSeries (Fin 2) ℂ} {ν r : ℕ}
         by_cases h1 : Finsupp.single (1 : Fin 2) 1 ≤ e
       · have he0 : 1 ≤ e 0 := by simpa using h0 0
         have he1 : 1 ≤ e 1 := by simpa using h1 1
-        rw [if_pos h0, if_pos h1, hA_lo _ (by unfold totalDeg at he ⊢; simp; omega),
+        rw [ite_eq_left h0, ite_eq_left h1, hA_lo _ (by unfold totalDeg at he ⊢; simp; omega),
           hB_lo _ (by unfold totalDeg at he ⊢; simp; omega), add_zero]
       · have he0 : 1 ≤ e 0 := by simpa using h0 0
-        rw [if_pos h0, if_neg h1, hA_lo _ (by unfold totalDeg at he ⊢; simp; omega), add_zero]
+        rw [ite_eq_left h0, ite_eq_right h1, hA_lo _ (by unfold totalDeg at he ⊢; simp; omega), add_zero]
       · have he1 : 1 ≤ e 1 := by simpa using h1 1
-        rw [if_neg h0, if_pos h1, hB_lo _ (by unfold totalDeg at he ⊢; simp; omega), zero_add]
+        rw [ite_eq_right h0, ite_eq_left h1, hB_lo _ (by unfold totalDeg at he ⊢; simp; omega), zero_add]
       · simp [h0, h1]
     · have hne : homogPart (ν + 1) G ≠ 0 := by rw [hG_hom]; exact htc_ne
       obtain ⟨e, he⟩ := MvPolynomial.support_nonempty.mpr hne
       rw [MvPolynomial.mem_support_iff, coeff_homogPart] at he
       by_cases hdeg : totalDeg e = ν + 1
-      · rw [if_pos hdeg] at he; exact ⟨e, hdeg, he⟩
-      · rw [if_neg hdeg] at he; exact absurd rfl he
+      · rw [ite_eq_left hdeg] at he; exact ⟨e, hdeg, he⟩
+      · rw [ite_eq_right hdeg] at he; exact absurd rfl he
   let Pω : Polynomial ℂ := MvPolynomial.eval₂ Polynomial.C ![1, Polynomial.X] (homogPart (ν + 1) G)
   let Pf : Polynomial ℂ := MvPolynomial.eval₂ Polynomial.C ![1, Polynomial.X] (homogPart r f)
   have hPω_deg_le : Pω.natDegree ≤ ν + 1 := natDegree_eval₂_homogPart_le (ν + 1) G

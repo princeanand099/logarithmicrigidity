@@ -80,7 +80,7 @@ lemma hexInt_card (m : ℕ) : (hexInt m).card = (m - 1) * (m - 2) / 2 := by
           by_cases hlt : p.1 + p.2 ≤ k - 1
           · exact Or.inl ⟨h1, h2, hlt⟩
           · refine Or.inr ⟨p.1, ⟨h1, by omega⟩, ?_⟩
-            ext <;> dsimp <;> omega
+            ext <;> dsimp ; omega
         · rintro (⟨h1, h2, h3⟩ | ⟨i, ⟨hi1, hi2⟩, rfl⟩)
           · exact ⟨h1, h2, by omega⟩
           · exact ⟨hi1, by omega, by omega⟩
@@ -119,7 +119,7 @@ noncomputable def oddViroPoly (m : ℕ) (L : ℝ) : MvPolynomial (Fin 2) ℝ :=
 lemma oddViroPoly_totalDegree_le (m : ℕ) (L : ℝ) :
     (oddViroPoly m L).totalDegree ≤ m := by
   unfold oddViroPoly
-  refine le_trans (MvPolynomial.totalDegree_finset_sum _ _) ?_
+  refine le_trans (MvPolynomial.totalDegree_finsetSum _ _) ?_
   rw [Finset.sup_le_iff]
   intro p hp
   rw [mem_hexTri] at hp
@@ -169,7 +169,7 @@ private lemma oddEffSign_parity (i₀ j₀ i j : ℕ) :
 private lemma oddEffSign_eq_one_of_parity_ne {i₀ j₀ i j : ℕ}
     (h : ¬ ((Even i ↔ Even i₀) ∧ (Even j ↔ Even j₀))) :
     oddEffSign i₀ j₀ i j = 1 := by
-  rw [oddEffSign_parity, if_neg h]
+  rw [oddEffSign_parity, ite_eq_right h]
 
 private lemma oddEffSign_nbrs {i₀ j₀ i j : ℕ}
     (h : ((i : ℤ) - i₀ = 1 ∧ (j : ℤ) - j₀ = 0) ∨
@@ -524,6 +524,7 @@ private lemma sqrt_three_gt_seventeen_tenths : (17 / 10 : ℝ) < Real.sqrt 3 := 
 /-! ## 5. Main Theorem for Odd `m ≥ 3` -/
 
 set_option maxHeartbeats 4000000 in
+-- algebraic/analytic elaboration budget
 /-- For every odd `m ≥ 3`, there exists a real polynomial `f₀` of degree `≤ m` carrying
 `Hnodal m = (m - 1) * (m - 2) / 2` pairwise disjoint `SmoothOval`s. -/
 theorem harnack_curve_exists_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :

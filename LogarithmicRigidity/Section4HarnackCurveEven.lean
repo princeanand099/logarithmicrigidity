@@ -402,6 +402,7 @@ private lemma interior_energy_diff {m i₀ j₀ : ℕ} (hp₀ : (i₀, j₀) ∈
   ring
 
 set_option maxHeartbeats 1600000 in
+-- algebraic/analytic elaboration budget
 /-- Unified four-gap lemma for any interior lattice point `(i₀, j₀) ∈ hexInt m` (even `m ≥ 4`)
 and any unit `hexQ`-direction `(uA, uB)` (`hexQ uA uB = 1`):
 1. `same_gap ≥ 4/25`: for `r ∈ [0, 24/25]` and `q ∈ S_same \ {(i₀, j₀)}`, `E(q) ≥ E(p₀) + 4/25`.
@@ -531,46 +532,46 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
         · exfalso; rw [ha, hb] at hQeq1; norm_num at hQeq1
         · -- `da = -1, db = 0`, so `i₀ = 1` must hold (else sum ≥ 0), giving `q.1 = 0`.
           have hi1 : i₀ = 1 := by
-            by_contra hni; simp only [ha, hb, if_neg hni] at hneg
+            by_contra hni; simp only [ha, hb, ite_eq_right hni] at hneg
             split_ifs at hneg <;> norm_num at hneg
           have hq10 : q.1 = 0 := by omega
-          refine ⟨by unfold evenBdyBump; rw [if_pos (Or.inl hq10)], ?_⟩
+          refine ⟨by unfold evenBdyBump; rw [ite_eq_left (Or.inl hq10)], ?_⟩
           simp only [ha, hb]; split_ifs <;> norm_num
         · -- `da = -1, db = 1`, so `i₀ = 1` must hold, giving `q.1 = 0`.
           have hi1 : i₀ = 1 := by
-            by_contra hni; simp only [ha, hb, if_neg hni] at hneg
+            by_contra hni; simp only [ha, hb, ite_eq_right hni] at hneg
             split_ifs at hneg <;> norm_num at hneg
           have hq10 : q.1 = 0 := by omega
-          refine ⟨by unfold evenBdyBump; rw [if_pos (Or.inl hq10)], ?_⟩
+          refine ⟨by unfold evenBdyBump; rw [ite_eq_left (Or.inl hq10)], ?_⟩
           simp only [ha, hb]; split_ifs <;> norm_num
         · -- `da = 0, db = -1`, so `j₀ = 1` must hold, giving `q.2 = 0`.
           have hj1 : j₀ = 1 := by
-            by_contra hnj; simp only [ha, hb, if_neg hnj] at hneg
+            by_contra hnj; simp only [ha, hb, ite_eq_right hnj] at hneg
             split_ifs at hneg <;> norm_num at hneg
           have hq20 : q.2 = 0 := by omega
-          refine ⟨by unfold evenBdyBump; rw [if_pos (Or.inr (Or.inl hq20))], ?_⟩
+          refine ⟨by unfold evenBdyBump; rw [ite_eq_left (Or.inr (Or.inl hq20))], ?_⟩
           simp only [ha, hb]; split_ifs <;> norm_num
         · exfalso; rw [ha, hb] at hQeq1; norm_num at hQeq1
         · -- `da = 0, db = 1`, so `m - i₀ - j₀ = 1` must hold, giving `q.1 + q.2 = m`.
           have hk1 : m - i₀ - j₀ = 1 := by
-            by_contra hnk; simp only [ha, hb, if_neg hnk] at hneg
+            by_contra hnk; simp only [ha, hb, ite_eq_right hnk] at hneg
             split_ifs at hneg <;> norm_num at hneg
           have hq12m : q.1 + q.2 = m := by omega
-          refine ⟨by unfold evenBdyBump; rw [if_pos (Or.inr (Or.inr hq12m))], ?_⟩
+          refine ⟨by unfold evenBdyBump; rw [ite_eq_left (Or.inr (Or.inr hq12m))], ?_⟩
           simp only [ha, hb]; split_ifs <;> norm_num
         · -- `da = 1, db = -1`, so `j₀ = 1` must hold, giving `q.2 = 0`.
           have hj1 : j₀ = 1 := by
-            by_contra hnj; simp only [ha, hb, if_neg hnj] at hneg
+            by_contra hnj; simp only [ha, hb, ite_eq_right hnj] at hneg
             split_ifs at hneg <;> norm_num at hneg
           have hq20 : q.2 = 0 := by omega
-          refine ⟨by unfold evenBdyBump; rw [if_pos (Or.inr (Or.inl hq20))], ?_⟩
+          refine ⟨by unfold evenBdyBump; rw [ite_eq_left (Or.inr (Or.inl hq20))], ?_⟩
           simp only [ha, hb]; split_ifs <;> norm_num
         · -- `da = 1, db = 0`, so `m - i₀ - j₀ = 1` must hold, giving `q.1 + q.2 = m`.
           have hk1 : m - i₀ - j₀ = 1 := by
-            by_contra hnk; simp only [ha, hb, if_neg hnk] at hneg
+            by_contra hnk; simp only [ha, hb, ite_eq_right hnk] at hneg
             split_ifs at hneg <;> norm_num at hneg
           have hq12m : q.1 + q.2 = m := by omega
-          refine ⟨by unfold evenBdyBump; rw [if_pos (Or.inr (Or.inr hq12m))], ?_⟩
+          refine ⟨by unfold evenBdyBump; rw [ite_eq_left (Or.inr (Or.inr hq12m))], ?_⟩
           simp only [ha, hb]; split_ifs <;> norm_num
         · exfalso; rw [ha, hb] at hQeq1; norm_num at hQeq1
       rcases lt_or_ge ((if i₀ = 1 then (q.1 : ℝ) - i₀ else 0) +
@@ -586,7 +587,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
         evenEnergy m q (cα + r * uA) (cβ + r * uB) := by
     intro r hr q hq hq1
     have hq_ne : q ≠ (i₀, j₀) := by
-      intro h0; subst h0; rw [evenEffSign_parity, if_pos ⟨Iff.rfl, Iff.rfl⟩] at hq1; norm_num at hq1
+      intro h0; subst h0; rw [evenEffSign_parity, ite_eq_left ⟨Iff.rfl, Iff.rfl⟩] at hq1; norm_num at hq1
     have hdiff := interior_energy_diff hp₀ q r uA uB
     have hC := hC_ge_78 q hq hq_ne
     have hcs := abs_hexInner_le_two_mul_sqrt ((q.1 : ℝ) - i₀) ((q.2 : ℝ) - j₀) uA uB
@@ -718,7 +719,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
         have hqs_eq : (qs.1 : ℝ) - a₀ = (da : ℝ) ∧ (qs.2 : ℝ) - b₀ = (db : ℝ) :=
           ⟨by exact_mod_cast hqs_eqZ.1, by exact_mod_cast hqs_eqZ.2⟩
         have hqs_sign : evenEffSign a₀ b₀ qs.1 qs.2 = 1 := by
-          rw [evenEffSign_parity, if_neg]
+          rw [evenEffSign_parity, ite_eq_right]
           rintro ⟨h1, h2⟩; simp only [Nat.even_iff] at h1 h2
           rcases hd with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
             dsimp [qs] at h1 h2 <;> omega
@@ -738,7 +739,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
           have hd1 := interior_energy_diff hab qs r va vb
           have hd2 := interior_energy_diff hab q r va vb
           have hq_ne : q ≠ (a₀, b₀) := by
-            intro h0; subst h0; rw [evenEffSign_parity, if_pos ⟨Iff.rfl, Iff.rfl⟩] at hq1; norm_num at hq1
+            intro h0; subst h0; rw [evenEffSign_parity, ite_eq_left ⟨Iff.rfl, Iff.rfl⟩] at hq1; norm_num at hq1
           have hqQ : (1 : ℝ) ≤ hexQ ((q.1 : ℝ) - a₀) ((q.2 : ℝ) - b₀) := by
             have hneZ : (q.1 : ℤ) - a₀ ≠ 0 ∨ (q.2 : ℤ) - b₀ ≠ 0 := by
               by_contra h0; push Not at h0; apply hq_ne; ext <;> omega
@@ -801,7 +802,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
           ⟨hexInt_subset_evenSupport m (mem_hexInt.mpr ⟨by omega, by omega, by omega⟩), ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ hb_even, fun h ↦ by omega, fun h ↦ by omega⟩, ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ hb_even.add even_two, fun h ↦ by omega, fun h ↦ by omega⟩, ?_⟩⟩
-        all_goals (rw [evenEffSign_parity, if_neg]; rintro ⟨h1, h2⟩; first | (simp [Nat.even_iff] at h1; done) | (simp [Nat.even_iff] at h2; done) | (simp only [Nat.even_iff] at h1 h2; omega))
+        all_goals (rw [evenEffSign_parity, ite_eq_right]; rintro ⟨h1, h2⟩; first | (simp [Nat.even_iff] at h1; done) | (simp [Nat.even_iff] at h2; done) | (simp only [Nat.even_iff] at h1 h2; omega))
       have h6_E : ∀ r : ℝ,
           (evenEnergy m (2, b₀) (intCenterA m 1 b₀ + r * va) (intCenterB m 1 b₀ + r * vb) -
             evenEnergy m (1, b₀) (intCenterA m 1 b₀ + r * va) (intCenterB m 1 b₀ + r * vb) = 11 / 8 - r * p) ∧
@@ -831,10 +832,10 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
             evenBdyBump_interior (by omega) (by omega) (by omega), hsub]
           push_cast; unfold hexQ hexInner; dsimp only [p, qv]; ring
         · rw [interior_energy_diff hab (0, b₀) r va vb, hrim.1, hrim.2]
-          unfold evenBdyBump; rw [if_pos (Or.inl rfl)]
+          unfold evenBdyBump; rw [ite_eq_left (Or.inl rfl)]
           push_cast; unfold hexQ hexInner; dsimp only [p]; ring
         · rw [interior_energy_diff hab (0, b₀ + 2) r va vb, hrim.1, hrim.2]
-          unfold evenBdyBump; rw [if_pos (Or.inl rfl)]
+          unfold evenBdyBump; rw [ite_eq_left (Or.inl rfl)]
           push_cast; unfold hexQ hexInner; dsimp only [p, qv]; ring
       constructor
       · obtain ⟨e1, e2, e3, e4, e5, e6⟩ := h6_E (24 / 25)
@@ -852,7 +853,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
               evenBdyBump m q.1 q.2 := by
           intro q hq hq1
           have hq_ne : q ≠ (1, b₀) := by
-            intro h0; subst h0; rw [evenEffSign_parity, if_pos ⟨Iff.rfl, Iff.rfl⟩] at hq1; norm_num at hq1
+            intro h0; subst h0; rw [evenEffSign_parity, ite_eq_left ⟨Iff.rfl, Iff.rfl⟩] at hq1; norm_num at hq1
           have hQ1 : (1 : ℝ) ≤ hexQ ((q.1 : ℝ) - 1) ((q.2 : ℝ) - b₀) := by
             have hneZ : (q.1 : ℤ) - 1 ≠ 0 ∨ (q.2 : ℤ) - b₀ ≠ 0 := by
               by_contra h0; push Not at h0; apply hq_ne; ext <;> omega
@@ -862,7 +863,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
               (3 / 8 : ℝ) * ((q.1 : ℝ) - 1) := by unfold hexInner; ring
           rw [show -(2 : ℝ) / 8 = -2 / 8 from rfl, show -(-1 : ℝ) / 8 = -(-1) / 8 from rfl]
           by_cases hq0 : q.1 = 0
-          · unfold evenBdyBump; rw [if_pos (Or.inl hq0)]
+          · unfold evenBdyBump; rw [ite_eq_left (Or.inl hq0)]
             rw [hq0] at hQ1 ⊢; push_cast at hQ1 ⊢
             have hIn0 : hexInner (0 - (1 : ℝ)) ((q.2 : ℝ) - b₀) (-2 / 8) (-(-1) / 8) = 3 / 8 := by
               unfold hexInner; ring
@@ -928,7 +929,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ even_two, fun h ↦ by omega, fun h ↦ by omega⟩, ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun h ↦ by omega, fun _ ↦ even_two, fun h ↦ by omega⟩, ?_⟩,
           ⟨mem_evenSupport.mpr ⟨by omega, fun _ ↦ ⟨0, rfl⟩, fun _ ↦ ⟨0, rfl⟩, fun h ↦ by omega⟩, ?_⟩⟩
-        all_goals (rw [evenEffSign_parity, if_neg]; rintro ⟨h1, h2⟩; first | (simp [Nat.even_iff] at h1; done) | (simp [Nat.even_iff] at h2; done) | (simp only [Nat.even_iff] at h1 h2; omega))
+        all_goals (rw [evenEffSign_parity, ite_eq_right]; rintro ⟨h1, h2⟩; simp [Nat.even_iff] at h1 h2)
       have h5_E : ∀ r : ℝ,
           (evenEnergy m (2, 1) (intCenterA m 1 1 + r * va) (intCenterB m 1 1 + r * vb) -
             evenEnergy m (1, 1) (intCenterA m 1 1 + r * va) (intCenterB m 1 1 + r * vb) = 11 / 8 - r * p) ∧
@@ -949,13 +950,13 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
             evenBdyBump_interior (by omega) (by omega) (by omega)]
           push_cast; unfold hexQ hexInner; dsimp only [qv]; ring
         · rw [interior_energy_diff h11 (0, 2) r va vb, hrim.1, hrim.2]
-          unfold evenBdyBump; rw [if_pos (Or.inl rfl)]
+          unfold evenBdyBump; rw [ite_eq_left (Or.inl rfl)]
           push_cast; unfold hexQ hexInner; dsimp only [p, qv]; ring
         · rw [interior_energy_diff h11 (2, 0) r va vb, hrim.1, hrim.2]
-          unfold evenBdyBump; rw [if_pos (Or.inr (Or.inl rfl))]
+          unfold evenBdyBump; rw [ite_eq_left (Or.inr (Or.inl rfl))]
           push_cast; unfold hexQ hexInner; dsimp only [p, qv]; ring
         · rw [interior_energy_diff h11 (0, 0) r va vb, hrim.1, hrim.2]
-          unfold evenBdyBump; rw [if_pos (Or.inl rfl)]
+          unfold evenBdyBump; rw [ite_eq_left (Or.inl rfl)]
           push_cast; unfold hexQ hexInner; dsimp only [p, qv]; ring
       constructor
       · obtain ⟨e1, e2, e3, e4, e5⟩ := h5_E (24 / 25)
@@ -973,7 +974,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
           intro q hq hq1
           have hq' := mem_evenSupport.mp hq
           have hq_ne : q ≠ (1, 1) := by
-            intro h0; subst h0; rw [evenEffSign_parity, if_pos ⟨Iff.rfl, Iff.rfl⟩] at hq1; norm_num at hq1
+            intro h0; subst h0; rw [evenEffSign_parity, ite_eq_left ⟨Iff.rfl, Iff.rfl⟩] at hq1; norm_num at hq1
           have hQ1 : (1 : ℝ) ≤ hexQ ((q.1 : ℝ) - 1) ((q.2 : ℝ) - 1) := by
             have hneZ : (q.1 : ℤ) - 1 ≠ 0 ∨ (q.2 : ℤ) - 1 ≠ 0 := by
               by_contra h0; push Not at h0; apply hq_ne; ext <;> omega
@@ -984,11 +985,11 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
           by_cases hq10 : q.1 = 0
           · have hq2_even : Even q.2 := hq'.2.1 hq10
             by_cases hq20 : q.2 = 0
-            · unfold evenBdyBump; rw [if_pos (Or.inl hq10), hq10, hq20]; push_cast
+            · unfold evenBdyBump; rw [ite_eq_left (Or.inl hq10), hq10, hq20]; push_cast
               unfold hexQ hexInner; norm_num
             · have hq2_2 : (2 : ℝ) ≤ (q.2 : ℝ) := by
                 rcases hq2_even with ⟨t, ht⟩; exact_mod_cast (show 2 ≤ q.2 by omega)
-              unfold evenBdyBump; rw [if_pos (Or.inl hq10)]
+              unfold evenBdyBump; rw [ite_eq_left (Or.inl hq10)]
               rw [hq10] at hQ1 ⊢; push_cast at hQ1 ⊢
               have hIn' : hexInner (0 - (1 : ℝ)) ((q.2 : ℝ) - 1) (-1 / 8) (-1 / 8) =
                   -(3 / 8 : ℝ) * ((q.2 : ℝ) - 2) := by unfold hexInner; ring
@@ -1001,7 +1002,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
             · have hq1_even : Even q.1 := hq'.2.2.1 hq20
               have hq1_2 : (2 : ℝ) ≤ (q.1 : ℝ) := by
                 rcases hq1_even with ⟨t, ht⟩; exact_mod_cast (show 2 ≤ q.1 by omega)
-              unfold evenBdyBump; rw [if_pos (Or.inr (Or.inl hq20))]
+              unfold evenBdyBump; rw [ite_eq_left (Or.inr (Or.inl hq20))]
               rw [hq20] at hQ1 ⊢; push_cast at hQ1 ⊢
               have hIn' : hexInner ((q.1 : ℝ) - 1) (0 - (1 : ℝ)) (-1 / 8) (-1 / 8) =
                   -(3 / 8 : ℝ) * ((q.1 : ℝ) - 2) := by unfold hexInner; ring
@@ -1306,6 +1307,7 @@ lemma interior_four_gaps {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : Even m)
 /-! ## 4. Interior `SmoothOval` Constructor for Each `(i₀, j₀) ∈ hexInt m` -/
 
 set_option maxHeartbeats 800000 in
+-- algebraic/analytic elaboration budget
 /-- For every even `m ≥ 4`, `L ≥ 200 * (1000 * (m + 1)^3 + 1)`, and `(i₀, j₀) ∈ hexInt m`,
 `evenViroPoly m L` carries a `SmoothOval` inside the `Q`-disk of radius `24/25` around
 `(intCenterA m i₀ j₀, intCenterB m i₀ j₀)` in quadrant `((-1)^j₀, (-1)^i₀)`. -/
@@ -1347,7 +1349,7 @@ theorem evenViroPoly_interior_oval {m i₀ j₀ : ℕ} (hm : 4 ≤ m) (heven : E
   have hS_same_ok : ∀ q ∈ S_same, (-1 : ℝ) * evenEffSign i₀ j₀ q.1 q.2 = 1 := fun q hq ↦ by
     rw [(Finset.mem_filter.mp hq).2]; norm_num
   have hp0_same : (i₀, j₀) ∈ S_same := Finset.mem_filter.mpr
-    ⟨hexInt_subset_evenSupport m hp₀, by rw [evenEffSign_parity, if_pos ⟨Iff.rfl, Iff.rfl⟩]⟩
+    ⟨hexInt_subset_evenSupport m hp₀, by rw [evenEffSign_parity, ite_eq_left ⟨Iff.rfl, Iff.rfl⟩]⟩
   have hS_opp_card : (S_opp.card : ℝ) ≤ ((m : ℝ) + 1) ^ 2 := by
     exact_mod_cast le_trans (Finset.card_filter_le _ _) (evenSupport_card_le m)
   have hS_same_card : (S_same.card : ℝ) ≤ ((m : ℝ) + 1) ^ 2 := by
@@ -1684,8 +1686,8 @@ theorem harnack_curve_exists_even {m : ℕ} (hm : 4 ≤ m) (heven : Even m) :
   have hw₂ : q ∈ (O₀ k₂).W := (O₀ k₂).hγW hq₂
   by_cases hk₁ : k₁.1 < N <;> by_cases hk₂ : k₂.1 < N
   · -- Both interior ovals.
-    simp only [O₀, dif_pos hk₁] at hw₁
-    simp only [O₀, dif_pos hk₂] at hw₂
+    simp only [O₀, dite_eq_left hk₁] at hw₁
+    simp only [O₀, dite_eq_left hk₂] at hw₂
     rw [hW_int] at hw₁ hw₂
     set p₁ := (equiv ⟨k₁.1, hk₁⟩).1
     set p₂ := (equiv ⟨k₂.1, hk₂⟩).1
@@ -1731,8 +1733,8 @@ theorem harnack_curve_exists_even {m : ℕ} (hm : 4 ≤ m) (heven : Even m) :
             fun h ↦ absurd h (Nat.not_even_iff_odd.mpr h2)⟩
       have h1 := hw₁.1; have h2 := hw₂.1; rw [hopp] at h1; linarith
   · -- `k₁` interior, `k₂` outer.
-    simp only [O₀, dif_pos hk₁] at hw₁
-    simp only [O₀, dif_neg hk₂] at hw₂
+    simp only [O₀, dite_eq_left hk₁] at hw₁
+    simp only [O₀, dite_eq_right hk₂] at hw₂
     rw [hW_int] at hw₁; rw [hW_out] at hw₂
     set p₁ := (equiv ⟨k₁.1, hk₁⟩).1
     have hj_even : Even p₁.2 := by
@@ -1746,8 +1748,8 @@ theorem harnack_curve_exists_even {m : ℕ} (hm : 4 ≤ m) (heven : Even m) :
     have hlt := phiTri_lt_outerTarget_of_q1_interior heven (equiv ⟨k₁.1, hk₁⟩).2 hi_even hj_even hw₁.2.2
     linarith [hw₂.2.2]
   · -- `k₁` outer, `k₂` interior.
-    simp only [O₀, dif_neg hk₁] at hw₁
-    simp only [O₀, dif_pos hk₂] at hw₂
+    simp only [O₀, dite_eq_right hk₁] at hw₁
+    simp only [O₀, dite_eq_left hk₂] at hw₂
     rw [hW_out] at hw₁; rw [hW_int] at hw₂
     set p₂ := (equiv ⟨k₂.1, hk₂⟩).1
     have hj_even : Even p₂.2 := by

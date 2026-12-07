@@ -49,7 +49,7 @@ private lemma pderiv_chartLinearSubst' (M : Matrix (Fin 3) (Fin 3) ℂ)
         MvPolynomial.pderiv_C, add_zero]
       fin_cases j <;> simp
     rw [hpd_cs]
-    fin_cases i <;> simp [Pi.single_apply] <;> ring
+    fin_cases i <;> simp <;> ring
 
 /-- Homogenize `f ∈ ℂ[x, y]` of total degree `≤ d` into `ℂ[X, Y, Z]` (variable `2` as `Z`). -/
 private noncomputable def homogZ (d : ℕ) (f : MvPolynomial (Fin 2) ℂ) :
@@ -132,7 +132,7 @@ private lemma eq_of_isHomogeneous_evalZOne_eq {d : ℕ} {P Q : MvPolynomial (Fin
     intro u
     by_cases hz : u 2 ≠ 0
     · have hu : u = u 2 • ![u 0 / u 2, u 1 / u 2, 1] := by
-        funext i; fin_cases i <;> simp [hz] <;> field_simp [hz]
+        funext i; fin_cases i <;> simp <;> field_simp [hz]
       rw [hu, eval_smul_of_isHomogeneous hP, eval_smul_of_isHomogeneous hQ]
       congr 1
       have h1 := congr_arg (MvPolynomial.eval ![u 0 / u 2, u 1 / u 2]) heq
@@ -160,7 +160,7 @@ private lemma eq_of_isHomogeneous_evalZOne_eq {d : ℕ} {P Q : MvPolynomial (Fin
         have hroot : R.IsRoot t := by
           rw [Polynomial.IsRoot, hR_eval, map_sub]
           have hv : ![u 0, u 1, t] = t • ![u 0 / t, u 1 / t, 1] := by
-            funext i; fin_cases i <;> simp [ht0] <;> field_simp [ht0]
+            funext i; fin_cases i <;> simp <;> field_simp [ht0]
           rw [hv, eval_smul_of_isHomogeneous hP, eval_smul_of_isHomogeneous hQ]
           have h1 := congr_arg (MvPolynomial.eval ![u 0 / t, u 1 / t]) heq
           rw [mvEval_aeval_eq, mvEval_aeval_eq] at h1
@@ -180,7 +180,7 @@ private lemma eq_of_isHomogeneous_evalZOne_eq {d : ℕ} {P Q : MvPolynomial (Fin
 
 /-- If `G ∈ ℂ[X, Y, Z]` is irreducible homogeneous of degree `d ≥ 1` with `G(0, 0, 1) = 0`,
 then its dehomogenization `g(x, y) = G(x, y, 1)` is irreducible in `ℂ[x, y]`. -/
-private lemma irreducible_dehomogZ_of_eval_zero {d : ℕ} (hd : 1 ≤ d)
+private lemma irreducible_dehomogZ_of_eval_zero {d : ℕ} (_hd : 1 ≤ d)
     {G : MvPolynomial (Fin 3) ℂ} (hG_hom : G.IsHomogeneous d) (hG_irr : Irreducible G)
     (hG_001 : MvPolynomial.eval ![0, 0, 1] G = 0) :
     let g := MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 1, (1 : MvPolynomial (Fin 2) ℂ)] G
@@ -312,7 +312,7 @@ private lemma exists_univariate_X0_comb_of_coprime {f g : MvPolynomial (Fin 2) �
     intro p
     induction p using MvPolynomial.induction_on with
     | C c =>
-      simp [toPolyY, fromPolyY, toX0, ← Polynomial.C_eq_algebraMap,
+      simp [toPolyY, fromPolyY, toX0, 
         Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C]
     | add a b ha hb => simp only [map_add, ha, hb]
     | mul_X a i ha =>
@@ -334,7 +334,7 @@ private lemma exists_univariate_X0_comb_of_coprime {f g : MvPolynomial (Fin 2) �
         induction q using Polynomial.induction_on' with
         | add a b ha hb => simp only [map_add, ha, hb]
         | monomial m c =>
-          simp only [Polynomial.aeval_monomial, Polynomial.algebraMap_eq, map_mul, map_pow,
+          simp only [Polynomial.aeval_monomial, map_mul, map_pow,
             MvPolynomial.aeval_C, MvPolynomial.aeval_X, Matrix.cons_val_zero,
             MvPolynomial.algebraMap_eq]
           rw [show (algebraMap ℂ (Polynomial (Polynomial ℂ))) c = Polynomial.C (Polynomial.C c) from rfl,
@@ -604,8 +604,8 @@ private lemma exists_univariate_X1_comb_of_coprime {f g : MvPolynomial (Fin 2) �
     induction P using Polynomial.induction_on' with
     | add a b ha hb => simp only [map_add, ha, hb]
     | monomial n c =>
-      simp only [Polynomial.aeval_monomial, Polynomial.algebraMap_eq, map_mul, map_pow,
-        ← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, hX]
+      simp only [Polynomial.aeval_monomial, map_mul, map_pow,
+        AlgEquiv.commutes, hX]
   exact hsw S
 
 /-! ## 3. No Common Non-Unit Formal Divisor of Coprime Polynomials -/
@@ -730,7 +730,7 @@ private lemma not_dvd_coprime_mvPoly {f g : MvPolynomial (Fin 2) ℂ}
 /-- **Theorem 1.1(2) (Full)**: If `ω` is a saturated degree-`m` (`m ≥ 1`) foliation on `ℂℙ²`
 which is logarithmic with respect to a reduced non-dicritical curve `F = ∏_{i : Fin k} F_i`
 of degree `m + 2` (`F_i` irreducible homogeneous of degree `d_i > 0`), then `3 ≤ k`. -/
-theorem theorem_1_1_part2_ge_three {m : ℕ} (hm : 1 ≤ m)
+theorem theorem_1_1_part2_ge_three {m : ℕ} (_hm : 1 ≤ m)
     (ω : HomogOneForm m) (_hsat : ω.IsSaturated)
     (F : MvPolynomial (Fin 3) ℂ) (hF_hom : F.IsHomogeneous (m + 2))
     (hnd : ω.IsNonDicriticalCurve F)
@@ -1020,7 +1020,7 @@ theorem theorem_1_1_part2_ge_three {m : ℕ} (hm : 1 ≤ m)
           unfold HPoly
           rw [map_sub, Derivation.leibniz, MvPolynomial.pderiv_C, Derivation.leibniz_pow,
             Derivation.leibniz_pow]
-          simp only [smul_eq_mul, nsmul_eq_mul, mul_zero, zero_add, MvPolynomial.C_mul,
+          simp only [smul_eq_mul, nsmul_eq_mul, mul_zero, MvPolynomial.C_mul,
             MvPolynomial.C_eq_coe_nat]
           ring
         have hd0H : MvPolynomial.pderiv 0 (HPoly α) =
@@ -1029,7 +1029,7 @@ theorem theorem_1_1_part2_ge_three {m : ℕ} (hm : 1 ≤ m)
           unfold HPoly
           rw [map_sub, Derivation.leibniz, MvPolynomial.pderiv_C, Derivation.leibniz_pow,
             Derivation.leibniz_pow]
-          simp only [smul_eq_mul, nsmul_eq_mul, mul_zero, zero_add, MvPolynomial.C_mul,
+          simp only [smul_eq_mul, nsmul_eq_mul, mul_zero, MvPolynomial.C_mul,
             MvPolynomial.C_eq_coe_nat]
           ring
         rw [hd1H, hd0H]

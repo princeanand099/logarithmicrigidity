@@ -71,7 +71,7 @@ theorem prop_4_1_local_first_integral_const {ι : Type*} [DecidableEq ι] (s : F
   let u : ℝ → ℝ := fun t ↦ f₁ t * (∏ i ∈ s, |f i t| ^ (lam i / lam₁))
   have hderiv_zero : ∀ t : ℝ, HasDerivAt u 0 t := by
     intro t
-    have hprod_raw := HasDerivAt.finset_prod (u := s)
+    have hprod_raw := HasDerivAt.finsetProd (u := s)
       (f := fun i x ↦ |f i x| ^ (lam i / lam₁))
       (f' := fun i ↦ (lam i / lam₁) * |f i t| ^ (lam i / lam₁) * (f' i t / f i t))
       (fun i hi ↦ hasDerivAt_abs_rpow (hf i hi t) (hne i hi t))

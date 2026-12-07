@@ -37,7 +37,7 @@ lemma irreducible_factor_isInvariant (X : PlanarPolyVF) {f g K : MvPolynomial (F
             ext m; rw [MvPolynomial.coeff_C]
             by_cases hm : m = 0
             · subst hm; simp [← MvPolynomial.constantCoeff_eq]
-            · rw [if_neg (Ne.symm hm)]
+            · rw [ite_eq_right (Ne.symm hm)]
               by_contra hc
               have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hc)
               rw [hf0, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at hle
@@ -52,7 +52,7 @@ lemma irreducible_factor_isInvariant (X : PlanarPolyVF) {f g K : MvPolynomial (F
             ext m; rw [MvPolynomial.coeff_C]
             by_cases hm : m = 0
             · subst hm; simp [← MvPolynomial.constantCoeff_eq]
-            · rw [if_neg (Ne.symm hm)]
+            · rw [ite_eq_right (Ne.symm hm)]
               by_contra hc
               have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hc)
               rw [hg0, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at hle
@@ -78,7 +78,7 @@ lemma irreducible_factor_isInvariant (X : PlanarPolyVF) {f g K : MvPolynomial (F
                 ext m; rw [MvPolynomial.coeff_C]
                 by_cases hm : m = 0
                 · subst hm; simp [← MvPolynomial.constantCoeff_eq]
-                · rw [if_neg (Ne.symm hm)]
+                · rw [ite_eq_right (Ne.symm hm)]
                   by_contra hc'
                   have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hc')
                   rw [hf0, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at hle
@@ -193,7 +193,7 @@ lemma exists_irred_invariant_on_periodicOrbit (X : PlanarPolyVF) {T : ℝ} {γ :
       ext m; rw [MvPolynomial.coeff_C]
       by_cases hm : m = 0
       · subst hm; simp [← MvPolynomial.constantCoeff_eq]
-      · rw [if_neg (Ne.symm hm)]
+      · rw [ite_eq_right (Ne.symm hm)]
         by_contra hc
         have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hc)
         rw [hf0_deg, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at hle
@@ -272,7 +272,7 @@ lemma homogenizeC_irreducible_of_periodicOrbit (X : PlanarPolyVF) {f : MvPolynom
       ext e; rw [MvPolynomial.coeff_C]
       by_cases he : e = 0
       · subst he; simp [← MvPolynomial.constantCoeff_eq]
-      · rw [if_neg (Ne.symm he)]
+      · rw [ite_eq_right (Ne.symm he)]
         by_contra hc
         have h1 := hG_hom hc
         rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three] at h1
@@ -287,7 +287,7 @@ lemma homogenizeC_irreducible_of_periodicOrbit (X : PlanarPolyVF) {f : MvPolynom
       ext e; rw [MvPolynomial.coeff_C]
       by_cases he : e = 0
       · subst he; simp [← MvPolynomial.constantCoeff_eq]
-      · rw [if_neg (Ne.symm he)]
+      · rw [ite_eq_right (Ne.symm he)]
         by_contra hc
         have h1 := hH_hom hc
         rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three] at h1
@@ -422,7 +422,7 @@ lemma homogenizeC_irreducible_of_periodicOrbit (X : PlanarPolyVF) {f : MvPolynom
         rw [hb.totalDegree hQ_ne]; omega
       have hQc : ∃ c : ℂ, c ≠ 0 ∧ Q = MvPolynomial.C c := by
         refine ⟨MvPolynomial.constantCoeff Q, fun h0 ↦ hQ_ne ?_, ?_⟩
-        · ext e; rw [MvPolynomial.coeff_zero]
+        · ext e; rw [AddMonoidAlgebra.coeff_zero]
           by_cases he : e = 0
           · subst he; rwa [← MvPolynomial.constantCoeff_eq]
           · by_contra hc
@@ -432,7 +432,7 @@ lemma homogenizeC_irreducible_of_periodicOrbit (X : PlanarPolyVF) {f : MvPolynom
         · ext e; rw [MvPolynomial.coeff_C]
           by_cases he : e = 0
           · subst he; simp [← MvPolynomial.constantCoeff_eq]
-          · rw [if_neg (Ne.symm he)]
+          · rw [ite_eq_right (Ne.symm he)]
             by_contra hc
             have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hc)
             rw [hQ_deg0, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three] at hle
@@ -468,7 +468,7 @@ lemma homogenizeC_irreducible_of_periodicOrbit (X : PlanarPolyVF) {f : MvPolynom
         exact hG_irr.ne_zero hG0
       have hre_or_im : g_re ≠ 0 ∨ g_im ≠ 0 := by
         by_contra h0; push Not at h0
-        apply hdeG_ne; ext e; rw [MvPolynomial.coeff_zero]
+        apply hdeG_ne; ext e; rw [AddMonoidAlgebra.coeff_zero]
         have h1 : ((dehomogC G).coeff e).re = 0 := by
           have h01 := congr_arg (fun q ↦ q.coeff e) h0.1
           by_cases hzero : (dehomogC G).coeff e = 0
@@ -515,7 +515,7 @@ lemma homogenizeC_irreducible_of_periodicOrbit (X : PlanarPolyVF) {f : MvPolynom
             ext e; rw [MvPolynomial.coeff_C]
             by_cases he : e = 0
             · subst he; simp [← MvPolynomial.constantCoeff_eq]
-            · rw [if_neg (Ne.symm he)]
+            · rw [ite_eq_right (Ne.symm he)]
               by_contra hc
               have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hc)
               rw [hdeg0, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at hle
@@ -571,7 +571,7 @@ lemma homogenizeC_irreducible_of_periodicOrbit (X : PlanarPolyVF) {f : MvPolynom
         rw [P.as_sum]
         have hre_sum : polyRe2 (∑ e ∈ P.support, MvPolynomial.monomial e (P.coeff e)) =
             ∑ e ∈ P.support, MvPolynomial.monomial e (P.coeff e).re := by
-          ext m; simp [polyRe2, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial, Complex.re_sum]
+          ext m; simp [polyRe2, MvPolynomial.coeff_monomial]
         rw [hre_sum, map_sum, map_sum, Complex.re_sum]
         refine Finset.sum_congr rfl fun e _ ↦ ?_
         rw [MvPolynomial.eval_monomial, MvPolynomial.eval_monomial,
@@ -588,7 +588,7 @@ lemma homogenizeC_irreducible_of_periodicOrbit (X : PlanarPolyVF) {f : MvPolynom
           simpa using (MvPolynomial.isHomogeneous_C (Fin 3) (-Complex.I)).mul hG_hom
         have hde_eq : dehomogC (MvPolynomial.C (-Complex.I) * G) =
             MvPolynomial.C (-Complex.I) * dehomogC G := by simp [dehomogC]
-        have hgim_eq : g_im = polyRe2 (dehomogC (MvPolynomial.C (-Complex.I) * G)) := by simp [g_im, hde_eq]
+        have hgim_eq : g_im = polyRe2 (dehomogC (MvPolynomial.C (-Complex.I) * G)) := by simp [g_im]
         exact hcontra_small g_im him (by rw [hgim_eq]; exact hdeg_deG _ hCG_hom) (fun t ↦ by
           rw [hre_eval, map_mul, MvPolynomial.eval_C, eval_dehomogC, hG_on t, mul_zero, Complex.zero_re])
 
@@ -726,7 +726,7 @@ lemma X2_dvd_homogenizeC_succ {m : ℕ} {f : MvPolynomial (Fin 2) ℝ} (hf : f.t
   have heq : Finsupp.single (2 : Fin 3) 1 + (Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1) +
       Finsupp.single 2 (m - (e 0 + e 1))) =
       Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1) + Finsupp.single 2 (m + 1 - (e 0 + e 1)) := by
-    ext i; fin_cases i <;> simp <;> omega
+    ext i; fin_cases i <;> simp ; omega
   rw [heq]
 
 lemma isInvariantCurve_X2_of_standard_eq_deg {m : ℕ}
@@ -742,7 +742,7 @@ lemma isInvariantCurve_X2_of_standard_eq_deg {m : ℕ}
       ext e; rw [MvPolynomial.coeff_C]
       by_cases he : e = 0
       · subst he; simp [← MvPolynomial.constantCoeff_eq]
-      · rw [if_neg (Ne.symm he)]
+      · rw [ite_eq_right (Ne.symm he)]
         by_contra hc
         have h1 := hH_hom hc
         rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three] at h1
@@ -763,7 +763,7 @@ lemma isInvariantCurve_X2_of_standard_eq_deg {m : ℕ}
       simp only [smul_eq_mul, Pi.one_apply, mul_one] at he_deg
       let e' : Fin 2 →₀ ℕ := e + Finsupp.single 0 1
       have hcP : X.P.coeff e' = r.coeff e := by
-        rw [hP, MvPolynomial.coeff_add, MvPolynomial.coeff_X_mul']
+        rw [hP, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_X_mul']
         have hmem0 : (0 : Fin 2) ∈ e'.support := by simp [e']
         have hsub : e' - Finsupp.single 0 1 = e := by ext i; fin_cases i <;> simp [e']
         have hp0 : p.coeff e' = 0 := by
@@ -771,7 +771,7 @@ lemma isInvariantCurve_X2_of_standard_eq_deg {m : ℕ}
           have h1 := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hpc)
           rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at h1
           simp [e'] at h1; omega
-        rw [hp0, zero_add, if_pos hmem0, hsub]
+        rw [hp0, zero_add, ite_eq_left hmem0, hsub]
       have hmem : e' ∈ X.P.support := by
         rw [MvPolynomial.mem_support_iff, hcP]; exact MvPolynomial.mem_support_iff.mp he
       have h1 := MvPolynomial.le_totalDegree hmem
@@ -794,7 +794,7 @@ lemma isInvariantCurve_X2_of_standard_eq_deg {m : ℕ}
 lemma isInvariantCurve_mul {m' : ℕ} (ω : HomogOneForm m')
     {F G : MvPolynomial (Fin 3) ℂ}
     (hF : ω.IsInvariantCurve F) (hG : ω.IsInvariantCurve G)
-    (hcop : ∀ H : MvPolynomial (Fin 3) ℂ, H ∣ F → H ∣ G → IsUnit H) :
+    (_hcop : ∀ H : MvPolynomial (Fin 3) ℂ, H ∣ F → H ∣ G → IsUnit H) :
     ω.IsInvariantCurve (F * G) := by
   have hstep : ∀ s t : Fin 3,
       F ∣ (ω.comp s * MvPolynomial.pderiv t F - ω.comp t * MvPolynomial.pderiv s F) →
@@ -845,7 +845,7 @@ lemma squarefree_finset_prod_of_irred {ι : Type*} [DecidableEq ι]
     (hna : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → ¬ Associated (F i) (F j)) :
     Squarefree (∏ i ∈ s, F i) := by
   induction s using Finset.induction_on with
-  | empty => simpa using squarefree_one
+  | empty => simp
   | @insert a s ha ih =>
     rw [Finset.prod_insert ha]
     have hFa : Irreducible (F a) := hirr a (Finset.mem_insert_self a s)

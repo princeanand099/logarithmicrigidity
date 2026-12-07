@@ -252,7 +252,7 @@ lemma eval_derivative_topPoly1 (F : MvPolynomial (Fin 3) ℂ) (u : ℂ) :
     rw [hmul, Polynomial.derivative_mul, Polynomial.eval_add, Polynomial.eval_mul,
       Polynomial.eval_mul, hp, eval_topPoly1, eval_topPoly1]
     simp only [Derivation.leibniz, smul_eq_mul, pderiv_X, map_add, map_mul]
-    fin_cases i <;> simp [topPoly1] <;> ring
+    fin_cases i <;> simp [topPoly1] ; ring
 
 lemma topPoly1_natDegree_le {m : ℕ} {F : MvPolynomial (Fin 3) ℂ} (hF : F.IsHomogeneous m) :
     (topPoly1 F).natDegree ≤ m := by
@@ -812,11 +812,11 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
         Matrix.tail_cons, Matrix.head_cons, one_pow]
       by_cases he1 : e = Finsupp.single 1 m
-      · rw [if_pos he1, he1]; simp
-      · rw [if_neg he1]
+      · rw [ite_eq_left he1, he1]; simp
+      · rw [ite_eq_right he1]
         have h02 : e 0 ≠ 0 ∨ e 2 ≠ 0 := by
           by_contra h0; push Not at h0
-          apply he1; ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
+          apply he1; ext i; fin_cases i <;> simp [h0.1, h0.2] ; omega
         rcases h02 with h0 | h2
         · rw [zero_pow h0]; ring
         · rw [zero_pow h2]; ring
@@ -827,9 +827,9 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
       rw [MvPolynomial.coeff_sum]
       by_cases hmem : Finsupp.single (1 : Fin 2) m ∈ f.support
       · rw [Finset.sum_eq_single (Finsupp.single 1 m)]
-        · rw [MvPolynomial.coeff_monomial, if_pos (by ext i; fin_cases i <;> simp)]
+        · rw [MvPolynomial.coeff_monomial, ite_eq_left (by ext i; fin_cases i <;> simp)]
         · intro e _ hne
-          rw [MvPolynomial.coeff_monomial, if_neg]
+          rw [MvPolynomial.coeff_monomial, ite_eq_right]
           intro h
           apply hne
           have h0 := congr_arg (fun g : Fin 3 →₀ ℕ ↦ g 0) h
@@ -840,7 +840,7 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
       · rw [MvPolynomial.notMem_support_iff.mp hmem, Complex.ofReal_zero]
         symm
         refine Finset.sum_eq_zero fun e he ↦ ?_
-        rw [MvPolynomial.coeff_monomial, if_neg]
+        rw [MvPolynomial.coeff_monomial, ite_eq_right]
         intro h
         have heq : e = Finsupp.single 1 m := by
           have h0 := congr_arg (fun g : Fin 3 →₀ ℕ ↦ g 0) h
@@ -849,13 +849,13 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
           ext i; fin_cases i <;> simp [h0, h1]
         exact hmem (heq ▸ he)
     rw [h2, h1]; exact hF010
-  have hfC_ne : fC ≠ 0 := fun h0 ↦ hfC_coeff (by rw [h0, MvPolynomial.coeff_zero]; rfl)
+  have hfC_ne : fC ≠ 0 := fun h0 ↦ hfC_coeff (by rw [h0, AddMonoidAlgebra.coeff_zero]; rfl)
   have hfy_ne : pderiv 1 fC ≠ 0 := by
     intro h0
     have hc := congr_arg (fun q ↦ q.coeff (Finsupp.single 1 (m - 1))) h0
-    rw [MvPolynomial.coeff_pderiv, MvPolynomial.coeff_zero] at hc
+    rw [MvPolynomial.coeff_pderiv, AddMonoidAlgebra.coeff_zero] at hc
     have hadd : Finsupp.single (1 : Fin 2) (m - 1) + Finsupp.single 1 1 = Finsupp.single 1 m := by
-      ext i; fin_cases i <;> simp <;> omega
+      ext i; fin_cases i <;> simp ; omega
     rw [hadd] at hc
     simp only [Finsupp.coe_zero, Pi.zero_apply, Finsupp.single_eq_same] at hc
     exact mul_ne_zero hfC_coeff (Nat.cast_add_one_ne_zero _) hc
@@ -909,15 +909,15 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
       have hne0 : (pderiv 1 q).coeff (e - Finsupp.single 1 1) ≠ 0 := by
         rw [MvPolynomial.coeff_pderiv]
         have hadd : (e - Finsupp.single (1 : Fin 2) 1) + Finsupp.single 1 1 = e := by
-          ext i; fin_cases i <;> simp <;> omega
+          ext i; fin_cases i <;> simp ; omega
         rw [hadd]
         exact mul_ne_zero (MvPolynomial.mem_support_iff.mp he) (Nat.cast_add_one_ne_zero _)
-      rw [hq_y0, MvPolynomial.coeff_zero] at hne0
+      rw [hq_y0, AddMonoidAlgebra.coeff_zero] at hne0
       exact hne0 rfl
     let qx : Polynomial ℂ := MvPolynomial.aeval ![Polynomial.X, (0 : Polynomial ℂ)] q
     have hqx_eval : ∀ x y : ℂ, qx.eval x = MvPolynomial.eval ![x, y] q := fun x y ↦ by
       dsimp only [qx]
-      rw [q.as_sum, map_sum, map_sum, Polynomial.eval_finset_sum]
+      rw [q.as_sum, map_sum, map_sum, Polynomial.eval_finsetSum]
       refine Finset.sum_congr rfl fun e he ↦ ?_
       have he1 := hq_univar e he
       simp [MvPolynomial.aeval_monomial, Polynomial.algebraMap_eq, MvPolynomial.eval_monomial,
@@ -982,8 +982,8 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
       by_cases he1 : e = Finsupp.single 1 m
       · subst he1; simp
       · have hne1 : e 1 ≠ m := fun hm1 ↦ he1 (by
-          ext i; fin_cases i <;> simp [hm1] <;> omega)
-        rw [if_neg (Ne.symm hne1), if_neg he1, mul_zero]
+          ext i; fin_cases i <;> simp [hm1] ; omega)
+        rw [ite_eq_right (Ne.symm hne1), ite_eq_right he1, mul_zero]
     rw [hpy0, Polynomial.coeff_zero] at hpy_coeff
     exact hfC_coeff hpy_coeff.symm
   · -- `q ∣ r`, so `q^2 ∣ fC`, hence any zero `(x₀, y₀)` of `q` is a singular point of `fC`!
@@ -1037,7 +1037,7 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
         have hpy_coeff : py.coeff (e_max 1) = lc.eval x₀ := by
           dsimp only [py, lc]
           conv_lhs => rw [q.as_sum]
-          rw [map_sum, Polynomial.finsetSum_coeff, Polynomial.eval_finset_sum]
+          rw [map_sum, Polynomial.finsetSum_coeff, Polynomial.eval_finsetSum]
           rw [← Finset.sum_filter_add_sum_filter_not q.support (fun e ↦ e 1 = e_max 1)]
           have hrest : ∑ e ∈ q.support.filter (fun e ↦ ¬ e 1 = e_max 1),
               ((MvPolynomial.aeval ![Polynomial.C x₀, Polynomial.X])
@@ -1050,7 +1050,7 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
             rw [show Polynomial.C (q.coeff e) * (Polynomial.C x₀ ^ e 0 * Polynomial.X ^ e 1) =
                 Polynomial.C (q.coeff e * x₀ ^ e 0) * Polynomial.X ^ e 1 by
                   rw [map_mul, map_pow]; ring,
-              Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg hne1.symm, mul_zero]
+              Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_right hne1.symm, mul_zero]
           rw [hrest, add_zero]
           refine Finset.sum_congr rfl fun e he ↦ ?_
           have he1' : e 1 = e_max 1 := (Finset.mem_filter.mp he).2
@@ -1061,7 +1061,7 @@ lemma f_and_fy_finite_of_smooth_aff {m : ℕ} (hm : 2 ≤ m)
           rw [show Polynomial.C (q.coeff e) * (Polynomial.C x₀ ^ e 0 * Polynomial.X ^ e 1) =
               Polynomial.C (q.coeff e * x₀ ^ e 0) * Polynomial.X ^ e 1 by
                 rw [map_mul, map_pow]; ring,
-            Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_pos he1'.symm, mul_one]
+            Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_left he1'.symm, mul_one]
         have hpy_ne : py ≠ 0 := fun h0 ↦ hlc_x0 (by rw [← hpy_coeff, h0, Polynomial.coeff_zero])
         have hpy_deg : 0 < py.degree := by
           rw [Polynomial.degree_eq_natDegree hpy_ne]
@@ -1185,11 +1185,11 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
         simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
           Matrix.tail_cons, Matrix.head_cons, one_pow]
         by_cases he0 : e = Finsupp.single 0 m
-        · rw [if_pos he0, he0]; simp
-        · rw [if_neg he0]
+        · rw [ite_eq_left he0, he0]; simp
+        · rw [ite_eq_right he0]
           have h12 : e 1 ≠ 0 ∨ e 2 ≠ 0 := by
             by_contra h0; push Not at h0
-            apply he0; ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
+            apply he0; ext i; fin_cases i <;> simp [h0.1, h0.2] ; omega
           rcases h12 with h1 | h2
           · rw [zero_pow h1]; ring
           · rw [zero_pow h2]; ring
@@ -1218,19 +1218,19 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
           MvPolynomial.C_mul_monomial, MvPolynomial.coeff_monomial]
         by_cases he0 : e = Finsupp.single 0 m
         · subst he0
-          rw [if_pos (by ext i; fin_cases i <;> simp), if_pos (by ext i; fin_cases i <;> simp)]
-        · rw [if_neg (fun h ↦ he0 (by
+          rw [ite_eq_left (by ext i; fin_cases i <;> simp), ite_eq_left (by ext i; fin_cases i <;> simp)]
+        · rw [ite_eq_right (fun h ↦ he0 (by
               have h0 := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g 0) h
               have h1 := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g 1) h
               simp at h0 h1; ext i; fin_cases i <;> simp [h0, h1])),
-            if_neg (fun h ↦ he0 (by
+            ite_eq_right (fun h ↦ he0 (by
               have h0 := congr_arg (fun g : Fin 3 →₀ ℕ ↦ g 0) h
               have h1 := congr_arg (fun g : Fin 3 →₀ ℕ ↦ g 1) h
               simp at h0 h1; ext i; fin_cases i <;> simp [h0, h1]))]
       rw [h2, h1]; exact h100
     rw [MvPolynomial.coeff_pderiv]
     have hadd : Finsupp.single (0 : Fin 2) (m - 1) + Finsupp.single 0 1 = Finsupp.single 0 m := by
-      ext i; fin_cases i <;> simp <;> omega
+      ext i; fin_cases i <;> simp ; omega
     rw [hadd]
     simp only [Finsupp.single_eq_same]
     exact mul_ne_zero hcoeff_m (Nat.cast_add_one_ne_zero _)
@@ -1252,11 +1252,11 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
         simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
           Matrix.tail_cons, Matrix.head_cons, one_pow]
         by_cases he1 : e = Finsupp.single 1 m
-        · rw [if_pos he1, he1]; simp
-        · rw [if_neg he1]
+        · rw [ite_eq_left he1, he1]; simp
+        · rw [ite_eq_right he1]
           have h02 : e 0 ≠ 0 ∨ e 2 ≠ 0 := by
             by_contra h0; push Not at h0
-            apply he1; ext i; fin_cases i <;> simp [h0.1, h0.2] <;> omega
+            apply he1; ext i; fin_cases i <;> simp [h0.1, h0.2] ; omega
           rcases h02 with h0 | h2
           · rw [zero_pow h0]; ring
           · rw [zero_pow h2]; ring
@@ -1285,12 +1285,12 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
           MvPolynomial.C_mul_monomial, MvPolynomial.coeff_monomial]
         by_cases he1 : e = Finsupp.single 1 m
         · subst he1
-          rw [if_pos (by ext i; fin_cases i <;> simp), if_pos (by ext i; fin_cases i <;> simp)]
-        · rw [if_neg (fun h ↦ he1 (by
+          rw [ite_eq_left (by ext i; fin_cases i <;> simp), ite_eq_left (by ext i; fin_cases i <;> simp)]
+        · rw [ite_eq_right (fun h ↦ he1 (by
               have h0 := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g 0) h
               have h1 := congr_arg (fun g : Fin 2 →₀ ℕ ↦ g 1) h
               simp at h0 h1; ext i; fin_cases i <;> simp [h0, h1])),
-            if_neg (fun h ↦ he1 (by
+            ite_eq_right (fun h ↦ he1 (by
               have h0 := congr_arg (fun g : Fin 3 →₀ ℕ ↦ g 0) h
               have h1 := congr_arg (fun g : Fin 3 →₀ ℕ ↦ g 1) h
               simp at h0 h1; ext i; fin_cases i <;> simp [h0, h1]))]
@@ -1298,7 +1298,7 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
     have h1 : (pderiv 1 (liftRtoC2 g)).coeff (Finsupp.single 1 (m - 1)) ≠ 0 := by
       rw [MvPolynomial.coeff_pderiv]
       have hadd : Finsupp.single (1 : Fin 2) (m - 1) + Finsupp.single 1 1 = Finsupp.single 1 m := by
-        ext i; fin_cases i <;> simp <;> omega
+        ext i; fin_cases i <;> simp ; omega
       rw [hadd]
       simp only [Finsupp.single_eq_same]
       exact mul_ne_zero hcoeff_m (Nat.cast_add_one_ne_zero _)
@@ -1306,7 +1306,7 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
     rw [MvPolynomial.coeff_pderiv]
     have hadd : Finsupp.single (1 : Fin 2) (m - 2) + Finsupp.single 1 1 =
         Finsupp.single 1 (m - 1) := by
-      ext i; fin_cases i <;> simp <;> omega
+      ext i; fin_cases i <;> simp ; omega
     rw [hadd]
     simp only [Finsupp.single_eq_same]
     exact mul_ne_zero h1 (Nat.cast_add_one_ne_zero _)
@@ -1332,10 +1332,10 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
     have hc := hfx_coeff_top f₁ hf₁_deg hF₁100
     intro h0
     have h1 := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 (m - 1))) h0
-    rw [hf₂_p0, MvPolynomial.coeff_add, MvPolynomial.coeff_C, MvPolynomial.coeff_zero] at h1
+    rw [hf₂_p0, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h1
     have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 (m - 1) :=
       Ne.symm (Finsupp.single_ne_zero.mpr (by omega))
-    rw [if_neg hne0, add_zero] at h1
+    rw [ite_eq_right hne0, add_zero] at h1
     exact hc h1
   have hS_H_fin : {p : ℂ × ℂ | MvPolynomial.eval ![p.1, p.2] (pderiv 0 (liftRtoC2 f₂)) = 0 ∧
       MvPolynomial.eval ![p.1, p.2] (hessianC (liftRtoC2 f₂)) = 0}.Finite := by
@@ -1352,7 +1352,7 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
   have hf₂_yy_ne : pderiv 1 (pderiv 1 (liftRtoC2 f₂)) ≠ 0 := by
     have h1 := (hfy_coeff_top f₁ hf₁_deg hF₁010).2
     rw [hf₂_p1]
-    intro h0; rw [h0, MvPolynomial.coeff_zero] at h1; exact h1 rfl
+    intro h0; rw [h0, AddMonoidAlgebra.coeff_zero] at h1; exact h1 rfl
   obtain ⟨S_b2, hS_b2⟩ :=
     finite_bad_shifts_coprime (pderiv 1 (liftRtoC2 f₂)) (pderiv 1 (pderiv 1 (liftRtoC2 f₂))) hf₂_yy_ne
   let S_b3 : Finset ℝ :=
@@ -1379,10 +1379,10 @@ theorem perturb_harnack_generic {m N : ℕ} (hm : 2 ≤ m)
     have hc := (hfy_coeff_top f₁ hf₁_deg hF₁010).1
     intro h0
     have h1 := congr_arg (fun q ↦ q.coeff (Finsupp.single 1 (m - 1))) h0
-    rw [hf₃_p1, hf₂_p1, MvPolynomial.coeff_add, MvPolynomial.coeff_C, MvPolynomial.coeff_zero] at h1
+    rw [hf₃_p1, hf₂_p1, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h1
     have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 (m - 1) :=
       Ne.symm (Finsupp.single_ne_zero.mpr (by omega))
-    rw [if_neg hne0, add_zero] at h1
+    rw [ite_eq_right hne0, add_zero] at h1
     exact hc h1
   have hCrit₃_fin : {p : ℂ × ℂ | MvPolynomial.eval ![p.1, p.2] (pderiv 0 (liftRtoC2 f₃)) = 0 ∧
       MvPolynomial.eval ![p.1, p.2] (pderiv 1 (liftRtoC2 f₃)) = 0}.Finite := by
@@ -1562,15 +1562,15 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
   let w : ℝ → ℝ := fun t ↦ σ * lam (σ * t)
   have hw_pos : ∀ t, 0 < w t := fun t ↦ by
     rcases hlam_sign with hpos | hneg
-    · simp only [w, σ, if_pos (hpos 0), one_mul]; exact hpos _
-    · simp only [w, σ, if_neg (not_lt.mpr (le_of_lt (hneg 0))), neg_one_mul]
+    · simp only [w, σ, ite_eq_left (hpos 0), one_mul]; exact hpos _
+    · simp only [w, σ, ite_eq_right (not_lt.mpr (le_of_lt (hneg 0))), neg_one_mul]
       linarith [hneg (-t)]
   have hw_cont : Continuous w := continuous_const.mul (hlam_cont.comp (continuous_const.mul continuous_id))
   have hγ₁_per : ∀ t, γ₁ (t + O.T) = γ₁ t := fun t ↦ by
     dsimp only [γ₁]
     by_cases h : 0 < lam 0
-    · simp only [σ, if_pos h, one_mul]; exact O.hper t
-    · simp only [σ, if_neg h, neg_one_mul]
+    · simp only [σ, ite_eq_left h, one_mul]; exact O.hper t
+    · simp only [σ, ite_eq_right h, neg_one_mul]
       have h1 : -(t + O.T) + O.T = -t := by ring
       rw [← h1, O.hper]
   have hγ'_per : ∀ u, O.γ' (u + O.T) = O.γ' u := fun u ↦ by
@@ -1585,8 +1585,8 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
       simp only [lam, denom, O.hper, hγ'_per]
     dsimp only [w]
     by_cases h : 0 < lam 0
-    · simp only [σ, if_pos h, one_mul]; exact hlam_per t
-    · simp only [σ, if_neg h, neg_one_mul]
+    · simp only [σ, ite_eq_left h, one_mul]; exact hlam_per t
+    · simp only [σ, ite_eq_right h, neg_one_mul]
       have h1 : -(t + O.T) + O.T = -t := by ring
       rw [← h1, hlam_per]
   -- Reparameterize via `τ(t) = ∫ u in 0..t, w u`:
@@ -1710,10 +1710,10 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
       linarith [hs.2]
     simp only [γ_H, h0inv, γ₁, mul_zero] at hEq
     by_cases h : 0 < lam 0
-    · simp only [σ, if_pos h, one_mul] at hEq
+    · simp only [σ, ite_eq_left h, one_mul] at hEq
       have hinj := O.hinj ⟨le_of_lt hs1, hs2⟩ ⟨le_rfl, O.hT⟩ hEq
       linarith
-    · simp only [σ, if_neg h, neg_one_mul] at hEq
+    · simp only [σ, ite_eq_right h, neg_one_mul] at hEq
       have hsh : O.γ (O.T - τInv s) = O.γ 0 := by
         have h1 : O.T - τInv s = -τInv s + O.T := by ring
         rw [h1, O.hper]; exact hEq
@@ -1753,9 +1753,9 @@ theorem smoothOval_to_hamiltonian_reparam (f : MvPolynomial (Fin 2) ℝ) (O : Sm
       linear_combination -(O.γ (σ * t)).2 * σ * hdx
     rw [hsimp, intervalIntegral.integral_const_mul]
     by_cases h : 0 < lam 0
-    · simp only [σ, if_pos h, one_mul]
+    · simp only [σ, ite_eq_left h, one_mul]
       exact O.harea
-    · simp only [σ, if_neg h, neg_one_mul]
+    · simp only [σ, ite_eq_right h, neg_one_mul]
       have hsub : ∫ t in (0 : ℝ)..O.T, (O.γ (-t)).2 * (O.γ' (-t)).1 =
           ∫ u in (0 : ℝ)..O.T, (O.γ u).2 * (O.γ' u).1 := by
         have h1 : ∫ t in (0 : ℝ)..O.T, (O.γ (-t)).2 * (O.γ' (-t)).1 =

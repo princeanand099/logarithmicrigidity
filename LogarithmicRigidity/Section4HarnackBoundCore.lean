@@ -211,7 +211,7 @@ lemma periodicOrbit_weighted_zeros (X : PlanarPolyVF) {T : ℝ} {γ : ℝ → �
     (F G : MvPolynomial (Fin 2) ℝ)
     (hF : ∀ t, MvPolynomial.eval ![(γ t).1, (γ t).2] F = 0)
     (hG_zero : ∃ t₀, MvPolynomial.eval ![(γ t₀).1, (γ t₀).2] G = 0)
-    (hG_ne : ∃ t₁, MvPolynomial.eval ![(γ t₁).1, (γ t₁).2] G ≠ 0) :
+    (_hG_ne : ∃ t₁, MvPolynomial.eval ![(γ t₁).1, (γ t₁).2] G ≠ 0) :
     (∃ p₁ p₂ : ℝ × ℝ, p₁ ∈ Set.range γ ∧ p₂ ∈ Set.range γ ∧ p₁ ≠ p₂ ∧
       MvPolynomial.eval ![p₁.1, p₁.2] G = 0 ∧ MvPolynomial.eval ![p₂.1, p₂.2] G = 0) ∨
     (∃ p : ℝ × ℝ, p ∈ Set.range γ ∧ MvPolynomial.eval ![p.1, p.2] G = 0 ∧
@@ -416,9 +416,9 @@ lemma mv2RealToPolyY_coeff_natDegree_le {F : MvPolynomial (Fin 2) K} {d : ℕ}
         rw [hmon, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
         by_cases hk : k = x 1
         · subst hk
-          rw [if_pos rfl, mul_one]
+          rw [ite_eq_left rfl, mul_one]
           exact ⟨le_trans (Polynomial.natDegree_C_mul_X_pow_le _ _) (by omega), fun hgt ↦ by omega⟩
-        · rw [if_neg hk, mul_zero]; exact ⟨by simp, fun _ ↦ rfl⟩
+        · rw [ite_eq_right hk, mul_zero]; exact ⟨by simp, fun _ ↦ rfl⟩
       have hk_le : k ≤ d := by
         by_contra hgt
         apply hc0
@@ -507,9 +507,9 @@ lemma sylvesterMat_det_natDegree_le {dA dB : ℕ} {a b : Polynomial (Polynomial 
             constructor
             · intro h
               refine ⟨⟨i.1 - dB, by omega⟩, Fin.ext ?_⟩
-              show dB + (i.1 - dB) = i.1; omega
+              change dB + (i.1 - dB) = i.1; omega
             · rintro ⟨k, rfl⟩
-              show ¬ (dB + k.1 < dB); omega
+              change ¬ (dB + k.1 < dB); omega
           rw [hbij, Finset.card_map, Finset.card_fin]
         rw [hcard]
       rw [hperm, sub_self, zero_add, hcount]
@@ -568,7 +568,7 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
       simp only [Matrix.updateCol_self, Pi.smul_apply, smul_eq_mul, colLast']
       simp only [sylvesterMat]
       by_cases hi1 : i.1 < dB
-      · rw [if_pos hi1]
+      · rw [ite_eq_left hi1]
         by_cases hirA : i = rA
         · subst hirA
           have hcond : (dB - 1) ≤ (dA + dB - 1) ∧ (dA + dB - 1) ≤ (dB - 1) + dA := by omega
@@ -580,7 +580,7 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
           have hirB : i ≠ rB := fun h ↦ by
             have := congr_arg Fin.val h; dsimp [rB] at this; omega
           simp only [hnot, ↓reduceIte, hirA, hirB, mul_zero]
-      · rw [if_neg hi1]
+      · rw [ite_eq_right hi1]
         have hirA : i ≠ rA := fun h ↦ by
           have := congr_arg Fin.val h; dsimp [rA] at this; omega
         by_cases hirB : i = rB
@@ -597,7 +597,7 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
   have hdet1 : (sylvesterMat dA dB a b).det = (Polynomial.X - Polynomial.C x₀) * M'.det := by
     conv_lhs => rw [hM_eq]
     rw [Matrix.det_updateCol_smul]
-    simp [M', Matrix.updateCol_eq_self]
+    simp [M']
   -- Step 2: Show `(M'.det).eval x₀ = 0` because columns `jLast` and `jPrev` of `M'.map (eval x₀)` are linearly dependent!
   have hdet2 : (Polynomial.X - Polynomial.C x₀) ∣ M'.det := by
     rw [Polynomial.dvd_iff_isRoot, Polynomial.IsRoot]
@@ -616,7 +616,7 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
       intro i
       simp only [N, M', Matrix.map_apply, Matrix.updateCol_ne hne_col, sylvesterMat]
       by_cases hi1 : i.1 < dB
-      · rw [if_pos hi1]
+      · rw [ite_eq_left hi1]
         by_cases hirA : i = rA
         · subst hirA
           have hcond : (dB - 1) ≤ (dA + dB - 2) ∧ (dA + dB - 2) ≤ (dB - 1) + dA := by omega
@@ -626,7 +626,7 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
             have := congr_arg Fin.val h; dsimp [rB] at this; omega
           simp only [hirA, hirB, ↓reduceIte]
           by_cases hcond : i.1 ≤ jPrev.1 ∧ jPrev.1 ≤ i.1 + dA
-          · rw [if_pos hcond]
+          · rw [ite_eq_left hcond]
             have hjP : jPrev.1 = dA + dB - 2 := rfl
             have hdB2 : 2 ≤ dB := by
               have : i.1 ≠ dB - 1 := fun h ↦ hirA (Fin.ext h)
@@ -636,8 +636,8 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
               rw [hjP] at hcond; omega
             have hidx : i.1 + dA - jPrev.1 = 0 := by rw [hjP]; omega
             rw [hidx]; exact ha0
-          · rw [if_neg hcond, map_zero]
-      · rw [if_neg hi1]
+          · rw [ite_eq_right hcond, map_zero]
+      · rw [ite_eq_right hi1]
         have hirA : i ≠ rA := fun h ↦ by
           have := congr_arg Fin.val h; dsimp [rA] at this; omega
         by_cases hirB : i = rB
@@ -648,14 +648,14 @@ lemma X_sub_C_sq_dvd_sylvesterMat_det {dA dB : ℕ} (hdA : 1 ≤ dA) (hdB : 1 �
             show (dA + dB - 1 - dB) + dB - (dA + dB - 2) = 1 by omega, Polynomial.coe_evalRingHom]
         · simp only [hirA, hirB, ↓reduceIte]
           by_cases hcond : i.1 - dB ≤ jPrev.1 ∧ jPrev.1 ≤ i.1 - dB + dB
-          · rw [if_pos hcond]
+          · rw [ite_eq_left hcond]
             have hjP : jPrev.1 = dA + dB - 2 := rfl
             have hi_eq : i.1 = dA + dB - 2 := by
               have : i.1 ≠ dA + dB - 1 := fun h ↦ hirB (Fin.ext h)
               rw [hjP] at hcond; omega
             have hidx : i.1 - dB + dB - jPrev.1 = 0 := by rw [hjP]; omega
             rw [hidx]; exact hb0
-          · rw [if_neg hcond, map_zero]
+          · rw [ite_eq_right hcond, map_zero]
     -- Show `∃ v ≠ 0, N.mulVec v = 0`, which implies `N.det = 0`!
     rw [← Matrix.exists_mulVec_eq_zero_iff]
     by_cases h0 : qa.eval x₀ = 0 ∧ qb.eval x₀ = 0
@@ -718,7 +718,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
       intro i j hij
       change i.1 < j.1 at hij
       simp only [Φ, Matrix.of_apply]
-      rw [if_neg (not_le.mpr hij)]
+      rw [ite_eq_right (not_le.mpr hij)]
     rw [Matrix.det_of_isLowerTriangular (Φ n) htri]
     refine Finset.prod_eq_one fun i _ ↦ ?_
     simp [Φ]
@@ -759,7 +759,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
               c ^ (i.1 - j.1)) * Polynomial.X ^ (n - 1 - i.1) by
             rw [show n - 1 - j.1 - (n - 1 - i.1) = i.1 - j.1 by omega]
             simp only [map_mul, map_natCast]; ring]
-        rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_pos rfl, mul_one,
+        rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_left rfl, mul_one,
           ← Nat.choose_symm (by omega : n - 1 - i.1 ≤ n - 1 - j.1),
           show n - 1 - j.1 - (n - 1 - i.1) = i.1 - j.1 by omega]
       · intro k hk hne
@@ -770,7 +770,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
             Polynomial.C (((Nat.choose (n - 1 - j.1) k : ℕ) : R) *
               c ^ (n - 1 - j.1 - k)) * Polynomial.X ^ k by
             simp only [map_mul, map_natCast]; ring]
-        rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (Ne.symm hne), mul_zero]
+        rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_right (Ne.symm hne), mul_zero]
       · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
     · simp only [Φ, Matrix.of_apply, hji, ↓reduceIte]
       refine Finset.sum_eq_zero fun k hk ↦ ?_
@@ -781,7 +781,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
           Polynomial.C (((Nat.choose (n - 1 - j.1) k : ℕ) : R) *
             c ^ (n - 1 - j.1 - k)) * Polynomial.X ^ k by
           simp only [map_mul, map_natCast]; ring]
-      rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
+      rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_right (by omega), mul_zero]
   -- Build block-diagonal left matrix `M_L = diag(Φ dB, Φ dA)` (det = 1) and right matrix `M_R = (Φ (dA + dB))ᵀ` (det = 1):
   -- `sylvesterMat dA dB a b * M_R = M_L * sylvesterMat dA dB (a.comp L) (b.comp L)`!
   -- Wait: check orientation!
@@ -807,7 +807,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
       · rfl
       · rfl
       · simp [Φ, show ¬ (i.1 - dB ≤ k.1 - dB) by omega]
-    rw [Matrix.det_of_upperTriangular htri]
+    rw [Matrix.det_of_isUpperTriangular htri]
     refine Finset.prod_eq_one fun i _ ↦ ?_
     simp only [M_L, Matrix.of_apply]
     split_ifs <;> simp [Φ]
@@ -829,12 +829,12 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
         congr 1
         simp only [sylvesterMat, hi, ↓reduceIte, Polynomial.coeff_X_pow_mul']
         by_cases hcond : i.1 ≤ r.1 ∧ r.1 ≤ i.1 + dA
-        · rw [if_pos hcond, if_pos (by omega : dB - 1 - i.1 ≤ dA + dB - 1 - r.1)]
+        · rw [ite_eq_left hcond, ite_eq_left (by omega : dB - 1 - i.1 ≤ dA + dB - 1 - r.1)]
           congr 1; omega
-        · rw [if_neg hcond]
+        · rw [ite_eq_right hcond]
           by_cases hle : dB - 1 - i.1 ≤ dA + dB - 1 - r.1
-          · rw [if_pos hle]; symm; exact ha _ (by omega)
-          · rw [if_neg hle]
+          · rw [ite_eq_left hle]; symm; exact ha _ (by omega)
+          · rw [ite_eq_right hle]
       have hRHS : (M_L * sylvesterMat dA dB (a.comp L) (b.comp L)) i j =
           ((Polynomial.X ^ (dB - 1 - i.1) * a).comp L).coeff (dA + dB - 1 - j.1) := by
         rw [Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp]
@@ -847,7 +847,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
             · simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
                 show dB - 1 - (dB - 1 - r) = r by omega, ↓reduceIte, mul_one]
               have h1 := hΦ_act dB (Polynomial.X ^ (dB - 1 - i.1))
-                (fun s hs ↦ by rw [Polynomial.coeff_X_pow, if_neg (by omega)]) ⟨dB - 1 - r, by omega⟩
+                (fun s hs ↦ by rw [Polynomial.coeff_X_pow, ite_eq_right (by omega)]) ⟨dB - 1 - r, by omega⟩
               rw [Polynomial.pow_comp, Polynomial.X_comp, show dB - 1 - (dB - 1 - r) = r by omega] at h1
               rw [h1, Finset.sum_eq_single (⟨i.1, hi⟩ : Fin dB)]
               · simp [Polynomial.coeff_X_pow]
@@ -888,11 +888,11 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
         congr 1
         simp only [sylvesterMat, k.2, ↓reduceIte]
         by_cases hcond : k.1 ≤ j.1 ∧ j.1 ≤ k.1 + dA
-        · rw [if_pos hcond, if_pos (by omega : dB - 1 - k.1 ≤ dA + dB - 1 - j.1)]
+        · rw [ite_eq_left hcond, ite_eq_left (by omega : dB - 1 - k.1 ≤ dA + dB - 1 - j.1)]
           congr 1; omega
-        · rw [if_neg hcond]
+        · rw [ite_eq_right hcond]
           by_cases hle : dB - 1 - k.1 ≤ dA + dB - 1 - j.1
-          · rw [if_pos hle]
+          · rw [ite_eq_left hle]
             -- `(a.comp L).coeff s = 0` for `s > dA`!
             have haL : ∀ s, dA < s → (a.comp L).coeff s = 0 := fun s hs ↦ by
               by_cases ha0 : a = 0
@@ -903,7 +903,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
                 exact Polynomial.coeff_eq_zero_of_natDegree_lt
                   (lt_of_le_of_lt Polynomial.natDegree_comp_le (by nlinarith))
             symm; exact haL _ (by omega)
-          · rw [if_neg hle]
+          · rw [ite_eq_right hle]
       rw [hLHS, hRHS]
     · -- Second block (`dB ≤ i`): symmetric with `b`, `dA`.
       set m := i.1 - dB
@@ -921,12 +921,12 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
         congr 1
         simp only [sylvesterMat, hi, ↓reduceIte, Polynomial.coeff_X_pow_mul']
         by_cases hcond : m ≤ r.1 ∧ r.1 ≤ m + dB
-        · rw [if_pos hcond, if_pos (by omega : dA - 1 - m ≤ dA + dB - 1 - r.1)]
+        · rw [ite_eq_left hcond, ite_eq_left (by omega : dA - 1 - m ≤ dA + dB - 1 - r.1)]
           congr 1; omega
-        · rw [if_neg hcond]
+        · rw [ite_eq_right hcond]
           by_cases hle : dA - 1 - m ≤ dA + dB - 1 - r.1
-          · rw [if_pos hle]; symm; exact hb _ (by omega)
-          · rw [if_neg hle]
+          · rw [ite_eq_left hle]; symm; exact hb _ (by omega)
+          · rw [ite_eq_right hle]
       have hRHS : (M_L * sylvesterMat dA dB (a.comp L) (b.comp L)) i j =
           ((Polynomial.X ^ (dA - 1 - m) * b).comp L).coeff (dA + dB - 1 - j.1) := by
         rw [Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp]
@@ -939,7 +939,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
             · simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
                 show dA - 1 - (dA - 1 - r) = r by omega, ↓reduceIte, mul_one]
               have h1 := hΦ_act dA (Polynomial.X ^ (dA - 1 - m))
-                (fun s hs ↦ by rw [Polynomial.coeff_X_pow, if_neg (by omega)]) ⟨dA - 1 - r, by omega⟩
+                (fun s hs ↦ by rw [Polynomial.coeff_X_pow, ite_eq_right (by omega)]) ⟨dA - 1 - r, by omega⟩
               rw [Polynomial.pow_comp, Polynomial.X_comp, show dA - 1 - (dA - 1 - r) = r by omega] at h1
               rw [h1, Finset.sum_eq_single (⟨m, hm⟩ : Fin dA)]
               · simp [Polynomial.coeff_X_pow]
@@ -983,11 +983,11 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
         have hge : ¬ (dB + k.1 < dB) := by omega
         simp only [sylvesterMat, hge, ↓reduceIte, Nat.add_sub_cancel_left]
         by_cases hcond : k.1 ≤ j.1 ∧ j.1 ≤ k.1 + dB
-        · rw [if_pos hcond, if_pos (by omega : dA - 1 - k.1 ≤ dA + dB - 1 - j.1)]
+        · rw [ite_eq_left hcond, ite_eq_left (by omega : dA - 1 - k.1 ≤ dA + dB - 1 - j.1)]
           congr 1; omega
-        · rw [if_neg hcond]
+        · rw [ite_eq_right hcond]
           by_cases hle : dA - 1 - k.1 ≤ dA + dB - 1 - j.1
-          · rw [if_pos hle]
+          · rw [ite_eq_left hle]
             have hbL : ∀ s, dB < s → (b.comp L).coeff s = 0 := fun s hs ↦ by
               by_cases hb0 : b = 0
               · simp [hb0]
@@ -997,7 +997,7 @@ lemma sylvesterMat_det_comp_add_C {R : Type*} [CommRing R] {dA dB : ℕ}
                 exact Polynomial.coeff_eq_zero_of_natDegree_lt
                   (lt_of_le_of_lt Polynomial.natDegree_comp_le (by nlinarith))
             symm; exact hbL _ (by omega)
-          · rw [if_neg hle]
+          · rw [ite_eq_right hle]
       rw [hLHS, hRHS]
   have hdet := congr_arg Matrix.det hmat
   rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hΦ_det, hML_det, mul_one, one_mul] at hdet

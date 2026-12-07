@@ -69,7 +69,7 @@ theorem quartic_hessian_nodes :
 
 /-- **Proposition 6.2 (`x = 0` Stratum)**: At `x = 0`, the affine singularities are
 precisely `(0, 0)` and `(0, ±i)`. -/
-theorem sing_PQ_x_zero (y : ℂ) (hP : vecP 0 y = 0) (hQ : vecQ 0 y = 0) :
+theorem sing_PQ_x_zero (y : ℂ) (hP : vecP 0 y = 0) (_hQ : vecQ 0 y = 0) :
     y = 0 ∨ y = Complex.I ∨ y = -Complex.I := by
   have hfac : -(312 : ℂ) * y * (y - Complex.I) * (y + Complex.I) = 0 := by
     simp only [vecP] at hP

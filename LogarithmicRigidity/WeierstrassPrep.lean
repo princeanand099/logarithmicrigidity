@@ -111,7 +111,7 @@ lemma sliceX_mul (f g : MvPowerSeries (Fin 2) ℂ) (i : ℕ) :
     · rw [Finset.HasAntidiagonal.mem_antidiagonal]
       ext s; fin_cases s <;> simp [hab.1, hab.2]
     · simp
-  · intro x _; simp only [coeff_sliceX, ← fin2_finsupp_eq]
+  · intro x _; simp only [← fin2_finsupp_eq]
 
 lemma sliceX_X1_pow (d i : ℕ) :
     sliceX ((X 1 : MvPowerSeries (Fin 2) ℂ) ^ d) i =
@@ -218,7 +218,7 @@ noncomputable def weierstrassQSlices (g h : MvPowerSeries (Fin 2) ℂ) (d : ℕ)
     (u₀Inv : PowerSeries ℂ) (i : ℕ) : PowerSeries ℂ :=
   let rhs := sliceX h i -
     ∑ k ∈ Finset.range i,
-      (if hk : k < i then weierstrassQSlices g h d u₀Inv k else 0) * sliceX g (i - k)
+      (if _hk : k < i then weierstrassQSlices g h d u₀Inv k else 0) * sliceX g (i - k)
   psTail d rhs * u₀Inv
 termination_by i
 
@@ -902,7 +902,7 @@ theorem exists_prime_dvd_of_nonunit (f : MvPowerSeries (Fin 2) ℂ)
       (fun hnot ↦ by simp at hnot; omega)] at hc
     simp only [↓reduceIte, mul_one] at hc
     have heq : Finsupp.single (0 : Fin 2) (e₀ 0) + Finsupp.single 1 (d - e₀ 0) = e₀ := by
-      ext s; fin_cases s <;> simp only [totalDeg] at he₀_deg <;> simp <;> omega
+      ext s; fin_cases s <;> simp only [totalDeg] at he₀_deg <;> simp ; omega
     rw [heq] at hc
     exact he₀_ne hc
   obtain ⟨c, -, hc⟩ := Set.Infinite.exists_notMem_finite
@@ -955,7 +955,7 @@ theorem exists_prime_dvd_of_nonunit (f : MvPowerSeries (Fin 2) ℂ)
       · have hne : (Finsupp.single (1 : Fin 2) j) ≠ Finsupp.single 1 (e 0 + e 1) := by
           intro h; apply h1
           have := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 1) h; simpa using this
-        rw [if_neg h1, if_neg hne, mul_zero]
+        rw [ite_eq_right h1, ite_eq_right hne, mul_zero]
     · intro r _ hr
       rw [mul_assoc, coeff_C_mul, mul_assoc (X 0 ^ r), ← pow_add, coeff_X0_pow_mul_X1_pow]
       have hne : Finsupp.single (1 : Fin 2) j ≠
@@ -963,7 +963,7 @@ theorem exists_prime_dvd_of_nonunit (f : MvPowerSeries (Fin 2) ℂ)
         intro h; apply hr
         have := congr_arg (fun m : Fin 2 →₀ ℕ ↦ m 0) h
         simpa using this.symm
-      rw [if_neg hne, mul_zero]
+      rw [ite_eq_right hne, mul_zero]
     · intro h0; simp at h0
   have hg_reg : IsYRegular g d := by
     refine ⟨?_, ?_⟩
@@ -990,7 +990,7 @@ theorem exists_prime_dvd_of_nonunit (f : MvPowerSeries (Fin 2) ℂ)
         have hd_eq : d = e 0 + e 1 := by by_contra hne; simp [hne] at he
         rw [Finset.mem_coe, Finset.mem_image]
         refine ⟨e 0, Finset.mem_range.mpr (by omega), ?_⟩
-        ext s; fin_cases s <;> simp <;> omega
+        ext s; fin_cases s <;> simp ; omega
       rw [finsum_eq_sum_of_support_subset _ hsupp, Finset.sum_image]
       · have hEq : ∑ k ∈ Finset.range (d + 1),
             coeff (Finsupp.single (0 : Fin 2) k + Finsupp.single 1 (d - k)) f •

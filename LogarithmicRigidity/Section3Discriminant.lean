@@ -67,12 +67,12 @@ lemma psOrder1D_X_pow_mul (k : ℕ) {φ : PowerSeries ℂ} (hφ : φ ≠ 0) :
       simp only [Nat.le_add_right, ↓reduceIte, Nat.add_sub_cancel_left]
       exact coeff_psOrder1D_ne_zero hφ
     · intro n hn
-      rw [Set.mem_setOf_eq, PowerSeries.coeff_X_pow_mul'] at hn
+      rw [Set.mem_ofPred_eq, PowerSeries.coeff_X_pow_mul'] at hn
       by_cases hle : k ≤ n
-      · rw [if_pos hle] at hn
+      · rw [ite_eq_left hle] at hn
         have hle' : psOrder1D φ ≤ n - k := Nat.sInf_le hn
         omega
-      · rw [if_neg hle] at hn; exact absurd rfl hn
+      · rw [ite_eq_right hle] at hn; exact absurd rfl hn
 
 /-! ## 2. Sylvester Matrix and Discriminant over Any Commutative Ring -/
 
@@ -536,8 +536,8 @@ theorem discPoly_ne_zero_of_squarefree {W : Polynomial (PowerSeries ℂ)} {m : �
     ext j
     rw [Polynomial.coeff_map, Polynomial.coeff_X_pow]
     by_cases hj : j = m
-    · subst hj; rw [if_pos rfl, ← hW.2.1, ← Polynomial.leadingCoeff, hW.1.leadingCoeff, map_one]
-    · rw [if_neg hj]
+    · subst hj; rw [ite_eq_left rfl, ← hW.2.1, ← Polynomial.leadingCoeff, hW.1.leadingCoeff, map_one]
+    · rw [ite_eq_right hj]
       rcases lt_or_gt_of_ne hj with hlt | hgt
       · exact hW.2.2 j hlt
       · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [hW.2.1]; exact hgt), map_zero]
@@ -582,8 +582,8 @@ lemma det_changeBasisMat {R : Type*} [CommRing R] (c x : R) (n : ℕ) :
     intro i j hij
     simp only [changeBasisMat, Matrix.of_apply]
     have hnot : ¬ (i.1 ≤ j.1) := by exact not_le.mpr hij
-    rw [if_neg hnot]
-  rw [Matrix.det_of_upperTriangular htri]
+    rw [ite_eq_right hnot]
+  rw [Matrix.det_of_isUpperTriangular htri]
   have hdiag : ∀ i : Fin n, changeBasisMat c x n i i = x ^ i.1 := by
     intro i
     simp [changeBasisMat]
@@ -630,7 +630,7 @@ lemma coeff_comp_affine_eq_changeBasisMat {R : Type*} [CommRing R] (c x : R) {n 
           Polynomial.C (((Nat.choose j.1 (j.1 - i.1) : ℕ) : R) *
             ((c * x) ^ (j.1 - i.1) * x ^ i.1)) * Polynomial.X ^ i.1 by
           simp only [map_mul, map_natCast]; ring]
-      rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_pos rfl, mul_one,
+      rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_left rfl, mul_one,
         Nat.choose_symm hij, mul_pow]
       have hpow : x ^ (j.1 - i.1) * x ^ i.1 = x ^ j.1 := by
         rw [← pow_add, Nat.sub_add_cancel hij]
@@ -643,7 +643,7 @@ lemma coeff_comp_affine_eq_changeBasisMat {R : Type*} [CommRing R] (c x : R) {n 
           Polynomial.C (((Nat.choose j.1 k : ℕ) : R) *
             ((c * x) ^ k * x ^ (j.1 - k))) * Polynomial.X ^ (j.1 - k) by
           simp only [map_mul, map_natCast]; ring]
-      rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
+      rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_right (by omega), mul_zero]
     · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
   · simp only [changeBasisMat, Matrix.of_apply, hij, ↓reduceIte]
     refine Finset.sum_eq_zero fun k hk ↦ ?_
@@ -654,7 +654,7 @@ lemma coeff_comp_affine_eq_changeBasisMat {R : Type*} [CommRing R] (c x : R) {n 
         Polynomial.C (((Nat.choose j.1 k : ℕ) : R) *
           ((c * x) ^ k * x ^ (j.1 - k))) * Polynomial.X ^ (j.1 - k) by
         simp only [map_mul, map_natCast]; ring]
-    rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg (by omega), mul_zero]
+    rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_right (by omega), mul_zero]
 
 set_option maxHeartbeats 1600000 in
 -- large block-matrix determinant calculation over `PowerSeries ℂ`
@@ -663,7 +663,7 @@ If `W, W' ∈ R[y]` (e.g. `R = PowerSeries ℂ`) satisfy `W.comp (C (c * x) + C 
 with `x` a non-zero-divisor (e.g. `PowerSeries.X`), `W.natDegree ≤ m`, `W'.natDegree ≤ m`, and `m ≥ 2`,
 then `discPoly W m = x ^ (m * (m - 1)) * discPoly W' m`. -/
 theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (hm : 2 ≤ m) (c : ℂ)
-    (hW_deg : W.natDegree ≤ m) (hW'_deg : W'.natDegree ≤ m)
+    (hW_deg : W.natDegree ≤ m) (_hW'_deg : W'.natDegree ≤ m)
     (hcomp : W.comp (Polynomial.C (PowerSeries.C c * PowerSeries.X) +
       Polynomial.C PowerSeries.X * Polynomial.X) = Polynomial.C (PowerSeries.X ^ m) * W') :
     discPoly W m = PowerSeries.X ^ (m * (m - 1)) * discPoly W' m := by
@@ -742,7 +742,7 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
             · simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ↓reduceIte, mul_one]
               have h1 := coeff_comp_affine_eq_changeBasisMat cR x (n := m - 1)
                 (P := (Polynomial.X : Polynomial (PowerSeries ℂ)) ^ j.1)
-                (fun k hk ↦ by rw [Polynomial.coeff_X_pow, if_neg (by omega)]) ⟨r, hr⟩
+                (fun k hk ↦ by rw [Polynomial.coeff_X_pow, ite_eq_right (by omega)]) ⟨r, hr⟩
               rw [Polynomial.pow_comp, Polynomial.X_comp] at h1
               rw [h1, Finset.sum_eq_single (⟨j.1, hj⟩ : Fin (m - 1))]
               · simp [Polynomial.coeff_X_pow]
@@ -825,7 +825,7 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
             · simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ↓reduceIte, mul_one]
               have h1 := coeff_comp_affine_eq_changeBasisMat cR x (n := m)
                 (P := (Polynomial.X : Polynomial (PowerSeries ℂ)) ^ k)
-                (fun s hs ↦ by rw [Polynomial.coeff_X_pow, if_neg (by omega)]) ⟨r, hr⟩
+                (fun s hs ↦ by rw [Polynomial.coeff_X_pow, ite_eq_right (by omega)]) ⟨r, hr⟩
               rw [Polynomial.pow_comp, Polynomial.X_comp] at h1
               rw [h1, Finset.sum_eq_single (⟨k, hk⟩ : Fin m)]
               · simp [Polynomial.coeff_X_pow]
@@ -876,7 +876,7 @@ theorem discPoly_blowXC_scale {W W' : Polynomial (PowerSeries ℂ)} {m : ℕ} (h
       · have hij' : j.1 < i.1 := hij
         have hnot : ¬ (i.1 - (m - 1) ≤ j.1 - (m - 1)) := by omega
         simp [changeBasisMat, hnot]
-    rw [Matrix.det_of_upperTriangular htri]
+    rw [Matrix.det_of_isUpperTriangular htri]
     have heq : 2 * m - 1 = (m - 1) + m := by omega
     let e : Fin (m - 1) ⊕ Fin m ≃ Fin (2 * m - 1) := finSumFinEquiv.trans (finCongr heq.symm)
     rw [← Fintype.prod_equiv e (fun t ↦ M_in (e t) (e t)) _ (fun _ ↦ rfl), Fintype.prod_sum_type]
@@ -980,8 +980,8 @@ lemma swapXY_one : swapXY (1 : MvPowerSeries (Fin 2) ℂ) = 1 := by
       · simpa using h0
     · rw [h]; simp
   by_cases he : e = 0
-  · rw [if_pos (hiff.mpr he), if_pos he]
-  · rw [if_neg (fun h ↦ he (hiff.mp h)), if_neg he]
+  · rw [ite_eq_left (hiff.mpr he), ite_eq_left he]
+  · rw [ite_eq_right (fun h ↦ he (hiff.mp h)), ite_eq_right he]
 
 lemma swapXY_mul (f g : MvPowerSeries (Fin 2) ℂ) : swapXY (f * g) = swapXY f * swapXY g := by
   ext e
@@ -1063,8 +1063,8 @@ lemma swapXY_X0 : swapXY (X 0) = (X 1 : MvPowerSeries (Fin 2) ℂ) := by
       fin_cases i <;> simp at h0 h1 ⊢ <;> omega
     · rw [h]; simp
   by_cases he : e = Finsupp.single 1 1
-  · rw [if_pos (hiff.mpr he), if_pos he]
-  · rw [if_neg (fun h ↦ he (hiff.mp h)), if_neg he]
+  · rw [ite_eq_left (hiff.mpr he), ite_eq_left he]
+  · rw [ite_eq_right (fun h ↦ he (hiff.mp h)), ite_eq_right he]
 
 lemma swapXY_X1 : swapXY (X 1) = (X 0 : MvPowerSeries (Fin 2) ℂ) := by
   rw [← swapXY_X0, swapXY_swapXY]
@@ -1110,7 +1110,7 @@ theorem isNonDicriticalGerm_swapXY {A B : MvPowerSeries (Fin 2) ℂ}
       rw [hd0, hd1] at h1
       linear_combination -h1
     · simp [Φ, Ideal.map_span, swapXYRingEquiv]
-  haveI : Finite sep := Set.finite_coe_iff.mpr hnd
+  have : Finite sep := Set.finite_coe_iff.mpr hnd
   exact Set.finite_coe_iff.mp (Finite.of_injective (fun I : sep' ↦ (⟨Φ I.1, hΦ_maps I.1 I.2⟩ : sep))
     (fun I₁ I₂ h ↦ Subtype.ext (hΦ_inj (congr_arg Subtype.val h))))
 

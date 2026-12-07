@@ -68,7 +68,7 @@ lemma evenBdyBump_nonneg (m i j : ℕ) : 0 ≤ evenBdyBump m i j := by
 lemma evenBdyBump_interior {m i j : ℕ} (hi : 1 ≤ i) (hj : 1 ≤ j) (hij : i + j ≤ m - 1) :
     evenBdyBump m i j = 0 := by
   unfold evenBdyBump
-  rw [if_neg]; omega
+  rw [ite_eq_right]; omega
 
 /-- Modified hexagonal Viro polynomial for even degree `m ≥ 4`. -/
 noncomputable def evenViroPoly (m : ℕ) (L : ℝ) : MvPolynomial (Fin 2) ℝ :=
@@ -79,7 +79,7 @@ noncomputable def evenViroPoly (m : ℕ) (L : ℝ) : MvPolynomial (Fin 2) ℝ :=
 lemma evenViroPoly_totalDegree_le (m : ℕ) (L : ℝ) :
     (evenViroPoly m L).totalDegree ≤ m := by
   unfold evenViroPoly
-  refine le_trans (MvPolynomial.totalDegree_finset_sum _ _) ?_
+  refine le_trans (MvPolynomial.totalDegree_finsetSum _ _) ?_
   rw [Finset.sup_le_iff]
   intro p hp
   rw [mem_evenSupport] at hp
@@ -94,7 +94,7 @@ lemma evenViroPoly_totalDegree_le (m : ℕ) (L : ℝ) :
 
 lemma Hnodal_even {m : ℕ} (heven : Even m) : Hnodal m = (m - 1) * (m - 2) / 2 + 1 := by
   unfold Hnodal aVal
-  rw [if_pos heven]
+  rw [ite_eq_left heven]
 
 /-- Effective sign of monomial `(i, j)` in quadrant `((-1)^j₀, (-1)^i₀)` relative to `(i₀, j₀)`. -/
 def evenEffSign (i₀ j₀ i j : ℕ) : ℝ :=
@@ -130,7 +130,7 @@ lemma evenSupport_interior_of_sign_neg {m : ℕ} (heven : Even m) {p : ℕ × �
     1 ≤ p.1 ∧ 1 ≤ p.2 ∧ p.1 + p.2 ≤ m - 1 := by
   rw [mem_evenSupport] at hp
   have hnot : ¬ (Even p.1 ∧ Even p.2) := by
-    intro h; unfold evenViroSign at hneg; rw [if_pos h] at hneg; norm_num at hneg
+    intro h; unfold evenViroSign at hneg; rw [ite_eq_left h] at hneg; norm_num at hneg
   refine ⟨?_, ?_, ?_⟩
   · by_contra h0; push Not at h0
     have hp1 : p.1 = 0 := by omega
@@ -184,6 +184,7 @@ private noncomputable def ratioPhiΘ (f_opp f_same : MvPolynomial (Fin 2) ℝ)
   (ratioEval f_same σx σy L cα cβ θ r) ^ 2
 
 set_option maxHeartbeats 800000 in
+-- algebraic/analytic elaboration budget
 private lemma ratioPhi_cont_and_derivs (f_opp f_same : MvPolynomial (Fin 2) ℝ)
     (σx σy L cα cβ : ℝ)
     (hsame_pos : ∀ θ r : ℝ, 0 < ratioEval f_same σx σy L cα cβ θ r) :
@@ -483,6 +484,7 @@ private lemma smoothOval_of_hexStar_ratio_root (f_opp f_same : MvPolynomial (Fin
     hr_mem, hr_zero, hr_uniq, hr_per, hr_cont, hr_deriv, hr'_cont⟩
 
 set_option maxHeartbeats 1600000 in
+-- algebraic/analytic elaboration budget
 /-- Construct a `SmoothOval f` on a hexagonal star annulus `[r_min, R]` from a positive-sum
 splitting `sgn * f = f_opp - f_same` where `f_opp, f_same > 0` on the quadrant, `f_opp < f_same`
 on `[0, r_min]`, `f_same < f_opp` at `R`, and the log-ratio derivative
@@ -1036,7 +1038,7 @@ lemma hexLogMap_collar_signedArea_lt {L : ℝ} (hL : 0 < L)
     exact hdiff.2
   have hanti : StrictAntiOn J (Set.Icc 0 1) := by
     apply strictAntiOn_of_deriv_neg (convex_Icc 0 1)
-    · exact continuousOn_iff_continuous_restrict.mpr
+    · exact continuousOn_iff_continuous_domRestrict.mpr
         (continuous_iff_continuousAt.mpr fun t ↦
           (hJ_deriv t.1 t.2).continuousAt.comp continuous_subtype_val.continuousAt)
     · intro t ht

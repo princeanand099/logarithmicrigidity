@@ -5,6 +5,12 @@ Authors: Prince Anand
 -/
 import LogarithmicRigidity.Section4RealDescent
 
+/-!
+# Section4PeriodAnnulus
+
+Supporting lemmas for `Section4PeriodAnnulus`.
+-/
+
 namespace LogarithmicRigidity
 
 open MvPolynomial
@@ -48,7 +54,7 @@ lemma hasFDerivAt_mvPoly_eval (f : MvPolynomial (Fin 2) ℝ) (p : ℝ × ℝ) :
     convert hmul using 1
     apply ContinuousLinearMap.ext; rintro ⟨dx, dy⟩
     fin_cases j <;>
-      (simp [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X, Pi.single_apply]; ring)
+      (simp [MvPolynomial.pderiv_X]; ring)
 
 lemma continuous_mvPoly_eval (f : MvPolynomial (Fin 2) ℝ) :
     Continuous (fun q : ℝ × ℝ ↦ MvPolynomial.eval ![q.1, q.2] f) :=
@@ -88,7 +94,7 @@ lemma lipschitzOnWith_evalAt_closedBall (X : PlanarPolyVF) (c : ℝ × ℝ) (R :
     intro f
     induction f using MvPolynomial.induction_on with
     | C a =>
-      exact ⟨0, by simpa using (LipschitzWith.const a).lipschitzOnWith (s := Metric.closedBall c R)⟩
+      exact ⟨0, by simp⟩
     | add a b ha hb =>
       obtain ⟨La, hLa⟩ := ha
       obtain ⟨Lb, hLb⟩ := hb
@@ -114,9 +120,9 @@ lemma lipschitzOnWith_evalAt_closedBall (X : PlanarPolyVF) (c : ℝ × ℝ) (R :
       have hXj_lip : |MvPolynomial.eval ![p.1, p.2] (MvPolynomial.X j) -
           MvPolynomial.eval ![q.1, q.2] (MvPolynomial.X j)| ≤ dist p q := by
         fin_cases j
-        · simp only [MvPolynomial.eval_X, Matrix.cons_val_zero, Prod.dist_eq]
+        · simp only [MvPolynomial.eval_X, Prod.dist_eq]
           exact le_trans (le_of_eq (Real.dist_eq p.1 q.1).symm) (le_max_left _ _)
-        · simp only [MvPolynomial.eval_X, Matrix.cons_val_one, Prod.dist_eq]
+        · simp only [MvPolynomial.eval_X, Prod.dist_eq]
           exact le_trans (le_of_eq (Real.dist_eq p.2 q.2).symm) (le_max_right _ _)
       have ha_lip : |MvPolynomial.eval ![p.1, p.2] a - MvPolynomial.eval ![q.1, q.2] a| ≤
           (La : ℝ) * dist p q := by
@@ -307,7 +313,7 @@ lemma exists_nearby_ode_solution (X : PlanarPolyVF) {γ : ℝ → ℝ × ℝ} {B
         subst ht0
         have hsub : Set.Icc (0 : ℝ) ((0 : ℕ) * h) = {0} := by simp
         rw [hsub]
-        rw [hasDerivWithinAt_iff_tendsto_slope]; simp [Set.diff_self]
+        rw [hasDerivWithinAt_iff_tendsto_slope]; simp
       · have ht0 : t = 0 := by simp at ht; linarith
         subst ht0; simp
     | succ k ih =>

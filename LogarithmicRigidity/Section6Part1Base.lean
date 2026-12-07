@@ -118,6 +118,7 @@ lemma rNonZeroBound_ge_four {m : ℕ} (hm : 4 ≤ m) :
 /-! ## 2. Multiplicity-3 Sylvester Resultant Divisibility (`X^3 ∣ det(sylvesterMat)`) -/
 
 set_option maxHeartbeats 800000 in
+-- algebraic/analytic elaboration budget
 /-- If `f, g ∈ (ℂ[X])[Y]` satisfy `X^3 ∣ f.coeff 0`, `X^2 ∣ f.coeff 1`, and `X^2 ∣ g.coeff 0`,
 with `2 ≤ dF` and `1 ≤ dG`, then `X^3 ∣ (sylvesterMat dF dG f g).det`. -/
 lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG)
@@ -145,7 +146,7 @@ lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG
     have hent : sylvesterMat dF dG f g (σ jLast) jLast = f.coeff 0 := by
       simp only [sylvesterMat, h1, show dG - 1 < dG by omega, ↓reduceIte]
       have hcond : dG - 1 ≤ jLast.1 ∧ jLast.1 ≤ (dG - 1) + dF := by omega
-      rw [if_pos hcond]; congr 1; omega
+      rw [ite_eq_left hcond]; congr 1; omega
     rw [← hent]
     exact Finset.dvd_prod_of_mem (fun j : Fin (dF + dG) ↦ sylvesterMat dF dG f g (σ j) j)
       (Finset.mem_univ jLast)
@@ -154,7 +155,7 @@ lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG
       have hentLast : sylvesterMat dF dG f g (σ jLast) jLast = g.coeff 0 := by
         simp only [sylvesterMat, h2, show ¬ (dF + dG - 1 < dG) by omega, ↓reduceIte]
         have hcond : dF + dG - 1 - dG ≤ jLast.1 ∧ jLast.1 ≤ (dF + dG - 1 - dG) + dG := by omega
-        rw [if_pos hcond]; congr 1; omega
+        rw [ite_eq_left hcond]; congr 1; omega
       -- Entry `(σ jPrev, jPrev)` is divisible by `X^2` (since `(σ jPrev).1 ≠ dF + dG - 1`)!
       have hdvdPrev : (Polynomial.X : Polynomial ℂ) ^ 2 ∣
           sylvesterMat dF dG f g (σ jPrev) jPrev := by
@@ -206,6 +207,7 @@ lemma X_cube_dvd_sylvesterMat_det {dF dG : ℕ} (hdF : 2 ≤ dF) (hdG : 1 ≤ dG
 /-! ## 2b. Weighted Bézout Bound with a Degenerate Singularity (`bezout_weighted_count_with_cusp`) -/
 
 set_option maxHeartbeats 800000 in
+-- algebraic/analytic elaboration budget
 /-- Polymorphic version of `X_cube_dvd_sylvesterMat_det` over any field `K`. -/
 lemma X_cube_dvd_sylvesterMat_det_field {K : Type*} [Field K] {dF dG : ℕ}
     (hdF : 2 ≤ dF) (hdG : 1 ≤ dG)
@@ -233,7 +235,7 @@ lemma X_cube_dvd_sylvesterMat_det_field {K : Type*} [Field K] {dF dG : ℕ}
     have hent : sylvesterMat dF dG f g (σ jLast) jLast = f.coeff 0 := by
       simp only [sylvesterMat, h1, show dG - 1 < dG by omega, ↓reduceIte]
       have hcond : dG - 1 ≤ jLast.1 ∧ jLast.1 ≤ (dG - 1) + dF := by omega
-      rw [if_pos hcond]; congr 1; omega
+      rw [ite_eq_left hcond]; congr 1; omega
     rw [← hent]
     exact Finset.dvd_prod_of_mem (fun j : Fin (dF + dG) ↦ sylvesterMat dF dG f g (σ j) j)
       (Finset.mem_univ jLast)
@@ -242,7 +244,7 @@ lemma X_cube_dvd_sylvesterMat_det_field {K : Type*} [Field K] {dF dG : ℕ}
       have hentLast : sylvesterMat dF dG f g (σ jLast) jLast = g.coeff 0 := by
         simp only [sylvesterMat, h2, show ¬ (dF + dG - 1 < dG) by omega, ↓reduceIte]
         have hcond : dF + dG - 1 - dG ≤ jLast.1 ∧ jLast.1 ≤ (dF + dG - 1 - dG) + dG := by omega
-        rw [if_pos hcond]; congr 1; omega
+        rw [ite_eq_left hcond]; congr 1; omega
       -- Entry `(σ jPrev, jPrev)` is divisible by `X^2` (since `(σ jPrev).1 ≠ dF + dG - 1`)!
       have hdvdPrev : (Polynomial.X : Polynomial K) ^ 2 ∣
           sylvesterMat dF dG f g (σ jPrev) jPrev := by
@@ -418,7 +420,7 @@ private lemma mv2RealToPolyY_shearMv2_coeff1 {K : Type*} [Field K] (c : K)
     rw [← Finsupp.single_add]
   rw [hsingle0]
   simp only [Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
-    Nat.cast_zero, mul_zero, add_zero]
+    Nat.cast_zero]
   push_cast
   ring
 
@@ -436,6 +438,7 @@ private lemma isCoprime_linear_factors_s6 {K : Type*} [Field K] {u₁ u₂ : K} 
   exact hlin.pow
 
 set_option maxHeartbeats 1200000 in
+-- algebraic/analytic elaboration budget
 /-- **Weighted Bézout Bound with a Degenerate Singularity**:
 If `F, G ∈ K[x, y]` (`F` irreducible, `2 ≤ deg F`, `1 ≤ deg G`, `G ≠ 0`, `¬ F ∣ G`) have
 `(0, 0) ∈ T ⊆ S` with `F` having a degenerate singularity at `(0, 0)` tangent to `{y = 0}`
@@ -480,7 +483,7 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
     · exact hne (Prod.ext (by linear_combination heq + c * hy) hy)
     · apply hc_pairs
       refine Finset.mem_image.mpr ⟨(p, q), Finset.mem_product.mpr ⟨hp, hq⟩, ?_⟩
-      rw [if_pos hy]
+      rw [ite_eq_left hy]
       have hsub : p.2 - q.2 ≠ 0 := sub_ne_zero.mpr hy
       have h1 : p.1 - q.1 = c * (p.2 - q.2) := by linear_combination heq
       exact (div_eq_iff hsub).mpr h1
@@ -655,7 +658,7 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
           exact hc
         · intro k hk hne; rw [Finset.mem_range] at hk
           simp only [hk, ↓reduceDIte, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-          rw [if_neg (by omega), mul_zero]
+          rw [ite_eq_right (by omega), mul_zero]
         · intro hnot; exact absurd (Finset.mem_range.mpr hi) hnot
       · have hc := congr_arg (fun P : Polynomial L ↦ P.coeff (dF - 1 - (i.1 - dG))) hA0
         rw [Polynomial.coeff_zero, Polynomial.finsetSum_coeff] at hc
@@ -668,7 +671,7 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
           rwa [hi_eq] at hc
         · intro k hk hne; rw [Finset.mem_range] at hk
           simp only [hk, ↓reduceDIte, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-          rw [if_neg (by omega), mul_zero]
+          rw [ite_eq_right (by omega), mul_zero]
         · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
     have hA_ne : A_L ≠ 0 := by
       rcases hAB_ne with hA | hB
@@ -706,17 +709,17 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
           Polynomial.finsetSum_coeff]
         by_cases hj : j ∈ P.support
         · rw [Finset.sum_eq_single ⟨j, hj⟩]
-          · rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_pos rfl, mul_one,
+          · rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_left rfl, mul_one,
               map_mul, map_prod, map_prod]
             rw [← Finset.mul_prod_erase _ _ (Finset.mem_attach _ ⟨j, hj⟩), ← mul_assoc, hnd j hj]
           · intro k _ hne
             have hne' : j ≠ k.1 := fun h ↦ hne (Subtype.ext h.symm)
-            rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg hne', mul_zero]
+            rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_right hne', mul_zero]
           · intro hnot; exact absurd (Finset.mem_attach _ ⟨j, hj⟩) hnot
         · rw [Polynomial.notMem_support_iff.mp hj, zero_mul, map_sum]
           symm; refine Finset.sum_eq_zero fun k _ ↦ ?_
           have hne : j ≠ k.1 := fun h ↦ hj (h ▸ k.2)
-          rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg hne, mul_zero, map_zero]
+          rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, ite_eq_right hne, mul_zero, map_zero]
     obtain ⟨qA, A₀, hqA_ne, hA₀_deg, hA₀_eq⟩ := hclear A_L
     obtain ⟨qB, B₀, hqB_ne, hB₀_deg, hB₀_eq⟩ := hclear B_L
     set A₁ : Polynomial (Polynomial K) := Polynomial.C qB * A₀
@@ -871,14 +874,14 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
         intro i
         simp only [RingHom.mapMatrix_apply, Matrix.map_apply, sylvesterMat]
         by_cases hi : i.1 < dG
-        · rw [if_pos hi]
+        · rw [ite_eq_left hi]
           by_cases hcond : i.1 ≤ dF + dG - 1 ∧ dF + dG - 1 ≤ i.1 + dF
-          · rw [if_pos hcond, show i.1 + dF - (dF + dG - 1) = 0 by omega]; exact hfs0_val
-          · rw [if_neg hcond, map_zero]
-        · rw [if_neg hi]
+          · rw [ite_eq_left hcond, show i.1 + dF - (dF + dG - 1) = 0 by omega]; exact hfs0_val
+          · rw [ite_eq_right hcond, map_zero]
+        · rw [ite_eq_right hi]
           by_cases hcond : i.1 - dG ≤ dF + dG - 1 ∧ dF + dG - 1 ≤ i.1 - dG + dG
-          · rw [if_pos hcond, show i.1 - dG + dG - (dF + dG - 1) = 0 by omega]; exact hgs0_val
-          · rw [if_neg hcond, map_zero]
+          · rw [ite_eq_left hcond, show i.1 - dG + dG - (dF + dG - 1) = 0 by omega]; exact hgs0_val
+          · rw [ite_eq_right hcond, map_zero]
   -- Step 5: Pairwise coprimality of `{P_fac p | p ∈ S}`!
   have hcop : Set.Pairwise (S : Set (K × K)) (fun p q ↦ IsCoprime (P_fac p) (P_fac q)) := by
     intro p hp q hq hne
@@ -907,7 +910,7 @@ theorem bezout_weighted_count_with_cusp {K : Type*} [Field K] [Infinite K]
       by_cases hp0 : p = (0, 0)
       · subst hp0; simp [h0T]
       · simp only [hp0, ↓reduceIte, add_zero]
-        split_ifs <;> simp [Polynomial.natDegree_X_sub_C]
+        split_ifs <;> simp
     rw [Finset.sum_congr rfl hdeg_p, Finset.sum_add_distrib, Finset.sum_add_distrib,
       Finset.sum_const, smul_eq_mul, mul_one, Finset.sum_boole, Finset.sum_boole,
       Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hTS]

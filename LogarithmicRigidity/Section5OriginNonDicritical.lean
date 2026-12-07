@@ -831,7 +831,6 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
       rw [subst_mvPolyToPowerSeries _ hsubX0]
       change MvPolynomial.aeval ![X 0, X 0 * X 1] (pmMv m lam) = _
       rw [← hcompX, AlgHom.comp_apply, hPm_blowX]
-      change mvPolyToPSAlgHom (MvPolynomial.X 0 ^ (m - 1) * pBlowMv m lam) = _
       rw [map_mul, map_pow, mvPolyToPSAlgHom_X]
       rfl
     have hQm_sub : subst ![X 0, X 0 * X 1] (mvPolyToPowerSeries (qmMv m lam)) -
@@ -842,7 +841,6 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         X 1 * MvPolynomial.aeval ![X 0, X 0 * X 1] (pmMv m lam) = _
       rw [← hcompX, AlgHom.comp_apply, AlgHom.comp_apply, ← mvPolyToPSAlgHom_X 1,
         ← map_mul, ← map_sub, hQm_blowX]
-      change mvPolyToPSAlgHom (MvPolynomial.X 0 ^ (m - 1) * qBlowMv m lam) = _
       rw [map_mul, map_pow, mvPolyToPSAlgHom_X]
       rfl
     have hblow_eq : X 0 * mvPolyToPowerSeries (pBlowMv m lam) * psDeriv 0 gTilde +
@@ -898,7 +896,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         have he0_1 : e0 1 = dg0 1 := by simp [e0]
         simp only [he0_0, he0_1, zero_add, hdg1_le, ↓reduceIte]
         have hdg_eq : Finsupp.single (0 : Fin 2) (ν - dg0 1) + Finsupp.single 1 (dg0 1) = dg0 := by
-          ext i; fin_cases i <;> simp only [totalDeg] at hdg0_deg' <;> simp <;> omega
+          ext i; fin_cases i <;> simp only [totalDeg] at hdg0_deg' <;> simp ; omega
         rw [hdg_eq]
       rw [hcoeff_gT] at hc
       exact hdg0_ne hc
@@ -1107,7 +1105,6 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
           X 0 * MvPolynomial.aeval ![X 0 * X 1, X 1] (qmMv m lam) = _
         rw [← hcompV, AlgHom.comp_apply, AlgHom.comp_apply, ← mvPolyToPSAlgHom_X 0,
           ← map_mul, ← map_sub, hPm_blowV]
-        change mvPolyToPSAlgHom (MvPolynomial.X 1 ^ (m - 1) * pBlowVMv m lam) = _
         rw [map_mul, map_pow, mvPolyToPSAlgHom_X]
         rfl
       have hQmV_factor : ∃ qV : MvPowerSeries (Fin 2) ℂ,
@@ -1175,7 +1172,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         have hx1 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) hx
         have hx0 := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hx
         simp at hx0 hx1
-        have hx2_eq : x.2 = Finsupp.single 0 (x.2 0) := by ext i; fin_cases i <;> simp <;> omega
+        have hx2_eq : x.2 = Finsupp.single 0 (x.2 0) := by ext i; fin_cases i <;> simp ; omega
         rw [hx2_eq]
         change _ * evalV0 gTildeV (x.2 0) = 0
         rw [hgV_eval, ite_eq_right_iff.mpr (by omega), mul_zero]
@@ -1197,7 +1194,7 @@ theorem foliationFm_origin_nondicritical {m : ℕ} (hm : 2 ≤ m) {lam : ℝ}
         have hdgV_top : evalV0 (psDeriv 0 gTildeV) (ν - 1) = (ν : ℂ) * c₀ := by
           simp only [evalV0, coeff_psDeriv, Finsupp.single_eq_same]
           have hadd : Finsupp.single (0 : Fin 2) (ν - 1) + Finsupp.single 0 1 = Finsupp.single 0 ν := by
-            ext i; fin_cases i <;> simp <;> omega
+            ext i; fin_cases i <;> simp ; omega
           rw [hadd]
           change ((ν - 1 + 1 : ℕ) : ℂ) * evalV0 gTildeV ν = _
           rw [hgV_eval]; simp [show ν - 1 + 1 = ν by omega]
@@ -1347,8 +1344,8 @@ private lemma FmHom_isReal (m : ℕ) : ∀ e, ((FmHom m).coeff e).im = 0 := by
       MvPolynomial.X 1 ^ m).coeff e').im = 0 := fun e' ↦ by
     rw [MvPolynomial.coeff_sub, Complex.sub_im, hXpow 0 m e', hXpow 1 m e', sub_zero]
   have h2mul : ((2 * (MvPolynomial.X 1 : MvPolynomial (Fin 3) ℂ) ^ (m + 1)).coeff e).im = 0 := by
-    rw [two_mul, MvPolynomial.coeff_add, Complex.add_im, hXpow 1 (m + 1) e, add_zero]
-  rw [MvPolynomial.coeff_add, MvPolynomial.coeff_add, Complex.add_im, Complex.add_im,
+    rw [two_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Complex.add_im, hXpow 1 (m + 1) e, add_zero]
+  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Complex.add_im, Complex.add_im,
     hXmul 2 _ hsub e, hXpow 0 (m + 1) e, h2mul]
   ring
 

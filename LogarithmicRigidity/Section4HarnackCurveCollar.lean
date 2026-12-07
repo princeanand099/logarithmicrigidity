@@ -238,7 +238,7 @@ private lemma collar_same_pos {m : ℕ} (hm : 4 ≤ m) (B : OuterCollarBase m) (
   apply mul_pos (Real.exp_pos _)
   have h11 : (1, 1) ∈ collarSSame m := Finset.mem_filter.mpr
     ⟨hexInt_subset_evenSupport m (mem_hexInt.mpr ⟨le_rfl, le_rfl, by omega⟩),
-     by unfold evenViroSign; rw [if_neg]; rintro ⟨h, _⟩; exact Nat.not_even_one h⟩
+     by unfold evenViroSign; rw [ite_eq_right]; rintro ⟨h, _⟩; exact Nat.not_even_one h⟩
   exact Finset.sum_pos (fun q _ ↦ Real.exp_pos _) ⟨(1, 1), h11⟩
 
 private lemma collar_neg0 {m : ℕ} (hm : 4 ≤ m) (heven : Even m) (B : OuterCollarBase m)
@@ -481,7 +481,7 @@ private lemma collar_deriv_pos {m : ℕ} (hm : 4 ≤ m) (heven : Even m) (B : Ou
   have hSm_pos : 0 < ∑ q' ∈ collarSSame m, w q' := by
     have h11 : (1, 1) ∈ collarSSame m := Finset.mem_filter.mpr
       ⟨hexInt_subset_evenSupport m (mem_hexInt.mpr ⟨le_rfl, le_rfl, by omega⟩),
-       by unfold evenViroSign; rw [if_neg]; rintro ⟨h, _⟩; exact Nat.not_even_one h⟩
+       by unfold evenViroSign; rw [ite_eq_right]; rintro ⟨h, _⟩; exact Nat.not_even_one h⟩
     exact Finset.sum_pos (fun q _ ↦ Real.exp_pos _) ⟨(1, 1), h11⟩
   nlinarith
 

@@ -483,7 +483,7 @@ lemma exists_scalar_real_of_dvd_conj {H : MvPolynomial (Fin 3) ℂ} {d : ℕ}
   by_cases hc1 : c = -1
   · refine ⟨Complex.I, Complex.I_ne_zero, ?_⟩
     rw [map_mul, conjPoly3_C, hcH_eq, hc1, Complex.conj_I, ← mul_assoc, ← map_mul]
-    congr 1; ring
+    congr 2; ring
   · refine ⟨1 + c, fun h0 ↦ hc1 (by linear_combination h0), ?_⟩
     rw [map_mul, conjPoly3_C, hcH_eq, ← mul_assoc, ← map_mul]
     congr 2
@@ -644,7 +644,7 @@ lemma real_logarithmic_affine_identity {m m' k : ℕ} (X : PlanarPolyVF) (ω : H
       have : (d_i i : MvPolynomial (Fin 3) ℂ) * F_i i = 0 := heul.symm
       rcases mul_eq_zero.mp this with hd0 | hF0
       · have h1 := congr_arg (fun P : MvPolynomial (Fin 3) ℂ ↦ P.coeff 0) hd0
-        rw [← MvPolynomial.C_eq_coe_nat, MvPolynomial.coeff_C, if_pos rfl,
+        rw [← MvPolynomial.C_eq_coe_nat, MvPolynomial.coeff_C, ite_eq_left rfl,
           AddMonoidAlgebra.coeff_zero] at h1
         exact (Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp (h_deg_pos i))) h1
       · exact hp.ne_zero hF0

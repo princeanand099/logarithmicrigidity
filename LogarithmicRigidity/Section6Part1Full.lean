@@ -619,7 +619,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       hq₀_not_S (Finset.image_subset_image hTsubS h)
     have hG'C_ne : G'.map (algebraMap ℝ ℂ) ≠ 0 := fun h0 ↦ hG'_ne (by
       ext e; have := congr_arg (fun q ↦ q.coeff e) h0
-      simp only [MvPolynomial.coeff_map, MvPolynomial.coeff_zero] at this
+      simp only [MvPolynomial.coeff_map, AddMonoidAlgebra.coeff_zero] at this
       exact Complex.ofReal_eq_zero.mp this)
     have hG'C_deg : (G'.map (algebraMap ℝ ℂ)).totalDegree ≤ d - 2 := by
       rw [totalDegree_map_complex]; exact hG'_deg
@@ -812,7 +812,7 @@ theorem singular_curve_orbit_bound_ge_five_proj (X : PlanarPolyVF) {F : MvPolyno
       exact hE_not_orb _ (hEsub_sub hp₂) i t rfl
     have hG'C_ne : G'.map (algebraMap ℝ ℂ) ≠ 0 := fun h0 ↦ hG'_ne (by
       ext e; have := congr_arg (fun q ↦ q.coeff e) h0
-      simp only [MvPolynomial.coeff_map, MvPolynomial.coeff_zero] at this
+      simp only [MvPolynomial.coeff_map, AddMonoidAlgebra.coeff_zero] at this
       exact Complex.ofReal_eq_zero.mp this)
     have hG'C_deg : (G'.map (algebraMap ℝ ℂ)).totalDegree ≤ d - 2 := by
       rw [totalDegree_map_complex]; exact hG'_deg

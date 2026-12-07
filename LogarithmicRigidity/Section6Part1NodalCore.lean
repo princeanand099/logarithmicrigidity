@@ -212,7 +212,7 @@ lemma pullbackForm_isNonDicriticalCurve {m : ℕ} {M : Matrix (Fin 3) (Fin 3) �
       | add p q ihp ihq => simp only [map_add, ihp, ihq]; ring
       | mul_X p k ih =>
         simp only [map_mul, Derivation.leibniz, smul_eq_mul, ih, linAlgHom3_X,
-          MvPolynomial.pderiv_X, Pi.single_apply, map_add, map_mul, MvPolynomial.pderiv_C_mul]
+          MvPolynomial.pderiv_X, Pi.single_apply, map_add, map_mul]
         fin_cases k <;> fin_cases j <;> simp <;> ring
     rcases hnd.2.2.1.1 with ⟨q₁, hq₁⟩
     rcases hnd.2.2.1.2.1 with ⟨q₂, hq₂⟩
@@ -353,6 +353,7 @@ private lemma irreducible_of_linear_term (g : MvPowerSeries (Fin 2) ℂ)
     · left; exact MvPowerSeries.isUnit_iff_constantCoeff.mpr (isUnit_iff_ne_zero.mpr ha)
 
 set_option maxHeartbeats 2400000 in
+-- algebraic/analytic elaboration budget
 /-- **Koszul Dicriticality at a Smooth Point**:
 If `ω = L dF - 4 F dL` for an irreducible homogeneous quartic `F` and nonzero linear form
 `L = c₀ X + c₁ Y + c₂ Z`, and `p ∈ {F = 0} ∩ {L = 0}` is a SMOOTH point of `F`, then
@@ -516,7 +517,7 @@ theorem koszul_quartic_dicritical_at_smooth
     have hlPoly_eq : lPoly = MvPolynomial.C α * MvPolynomial.X 0 + MvPolynomial.C β * MvPolynomial.X 1 := by
       apply MvPolynomial.funext; intro u
       have hLp' : M 0 2 * c₀ + M 1 2 * c₁ + M 2 2 * c₂ = 0 := by
-        simp only [L, map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X] at hLp
+        simp only [map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X] at hLp
         simpa [hMcol 0, hMcol 1, hMcol 2, mul_comm] using hLp
       simp only [lPoly, L, chartLinearSubst, map_add, map_mul, MvPolynomial.aeval_C,
         MvPolynomial.aeval_X, MvPolynomial.algebraMap_eq, MvPolynomial.eval_C, MvPolynomial.eval_X,
@@ -536,7 +537,7 @@ theorem koszul_quartic_dicritical_at_smooth
     by_contra h0; push Not at h0
     let cvec : Fin 3 → ℂ := ![c₀, c₁, c₂]
     have hLp' : M 0 2 * c₀ + M 1 2 * c₁ + M 2 2 * c₂ = 0 := by
-      simp only [L, map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X] at hLp
+      simp only [map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X] at hLp
       simpa [hMcol 0, hMcol 1, hMcol 2, mul_comm] using hLp
     have hMT : M.transpose.mulVec cvec = 0 := by
       funext j; fin_cases j
@@ -745,7 +746,7 @@ theorem koszul_quartic_dicritical_at_smooth
         simp [u, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv M hMdet]
       have hαβ_u : α * u 0 + β * u 1 = 0 := by
         have hLp' : M 0 2 * c₀ + M 1 2 * c₁ + M 2 2 * c₂ = 0 := by
-          simp only [L, map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X] at hLp
+          simp only [map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X] at hLp
           simpa [hMcol 0, hMcol 1, hMcol 2, mul_comm] using hLp
         rw [← hMu] at hLw
         simp only [L, map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X,
@@ -832,7 +833,7 @@ theorem koszul_quartic_dicritical_at_smooth
         by_contra h0; have he0' : e 0 = 0 := by omega
         have hc := congr_arg (fun q : MvPolynomial (Fin 2) ℂ ↦
           q.coeff (Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2))) hF'_zero
-        rw [MvPolynomial.coeff_zero] at hc
+        rw [AddMonoidAlgebra.coeff_zero] at hc
         have hev_c : (MvPolynomial.aeval (![0, MvPolynomial.X 0, MvPolynomial.X 1] :
             Fin 3 → MvPolynomial (Fin 2) ℂ) G).coeff
             (Finsupp.single 0 (e 1) + Finsupp.single 1 (e 2)) = G.coeff e := by
@@ -868,7 +869,7 @@ theorem koszul_quartic_dicritical_at_smooth
         exact (MvPolynomial.mem_support_iff.mp he) (hev_c.symm.trans hc)
       rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
       rw [show Finsupp.single (0 : Fin 3) 1 + (e - Finsupp.single 0 1) = e by
-        ext i; fin_cases i <;> simp <;> omega]
+        ext i; fin_cases i <;> simp ; omega]
     rcases hX0_dvd with ⟨Q, hQ⟩
     have hLF : F = L * linAlgHom3 ML⁻¹ Q := by
       have h := congr_arg (linAlgHom3 ML⁻¹) hQ
@@ -933,13 +934,13 @@ theorem koszul_quartic_dicritical_at_smooth
         · left
           rw [show MvPowerSeries.coeff (Finsupp.single 0 1) (gOf t) =
               MvPowerSeries.coeff (Finsupp.single 0 1) f +
-                t * MvPowerSeries.coeff (Finsupp.single 0 1) (ℓ ^ 4) by simp [gOf, coeff_C_mul],
+                t * MvPowerSeries.coeff (Finsupp.single 0 1) (ℓ ^ 4) by simp [gOf],
             hℓpow_lin (Finsupp.single 0 1) (by simp [totalDeg]), mul_zero, add_zero]
           exact h0
         · right
           rw [show MvPowerSeries.coeff (Finsupp.single 1 1) (gOf t) =
               MvPowerSeries.coeff (Finsupp.single 1 1) f +
-                t * MvPowerSeries.coeff (Finsupp.single 1 1) (ℓ ^ 4) by simp [gOf, coeff_C_mul],
+                t * MvPowerSeries.coeff (Finsupp.single 1 1) (ℓ ^ 4) by simp [gOf],
             hℓpow_lin (Finsupp.single 1 1) (by simp [totalDeg]), mul_zero, add_zero]
           exact h1
     · simp only [gOf, map_add, map_mul, map_pow, hf0, hℓ0, zero_pow (by decide : 4 ≠ 0),
@@ -1161,7 +1162,7 @@ private lemma evalY1_homogY {N : ℕ} {p : MvPolynomial (Fin 2) ℂ}
   rw [MvPolynomial.monomial_eq, map_mul, evalY1]
   simp only [map_mul, map_pow, MvPolynomial.eval₂Hom_C, MvPolynomial.eval₂Hom_X', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
     Fin.prod_univ_three, Finsupp.add_apply, Finsupp.single_apply]
-  simp only [Fin.isValue, ite_true, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+  simp only [Fin.isValue, ite_true, 
     show (0 : Fin 3) ≠ 1 by decide, show (0 : Fin 3) ≠ 2 by decide,
     show (1 : Fin 3) ≠ 0 by decide, show (1 : Fin 3) ≠ 2 by decide,
     show (2 : Fin 3) ≠ 0 by decide, show (2 : Fin 3) ≠ 1 by decide,
@@ -1178,7 +1179,7 @@ private lemma homogY_isHomogeneous {N : ℕ} {p : MvPolynomial (Fin 2) ℂ}
     omega
   refine MvPolynomial.isHomogeneous_monomial _ ?_
   rw [Finsupp.degree_eq_weight_one, Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three]
-  simp only [Finsupp.add_apply, Finsupp.single_apply, Pi.one_apply, smul_eq_mul, mul_one,
+  simp only [Finsupp.add_apply, Finsupp.single_apply, smul_eq_mul, mul_one,
     Fin.isValue, ite_true, show (0 : Fin 3) ≠ 1 by decide, show (0 : Fin 3) ≠ 2 by decide,
     show (1 : Fin 3) ≠ 0 by decide, show (1 : Fin 3) ≠ 2 by decide,
     show (2 : Fin 3) ≠ 0 by decide, show (2 : Fin 3) ≠ 1 by decide, ite_false]
@@ -1204,8 +1205,8 @@ lemma evalY1_eq_zero_of_isHomogeneous_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) �
               (R.coeff e) := by
           rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_two]
-          simp [Finsupp.add_apply, Finsupp.single_apply]
-        rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl]
+          simp [Finsupp.add_apply]
+        rw [hmon, MvPolynomial.coeff_monomial, ite_eq_left rfl]
       · intro e' he' hne
         rw [MvPolynomial.monomial_eq, map_mul, evalY1]
         simp only [map_mul, map_pow, MvPolynomial.eval₂Hom_C, MvPolynomial.eval₂Hom_X', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
@@ -1217,8 +1218,8 @@ lemma evalY1_eq_zero_of_isHomogeneous_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) �
               (R.coeff e') := by
           rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_two]
-          simp [Finsupp.add_apply, Finsupp.single_apply]
-        rw [hmon, MvPolynomial.coeff_monomial, if_neg]
+          simp [Finsupp.add_apply]
+        rw [hmon, MvPolynomial.coeff_monomial, ite_eq_right]
         intro hEq
         have h0 : e' 0 = e 0 := by
           have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
@@ -1231,7 +1232,7 @@ lemma evalY1_eq_zero_of_isHomogeneous_eq {d : ℕ} {P Q : MvPolynomial (Fin 3) �
         have h1 : e' 1 = e 1 := by
           rw [Finsupp.degree_eq_weight_one, Finsupp.weight_apply,
             Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three] at hd hdeg'
-          simp only [Pi.one_apply, smul_eq_mul, mul_one] at hd hdeg'
+          simp only [smul_eq_mul, mul_one] at hd hdeg'
           omega
         exact hne (by ext i; fin_cases i <;> assumption)
       · intro he_not
@@ -1255,15 +1256,15 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
     have hg0 : g.coeff (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1) = 0 := by
       by_contra hne
       have h3 := hg _ (MvPolynomial.mem_support_iff.mpr hne)
-      simp [Finsupp.add_apply, Finsupp.single_apply] at h3
-    rw [MvPolynomial.coeff_add, hg0, add_zero] at h1
+      simp [Finsupp.add_apply] at h3
+    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hg0, add_zero] at h1
     have hxy : (MvPolynomial.X 0 * MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ).coeff
         (Finsupp.single 0 1 + Finsupp.single 1 1) = 1 := by
       rw [show (MvPolynomial.X 0 * MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ) =
         MvPolynomial.monomial (Finsupp.single 0 1 + Finsupp.single 1 1) 1 by
           rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-            Fin.prod_univ_two]; simp [Finsupp.add_apply, Finsupp.single_apply]]
-      rw [MvPolynomial.coeff_monomial, if_pos rfl]
+            Fin.prod_univ_two]; simp [Finsupp.add_apply]]
+      rw [MvPolynomial.coeff_monomial, ite_eq_left rfl]
     rw [hxy] at h1
     -- Compute `(evalZ1 F).coeff (single 0 1 + single 1 1)` from `F.IsHomogeneous 4`.
     have hev : (evalZ1 F).coeff (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1) =
@@ -1281,12 +1282,12 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
               (MvPolynomial.X 0 ^ e0 0 * MvPolynomial.X 1 ^ e0 1) =
             MvPolynomial.monomial (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1)
               (F.coeff e0) := by
-          have he00 : e0 0 = 1 := by simp [e0, Finsupp.add_apply, Finsupp.single_apply]
-          have he01 : e0 1 = 1 := by simp [e0, Finsupp.add_apply, Finsupp.single_apply]
+          have he00 : e0 0 = 1 := by simp [e0, Finsupp.add_apply]
+          have he01 : e0 1 = 1 := by simp [e0, Finsupp.add_apply]
           rw [he00, he01, pow_one, pow_one, MvPolynomial.monomial_eq,
             Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
-          simp [Finsupp.add_apply, Finsupp.single_apply]
-        rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl]
+          simp [Finsupp.add_apply]
+        rw [hmon, MvPolynomial.coeff_monomial, ite_eq_left rfl]
       · intro e he hne
         rw [MvPolynomial.monomial_eq]
         simp only [evalZ1, map_mul, map_pow, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
@@ -1299,8 +1300,8 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
               (F.coeff e) := by
           rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_two]
-          simp [Finsupp.add_apply, Finsupp.single_apply]
-        rw [hmon, MvPolynomial.coeff_monomial, if_neg]
+          simp [Finsupp.add_apply]
+        rw [hmon, MvPolynomial.coeff_monomial, ite_eq_right]
         intro hEq
         have h0 : e 0 = 1 := by
           have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
@@ -1315,9 +1316,9 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
         have h2 : e 2 = 2 := by omega
         exact hne (by
           ext i; fin_cases i
-          · simp [e0, Finsupp.add_apply, Finsupp.single_apply, h0]
-          · simp [e0, Finsupp.add_apply, Finsupp.single_apply, h1']
-          · simp [e0, Finsupp.add_apply, Finsupp.single_apply, h2])
+          · simp [e0, Finsupp.add_apply, h0]
+          · simp [e0, Finsupp.add_apply, h1']
+          · simp [e0, Finsupp.add_apply, h2])
       · intro hnot
         simp [MvPolynomial.notMem_support_iff.mp hnot]
     rw [← hev, h1]
@@ -1333,12 +1334,12 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
             (MvPolynomial.X 0 ^ e0 0 * MvPolynomial.X 1 ^ e0 2) =
           MvPolynomial.monomial (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 2)
             (F.coeff e0) := by
-        have he00 : e0 0 = 1 := by simp [e0, Finsupp.add_apply, Finsupp.single_apply]
-        have he02 : e0 2 = 2 := by simp [e0, Finsupp.add_apply, Finsupp.single_apply]
+        have he00 : e0 0 = 1 := by simp [e0, Finsupp.add_apply]
+        have he02 : e0 2 = 2 := by simp [e0, Finsupp.add_apply]
         rw [he00, he02, pow_one, MvPolynomial.monomial_eq,
           Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_two]
-        simp [Finsupp.add_apply, Finsupp.single_apply]
-      rw [hmon, MvPolynomial.coeff_monomial, if_pos rfl, hcoeff112]
+        simp [Finsupp.add_apply]
+      rw [hmon, MvPolynomial.coeff_monomial, ite_eq_left rfl, hcoeff112]
     · intro e he hne
       rw [MvPolynomial.monomial_eq, map_mul, evalY1]
       simp only [map_mul, map_pow, MvPolynomial.eval₂Hom_C, MvPolynomial.eval₂Hom_X', Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
@@ -1350,8 +1351,8 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
             (F.coeff e) := by
         rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
           Fin.prod_univ_two]
-        simp [Finsupp.add_apply, Finsupp.single_apply]
-      rw [hmon, MvPolynomial.coeff_monomial, if_neg]
+        simp [Finsupp.add_apply]
+      rw [hmon, MvPolynomial.coeff_monomial, ite_eq_right]
       intro hEq
       have h0 : e 0 = 1 := by
         have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
@@ -1366,9 +1367,9 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
       have h1' : e 1 = 1 := by omega
       exact hne (by
         ext i; fin_cases i
-        · simp [e0, Finsupp.add_apply, Finsupp.single_apply, h0]
-        · simp [e0, Finsupp.add_apply, Finsupp.single_apply, h1']
-        · simp [e0, Finsupp.add_apply, Finsupp.single_apply, h2])
+        · simp [e0, Finsupp.add_apply, h0]
+        · simp [e0, Finsupp.add_apply, h1']
+        · simp [e0, Finsupp.add_apply, h2])
     · intro hnot
       exfalso; exact hnot (MvPolynomial.mem_support_iff.mpr (by rw [hcoeff112]; exact one_ne_zero))
   have hY1_deg : 3 ≤ (evalY1 F).totalDegree := by
@@ -1376,7 +1377,7 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
       MvPolynomial.mem_support_iff.mpr (by rw [hevalY1_coeff]; exact one_ne_zero)
     have hle := MvPolynomial.le_totalDegree hmem
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at hle
-    simp [Finsupp.add_apply, Finsupp.single_apply] at hle
+    simp [Finsupp.add_apply] at hle
     omega
   refine ⟨fun hu ↦ ?_, fun a b hab ↦ ?_⟩
   · rcases mvPoly_isUnit_iff_C.mp hu with ⟨c, -, hc⟩
@@ -1385,12 +1386,12 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
   · have ha0 : a ≠ 0 := by
       intro h0; rw [h0, zero_mul] at hab
       have := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 1 + Finsupp.single 1 2)) hab
-      rw [hevalY1_coeff, MvPolynomial.coeff_zero] at this
+      rw [hevalY1_coeff, AddMonoidAlgebra.coeff_zero] at this
       exact one_ne_zero this
     have hb0 : b ≠ 0 := by
       intro h0; rw [h0, mul_zero] at hab
       have := congr_arg (fun q ↦ q.coeff (Finsupp.single 0 1 + Finsupp.single 1 2)) hab
-      rw [hevalY1_coeff, MvPolynomial.coeff_zero] at this
+      rw [hevalY1_coeff, AddMonoidAlgebra.coeff_zero] at this
       exact one_ne_zero this
     have hdeg_le : a.totalDegree + b.totalDegree ≤ 4 := by
       have hmul_deg : (a * b).totalDegree = a.totalDegree + b.totalDegree :=
@@ -1412,7 +1413,7 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
               (F.coeff e') := by
           rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
             Fin.prod_univ_two]
-          simp [Finsupp.add_apply, Finsupp.single_apply]
+          simp [Finsupp.add_apply]
         rw [hmon, MvPolynomial.coeff_monomial] at hcne
         split_ifs at hcne with hEq
         · subst hEq
@@ -1450,8 +1451,8 @@ lemma irreducible_evalY1_of_nodal_quartic {F : MvPolynomial (Fin 3) ℂ}
       have hX1_nu : ¬ IsUnit (MvPolynomial.X 1 : MvPolynomial (Fin 3) ℂ) := by
         intro hu; rcases mvPoly_isUnit_iff_C.mp hu with ⟨c, -, hc⟩
         have h1 := congr_arg (fun q ↦ q.coeff (Finsupp.single (1 : Fin 3) 1)) hc
-        rw [MvPolynomial.coeff_C, if_neg (by intro h0; have := congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 1) h0; simp at this),
-          MvPolynomial.coeff_X'] at h1
+        rw [MvPolynomial.coeff_C, ite_eq_right (by intro h0; have := congr_arg (fun f : Fin 3 →₀ ℕ ↦ f 1) h0; simp at this),
+          MvPolynomial.coeff_X] at h1
         simp at h1
       have hq_u := (hF_irr.isUnit_or_isUnit hq).resolve_left hX1_nu
       rcases mvPoly_isUnit_iff_C.mp hq_u with ⟨c, hc_u, hqc⟩
