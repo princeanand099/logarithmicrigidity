@@ -52,7 +52,7 @@
 | `LogarithmicRigidity.Section4HarnackCurve` | `harnack_curve_exists`, `theorem_1_2_sharpness_ge2`, `theorem_1_2_full` |
 | `LogarithmicRigidity.Section4ChristopherGenericCore` | Generic perturbation and Hamiltonian reparametrization of smooth ovals |
 | `LogarithmicRigidity.Section4ChristopherGeneric` | `christopherForm_isSaturated_of_detJ_ne_zero`, `theorem_1_2_sharpness_of_harnack_curve` |
-| `LogarithmicRigidity.Section5SmoothNonDicritical` | Non-dicriticality at smooth singularities of `foliationFm` |
+| `LogarithmicRigidity.Section5SmoothNonDicritical` | `foliationFm_smooth_sing_nondicritical` (non-dicriticality at smooth singularities) |
 | `LogarithmicRigidity.Section5Completeness` | `lemma_5_2_Fm_no_common_root_Linf`, `lemma_5_3_Pm_Qm_coprime`, `lemma_5_3_blowup_origin`, `prop_5_4_div_and_asymp` |
 | `LogarithmicRigidity.Section5Part1Full` | `theorem_1_3_part1_full` |
 | `LogarithmicRigidity.Section5ExistenceFull` | Saturation, invariance, and smooth-singularity non-dicriticality for `foliationFm` |

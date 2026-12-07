@@ -24,7 +24,7 @@
    - `CounterexampleCert`, `Section6GeometryCert`, `Section6ElimCert`, `Section6RealSingFree`, `Section6Q4Cert`, `Section6Q6Cert`, `Section6ProjectiveFull`, and `Section6LimitCyclesFull` verify the geometry, irreducibility, global non-dicriticality, and positive Floquet integrals of two distinct hyperbolic repelling algebraic limit cycles on `quarticFMv` (`theorem_1_4_part2_counterexample_full`).
 
 6. **Verification**
-   - `HeadlineTheorems` exports the five main theorem statements.
+   - `HeadlineTheorems` exports Theorems 1.1–1.4 and imports Lemma 2.1 from `FormalSeparatrix`.
    - `SanityChecks` verifies small-case evaluations of `Hnodal`, `hBound`, `rNonZeroBound`, and concrete witnesses.
    - `AuditAxioms` prints axiom dependencies for 43 declarations.
    - `comparator/` provides standalone statement definitions (`ChallengeDefs.lean`), challenge statements (`Challenge.lean`), and proofs (`Solution.lean`) checked by `lake comparator`.
