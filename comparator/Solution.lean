@@ -7,15 +7,12 @@ import ChallengeDefs
 import LogarithmicRigidity
 
 /-!
-# Comparator Solution Verification Module
+# Comparator Solution Module
 
-Re-exports all proved headline theorems from `LogarithmicRigidity` for verification
-against `comparator/Challenge.lean` via `lake comparator`.
+Re-exports the proved theorems from `LogarithmicRigidity` for verification against
+`comparator/Challenge.lean`.
 -/
 
 namespace LogarithmicRigidity
-
--- All declarations in `LogarithmicRigidity` are already in scope and verified
--- against `Challenge.lean` by `lake comparator`.
 
 end LogarithmicRigidity

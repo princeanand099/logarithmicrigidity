@@ -6,11 +6,10 @@ Authors: Prince Anand
 import Mathlib
 
 /-!
-# Public Definitions for Logarithmic Rigidity and Algebraic Limit Cycles
+# Public Definitions
 
-This module contains **only** concrete, genuine mathematical definitions built directly
-on Lean 4 core and Mathlib `v4.35.0` (zero abstract types, zero custom axioms, zero
-hypothesis-bundle wrappers) for Prince Anand,
+Definitions of homogeneous 1-forms, formal separatrices, planar polynomial vector fields,
+algebraic limit cycles, and the explicit polynomials used in the main theorems of
 *Logarithmic Rigidity and Algebraic Limit Cycles of Non-Dicritical Foliations*.
 -/
 
@@ -73,7 +72,7 @@ def InducedOneForm.B {R : Type*} [CommRing R] (ω : InducedOneForm R) : R :=
 def InducedOneForm.C {R : Type*} [CommRing R] (ω : InducedOneForm R) : R :=
   ω.Y * ω.Ph - ω.X * ω.Qh
 
-/-! ## Genuine Projective Foliations, Formal Separatrices, and Planar Limit Cycles -/
+/-! ## Projective Foliations, Formal Separatrices, and Planar Limit Cycles -/
 
 /-- Formal partial derivative `∂/∂x_i` on `ℂ[[x, y]] = MvPowerSeries (Fin 2) ℂ`. -/
 noncomputable def psDeriv (i : Fin 2) (p : MvPowerSeries (Fin 2) ℂ) : MvPowerSeries (Fin 2) ℂ :=
@@ -233,7 +232,7 @@ def PlanarPolyVF.InducesSaturatedFoliation (X : PlanarPolyVF) (m m' : ℕ)
       H * ω.B = -(MvPolynomial.X 2 * homogenizeC m p + MvPolynomial.X 0 * homogenizeC m r) ∧
       H * ω.C = MvPolynomial.X 1 * homogenizeC m p - MvPolynomial.X 0 * homogenizeC m q
 
-/-- Genuine `C¹` periodic orbit `γ : ℝ → ℝ × ℝ` of minimal period `T > 0` for `X`. -/
+/-- A `C¹` periodic orbit `γ : ℝ → ℝ × ℝ` of minimal period `T > 0` for `X`. -/
 def PlanarPolyVF.IsPeriodicOrbit (X : PlanarPolyVF) (T : ℝ) (γ : ℝ → ℝ × ℝ) : Prop :=
   0 < T ∧
   (∀ t, HasDerivAt (fun s ↦ (γ s).1) (X.evalAt (γ t)).1 t) ∧
