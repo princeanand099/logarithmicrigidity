@@ -2,11 +2,8 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "LogarithmicRigidity.lemma_2_1_nondicritical_germ",
-    "LogarithmicRigidity.theorem_1_1_logarithmic_rigidity",
-    "LogarithmicRigidity.theorem_1_2_standard_bound_and_sharpness",
-    "LogarithmicRigidity.theorem_1_3_degree_m_plus_one",
-    "LogarithmicRigidity.theorem_1_4_r_nonzero_bounds_and_counterexample"
+    "LogarithmicRigidity.logarithmic_rigidity_and_invariant_curves",
+    "LogarithmicRigidity.algebraic_limit_cycles_nondicritical_foliations"
   ],
   "definition_names": [],
   "permitted_axioms": [

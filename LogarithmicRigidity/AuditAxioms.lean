@@ -6,12 +6,16 @@ Authors: Prince Anand
 import LogarithmicRigidity
 
 /-!
-# Axiom Audit for All Headline and Supporting Theorems
+# Axiom Audit for All Main and Supporting Theorems
 
 Every output must be strictly a subset of `[propext, Classical.choice, Quot.sound]`.
 -/
 
--- 5 Locked Headline Theorems (comparator/Challenge.lean)
+-- 2 Locked Main Theorems (comparator/Challenge.lean)
+#print axioms LogarithmicRigidity.logarithmic_rigidity_and_invariant_curves
+#print axioms LogarithmicRigidity.algebraic_limit_cycles_nondicritical_foliations
+
+-- 4 Individual Headline Theorems & Lemma 2.1
 #print axioms LogarithmicRigidity.lemma_2_1_nondicritical_germ
 #print axioms LogarithmicRigidity.theorem_1_1_logarithmic_rigidity
 #print axioms LogarithmicRigidity.theorem_1_2_standard_bound_and_sharpness

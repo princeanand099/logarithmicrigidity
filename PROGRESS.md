@@ -74,6 +74,6 @@
 | `LogarithmicRigidity.Section6Part1QuarticCore` | `singular_quartic_two_sing_contradiction` |
 | `LogarithmicRigidity.Section6Part1Quartic` | `singular_quartic_orbit_bound` |
 | `LogarithmicRigidity.Section6Part1Full` | `theorem_1_4_part1_full` |
-| `LogarithmicRigidity.HeadlineTheorems` | Exports of Theorems 1.1–1.4 matching `comparator/Challenge.lean` |
+| `LogarithmicRigidity.HeadlineTheorems` | Exports of Theorems 1.1–1.4 and the 2 merged main challenge theorems matching `comparator/Challenge.lean` |
 | `LogarithmicRigidity.SanityChecks` | Small-case evaluations and witness checks |
-| `LogarithmicRigidity.AuditAxioms` | `#print axioms` audit across 43 declarations |
+| `LogarithmicRigidity.AuditAxioms` | `#print axioms` audit across 45 declarations |

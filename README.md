@@ -10,6 +10,8 @@ The Lean 4 development (pinned to `v4.35.0` in `lean-toolchain`, with Mathlib4 a
 
 | Manuscript Result | Lean Declaration | Module |
 | :--- | :--- | :--- |
+| **Main Theorem 1** (Theorems 1.1 & 1.3 — Locked in `Challenge.lean`) | `LogarithmicRigidity.logarithmic_rigidity_and_invariant_curves` | `LogarithmicRigidity/HeadlineTheorems.lean` |
+| **Main Theorem 2** (Theorems 1.2 & 1.4 — Locked in `Challenge.lean`) | `LogarithmicRigidity.algebraic_limit_cycles_nondicritical_foliations` | `LogarithmicRigidity/HeadlineTheorems.lean` |
 | Lemma 2.1 (Non-dicritical germ criterion) | `LogarithmicRigidity.lemma_2_1_nondicritical_germ` | `LogarithmicRigidity/FormalSeparatrix.lean` |
 | Theorem 1.1 (Logarithmic rigidity and $k \ge 3$) | `LogarithmicRigidity.theorem_1_1_logarithmic_rigidity` | `LogarithmicRigidity/HeadlineTheorems.lean`, `LogarithmicRigidity/Section3CarnicerFull.lean` |
 | Theorem 1.2 (Standard bound $\le H_{\mathrm{nodal}}(m)$ and sharpness) | `LogarithmicRigidity.theorem_1_2_standard_bound_and_sharpness` | `LogarithmicRigidity/HeadlineTheorems.lean`, `LogarithmicRigidity/Section4HarnackCurve.lean` |
@@ -38,7 +40,7 @@ lake env lean LogarithmicRigidity/AuditAxioms.lean
 lake comparator
 ```
 
-`LogarithmicRigidity/AuditAxioms.lean` checks axiom dependencies across 43 declarations (`propext`, `Classical.choice`, `Quot.sound`); `lake comparator` checks the 5 standalone challenge statements in `comparator/Challenge.lean` against `comparator/Solution.lean`.
+`LogarithmicRigidity/AuditAxioms.lean` checks axiom dependencies across 45 declarations (`propext`, `Classical.choice`, `Quot.sound`); `lake comparator` checks the 2 merged main challenge theorems (`logarithmic_rigidity_and_invariant_curves` and `algebraic_limit_cycles_nondicritical_foliations`) in `comparator/Challenge.lean` against `comparator/Solution.lean`.
 
 ## Repository Documentation
 

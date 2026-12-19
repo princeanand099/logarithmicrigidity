@@ -10,7 +10,7 @@ import Mathlib
 
 This module contains **only** concrete, genuine mathematical definitions built directly
 on Lean 4 core and Mathlib `v4.35.0` (zero abstract types, zero custom axioms, zero
-hypothesis-bundle wrappers) for Prince Anand (November 2026),
+hypothesis-bundle wrappers) for Prince Anand,
 *Logarithmic Rigidity and Algebraic Limit Cycles of Non-Dicritical Foliations*.
 -/
 
@@ -26,7 +26,7 @@ def aVal (m : ℕ) : ℕ :=
 def Hnodal (m : ℕ) : ℕ :=
   (m - 1) * (m - 2) / 2 + aVal m
 
-/-- Extended Harnack oval bound function `h : ℕ → ℕ` (Equation (2.3)). -/
+/-- Extended Harnack oval bound function `h : ℕ → ℕ` (Equation (2.2)). -/
 def hBound : ℕ → ℕ
   | 0 => 0
   | d => (d - 1) * (d - 2) / 2 + aVal d
@@ -39,7 +39,7 @@ def rNonZeroBound : ℕ → ℕ
   | 3 => 2
   | m => m * (m - 1) / 2 - 1 + aVal (m + 1)
 
-/-- Projectively invariant ratio `τ = (tr J)² / det J` at a non-degenerate singularity (2.2). -/
+/-- Projectively invariant ratio `τ = (tr J)² / det J` at a non-degenerate singularity (Lemma 2.1). -/
 noncomputable def tauRatio (tr det : ℂ) : ℂ :=
   tr ^ 2 / det
 
@@ -85,7 +85,7 @@ noncomputable def mvPolyToPowerSeries (p : MvPolynomial (Fin 2) ℂ) : MvPowerSe
 
 /-- A local foliation germ `a dx + b dy` on `(ℂ², 0)` is *non-dicritical* if only finitely
 many distinct formal separatrix ideals `(g)` (`g ∈ ℂ[[x, y]]` irreducible, `g(0, 0) = 0`,
-`g ∣ (a ∂_y g - b ∂_x g)`) pass through the origin (Section 2, p. 4). -/
+`g ∣ (a ∂_y g - b ∂_x g)`) pass through the origin (Section 2.2). -/
 def IsNonDicriticalGerm (a b : MvPowerSeries (Fin 2) ℂ) : Prop :=
   Set.Finite
     { I : Ideal (MvPowerSeries (Fin 2) ℂ) |
@@ -97,7 +97,7 @@ def IsNonDicriticalGerm (a b : MvPowerSeries (Fin 2) ℂ) : Prop :=
 
 /-- A holomorphic singular foliation `ℱ` of degree `m` on `ℂℙ²` defined by a homogeneous
 polynomial 1-form `ω = A dX + B dY + C dZ` of degree `m + 1` satisfying Euler's projective
-condition `X A + Y B + Z C = 0` (Section 2, p. 3). -/
+condition `X A + Y B + Z C = 0` (Section 2.1). -/
 structure HomogOneForm (m : ℕ) where
   A : MvPolynomial (Fin 3) ℂ
   B : MvPolynomial (Fin 3) ℂ
@@ -107,7 +107,7 @@ structure HomogOneForm (m : ℕ) where
   homC : C.IsHomogeneous (m + 1)
   euler : MvPolynomial.X 0 * A + MvPolynomial.X 1 * B + MvPolynomial.X 2 * C = 0
 
-/-- Saturation condition `gcd(A, B, C) = 1` in `ℂ[X, Y, Z]` (Section 2, p. 3). -/
+/-- Saturation condition `gcd(A, B, C) = 1` in `ℂ[X, Y, Z]` (Section 2.1). -/
 def HomogOneForm.IsSaturated {m : ℕ} (ω : HomogOneForm m) : Prop :=
   ∀ H : MvPolynomial (Fin 3) ℂ, H ∣ ω.A → H ∣ ω.B → H ∣ ω.C → IsUnit H
 
@@ -148,7 +148,7 @@ def HomogOneForm.IsNonDicriticalAt {m : ℕ} (ω : HomogOneForm m) (p : Fin 3 �
     IsNonDicriticalGerm (ω.chartA M) (ω.chartB M)
 
 /-- A homogeneous polynomial `F ∈ ℂ[X, Y, Z]` defines an `ℱ`-invariant curve if
-`ω ∧ dF ≡ 0 (mod F)` (Section 2, p. 4). -/
+`ω ∧ dF ≡ 0 (mod F)` (Section 2.1). -/
 def HomogOneForm.IsInvariantCurve {m : ℕ} (ω : HomogOneForm m)
     (F : MvPolynomial (Fin 3) ℂ) : Prop :=
   F ∣ (ω.B * MvPolynomial.pderiv 2 F - ω.C * MvPolynomial.pderiv 1 F) ∧
@@ -348,7 +348,7 @@ noncomputable def KmTilde (m : ℕ) (x y : ℂ) : ℂ :=
   ((m + 1 : ℕ) : ℂ) * x ^ (m - 2) *
     (x + (m : ℂ) / ((m + 1 : ℕ) : ℂ)) * (y - (m : ℂ) / (2 * ((m + 1 : ℕ) : ℂ)))
 
-/-! ## Section 6 & Appendix A: Explicit 2-Nodal Quartic and Degree-3 Counterexample -/
+/-! ## Section 6: Explicit 2-Nodal Quartic and Degree-3 Counterexample -/
 
 /-- Explicit 2-nodal quartic `f(x, y)` (Equation (6.1)). -/
 def quarticF {R : Type*} [CommRing R] (x y : R) : R :=
@@ -395,7 +395,7 @@ def counterexampleLinfForm {R : Type*} [CommRing R] (X Y : R) : InducedOneForm R
   Qh := 320 * X ^ 3 + 16 * X ^ 2 * Y - 144 * X * Y ^ 2 + 8 * Y ^ 3
   Rh := 48 * Y ^ 3
 
-/-- Cofactor `K(x, y)` for the counterexample system (Proposition 6.2). -/
+/-- Cofactor `K(x, y)` for the counterexample system (Proposition 6.3). -/
 def cofactorK {R : Type*} [CommRing R] (x y : R) : R :=
   32 * x ^ 2 + 48 * x * y + 192 * y ^ 3 + 32 * y ^ 2
 
@@ -411,16 +411,16 @@ def jacDet {R : Type*} [CommRing R] (x y : R) : R :=
   (172 * x ^ 2 + 144 * x * y ^ 2 + 24 * x * y - 48 * x - 936 * y ^ 2 - 312) *
     (960 * x ^ 2 + 32 * x * y + 42 * x - 144 * y ^ 2 + 78 * y - 612)
 
-/-- Irreducible degree-4 resultant factor `q_4(x)` (Proposition 6.2). -/
+/-- Irreducible degree-4 resultant factor `q_4(x)` (Proposition 6.3). -/
 def q4Poly {R : Type*} [CommRing R] (x : R) : R :=
   2304 * x ^ 4 - 44160 * x ^ 3 + 352880 * x ^ 2 - 1354536 * x + 2169793
 
-/-- Irreducible degree-6 resultant factor `q_6(x)` (Proposition 6.2). -/
+/-- Irreducible degree-6 resultant factor `q_6(x)` (Proposition 6.3). -/
 def q6Poly {R : Type*} [CommRing R] (x : R) : R :=
   6144000 * x ^ 6 + 2645104 * x ^ 5 - 36117968 * x ^ 4 - 10114508 * x ^ 3 +
     70562515 * x ^ 2 + 9639428 * x - 45929728
 
-/-- Minimal polynomial `M_4(τ)` of `τ` on the `q_4 = 0` stratum (Appendix A). -/
+/-- Minimal polynomial `M_4(τ)` of `τ` on the `q_4 = 0` stratum (Proposition 6.3). -/
 def M4Poly {R : Type*} [CommRing R] (τ : R) : R :=
   90300372977677627797217040238637109248 * τ ^ 4 -
   2279558135214916933942611069746197644288 * τ ^ 3 +
@@ -428,7 +428,7 @@ def M4Poly {R : Type*} [CommRing R] (τ : R) : R :=
   90801612796538526687818920091684644325136 * τ +
   143276813705244499010518737554045186664681
 
-/-- Minimal polynomial `M_6(τ)` of `τ` on the `q_6 = 0` stratum (Appendix A). -/
+/-- Minimal polynomial `M_6(τ)` of `τ` on the `q_6 = 0` stratum (Proposition 6.3). -/
 def M6Poly {R : Type*} [CommRing R] (τ : R) : R :=
   9085066411799807613360657507731924859835476058112 * τ ^ 6 -
   148638225088493798824420464853313190892178489600 * τ ^ 5 +
@@ -438,7 +438,7 @@ def M6Poly {R : Type*} [CommRing R] (τ : R) : R :=
   8177684530001167096699229867010973851 * τ +
   3696784356897634041034466249235600
 
-/-- Scaled auxiliary polynomial `32000 * g_1(x, y)` (Proposition 6.3). -/
+/-- Scaled auxiliary polynomial `32000 * g_1(x, y)` (Proposition 6.4). -/
 def g1Scaled {R : Type*} [CommRing R] (x y : R) : R :=
   -2713 * x ^ 3 + 678 * x ^ 2 * y - 15081 * x ^ 2 - 18 * x * y ^ 2 +
     2399 * x * y - 6176 * x + 111 * y ^ 3 + 2186 * y ^ 2 + 1537 * y
@@ -449,7 +449,7 @@ def H1Scaled {R : Type*} [CommRing R] (x y : R) : R :=
     vecP x y * (-8139 * x ^ 2 + 1356 * x * y - 30162 * x - 18 * y ^ 2 + 2399 * y - 6176) +
     vecQ x y * (678 * x ^ 2 - 36 * x * y + 2399 * x + 333 * y ^ 2 + 4372 * y + 1537)
 
-/-- Scaled auxiliary polynomial `3200 * g_2(x, y)` (Proposition 6.3). -/
+/-- Scaled auxiliary polynomial `3200 * g_2(x, y)` (Proposition 6.4). -/
 def g2Scaled {R : Type*} [CommRing R] (x y : R) : R :=
   762 * x ^ 2 + 77 * x * y + 879 * x - 510 * y ^ 2 - 142 * y
 
